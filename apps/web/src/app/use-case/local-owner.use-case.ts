@@ -33,10 +33,6 @@ export class LocalOwnerUseCase {
 		);
 	}
 
-	async release(): Promise<void> {
-		await this.settingRepository.delete('setting', 'OWNER');
-	}
-
 	private watchSession(): void {
 		effect(() => {
 			const user = this.sessionStore.user();

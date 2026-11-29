@@ -15,6 +15,7 @@ import {
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SessionStore } from '@app/store/session.store';
 import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
+import { isPending } from '@app/util/bookmark-merge';
 
 const LICHESS_ID = 'abcde';
 const OTHER_ID = 'fghij';
@@ -63,6 +64,10 @@ function remoteBookmark(over: Partial<PuzzleBookmark> = {}): PuzzleBookmark {
 		updatedAt: OLD.toISOString(),
 		...over,
 	};
+}
+
+async function hasPending(): Promise<boolean> {
+	return (await TestBed.inject(BookmarkLocalRepository).readAll()).some(isPending);
 }
 
 function configure(options: Options = {}) {
@@ -176,7 +181,7 @@ describe('BookmarkMirrorUseCase', () => {
 			]);
 			expect(stored.get(LICHESS_ID)).toEqual(saved);
 			expect(remote.upsert).not.toHaveBeenCalled();
-			expect(await mirror.hasPending()).toBe(true);
+			expect(await hasPending()).toBe(true);
 		});
 
 		it('sends the filing as its own event and seals the row', async () => {
@@ -190,7 +195,7 @@ describe('BookmarkMirrorUseCase', () => {
 			expect(saved.syncedAt).toEqual(NOW);
 			expect(filing?.syncedAt).toEqual(NOW);
 			expect(stored.get(LICHESS_ID)).toEqual(saved);
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 
 		it('keeps the row pending when the trip fails', async () => {
@@ -202,7 +207,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(saved.syncedAt).toBeUndefined();
 			expect(stored.get(LICHESS_ID)?.type).toBe('hard');
-			expect(await mirror.hasPending()).toBe(true);
+			expect(await hasPending()).toBe(true);
 		});
 
 		it('moves an exercise already filed, keeping when it was first filed and its history', async () => {
@@ -252,7 +257,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(stored.get(LICHESS_ID)).toMatchObject({ removedAt: NOW, syncedAt: OLD });
 			expect(remote.remove).not.toHaveBeenCalled();
-			expect(await mirror.hasPending()).toBe(true);
+			expect(await hasPending()).toBe(true);
 		});
 
 		it('keeps the tombstone pending when the trip fails', async () => {
@@ -267,7 +272,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(tombstone).toMatchObject({ removedAt: NOW, syncedAt: OLD });
 			expect(tombstone?.history?.at(-1)?.syncedAt).toBeUndefined();
-			expect(await mirror.hasPending()).toBe(true);
+			expect(await hasPending()).toBe(true);
 		});
 
 		it('keeps a row the account never saw as a tombstone and sends its filing first', async () => {
@@ -286,7 +291,7 @@ describe('BookmarkMirrorUseCase', () => {
 			expect(remote.upsert.mock.invocationCallOrder[0]).toBeLessThan(
 				remote.remove.mock.invocationCallOrder[0] ?? 0,
 			);
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 
 		it('keeps a row the account never saw as a pending tombstone while logged out', async () => {
@@ -310,7 +315,7 @@ describe('BookmarkMirrorUseCase', () => {
 			});
 			expect(remote.upsert).not.toHaveBeenCalled();
 			expect(remote.remove).not.toHaveBeenCalled();
-			expect(await mirror.hasPending()).toBe(true);
+			expect(await hasPending()).toBe(true);
 		});
 
 		it('starts a history for a row saved before there was one', async () => {
@@ -346,7 +351,7 @@ describe('BookmarkMirrorUseCase', () => {
 				removedAt: NOW,
 				syncedAt: NOW,
 			});
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 	});
 
@@ -362,7 +367,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(remote.upsert).toHaveBeenCalledTimes(1);
 			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'hard', OLD, 'event-1', undefined);
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 
 		it('sends every unsent event of a row in order, and only those', async () => {
@@ -419,7 +424,7 @@ describe('BookmarkMirrorUseCase', () => {
 				'event-2',
 				'event-2',
 			]);
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 
 		it('adopts the account version when the account kept a newer filing', async () => {
@@ -441,7 +446,7 @@ describe('BookmarkMirrorUseCase', () => {
 				syncedAt: NEW,
 				history: [event({ type: 'hard', syncedAt: OLD })],
 			});
-			expect(await mirror.hasPending()).toBe(false);
+			expect(await hasPending()).toBe(false);
 		});
 
 		it('keeps its own version when the account answers with an older one', async () => {

@@ -18,6 +18,7 @@ import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interfac
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SessionStore } from '@app/store/session.store';
 import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
+import { isPending } from '@app/util/bookmark-merge';
 
 const LICHESS_ID = 'abcde';
 
@@ -75,6 +76,10 @@ function settled(): BookmarkRow {
 		syncedAt: OLD,
 		history: [{ uuid: 'event-1', type: 'favorite', createdAt: OLD, syncedAt: OLD }],
 	};
+}
+
+async function hasPending(): Promise<boolean> {
+	return (await TestBed.inject(BookmarkLocalRepository).readAll()).some(isPending);
 }
 
 function configure() {
@@ -191,7 +196,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 
 			expect(filing).toBeDefined();
 			expect(filing?.syncedAt).toBeUndefined();
-			await expect(mirror.hasPending()).resolves.toBe(true);
+			await expect(hasPending()).resolves.toBe(true);
 		});
 	});
 

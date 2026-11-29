@@ -1,25 +1,14 @@
+import { ENTITY_POLICY, SETTING_ENTITY, keysOf } from '@app/definition/entity-policy.constant';
 import { SettingType, SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 
 export type SettingScope = 'account' | 'device';
 
-export const SETTING_SCOPE: Readonly<Record<SettingTypeKey, SettingScope>> = {
-	THEME: 'account',
-	PAUSE_AFTER_NEXT_TURN: 'account',
-	LANGUAGE: 'account',
-	TIMEZONE: 'account',
-	GENDER: 'account',
-	LAST_SEEN_VERSION: 'device',
-	MOVE_ANIMATION: 'account',
-	MOVE_INPUT: 'account',
-	MOVE_LIFT: 'account',
-	MOVE_SPEED: 'account',
-	SOUND: 'account',
-	INTRO: 'device',
-	BOOKMARK_PROMPT: 'account',
-	OWNER: 'device',
-	ANALYSIS_BAR: 'account',
-	ANALYSIS_DEPTH: 'account',
-};
+export const SETTING_SCOPE = Object.fromEntries(
+	keysOf(SETTING_ENTITY).map((type): readonly [SettingTypeKey, SettingScope] => [
+		type,
+		'local-only' === ENTITY_POLICY[SETTING_ENTITY[type]].write ? 'device' : 'account',
+	]),
+) as Readonly<Record<SettingTypeKey, SettingScope>>;
 
 export const ACCOUNT_SETTINGS: readonly SettingTypeKey[] = (
 	Object.keys(SETTING_SCOPE) as SettingTypeKey[]

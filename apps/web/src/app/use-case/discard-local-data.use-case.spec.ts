@@ -1,46 +1,50 @@
 import { TestBed } from '@angular/core/testing';
-import type { SyncEntity } from '@chesspecker/api-definitions';
 import { of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import {
-	LocalDataRepository,
-	NO_UNSAVED,
-	UnsavedByEntity,
-	UnsavedCount,
-} from '@app/repository/local-data.repository';
+	ENTITIES,
+	ENTITY_POLICY,
+	Entity,
+	EntityPolicy,
+} from '@app/definition/entity-policy.constant';
+import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ActivityStore } from '@app/store/activity.store';
 import { AvatarStore } from '@app/store/avatar.store';
 import { BookmarkStore } from '@app/store/bookmark.store';
+import { FriendStore } from '@app/store/friend.store';
 import { ModalStore } from '@app/store/modal.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
+import { ReceivedShareStore } from '@app/store/received-share.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
 import { DiscardContext, DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
+import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
 interface Options {
-	readonly unsaved?: UnsavedByEntity;
-	readonly countFails?: boolean;
-	readonly puzzleSets?: number;
+	readonly hasUnsaved?: boolean;
 	readonly answer?: boolean;
 }
 
 const LOGGING_IN: DiscardContext = { action: 'log-in', owner: undefined };
 
-const NOTHING_UNSAVED: UnsavedByEntity = Object.fromEntries(
-	SYNC_ENTITIES.map((entity): readonly [SyncEntity, UnsavedCount] => [entity, NO_UNSAVED]),
-) as UnsavedByEntity;
-
-function withAttempts(attempt: UnsavedCount): UnsavedByEntity {
-	return { ...NOTHING_UNSAVED, attempt };
-}
+const STORES = [
+	ActivityStore,
+	AvatarStore,
+	BookmarkStore,
+	FriendStore,
+	NotificationStore,
+	ProfileStore,
+	ReceivedShareStore,
+	ShareStore,
+	SyncStore,
+	TrainingStore,
+	UserDirectoryStore,
+] as const;
 
 function holdSyncLock(): () => void {
 	let release: () => void = () => undefined;
@@ -66,27 +70,14 @@ function nextTask(): Promise<void> {
 function configure(options: Options = {}) {
 	const order: string[] = [];
 	const localData = {
-		countUnsavedByEntity: vi.fn(() =>
-			true === options.countFails
-				? Promise.reject(new Error('database closed'))
-				: Promise.resolve(options.unsaved ?? NOTHING_UNSAVED),
-		),
-		countPuzzleSets: vi.fn(() => Promise.resolve(options.puzzleSets ?? 0)),
 		clearUserData: vi.fn(() => {
 			order.push('clear');
 
 			return Promise.resolve();
 		}),
 	};
-	const localOwner = {
-		release: vi.fn(() => {
-			order.push('release');
-
-			return Promise.resolve();
-		}),
-	};
-	const bookmarks = {
-		hasPending: vi.fn(() => Promise.resolve(false)),
+	const localWork = {
+		hasUnsaved: vi.fn(() => Promise.resolve(options.hasUnsaved ?? false)),
 	};
 	const modalStore = {
 		open: vi.fn(() =>
@@ -96,49 +87,34 @@ function configure(options: Options = {}) {
 			}),
 		),
 	};
-	const store = (name: string) => ({
+	const stores = STORES.map((token) => ({
+		token,
 		reset: vi.fn(() => {
-			order.push(name);
+			order.push(token.name);
 		}),
-	});
-	const stores = {
-		activity: store('activity'),
-		avatar: store('avatar'),
-		bookmark: store('bookmark'),
-		notification: store('notification'),
-		profile: store('profile'),
-		share: store('share'),
-		sync: store('sync'),
-		training: store('training'),
-		directory: store('directory'),
-	};
+	}));
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: LocalDataRepository, useValue: localData },
-			{ provide: LocalOwnerUseCase, useValue: localOwner },
-			{ provide: BookmarkMirrorUseCase, useValue: bookmarks },
+			{ provide: LocalWorkUseCase, useValue: localWork },
 			{ provide: ModalStore, useValue: modalStore },
-			{ provide: ActivityStore, useValue: stores.activity },
-			{ provide: AvatarStore, useValue: stores.avatar },
-			{ provide: BookmarkStore, useValue: stores.bookmark },
-			{ provide: NotificationStore, useValue: stores.notification },
-			{ provide: ProfileStore, useValue: stores.profile },
-			{ provide: ShareStore, useValue: stores.share },
-			{ provide: SyncStore, useValue: stores.sync },
-			{ provide: TrainingStore, useValue: stores.training },
-			{ provide: UserDirectoryStore, useValue: stores.directory },
+			...stores.map((store) => ({ provide: store.token, useValue: store })),
 		],
 	});
 
 	return {
 		localData,
-		localOwner,
+		localWork,
 		modalStore,
 		stores,
 		order,
 		discard: TestBed.inject(DiscardLocalDataUseCase),
 	};
+}
+
+function entitiesWhere(predicate: (policy: EntityPolicy) => boolean): readonly Entity[] {
+	return ENTITIES.filter((entity) => predicate(ENTITY_POLICY[entity]));
 }
 
 describe('DiscardLocalDataUseCase.confirm', () => {
@@ -153,39 +129,21 @@ describe('DiscardLocalDataUseCase.confirm', () => {
 		expect(modalStore.open).not.toHaveBeenCalled();
 	});
 
-	it('asks before dropping work that never reached the server', async () => {
-		const unsaved = withAttempts({ pending: 3, rejected: 0 });
-		const { discard, modalStore } = configure({ unsaved, answer: true });
+	it('asks before dropping work that exists only here', async () => {
+		const { discard, modalStore } = configure({ hasUnsaved: true, answer: true });
 
 		expect(await discard.confirm(LOGGING_IN)).toBe(true);
 		expect(modalStore.open).toHaveBeenCalledTimes(1);
 	});
 
 	it('reports the refusal back so the caller can stop', async () => {
-		const unsaved = withAttempts({ pending: 3, rejected: 0 });
-		const { discard } = configure({ unsaved, answer: false });
+		const { discard } = configure({ hasUnsaved: true, answer: false });
 
 		expect(await discard.confirm(LOGGING_IN)).toBe(false);
 	});
 
-	it('asks about work the server refused, which is not pending any more', async () => {
-		const unsaved = withAttempts({ pending: 0, rejected: 2 });
-		const { discard, modalStore } = configure({ unsaved, answer: true });
-
-		expect(await discard.confirm(LOGGING_IN)).toBe(true);
-		expect(modalStore.open).toHaveBeenCalledTimes(1);
-	});
-
-	it('counts an imported library as work worth asking about', async () => {
-		const { discard, modalStore } = configure({ puzzleSets: 1, answer: true });
-
-		expect(await discard.confirm(LOGGING_IN)).toBe(true);
-		expect(modalStore.open).toHaveBeenCalledTimes(1);
-	});
-
 	it('tells the warning what is being done and whose the device is', async () => {
-		const unsaved = withAttempts({ pending: 3, rejected: 0 });
-		const { discard, modalStore } = configure({ unsaved, answer: true });
+		const { discard, modalStore } = configure({ hasUnsaved: true, answer: true });
 
 		await discard.confirm({ action: 'register', owner: { uuid: 'uuid-ada', username: 'ada' } });
 
@@ -194,16 +152,37 @@ describe('DiscardLocalDataUseCase.confirm', () => {
 		expect(modal?.setInput).toHaveBeenCalledWith('action', 'register');
 		expect(modal?.setInput).toHaveBeenCalledWith('owner', 'ada');
 	});
+});
 
-	it('asks anyway when it cannot tell what the device holds', async () => {
-		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const { discard, modalStore } = configure({ countFails: true, answer: false });
+describe('DiscardLocalDataUseCase.resettable', () => {
+	afterEach(() => {
+		TestBed.resetTestingModule();
+	});
 
-		expect(await discard.confirm(LOGGING_IN)).toBe(false);
-		expect(modalStore.open).toHaveBeenCalledTimes(1);
-		expect(logged).toHaveBeenCalled();
+	it.each(
+		entitiesWhere(({ localData, onLogOut }) => 'memory' === localData && 'keep' !== onLogOut),
+	)('has a store to empty for %s, which lives only in memory', (entity) => {
+		const { discard } = configure();
 
-		logged.mockRestore();
+		expect(discard.resettable[entity].length).toBeGreaterThan(0);
+	});
+
+	it.each(entitiesWhere(({ onLogOut }) => 'keep' === onLogOut))(
+		'has nothing to empty for %s, which outlives the session',
+		(entity) => {
+			const { discard } = configure();
+
+			expect(discard.resettable[entity]).toEqual([]);
+		},
+	);
+
+	it('gives every store holding user data to some entity', () => {
+		const { discard, stores } = configure();
+		const listed = new Set(Object.values(discard.resettable).flat());
+
+		for (const store of stores) {
+			expect(listed.has(store)).toBe(true);
+		}
 	});
 });
 
@@ -217,35 +196,18 @@ describe('DiscardLocalDataUseCase.execute', () => {
 
 		await discard.execute();
 
-		expect(order).toEqual([
-			'clear',
-			'release',
-			'activity',
-			'avatar',
-			'bookmark',
-			'notification',
-			'profile',
-			'share',
-			'sync',
-			'training',
-			'directory',
-		]);
+		expect(order[0]).toBe('clear');
+		expect(order).toHaveLength(1 + STORES.length);
 	});
 
-	it('resets every store holding user data', async () => {
+	it('resets every store holding user data once', async () => {
 		const { discard, stores } = configure();
 
 		await discard.execute();
 
-		expect(stores.activity.reset).toHaveBeenCalledTimes(1);
-		expect(stores.avatar.reset).toHaveBeenCalledTimes(1);
-		expect(stores.bookmark.reset).toHaveBeenCalledTimes(1);
-		expect(stores.notification.reset).toHaveBeenCalledTimes(1);
-		expect(stores.profile.reset).toHaveBeenCalledTimes(1);
-		expect(stores.share.reset).toHaveBeenCalledTimes(1);
-		expect(stores.sync.reset).toHaveBeenCalledTimes(1);
-		expect(stores.training.reset).toHaveBeenCalledTimes(1);
-		expect(stores.directory.reset).toHaveBeenCalledTimes(1);
+		for (const store of stores) {
+			expect(store.reset).toHaveBeenCalledTimes(1);
+		}
 	});
 });
 
@@ -267,14 +229,14 @@ describe('DiscardLocalDataUseCase.execute, while a pass holds the sync lock', ()
 		await nextTask();
 
 		expect(localData.clearUserData).not.toHaveBeenCalled();
-		expect(stores.sync.reset).not.toHaveBeenCalled();
+		expect(stores.every((store) => 0 === store.reset.mock.calls.length)).toBe(true);
 
 		releasePass();
 		await wiping;
 	});
 
 	it('wipes as soon as the pass lets the lock go', async () => {
-		const { discard, localData, localOwner } = configure();
+		const { discard, localData } = configure();
 
 		releasePass = holdSyncLock();
 
@@ -284,6 +246,5 @@ describe('DiscardLocalDataUseCase.execute, while a pass holds the sync lock', ()
 		await wiping;
 
 		expect(localData.clearUserData).toHaveBeenCalledTimes(1);
-		expect(localOwner.release).toHaveBeenCalledTimes(1);
 	});
 });
