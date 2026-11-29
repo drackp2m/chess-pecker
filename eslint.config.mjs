@@ -9,6 +9,7 @@ import globals from 'globals';
 import typescriptEslint from 'typescript-eslint';
 
 import angularCustomPlugin from './tools/eslint-plugins/angular/index.js';
+import architecturePlugin from './tools/eslint-plugins/architecture/index.js';
 
 function eslintErrorsToWarnings(rules) {
 	return Object.fromEntries(
@@ -273,6 +274,18 @@ export default typescriptEslint.config(
 				...globals.node,
 				...globals.jest,
 			},
+		},
+	},
+
+	// ── Use cases ──────────────────────────────────────────────────────────────
+	{
+		name: 'Use cases',
+		files: ['apps/*/src/**/*.use-case.ts'],
+		plugins: {
+			architecture: architecturePlugin,
+		},
+		rules: {
+			'architecture/use-case-execute-only': 'warn',
 		},
 	},
 
