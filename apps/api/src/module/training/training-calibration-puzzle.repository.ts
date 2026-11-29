@@ -11,12 +11,6 @@ export class TrainingCalibrationPuzzleRepository extends CustomRepository<Traini
 		return calibrationPuzzles;
 	}
 
-	async countByRound(roundUuid: string): Promise<number> {
-		return this.entityManager
-			.fork()
-			.count(TrainingCalibrationPuzzle, { calibrationRound: roundUuid });
-	}
-
 	async getManyByTraining(
 		trainingUuid: string,
 		receivedAfter?: Date,
@@ -26,13 +20,6 @@ export class TrainingCalibrationPuzzleRepository extends CustomRepository<Traini
 				calibrationRound: { training: trainingUuid },
 				...(undefined === receivedAfter ? {} : { receivedAt: { $gt: receivedAfter } }),
 			},
-			{ orderBy: { position: 'asc' }, populate: ['puzzle'] },
-		);
-	}
-
-	async getManyByRound(roundUuid: string): Promise<TrainingCalibrationPuzzle[]> {
-		return this.getMany(
-			{ calibrationRound: roundUuid },
 			{ orderBy: { position: 'asc' }, populate: ['puzzle'] },
 		);
 	}

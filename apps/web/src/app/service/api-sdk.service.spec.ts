@@ -14,7 +14,7 @@ import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
 const SUMMARY_URL = `${API_BASE_URL}/sync`;
 
-const START_URL = `${API_BASE_URL}/training`;
+const READ_URL = `${API_BASE_URL}/notification/read`;
 
 const NEVER_ANSWERS_MS = 10 * 60 * 1000;
 
@@ -75,13 +75,13 @@ describe('ApiSdkService', () => {
 
 	it('does not cancel a write when the router navigates', async () => {
 		const { sdk, http, navigations } = configure();
-		const answer = sdk.POST.training('');
-		const request = http.expectOne(START_URL);
+		const answer = sdk.POST.notification('/read', { params: { uuids: [] } });
+		const request = http.expectOne(READ_URL);
 
 		navigateAway(navigations);
-		request.flush({ uuid: 'training-1' });
+		request.flush({ read: 1 });
 
-		await expect(answer).resolves.toEqual({ uuid: 'training-1' });
+		await expect(answer).resolves.toEqual({ read: 1 });
 	});
 
 	it('does not cancel a read marked as not cancellable', async () => {
@@ -98,7 +98,7 @@ describe('ApiSdkService', () => {
 	it('counts reads and writes in flight and gives them back when they end', async () => {
 		const { sdk, http } = configure();
 		const read = sdk.GET.sync('');
-		const write = sdk.POST.training('');
+		const write = sdk.POST.notification('/read', { params: { uuids: [] } });
 
 		expect(sdk.isFetching()).toBe(true);
 		expect(sdk.isSaving()).toBe(true);
@@ -149,9 +149,9 @@ describe('ApiSdkService, with a request that hangs', () => {
 
 	it('fails it in a way the sync reads as a cut', async () => {
 		const { sdk, http, connection } = configure();
-		const watched = watch(sdk.POST.training(''));
+		const watched = watch(sdk.POST.notification('/read', { params: { uuids: [] } }));
 
-		http.expectOne(START_URL);
+		http.expectOne(READ_URL);
 		await vi.advanceTimersByTimeAsync(NEVER_ANSWERS_MS);
 
 		await vi.waitFor(() => {

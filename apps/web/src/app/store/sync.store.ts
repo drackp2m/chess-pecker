@@ -141,8 +141,8 @@ export class SyncStore
 	}
 
 	/**
-	 * Logging in is the big push: everything trained without an account goes up at once.
-	 * Coming back to the app or regaining the network is the moment to look for more.
+	 * A session opening runs a pass: what this device has pending goes up and what it lacks
+	 * comes down. Coming back to the app or regaining the network is the moment to look for more.
 	 */
 	watch(): void {
 		effect(
