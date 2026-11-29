@@ -4,7 +4,7 @@ import type { SyncSummary } from '@chesspecker/api-definitions';
 import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
+import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
@@ -38,7 +38,7 @@ export class PullTrainingsUseCase {
 	private readonly trees = inject(PullTrainingTreeUseCase);
 	private readonly restore = inject(TrainingRestoreUseCase);
 	private readonly cursors = inject(SyncCursorRepository);
-	private readonly cycles = inject(LocalCycleUseCase);
+	private readonly declarePartialCyclesUseCase = inject(DeclarePartialCyclesUseCase);
 
 	async execute(status: SyncStatus): Promise<SyncPullReport> {
 		const wanted = toWanted(status);
@@ -70,7 +70,7 @@ export class PullTrainingsUseCase {
 	 */
 	private async declarePartialCycles(status: SyncStatus): Promise<void> {
 		try {
-			await this.cycles.declarePartial(status.summary.partialCycles);
+			await this.declarePartialCyclesUseCase.execute(status.summary.partialCycles);
 		} catch (error) {
 			console.error('Could not mark the cycles the server reported as partial', error);
 		}

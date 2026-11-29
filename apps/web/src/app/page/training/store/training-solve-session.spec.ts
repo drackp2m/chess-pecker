@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { HINT_DELAY_MS } from '@app/definition/puzzle.type';
-import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
+import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { TrainingSolveSession } from '@app/page/training/store/training-solve-session';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
@@ -18,7 +18,8 @@ import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { ActivityStore } from '@app/store/activity.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
-import { TrainingRunEngineUseCase } from '@app/use-case/training-run-engine.use-case';
+import { CloseCycleUseCase } from '@app/use-case/close-cycle.use-case';
+import { GetNextCycleItemUseCase } from '@app/use-case/get-next-cycle-item.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 import { SOLVE_FLUSH_INTERVAL_MS } from '@app/util/solve-timer';
 
@@ -74,16 +75,16 @@ function toSlot(puzzle: ApiPuzzle, uuid: string, position: number) {
 		updatedAt: new Date('2026-08-01T00:00:00.000Z'),
 	} satisfies CycleItemRow;
 
-	return { cycleUuid: 'cycle-1', item, puzzle: PuzzleMapper.toRow(puzzle) };
+	return { item, puzzle: PuzzleMapper.toRow(puzzle) };
 }
 
-function createRepository(cycleFinished = false) {
+function createCycle(cycleFinished = false) {
 	return {
-		nextCycleSlot: vi
+		nextItem: vi
 			.fn()
 			.mockResolvedValueOnce(toSlot(BACK_RANK_MATE, 'item-1', 0))
 			.mockResolvedValue(toSlot(OTHER_MATE, 'item-2', 1)),
-		submitCycleAttempt: vi.fn().mockResolvedValue(cycleFinished),
+		close: vi.fn().mockResolvedValue(cycleFinished),
 	};
 }
 
@@ -150,18 +151,20 @@ function createAttemptStorage() {
 	};
 }
 
-function configure(
-	repository: ReturnType<typeof createRepository>,
-	attempts = createAttemptStorage(),
-) {
+function attemptRepository(attempts: ReturnType<typeof createAttemptStorage>) {
+	return Object.assign(new PuzzleAttemptRepository(), { transaction: attempts.transaction });
+}
+
+function configure(cycle: ReturnType<typeof createCycle>, attempts = createAttemptStorage()) {
 	TestBed.configureTestingModule({
 		providers: [
 			PuzzleLibraryStore,
 			PuzzleStore,
 			TrainingRunStore,
 			TrainingSolveSession,
-			{ provide: PuzzleAttemptRepository, useValue: attempts },
-			{ provide: TrainingRunEngineUseCase, useValue: repository },
+			{ provide: PuzzleAttemptRepository, useFactory: () => attemptRepository(attempts) },
+			{ provide: GetNextCycleItemUseCase, useValue: { execute: cycle.nextItem } },
+			{ provide: CloseCycleUseCase, useValue: { execute: cycle.close } },
 			{ provide: ActivityStore, useValue: { refresh: vi.fn() } },
 			{ provide: SyncStore, useValue: { isTreeBehind: () => false, push: vi.fn() } },
 			{ provide: TrainingStore, useValue: { active: signal(TRAINING), load: vi.fn() } },
@@ -219,7 +222,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('opens the exercise the run deals onto the board', async () => {
-		const { session, run, board } = configure(createRepository());
+		const { session, run, board } = configure(createCycle());
 
 		await enter(session);
 
@@ -228,8 +231,8 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('keeps the exercise and its board when the section is left and reopened', async () => {
-		const repository = createRepository();
-		const { session, run, board } = configure(repository);
+		const cycle = createCycle();
+		const { session, run, board } = configure(cycle);
 
 		await enter(session);
 
@@ -238,7 +241,7 @@ describe('TrainingSolveSession', () => {
 		session.pause();
 		await enter(session);
 
-		expect(repository.nextCycleSlot).toHaveBeenCalledTimes(1);
+		expect(cycle.nextItem).toHaveBeenCalledTimes(1);
 		expect(run.current()?.puzzle.uuid).toBe('puzzle-1');
 		expect(board.puzzle()?.id).toBe('AAA11');
 		expect(board.cursor()).toBe(cursor);
@@ -249,7 +252,7 @@ describe('TrainingSolveSession', () => {
 	 * through would otherwise be run again as if it had just been asked for.
 	 */
 	it('plays the move the line was left standing on when the exercise is opened again', async () => {
-		const { session, board } = configure(createRepository());
+		const { session, board } = configure(createCycle());
 
 		await enter(session);
 
@@ -272,7 +275,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('records only the time the exercise spent on screen', async () => {
-		const { session, board, attempts } = configure(createRepository());
+		const { session, board, attempts } = configure(createCycle());
 
 		await enter(session);
 		vi.advanceTimersByTime(3000);
@@ -296,7 +299,7 @@ describe('TrainingSolveSession', () => {
 	 * clock is paused and picked up by the very calls that pause and pick up the attempt's.
 	 */
 	it('keeps the hint on the clock the duration is measured by', async () => {
-		const { session, board } = configure(createRepository());
+		const { session, board } = configure(createCycle());
 
 		await enter(session);
 		vi.advanceTimersByTime(HINT_DELAY_MS - OPENING - 1000);
@@ -313,7 +316,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('stamps the attempt with when the exercise opened and when it settled', async () => {
-		const { session, board, attempts } = configure(createRepository());
+		const { session, board, attempts } = configure(createCycle());
 
 		await enter(session);
 		await settleSolved(board);
@@ -326,7 +329,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('carries the clock across a round trip instead of restarting it', async () => {
-		const { session, board, attempts } = configure(createRepository());
+		const { session, board, attempts } = configure(createCycle());
 
 		await enter(session);
 		vi.advanceTimersByTime(3000);
@@ -344,8 +347,8 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('submits the attempt once, however many times the page is reopened', async () => {
-		const repository = createRepository();
-		const { session, board } = configure(repository);
+		const cycle = createCycle();
+		const { session, board } = configure(cycle);
 
 		await enter(session);
 		await settleSolved(board);
@@ -354,12 +357,12 @@ describe('TrainingSolveSession', () => {
 		await enter(session);
 		await settleSolved(board);
 
-		expect(repository.submitCycleAttempt).toHaveBeenCalledTimes(1);
+		expect(cycle.close).toHaveBeenCalledTimes(1);
 	});
 
 	it('starts a fresh run once the previous one is done', async () => {
-		const repository = createRepository(true);
-		const { session, run, board } = configure(repository);
+		const cycle = createCycle(true);
+		const { session, run, board } = configure(cycle);
 
 		await enter(session);
 		await settleSolved(board);
@@ -369,12 +372,12 @@ describe('TrainingSolveSession', () => {
 		session.pause();
 		await enter(session);
 
-		expect(repository.nextCycleSlot).toHaveBeenCalledTimes(2);
+		expect(cycle.nextItem).toHaveBeenCalledTimes(2);
 		expect(run.current()?.puzzle.uuid).toBe('puzzle-2');
 	});
 
 	it('writes a draft attempt row as soon as the exercise is on the board', async () => {
-		const { session, attempts } = configure(createRepository());
+		const { session, attempts } = configure(createCycle());
 
 		await enter(session);
 
@@ -390,7 +393,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('keeps the clock flowing into the row with nothing being played', async () => {
-		const { session, attempts } = configure(createRepository());
+		const { session, attempts } = configure(createCycle());
 
 		await enter(session);
 
@@ -402,7 +405,7 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('picks a stored draft back up instead of restarting the clock', async () => {
-		const { session, attempts } = configure(createRepository());
+		const { session, attempts } = configure(createCycle());
 
 		await enter(session);
 		vi.advanceTimersByTime(3000);
@@ -411,8 +414,8 @@ describe('TrainingSolveSession', () => {
 
 		TestBed.resetTestingModule();
 
-		const repository = createRepository();
-		const reloaded = configure(repository, attempts);
+		const cycle = createCycle();
+		const reloaded = configure(cycle, attempts);
 
 		await enter(reloaded.session);
 		vi.advanceTimersByTime(2000);
@@ -435,7 +438,7 @@ describe('TrainingSolveSession', () => {
 
 		attempts.drafts.set(STORED_DRAFT.slotId, STORED_DRAFT);
 
-		const { session } = configure(createRepository(), attempts);
+		const { session } = configure(createCycle(), attempts);
 
 		await enter(session);
 		await vi.advanceTimersByTimeAsync(SOLVE_FLUSH_INTERVAL_MS * 2);
@@ -458,7 +461,7 @@ describe('TrainingSolveSession', () => {
 
 		attempts.drafts.set(STORED_DRAFT.slotId, STORED_DRAFT);
 
-		const { session, board } = configure(createRepository(), attempts);
+		const { session, board } = configure(createCycle(), attempts);
 
 		await enter(session);
 
@@ -475,7 +478,7 @@ describe('TrainingSolveSession', () => {
 
 		attempts.drafts.set(STORED_DRAFT.slotId, STORED_DRAFT);
 
-		const { session, board } = configure(createRepository(), attempts);
+		const { session, board } = configure(createCycle(), attempts);
 
 		await enter(session);
 
@@ -494,8 +497,8 @@ describe('TrainingSolveSession', () => {
 	});
 
 	it('holds the attempt back while the miss is still being worked on', async () => {
-		const repository = createRepository();
-		const { session, board, attempts } = configure(repository);
+		const cycle = createCycle();
+		const { session, board, attempts } = configure(cycle);
 
 		await enter(session);
 		await settleFailed(board);
@@ -503,22 +506,19 @@ describe('TrainingSolveSession', () => {
 
 		// The verdict is sealed, the exercise is not: nothing has been recorded, and the
 		// clock is still running on it.
-		expect(repository.submitCycleAttempt).not.toHaveBeenCalled();
+		expect(cycle.close).not.toHaveBeenCalled();
 		expect(attempts.rows.size).toBe(0);
 
 		patchState(board, { closure: 'revealed' });
 		TestBed.tick();
 		await vi.advanceTimersByTimeAsync(0);
 
-		expect(repository.submitCycleAttempt).toHaveBeenCalledWith(
-			'training-1',
-			expect.objectContaining({ uuid: 'item-1' }),
-		);
+		expect(cycle.close).toHaveBeenCalledWith('training-1', 'cycle-1');
 		expect(onlyRow(attempts)).toMatchObject({ solved: false, durationMs: OPENING + 4000 });
 	});
 
 	it('seals the draft into an attempt once the exercise closes', async () => {
-		const { session, board, attempts } = configure(createRepository());
+		const { session, board, attempts } = configure(createCycle());
 
 		await enter(session);
 		await settleSolved(board);

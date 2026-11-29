@@ -12,6 +12,12 @@ import {
 } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+	AttemptDraft,
+	AttemptIdentity,
+	AttemptOutcome,
+	AttemptProgress,
+} from '@app/definition/attempt-draft.type';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationPuzzleRow,
@@ -23,16 +29,16 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import {
-	AttemptDraft,
-	AttemptDraftUseCase,
-	AttemptIdentity,
-	AttemptOutcome,
-	AttemptProgress,
-} from '@app/use-case/attempt-draft.use-case';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
+import { CloseCalibrationRoundUseCase } from '@app/use-case/close-calibration-round.use-case';
+import { CloseCycleUseCase } from '@app/use-case/close-cycle.use-case';
+import { CreateCalibrationRoundUseCase } from '@app/use-case/create-calibration-round.use-case';
+import { GetCalibrationRoundPuzzlesUseCase } from '@app/use-case/get-calibration-round-puzzles.use-case';
+import { GetNextCycleItemUseCase } from '@app/use-case/get-next-cycle-item.use-case';
+import { SealAttemptUseCase } from '@app/use-case/seal-attempt.use-case';
+import { SetTrainingGoalUseCase } from '@app/use-case/set-training-goal.use-case';
+import { StartCycleUseCase } from '@app/use-case/start-cycle.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
-import { TrainingEngineUseCase } from '@app/use-case/training-engine.use-case';
-import { TrainingRunEngineUseCase } from '@app/use-case/training-run-engine.use-case';
 import { born } from '@app/util/sync/local-record';
 
 const TRAINING = 'training-1';
@@ -225,7 +231,10 @@ function cyclePush(): PushTrainingResult['uuids'] {
 async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training('calibrating'));
 	await repository.upsert('calibrationRound', refineRound());
-	await repository.upsertMany('calibrationPuzzle', POSITIONS.map((position) => dealt(position)));
+	await repository.upsertMany(
+		'calibrationPuzzle',
+		POSITIONS.map((position) => dealt(position)),
+	);
 	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
@@ -234,9 +243,15 @@ async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
 
 async function seedCycle(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training('running'));
-	await repository.upsertMany('trainingPuzzle', POSITIONS.map((position) => exercise(position)));
+	await repository.upsertMany(
+		'trainingPuzzle',
+		POSITIONS.map((position) => exercise(position)),
+	);
 	await repository.upsert('cycle', pass());
-	await repository.upsertMany('cycleItem', POSITIONS.map((position) => slot(position)));
+	await repository.upsertMany(
+		'cycleItem',
+		POSITIONS.map((position) => slot(position)),
+	);
 	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
@@ -246,7 +261,10 @@ async function seedCycle(repository: LocalDataRepository): Promise<void> {
 async function seedPlanning(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training('planning'));
 	await repository.upsert('trainingGoal', goal());
-	await repository.upsertMany('trainingPuzzle', POSITIONS.map((position) => exercise(position)));
+	await repository.upsertMany(
+		'trainingPuzzle',
+		POSITIONS.map((position) => exercise(position)),
+	);
 }
 
 function configure() {
@@ -267,36 +285,41 @@ function configure() {
 	return {
 		repository: TestBed.inject(LocalDataRepository),
 		rekey: TestBed.inject(RekeyUseCase),
-		drafts: TestBed.inject(AttemptDraftUseCase),
-		run: TestBed.inject(TrainingRunEngineUseCase),
-		engine: TestBed.inject(TrainingEngineUseCase),
+		drafts: TestBed.inject(PuzzleAttemptRepository),
+		seal: TestBed.inject(SealAttemptUseCase),
+		createRound: TestBed.inject(CreateCalibrationRoundUseCase),
+		roundPuzzles: TestBed.inject(GetCalibrationRoundPuzzlesUseCase),
+		closeRound: TestBed.inject(CloseCalibrationRoundUseCase),
+		nextItem: TestBed.inject(GetNextCycleItemUseCase),
+		closeCycle: TestBed.inject(CloseCycleUseCase),
+		setGoal: TestBed.inject(SetTrainingGoalUseCase),
+		startCycle: TestBed.inject(StartCycleUseCase),
 	};
 }
 
 describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 	let repository: LocalDataRepository;
 	let rekey: RekeyUseCase;
-	let drafts: AttemptDraftUseCase;
-	let run: TrainingRunEngineUseCase;
-	let engine: TrainingEngineUseCase;
+	let run: ReturnType<typeof configure>;
 
 	beforeEach(() => {
-		({ repository, rekey, drafts, run, engine } = configure());
+		run = configure();
+		({ repository, rekey } = run);
 	});
 
 	describe('in a refine round whose first exercise already went up', () => {
 		beforeEach(async () => {
 			await seedRefineRound(repository);
-			await drafts.seal(draft('attempt-1', refineIdentity(0)), outcome());
+			await run.seal.execute(draft('attempt-1', refineIdentity(0)), outcome());
 			await rekey.execute(TRAINING, refinePush());
 		});
 
 		it('closes a refine round when called with the uuid it had before the push', async () => {
-			await expect(run.submitCalibrationAttempt(ROUND)).resolves.toBe('pending');
+			await expect(run.closeRound.execute(ROUND)).resolves.toBe('pending');
 		});
 
 		it('seals the next refine attempt under the rekeyed round', async () => {
-			await drafts.seal(draft('attempt-2', refineIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-2', refineIdentity(1)), outcome());
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
 				trainingUuid: server(TRAINING),
@@ -305,9 +328,9 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it('counts as played the exercise sealed with the old uuids', async () => {
-			await drafts.seal(draft('attempt-2', refineIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-2', refineIdentity(1)), outcome());
 
-			await expect(run.listRoundPuzzles(server(ROUND))).resolves.toMatchObject({
+			await expect(run.roundPuzzles.execute(server(ROUND))).resolves.toMatchObject({
 				total: POSITIONS.length,
 				attempted: 2,
 			});
@@ -322,7 +345,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it('opens the next round of a new training with its old uuid', async () => {
-			const { round } = await run.createRound(TRAINING);
+			const { round } = await run.createRound.execute(TRAINING);
 
 			expect(round.trainingUuid).toBe(server(TRAINING));
 		});
@@ -331,13 +354,13 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 	describe('in a cycle whose first exercise already went up', () => {
 		beforeEach(async () => {
 			await seedCycle(repository);
-			await drafts.seal(draft('attempt-1', cycleIdentity(0)), outcome());
-			await drafts.save(draft('attempt-2', cycleIdentity(1)), progress());
+			await run.seal.execute(draft('attempt-1', cycleIdentity(0)), outcome());
+			await run.drafts.upsertDraft(draft('attempt-2', cycleIdentity(1)), progress());
 			await rekey.execute(TRAINING, cyclePush());
 		});
 
 		it('seals the next cycle attempt under the rekeyed slot', async () => {
-			await drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
 				cycleItemUuid: server('item-2'),
@@ -345,13 +368,13 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it('closes the draft the push moved when the exercise is sealed', async () => {
-			await drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 
 			await expect(repository.list('attemptDraft')).resolves.toEqual([]);
 		});
 
 		it('keeps one draft when it is flushed with the old identity', async () => {
-			await drafts.save(draft('attempt-2', cycleIdentity(1)), progress());
+			await run.drafts.upsertDraft(draft('attempt-2', cycleIdentity(1)), progress());
 
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
 				{ slotId: server('item-2') },
@@ -359,18 +382,18 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it('does not serve again the slot that was just solved', async () => {
-			await drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 
-			const next = await run.nextCycleSlot(TRAINING);
+			const next = await run.nextItem.execute(TRAINING);
 
 			expect(next?.item.lichessId).toBe(lichessId(2));
 		});
 
 		it('closes the pass when its last slot is sealed with the uuids the run kept', async () => {
-			await drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome());
-			await drafts.seal(draft('attempt-3', cycleIdentity(2)), outcome());
+			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
+			await run.seal.execute(draft('attempt-3', cycleIdentity(2)), outcome());
 
-			await expect(run.submitCycleAttempt(TRAINING, slot(2))).resolves.toBe(true);
+			await expect(run.closeCycle.execute(TRAINING, slot(2).cycleUuid)).resolves.toBe(true);
 		});
 	});
 
@@ -388,7 +411,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it("saves the goal of the active training with the row's old uuid", async () => {
-			await engine.setGoal(TRAINING, { puzzlesPerDay: 20 });
+			await run.setGoal.execute(TRAINING, { puzzlesPerDay: 20 });
 
 			const goals = await repository.listBy('trainingGoal', 'trainingUuid', server(TRAINING));
 
@@ -396,7 +419,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 
 		it("starts a cycle on the active training with the row's old uuid", async () => {
-			await engine.startCycle(TRAINING);
+			await run.startCycle.execute(TRAINING);
 
 			await expect(
 				repository.listBy('cycle', 'trainingUuid', server(TRAINING)),
@@ -407,13 +430,13 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 	describe('when a seal races the push that rekeys its slot', () => {
 		beforeEach(async () => {
 			await seedCycle(repository);
-			await drafts.seal(draft('attempt-1', cycleIdentity(0)), outcome());
+			await run.seal.execute(draft('attempt-1', cycleIdentity(0)), outcome());
 		});
 
 		it('leaves no orphan when the rekey commits before the seal', async () => {
 			await Promise.all([
 				rekey.execute(TRAINING, cyclePush()),
-				drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome()),
+				run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome()),
 			]);
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
@@ -423,7 +446,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 
 		it('leaves no orphan when the seal commits before the rekey', async () => {
 			await Promise.all([
-				drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome()),
+				run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome()),
 				rekey.execute(TRAINING, cyclePush()),
 			]);
 

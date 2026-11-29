@@ -30,7 +30,7 @@ import {
 	setNodes,
 	setRefs,
 } from '@app/util/sync/tree-nodes';
-import { expectedCycleItems } from '@app/util/whole-cycle';
+import { expectedCycleItems } from '@app/util/training/whole-cycle';
 
 /** A tree ready to push, with the list its response will have to confirm. */
 export interface TrainingTreePush {

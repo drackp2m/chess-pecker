@@ -1,63 +1,41 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { I18n, i18nRef } from '@app/i18n';
-import { TrainingRepository } from '@app/repository/training.repository';
-import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
+import {
+	CATALOG_READY,
+	TRAINING,
+	configureTrainingDatabase,
+	round,
+	seedTraining,
+	training,
+} from '@app/testing/training.harness';
+import { CreateCalibrationRoundUseCase } from '@app/use-case/create-calibration-round.use-case';
+import { SelectTrainingSetUseCase } from '@app/use-case/select-training-set.use-case';
 import { HttpError } from '@app/util/http-error';
 import { LocalFailureError } from '@app/util/local-failure-error';
-
-const TRAINING = 'training-1';
 
 const FALLBACK = i18nRef(I18n.training.START_CYCLE_ERROR);
 
 const CATALOG_EMPTY = { key: I18n.common.CATALOG_EMPTY };
 
-function emptyRepository() {
-	return {
-		listBy: vi.fn(() => Promise.resolve([])),
-		listRandomByRating: vi.fn(() => Promise.resolve([])),
-		upsert: vi.fn((_store: string, row: unknown) => Promise.resolve(row)),
-		upsertMany: vi.fn(() => Promise.resolve()),
-	};
+async function calibratingTraining(): Promise<CreateCalibrationRoundUseCase> {
+	const repository = configureTrainingDatabase();
+
+	await seedTraining(repository, { trainings: [training('calibrating')] });
+
+	return TestBed.inject(CreateCalibrationRoundUseCase);
 }
 
-function trainingsAt(status: 'calibrating' | 'planning') {
-	return {
-		find: vi.fn(() => Promise.resolve({ uuid: TRAINING, status })),
-		currentGoal: vi.fn(() => Promise.resolve(undefined)),
-		updateStatus: vi.fn(() => Promise.resolve()),
-	};
-}
+async function calibratedTraining(): Promise<SelectTrainingSetUseCase> {
+	const repository = configureTrainingDatabase([CATALOG_READY]);
 
-function calibratingTraining(): LocalCalibrationUseCase {
-	TestBed.configureTestingModule({
-		providers: [
-			{ provide: TrainingRepository, useValue: emptyRepository() },
-			{ provide: LocalTrainingUseCase, useValue: trainingsAt('calibrating') },
-		],
+	await seedTraining(repository, {
+		trainings: [training('planning')],
+		rounds: [round(1, { outcome: 'accept' })],
 	});
 
-	return TestBed.inject(LocalCalibrationUseCase);
-}
-
-function calibratedTraining(): LocalCycleUseCase {
-	TestBed.configureTestingModule({
-		providers: [
-			{ provide: TrainingRepository, useValue: emptyRepository() },
-			{ provide: LocalTrainingUseCase, useValue: trainingsAt('planning') },
-			{
-				provide: LocalCalibrationUseCase,
-				useValue: {
-					findAcceptedRound: vi.fn(() => Promise.resolve({ uuid: 'round-1', rating: 1500 })),
-				},
-			},
-		],
-	});
-
-	return TestBed.inject(LocalCycleUseCase);
+	return TestBed.inject(SelectTrainingSetUseCase);
 }
 
 async function refusalOf(run: () => Promise<unknown>) {
@@ -78,15 +56,15 @@ describe('an empty local catalogue', () => {
 	});
 
 	it('stops a calibration round with the reason the screen can print', async () => {
-		const calibration = calibratingTraining();
+		const useCase = await calibratingTraining();
 
-		expect(await refusalOf(() => calibration.createRound(TRAINING))).toEqual(CATALOG_EMPTY);
+		expect(await refusalOf(() => useCase.execute(TRAINING))).toEqual(CATALOG_EMPTY);
 	});
 
 	it('stops the set selection with the same reason', async () => {
-		const cycles = calibratedTraining();
+		const useCase = await calibratedTraining();
 
-		expect(await refusalOf(() => cycles.selectSet(TRAINING, 10))).toEqual(CATALOG_EMPTY);
+		expect(await refusalOf(() => useCase.execute(TRAINING, 10))).toEqual(CATALOG_EMPTY);
 	});
 
 	it('still falls back for anything that is not a local failure', () => {

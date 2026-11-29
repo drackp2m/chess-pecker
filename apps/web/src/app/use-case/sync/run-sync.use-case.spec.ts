@@ -8,7 +8,7 @@ import { CatalogCursorRepository } from '@app/repository/catalog-cursor.reposito
 import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { SessionStore } from '@app/store/session.store';
-import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
+import { RepairAllCyclesUseCase } from '@app/use-case/repair-all-cycles.use-case';
 import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
@@ -94,7 +94,7 @@ function configure(options: Options = {}) {
 			{ provide: PullPuzzleCatalogUseCase, useValue: catalog },
 			{ provide: CatalogCursorRepository, useValue: { find: () => Promise.resolve(undefined) } },
 			{ provide: PuzzleRepository, useValue: { countCatalog: () => Promise.resolve(0) } },
-			{ provide: RepairCycleUseCase, useValue: { repairAll: () => Promise.resolve([]) } },
+			{ provide: RepairAllCyclesUseCase, useValue: { execute: () => Promise.resolve([]) } },
 			{ provide: OrphanRepairUseCase, useValue: { execute: () => Promise.resolve(0) } },
 			{ provide: PullSharesUseCase, useValue: { execute: () => Promise.resolve() } },
 			{

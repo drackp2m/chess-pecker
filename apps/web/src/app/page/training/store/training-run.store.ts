@@ -14,11 +14,16 @@ import {
 	CalibrationRoundRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { SyncStore } from '@app/store/sync.store';
+import { CloseCalibrationRoundUseCase } from '@app/use-case/close-calibration-round.use-case';
+import { CloseCycleUseCase } from '@app/use-case/close-cycle.use-case';
+import { CreateCalibrationRoundUseCase } from '@app/use-case/create-calibration-round.use-case';
 import {
-	RunRoundPuzzles,
-	TrainingRunEngineUseCase,
-} from '@app/use-case/training-run-engine.use-case';
+	CalibrationRoundPuzzles,
+	GetCalibrationRoundPuzzlesUseCase,
+} from '@app/use-case/get-calibration-round-puzzles.use-case';
+import { GetNextCycleItemUseCase } from '@app/use-case/get-next-cycle-item.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { HttpError } from '@app/util/http-error';
 
@@ -42,7 +47,12 @@ export class TrainingRunStore extends signalStore(
 	/** The round that accepted its band is the last one: the training moves on to planning. */
 	readonly isCalibrated = computed(() => 'accept' === this.roundOutcome());
 
-	private readonly engine = inject(TrainingRunEngineUseCase);
+	private readonly repository = inject(TrainingRepository);
+	private readonly createCalibrationRoundUseCase = inject(CreateCalibrationRoundUseCase);
+	private readonly getCalibrationRoundPuzzlesUseCase = inject(GetCalibrationRoundPuzzlesUseCase);
+	private readonly closeCalibrationRoundUseCase = inject(CloseCalibrationRoundUseCase);
+	private readonly getNextCycleItemUseCase = inject(GetNextCycleItemUseCase);
+	private readonly closeCycleUseCase = inject(CloseCycleUseCase);
 	private readonly sync = inject(SyncStore);
 
 	async begin(training: TrainingRow): Promise<void> {
@@ -140,16 +150,16 @@ export class TrainingRunStore extends signalStore(
 	}
 
 	private async beginCalibration(uuid: string): Promise<void> {
-		const rounds = await this.engine.listRounds(uuid);
+		const rounds = await this.repository.listRounds(uuid);
 		const last = rounds.at(-1);
 
 		if ('pending' === last?.outcome) {
-			this.openRound(last, await this.engine.listRoundPuzzles(last.uuid));
+			this.openRound(last, await this.getCalibrationRoundPuzzlesUseCase.execute(last.uuid));
 
 			return;
 		}
 
-		const { round, puzzles } = await this.engine.createRound(uuid);
+		const { round, puzzles } = await this.createCalibrationRoundUseCase.execute(uuid);
 
 		this.openRound(round, { total: puzzles.length, attempted: 0, puzzles });
 	}
@@ -158,7 +168,7 @@ export class TrainingRunStore extends signalStore(
 	 * A round resumed halfway is opened on the exercise it was left at, not on the first
 	 * one it still has: what is left says nothing about how far in it is.
 	 */
-	private openRound(round: CalibrationRoundRow, dealt: RunRoundPuzzles): void {
+	private openRound(round: CalibrationRoundRow, dealt: CalibrationRoundPuzzles): void {
 		const [first, ...rest] = dealt.puzzles;
 
 		patchState(this, {
@@ -180,7 +190,7 @@ export class TrainingRunStore extends signalStore(
 			return true;
 		}
 
-		const outcome = await this.engine.submitCalibrationAttempt(round.uuid);
+		const outcome = await this.closeCalibrationRoundUseCase.execute(round.uuid);
 
 		if ('pending' !== outcome) {
 			patchState(this, { queue: [], roundOutcome: outcome, notice: describeOutcome(outcome) });
@@ -204,7 +214,7 @@ export class TrainingRunStore extends signalStore(
 			return true;
 		}
 
-		const cycleFinished = await this.engine.submitCycleAttempt(uuid, current.cycleItem);
+		const cycleFinished = await this.closeCycleUseCase.execute(uuid, current.cycleItem.cycleUuid);
 
 		if (cycleFinished) {
 			patchState(this, { notice: i18nRef(I18n.training.CYCLE_COMPLETE) });
@@ -223,9 +233,9 @@ export class TrainingRunStore extends signalStore(
 	}
 
 	private async fetchNextSlot(uuid: string): Promise<TrainingRunSlot | null> {
-		const slot = await this.engine.nextCycleSlot(uuid);
+		const slot = await this.getNextCycleItemUseCase.execute(uuid);
 
-		return null === slot
+		return undefined === slot
 			? null
 			: { puzzle: slot.puzzle, cycleItem: slot.item, position: slot.item.position };
 	}

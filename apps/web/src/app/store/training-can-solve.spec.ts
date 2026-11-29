@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
-import { TrainingEngineUseCase } from '@app/use-case/training-engine.use-case';
 
 const NOW = new Date('2026-08-25T09:00:00.000Z');
 
@@ -45,7 +44,6 @@ function progress(cycles: readonly CycleProgress[]): TrainingProgress {
 function configure(active: TrainingRow | null, cycles: readonly CycleProgress[]): TrainingStore {
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingEngineUseCase, useValue: {} },
 			{
 				provide: SyncStore,
 				useValue: { isSyncing: () => false, pending: () => 0, lastSyncedAt: () => null },

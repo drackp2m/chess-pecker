@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { planCycleRepair } from '@app/util/cycle-repair';
+import { planCycleRepair } from '@app/util/training/cycle-repair';
 
 interface Entry {
 	readonly uuid: string;
