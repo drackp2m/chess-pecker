@@ -53,7 +53,7 @@ export class TrainingEngineUseCase {
 	}
 
 	async repairCycle(cycleUuid: string): Promise<void> {
-		await this.repair.execute(await this.keys.current('cycle', cycleUuid));
+		await this.repair.execute(await this.keys.getCurrentKey('cycle', cycleUuid));
 	}
 
 	async finish(uuid: string): Promise<void> {
@@ -86,6 +86,6 @@ export class TrainingEngineUseCase {
 	}
 
 	private training(uuid: string): Promise<string> {
-		return this.keys.current('training', uuid);
+		return this.keys.getCurrentKey('training', uuid);
 	}
 }

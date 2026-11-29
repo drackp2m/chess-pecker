@@ -40,12 +40,12 @@ export class ShareMirrorUseCase {
 	private readonly cursors = inject(SyncCursorRepository);
 
 	async read(): Promise<readonly ShareRow[]> {
-		return this.localRepository.readAll();
+		return this.localRepository.list('share');
 	}
 
 	/** What was just sent, written down before the next pass would have brought it back. */
 	async record(share: PuzzleShare): Promise<ShareRow> {
-		return this.localRepository.save(toShareRow(share));
+		return this.localRepository.upsert('share', toShareRow(share));
 	}
 
 	/**
@@ -54,7 +54,7 @@ export class ShareMirrorUseCase {
 	 * and the pass costs no trip at all.
 	 */
 	async pull(summary: SyncEntitySummary): Promise<boolean> {
-		const stored = await this.cursors.findCursor('share');
+		const stored = await this.cursors.find('syncCursor', 'share');
 
 		if (!isBehind(stored, summary)) {
 			return false;
@@ -62,7 +62,7 @@ export class ShareMirrorUseCase {
 
 		const written = await this.walk(stored?.cursor ?? undefined);
 
-		await this.cursors.saveCursor('share', { cursor: summary.cursor, count: summary.count });
+		await this.cursors.upsertCursor('share', { cursor: summary.cursor, count: summary.count });
 
 		return 0 < written;
 	}
@@ -86,7 +86,7 @@ export class ShareMirrorUseCase {
 				return written;
 			}
 
-			await this.localRepository.saveAll(shares.map(toShareRow));
+			await this.localRepository.upsertMany('share', shares.map(toShareRow));
 			written += shares.length;
 
 			const last = shares[shares.length - 1]?.updatedAt;

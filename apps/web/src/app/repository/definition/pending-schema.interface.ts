@@ -1,6 +1,7 @@
 import { DBSchema, IDBPObjectStore } from 'idb';
 
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
+import type { RepositoryTable, TransactionMode } from '@app/repository/generic.repository';
 
 /**
  * Any syncable row, seen through the only part sync looks at: its key, its stamps and how it
@@ -31,3 +32,5 @@ export type PendingStore<M extends IDBTransactionMode> = IDBPObjectStore<
 	'row',
 	M
 >;
+
+export type PendingTable<M extends TransactionMode> = RepositoryTable<PendingSchema, 'row', M>;

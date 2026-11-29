@@ -23,7 +23,7 @@ function swept(over: Partial<CatalogCursorState> = {}): CatalogCursorState {
 }
 
 function configure(state: CatalogCursorState | undefined, localCount = 0) {
-	const cursors = { findState: vi.fn(() => Promise.resolve(state)) };
+	const cursors = { find: vi.fn(() => Promise.resolve(state)) };
 	const puzzles = { countCatalog: vi.fn(() => Promise.resolve(localCount)) };
 
 	TestBed.configureTestingModule({

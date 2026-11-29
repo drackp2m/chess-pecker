@@ -22,7 +22,7 @@ export class AssertCatalogDownloadedUseCase {
 	}
 
 	private async isDownloaded(): Promise<boolean> {
-		const state = await this.cursors.findState();
+		const state = await this.cursors.find();
 
 		if (undefined === state || 0 === state.total) {
 			return false;

@@ -9,18 +9,18 @@ import { GenericRepository } from '@app/repository/generic.repository';
 })
 export class AttemptRepository extends GenericRepository<AppSchema> {
 	async findNearestBefore(lichessId: string, at: Date): Promise<AttemptRow | undefined> {
-		const attempts = await this.findAll('attempt');
+		const attempts = await this.list('attempt');
 
 		return attempts
 			.filter((attempt) => attempt.lichessId === lichessId && attempt.updatedAt <= at)
 			.sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())[0];
 	}
 
-	findRangeByUpdatedAt(from: Date, to: Date): Promise<AttemptRow[]> {
-		return this.findAllByIndex('attempt', 'updatedAt', IDBKeyRange.bound(from, to));
+	listByUpdatedAt(from: Date, to: Date): Promise<AttemptRow[]> {
+		return this.listBy('attempt', 'updatedAt', IDBKeyRange.bound(from, to));
 	}
 
-	countRangeByUpdatedAt(from: Date, to: Date): Promise<number> {
-		return this.countByIndex('attempt', 'updatedAt', IDBKeyRange.bound(from, to));
+	countByUpdatedAt(from: Date, to: Date): Promise<number> {
+		return this.countBy('attempt', 'updatedAt', IDBKeyRange.bound(from, to));
 	}
 }

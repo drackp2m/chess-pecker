@@ -49,7 +49,7 @@ export class ListTrainingHistoryUseCase {
 			return [];
 		}
 
-		const rows = await this.attempts.findAllByIndex('attempt', 'trainingUuid', scope.trainingUuid);
+		const rows = await this.attempts.listBy('attempt', 'trainingUuid', scope.trainingUuid);
 		const finished = rows
 			.filter((row) => scope.kind === row.kind)
 			.filter((row) => placement.keeps(row))
@@ -65,10 +65,10 @@ export class ListTrainingHistoryUseCase {
 
 		return {
 			...scope,
-			trainingUuid: await this.keys.current('training', scope.trainingUuid),
+			trainingUuid: await this.keys.getCurrentKey('training', scope.trainingUuid),
 			...(undefined === roundUuid
 				? {}
-				: { roundUuid: await this.keys.current('calibrationRound', roundUuid) }),
+				: { roundUuid: await this.keys.getCurrentKey('calibrationRound', roundUuid) }),
 		};
 	}
 
@@ -87,7 +87,7 @@ export class ListTrainingHistoryUseCase {
 			return undefined;
 		}
 
-		const dealt = await this.local.findAllByIndex('calibrationPuzzle', 'roundUuid', roundUuid);
+		const dealt = await this.local.listBy('calibrationPuzzle', 'roundUuid', roundUuid);
 		const positions = new Map(dealt.map((row) => [row.lichessId, row.position]));
 
 		return {

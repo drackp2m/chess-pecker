@@ -62,15 +62,15 @@ export class TrainingRunEngineUseCase {
 	async submitCycleAttempt(trainingUuid: string, item: CycleItemRow): Promise<boolean> {
 		return this.cycles.closeIfComplete(
 			await this.training(trainingUuid),
-			await this.keys.current('cycle', item.cycleUuid),
+			await this.keys.getCurrentKey('cycle', item.cycleUuid),
 		);
 	}
 
 	private training(uuid: string): Promise<string> {
-		return this.keys.current('training', uuid);
+		return this.keys.getCurrentKey('training', uuid);
 	}
 
 	private round(uuid: string): Promise<string> {
-		return this.keys.current('calibrationRound', uuid);
+		return this.keys.getCurrentKey('calibrationRound', uuid);
 	}
 }

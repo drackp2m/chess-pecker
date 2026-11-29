@@ -4,9 +4,9 @@ import { StoreNames } from 'idb';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { PendingRow, PendingStore } from '@app/repository/definition/pending-schema.interface';
+import { PendingRow, PendingTable } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
-import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
 import { TrainingTreePush } from '@app/use-case/sync/training-tree.use-case';
 import { confirmed, rejected } from '@app/util/sync/local-record';
 
@@ -15,7 +15,7 @@ export interface SyncConfirmCount {
 	readonly rejected: number;
 }
 
-type ConfirmStore = PendingStore<'readwrite'>;
+type ConfirmTable = PendingTable<'readwrite'>;
 
 type Settle = (row: PendingRow) => PendingRow | undefined;
 
@@ -56,7 +56,7 @@ export class SyncConfirmUseCase {
 			reasons: toReasons(result.rejected),
 		};
 
-		return this.repository.runInTransaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
+		return this.repository.transaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
 			let settled = NOTHING_SETTLED;
 
 			for (const entity of SYNC_ENTITIES) {
@@ -74,14 +74,14 @@ export class SyncConfirmUseCase {
 	async rejectAll(push: TrainingTreePush, reason: string): Promise<SyncConfirmCount> {
 		const rejectedAt = new Date();
 
-		return this.repository.runInTransaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
+		return this.repository.transaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
 			let count = 0;
 
 			for (const entity of SYNC_ENTITIES) {
-				const store = transaction.objectStore(entity) as unknown as ConfirmStore;
+				const table = pendingTable(transaction, entity);
 
 				for (const [uuid, sentAt] of push.manifest[entity]) {
-					count += await settleRow(store, uuid, refusing(sentAt, rejectedAt, reason));
+					count += await settleRow(table, uuid, refusing(sentAt, rejectedAt, reason));
 				}
 			}
 
@@ -96,7 +96,7 @@ async function settleEntity(
 	push: TrainingTreePush,
 	settlement: Settlement,
 ): Promise<SyncConfirmCount> {
-	const store = transaction.objectStore(entity) as unknown as ConfirmStore;
+	const table = pendingTable(transaction, entity);
 	let settled = NOTHING_SETTLED;
 
 	for (const [localUuid, sentAt] of push.manifest[entity]) {
@@ -104,7 +104,7 @@ async function settleEntity(
 
 		if (undefined !== reason) {
 			const count = await settleRow(
-				store,
+				table,
 				localUuid,
 				refusing(sentAt, settlement.receivedAt, reason),
 			);
@@ -115,7 +115,7 @@ async function settleEntity(
 		}
 
 		const uuid = settlement.uuids[entity][localUuid] ?? localUuid;
-		const count = await settleRow(store, uuid, sealing(sentAt, settlement.receivedAt));
+		const count = await settleRow(table, uuid, sealing(sentAt, settlement.receivedAt));
 
 		settled = addSettled(settled, { confirmed: count, rejected: 0 });
 	}
@@ -124,15 +124,15 @@ async function settleEntity(
 }
 
 /** `0` when the row is gone: another tab may have taken it while the push was in flight. */
-async function settleRow(store: ConfirmStore, uuid: string, settle: Settle): Promise<number> {
-	const row = await store.get(uuid);
+async function settleRow(table: ConfirmTable, uuid: string, settle: Settle): Promise<number> {
+	const row = await table.find(uuid);
 	const settled = undefined === row ? undefined : settle(row);
 
 	if (undefined === settled) {
 		return 0;
 	}
 
-	await store.put(settled);
+	await table.upsert(settled);
 
 	return 1;
 }

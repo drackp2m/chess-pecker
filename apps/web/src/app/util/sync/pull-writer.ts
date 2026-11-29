@@ -1,8 +1,8 @@
 import type { SyncEntity } from '@chesspecker/api-definitions';
 
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { PendingStore } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
+import { pendingTable } from '@app/repository/local-data.repository';
 import { SyncableRow } from '@app/util/sync/local-record';
 
 export type PullTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
@@ -16,14 +16,14 @@ export async function absorbRow(
 		return 0;
 	}
 
-	const store = transaction.objectStore(entity) as unknown as PendingStore<'readwrite'>;
-	const stored = await store.get(row.uuid);
+	const table = pendingTable(transaction, entity);
+	const stored = await table.find(row.uuid);
 
 	if (undefined !== stored?.pendingSince) {
 		return 0;
 	}
 
-	await store.put(row);
+	await table.upsert(row);
 
 	return 1;
 }

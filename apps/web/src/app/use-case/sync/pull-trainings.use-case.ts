@@ -126,7 +126,7 @@ export class PullTrainingsUseCase {
 		for (const entity of SYNC_ENTITIES) {
 			const { cursor, count } = summary.entities[entity];
 
-			await this.cursors.saveCursor(entity, { cursor, count });
+			await this.cursors.upsertCursor(entity, { cursor, count });
 		}
 	}
 }

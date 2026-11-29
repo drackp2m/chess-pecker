@@ -61,8 +61,8 @@ function configure(
 		training: [],
 	};
 	const repository = {
-		findAllByIndex: vi.fn((store: string) => Promise.resolve(byStore[store] ?? [])),
-		countByIndex: vi.fn((store: string, index: string, value: unknown) =>
+		listBy: vi.fn((store: string) => Promise.resolve(byStore[store] ?? [])),
+		countBy: vi.fn((store: string, index: string, value: unknown) =>
 			Promise.resolve(
 				(byStore[store] ?? []).filter((row) => (row as Record<string, unknown>)[index] === value)
 					.length,
@@ -73,14 +73,14 @@ function configure(
 				(byStore[store] ?? []).find((row) => (row as { uuid?: string }).uuid === uuid),
 			),
 		),
-		insert: vi.fn((_store: string, row: unknown) => Promise.resolve(row)),
-		batchInsert: vi.fn().mockResolvedValue(undefined),
-		runInTransaction: vi.fn(
+		upsert: vi.fn((_store: string, row: unknown) => Promise.resolve(row)),
+		upsertMany: vi.fn().mockResolvedValue(undefined),
+		transaction: vi.fn(
 			(_stores: readonly string[], _mode: string, run: (transaction: unknown) => unknown) =>
 				Promise.resolve(
 					run({
-						objectStore: (name: 'cycle' | 'cycleItem' | 'training') => ({
-							put: (row: unknown) => {
+						table: (name: 'cycle' | 'cycleItem' | 'training') => ({
+							upsert: (row: unknown) => {
 								written[name].push(row);
 
 								return Promise.resolve();
@@ -136,8 +136,8 @@ describe('LocalCycleUseCase.startCycle', () => {
 
 		await cycles.startCycle(TRAINING);
 
-		expect(repository.runInTransaction).toHaveBeenCalledTimes(1);
-		expect(repository.runInTransaction).toHaveBeenCalledWith(
+		expect(repository.transaction).toHaveBeenCalledTimes(1);
+		expect(repository.transaction).toHaveBeenCalledWith(
 			['cycle', 'cycleItem', 'training'],
 			'readwrite',
 			expect.any(Function),
@@ -244,7 +244,7 @@ describe('LocalCycleUseCase.closeIfComplete', () => {
 		);
 
 		await expect(cycles.closeIfComplete(TRAINING, 'cycle-1')).resolves.toBe(true);
-		expect(repository.insert).toHaveBeenCalledWith(
+		expect(repository.upsert).toHaveBeenCalledWith(
 			'cycle',
 			expect.objectContaining({ status: 'finished' }),
 		);
@@ -259,7 +259,7 @@ describe('LocalCycleUseCase.closeIfComplete', () => {
 		);
 
 		await expect(cycles.closeIfComplete(TRAINING, 'cycle-1')).resolves.toBe(false);
-		expect(repository.insert).not.toHaveBeenCalled();
+		expect(repository.upsert).not.toHaveBeenCalled();
 	});
 
 	it('does not close a pass with a slot nobody has played yet', async () => {
@@ -318,7 +318,7 @@ describe('LocalCycleUseCase.declarePartial', () => {
 		const { cycles, repository } = configure([cycle(1, { expectedItems: 399 })], set(1000));
 
 		await expect(cycles.declarePartial([partial('cycle-1', 1000)])).resolves.toStrictEqual(1);
-		expect(repository.insert).toHaveBeenCalledWith(
+		expect(repository.upsert).toHaveBeenCalledWith(
 			'cycle',
 			expect.objectContaining({ uuid: 'cycle-1', expectedItems: 1000 }),
 		);
@@ -328,7 +328,7 @@ describe('LocalCycleUseCase.declarePartial', () => {
 		const { cycles, repository } = configure([cycle(1, { expectedItems: 1000 })], set(1000));
 
 		await expect(cycles.declarePartial([partial('cycle-1', 399)])).resolves.toStrictEqual(0);
-		expect(repository.insert).not.toHaveBeenCalled();
+		expect(repository.upsert).not.toHaveBeenCalled();
 	});
 
 	it('does not mark the row pending, because the number came from the server', async () => {
@@ -336,7 +336,7 @@ describe('LocalCycleUseCase.declarePartial', () => {
 
 		await cycles.declarePartial([partial('cycle-1', 1000)]);
 
-		expect(repository.insert).toHaveBeenCalledWith(
+		expect(repository.upsert).toHaveBeenCalledWith(
 			'cycle',
 			expect.not.objectContaining({ pendingSince: expect.anything() }),
 		);
@@ -346,6 +346,6 @@ describe('LocalCycleUseCase.declarePartial', () => {
 		const { cycles, repository } = configure([], set(1000));
 
 		await expect(cycles.declarePartial([partial('cycle-9', 1000)])).resolves.toStrictEqual(0);
-		expect(repository.insert).not.toHaveBeenCalled();
+		expect(repository.upsert).not.toHaveBeenCalled();
 	});
 });

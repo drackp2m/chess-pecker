@@ -17,10 +17,10 @@ const CATALOG_EMPTY = { key: I18n.common.CATALOG_EMPTY };
 
 function emptyRepository() {
 	return {
-		findAllByIndex: vi.fn(() => Promise.resolve([])),
-		sampleCatalogByRating: vi.fn(() => Promise.resolve([])),
-		insert: vi.fn((_store: string, row: unknown) => Promise.resolve(row)),
-		batchInsert: vi.fn(() => Promise.resolve()),
+		listBy: vi.fn(() => Promise.resolve([])),
+		listRandomByRating: vi.fn(() => Promise.resolve([])),
+		upsert: vi.fn((_store: string, row: unknown) => Promise.resolve(row)),
+		upsertMany: vi.fn(() => Promise.resolve()),
 	};
 }
 

@@ -25,13 +25,13 @@ export class SettingMirrorUseCase {
 
 	async pull(): Promise<SettingPull> {
 		const remote = await this.remoteRepository.list();
-		const local = await this.localRepository.findAll('setting');
+		const local = await this.localRepository.list('setting');
 		const { adopt, push } = mergeSettings(local, remote);
 		const adopted = await this.adoptAll(local, adopt);
 		const overruled = await this.pushAll(push);
 
 		return {
-			rows: await this.localRepository.findAll('setting'),
+			rows: await this.localRepository.list('setting'),
 			isChanged: adopted || overruled,
 		};
 	}
@@ -48,7 +48,7 @@ export class SettingMirrorUseCase {
 				setting.updatedAt,
 			);
 
-			return await this.localRepository.replace(setting, fromRemote(setting.type, answer, setting));
+			return await this.upsertUnchanged(setting, fromRemote(setting.type, answer, setting));
 		} catch (error) {
 			console.error(`Could not upload the \`${setting.type}\` setting`, error);
 
@@ -57,7 +57,7 @@ export class SettingMirrorUseCase {
 	}
 
 	async pushPending(): Promise<void> {
-		const rows = await this.localRepository.findAll('setting');
+		const rows = await this.localRepository.list('setting');
 
 		for (const row of rows) {
 			if (isPending(row)) {
@@ -66,13 +66,26 @@ export class SettingMirrorUseCase {
 		}
 	}
 
+	private async upsertUnchanged(
+		expected: Setting | undefined,
+		next: Setting,
+	): Promise<Setting | null> {
+		return this.localRepository.transaction(['setting'], 'readwrite', async (transaction) => {
+			const settings = transaction.table('setting');
+			const stored = await settings.find(next.type);
+			const isUnchanged = stored?.updatedAt.getTime() === expected?.updatedAt.getTime();
+
+			return isUnchanged ? settings.upsert(next) : null;
+		});
+	}
+
 	private async adoptAll(local: readonly Setting[], adopt: readonly Setting[]): Promise<boolean> {
 		let isChanged = false;
 
 		for (const setting of adopt) {
 			const expected = local.find((candidate) => setting.type === candidate.type);
 
-			if (null !== (await this.localRepository.replace(expected, setting))) {
+			if (null !== (await this.upsertUnchanged(expected, setting))) {
 				isChanged = true;
 			}
 		}

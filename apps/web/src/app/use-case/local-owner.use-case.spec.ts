@@ -21,7 +21,7 @@ function configure(writeFails = false) {
 	const rows = new Map<SettingTypeKey, Setting>();
 	const repository = {
 		find: vi.fn((_store: string, key: SettingTypeKey) => Promise.resolve(rows.get(key))),
-		insert: vi.fn((_store: string, row: Setting) => {
+		upsert: vi.fn((_store: string, row: Setting) => {
 			if (writeFails) {
 				return Promise.reject(new Error('quota exceeded'));
 			}
@@ -73,11 +73,11 @@ describe('LocalOwnerUseCase', () => {
 
 		await owner.claim(ada);
 
-		const first = repository.insert.mock.calls[0]?.[1];
+		const first = repository.upsert.mock.calls[0]?.[1];
 
 		await owner.claim(bob);
 
-		const second = repository.insert.mock.calls[1]?.[1];
+		const second = repository.upsert.mock.calls[1]?.[1];
 
 		expect(rows.size).toBe(1);
 		expect(second?.uuid).toBe(first?.uuid);

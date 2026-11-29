@@ -34,14 +34,14 @@ export class PuzzleImportUseCase {
 			updatedAt: now,
 		};
 
-		await this.sets.insert('puzzleSet', set);
+		await this.sets.upsert('puzzleSet', set);
 
 		return { uuid: set.uuid, name: set.name, puzzles };
 	}
 
 	/** The set a reload reopens with: the last one imported. */
 	async findLast(): Promise<StoredPuzzleSet | undefined> {
-		const sets = await this.sets.findAll('puzzleSet');
+		const sets = await this.sets.list('puzzleSet');
 		const last = sets.reduce<PuzzleSetRow | undefined>(
 			(latest, set) =>
 				undefined === latest || latest.createdAt.getTime() < set.createdAt.getTime() ? set : latest,
@@ -60,10 +60,10 @@ export class PuzzleImportUseCase {
 	 * catalogue replica, which is tens of thousands of exercises.
 	 */
 	private async readPuzzles(lichessIds: readonly string[]): Promise<readonly Puzzle[]> {
-		const rows = await this.puzzles.runInTransaction(['puzzle'], 'readonly', (transaction) => {
-			const store = transaction.objectStore('puzzle');
+		const rows = await this.puzzles.transaction(['puzzle'], 'readonly', (transaction) => {
+			const table = transaction.table('puzzle');
 
-			return Promise.all(lichessIds.map((lichessId) => store.get(lichessId)));
+			return Promise.all(lichessIds.map((lichessId) => table.find(lichessId)));
 		});
 
 		return rows
@@ -76,14 +76,14 @@ export class PuzzleImportUseCase {
 	 * not drop the server `uuid` an earlier download left on it.
 	 */
 	private async writePuzzles(puzzles: readonly Puzzle[], now: Date): Promise<void> {
-		await this.puzzles.runInTransaction(['puzzle'], 'readwrite', async (transaction) => {
-			const store = transaction.objectStore('puzzle');
+		await this.puzzles.transaction(['puzzle'], 'readwrite', async (transaction) => {
+			const table = transaction.table('puzzle');
 
 			await Promise.all(
 				puzzles.map(async (puzzle) => {
-					const stored = await store.get(puzzle.id);
+					const stored = await table.find(puzzle.id);
 
-					await store.put(this.toRow(puzzle, stored, now));
+					await table.upsert(this.toRow(puzzle, stored, now));
 				}),
 			);
 		});

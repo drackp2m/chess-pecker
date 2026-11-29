@@ -35,7 +35,7 @@ export class GetSyncSummaryUseCase {
 	async execute(): Promise<SyncStatus> {
 		const summary = await this.remote.getSummary();
 		const stored: StoredCursors = new Map(
-			(await this.cursors.findAllCursors()).map((row) => [row.key, row]),
+			(await this.cursors.list('syncCursor')).map((row) => [row.key, row]),
 		);
 
 		return {

@@ -13,10 +13,13 @@ import {
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { PendingStore } from '@app/repository/definition/pending-schema.interface';
+import { PendingTable } from '@app/repository/definition/pending-schema.interface';
 import { SyncCursorKey } from '@app/repository/definition/sync-cursor-schema.interface';
-import { GenericRepository } from '@app/repository/generic.repository';
-import { requeued } from '@app/util/sync/local-record';
+import {
+	GenericRepository,
+	RepositoryTransaction,
+	TransactionMode,
+} from '@app/repository/generic.repository';
 
 /** What is left to push, table by table. */
 export type PendingCount = Readonly<Record<SyncEntity, number>>;
@@ -49,22 +52,6 @@ export function sumUnsaved(unsaved: UnsavedByEntity): UnsavedCount {
 	);
 }
 
-export interface EntityRejection {
-	readonly uuid: string;
-	readonly rejectedAt: Date;
-	readonly reason: string;
-}
-
-export interface EntityAudit {
-	readonly rows: number;
-	readonly pending: number;
-	readonly waitingSince: Date | null;
-	readonly rejected: number;
-	readonly rejections: readonly EntityRejection[];
-}
-
-export type SyncAudit = Readonly<Record<SyncEntity, EntityAudit>>;
-
 @Injectable({
 	providedIn: 'root',
 })
@@ -75,13 +62,13 @@ export class LocalDataRepository extends GenericRepository<AppSchema> {
 	 * alone reads a device that lost everything as having nothing to lose.
 	 */
 	async countUnsavedByEntity(): Promise<UnsavedByEntity> {
-		return this.runInTransaction(syncStores, 'readonly', async (transaction) => {
+		return this.transaction(SYNC_STORES, 'readonly', async (transaction) => {
 			const counts = await Promise.all(
 				SYNC_ENTITIES.map(async (entity): Promise<readonly [SyncEntity, UnsavedCount]> => {
-					const store = transaction.objectStore(entity) as unknown as PendingStore<'readonly'>;
+					const table = pendingTable(transaction, entity);
 					const [pending, rejected] = await Promise.all([
-						store.index('pendingSince').count(),
-						store.index('rejectedAt').count(),
+						table.countBy('pendingSince'),
+						table.countBy('rejectedAt'),
 					]);
 
 					return [entity, { pending, rejected }];
@@ -101,115 +88,37 @@ export class LocalDataRepository extends GenericRepository<AppSchema> {
 	 * Eight counts over an index cost the same as their sum.
 	 */
 	async countPendingByEntity(): Promise<PendingCount> {
-		return this.runInTransaction(syncStores, 'readonly', async (transaction) => {
+		return this.transaction(SYNC_STORES, 'readonly', async (transaction) => {
 			const counts = await Promise.all(
-				SYNC_ENTITIES.map(async (entity): Promise<readonly [SyncEntity, number]> => {
-					const store = transaction.objectStore(entity) as unknown as PendingStore<'readonly'>;
-
-					return [entity, await store.index('pendingSince').count()];
-				}),
+				SYNC_ENTITIES.map(async (entity): Promise<readonly [SyncEntity, number]> => [
+					entity,
+					await pendingTable(transaction, entity).countBy('pendingSince'),
+				]),
 			);
 
 			return Object.fromEntries(counts) as PendingCount;
 		});
 	}
 
-	async auditSync(sampleSize: number): Promise<SyncAudit> {
-		return this.runInTransaction(syncStores, 'readonly', async (transaction) => {
-			const audits = await Promise.all(
-				SYNC_ENTITIES.map(async (entity): Promise<readonly [SyncEntity, EntityAudit]> => {
-					const store = transaction.objectStore(entity) as unknown as PendingStore<'readonly'>;
-
-					return [entity, await auditStore(store, sampleSize)];
-				}),
-			);
-
-			return Object.fromEntries(audits) as SyncAudit;
-		});
-	}
-
-	async requeueRejected(): Promise<number> {
-		const pendingSince = new Date();
-
-		return this.runInTransaction(syncStores, 'readwrite', async (transaction) => {
-			let count = 0;
-
-			for (const entity of SYNC_ENTITIES) {
-				const store = transaction.objectStore(entity) as unknown as PendingStore<'readwrite'>;
-
-				count += await requeueStore(store, pendingSince);
-			}
-
-			return count;
-		});
-	}
-
-	async countPuzzleSets(): Promise<number> {
-		return this.runInTransaction(['puzzleSet'], 'readonly', (transaction) =>
-			transaction.objectStore('puzzleSet').count(),
-		);
-	}
-
 	async clearUserData(): Promise<void> {
-		await this.runInTransaction(clearedStores, 'readwrite', async (transaction) => {
-			const settings = transaction.objectStore('setting');
-			const cursors = transaction.objectStore('syncCursor');
-
+		await this.transaction(clearedStores, 'readwrite', async (transaction) => {
 			await Promise.all([
-				...userStores.map((store) => transaction.objectStore(store).clear()),
-				...userSettings.map((key) => settings.delete(key)),
-				...userCursors.map((key) => cursors.delete(key)),
+				...userStores.map((store) => transaction.table(store).clear()),
+				transaction.table('setting').deleteMany(userSettings),
+				transaction.table('syncCursor').deleteMany(userCursors),
 			]);
 		});
 	}
 }
 
-async function auditStore(
-	store: PendingStore<'readonly'>,
-	sampleSize: number,
-): Promise<EntityAudit> {
-	const pendingIndex = store.index('pendingSince');
-	const [rows, pending, waiting] = await Promise.all([
-		store.count(),
-		pendingIndex.count(),
-		pendingIndex.getAll(null, 1),
-	]);
-	const rejections: EntityRejection[] = [];
-	let rejected = 0;
+export const SYNC_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
 
-	for (let cursor = await store.openCursor(); null !== cursor; cursor = await cursor.continue()) {
-		const { uuid, rejectedAt, rejectedReason } = cursor.value;
-
-		if (undefined === rejectedAt) {
-			continue;
-		}
-
-		rejected += 1;
-
-		if (rejections.length < sampleSize) {
-			rejections.push({ uuid, rejectedAt, reason: rejectedReason ?? '' });
-		}
-	}
-
-	return { rows, pending, waitingSince: waiting[0]?.pendingSince ?? null, rejected, rejections };
+export function pendingTable<M extends TransactionMode>(
+	transaction: RepositoryTransaction<AppSchema, M>,
+	entity: SyncEntity,
+): PendingTable<M> {
+	return transaction.table(entity) as unknown as PendingTable<M>;
 }
-
-async function requeueStore(store: PendingStore<'readwrite'>, pendingSince: Date): Promise<number> {
-	let count = 0;
-
-	for (let cursor = await store.openCursor(); null !== cursor; cursor = await cursor.continue()) {
-		if (undefined === cursor.value.rejectedAt) {
-			continue;
-		}
-
-		await cursor.update(requeued(cursor.value, pendingSince));
-		count += 1;
-	}
-
-	return count;
-}
-
-const syncStores: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
 
 const userStores: readonly LocalStoreName[] = keysOf(LOCAL_STORE_ENTITY).filter((store) =>
 	isClearedOnLogOut(LOCAL_STORE_ENTITY[store]),

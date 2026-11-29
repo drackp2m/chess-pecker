@@ -38,7 +38,7 @@ function cursor(key: SyncEntity, stamp: string | null, count: number): SyncCurso
 function configure(remoteSummary: SyncSummary = summary(), stored: SyncCursorRow[] = []) {
 	const remote = { getSummary: vi.fn((): Promise<SyncSummary> => Promise.resolve(remoteSummary)) };
 	const cursors = {
-		findAllCursors: vi.fn((): Promise<SyncCursorRow[]> => Promise.resolve(stored)),
+		list: vi.fn((): Promise<SyncCursorRow[]> => Promise.resolve(stored)),
 	};
 
 	TestBed.configureTestingModule({
@@ -63,14 +63,14 @@ describe('GetSyncSummaryUseCase', () => {
 		remote.getSummary.mockRejectedValue(failure);
 
 		await expect(useCase.execute()).rejects.toBe(failure);
-		expect(cursors.findAllCursors).not.toHaveBeenCalled();
+		expect(cursors.list).not.toHaveBeenCalled();
 	});
 
 	it('fails with the error of cursors this device could not read', async () => {
 		const { cursors, useCase } = configure();
 		const failure = new Error('blocked');
 
-		cursors.findAllCursors.mockRejectedValue(failure);
+		cursors.list.mockRejectedValue(failure);
 
 		await expect(useCase.execute()).rejects.toBe(failure);
 	});

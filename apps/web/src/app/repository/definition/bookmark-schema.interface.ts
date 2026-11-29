@@ -27,6 +27,7 @@ export interface BookmarkRow {
 }
 
 export interface BookmarkSchema extends DBSchema {
+	// FixMe => rename the store to `puzzleBookmark` with the next migration.
 	bookmark: {
 		key: string;
 		value: BookmarkRow;

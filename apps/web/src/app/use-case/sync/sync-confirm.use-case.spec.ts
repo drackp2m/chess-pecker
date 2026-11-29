@@ -163,7 +163,7 @@ async function finishMeanwhile(repository: LocalDataRepository): Promise<void> {
 		throw new Error('The training is not on this device');
 	}
 
-	await repository.insert(
+	await repository.upsert(
 		'training',
 		touch<TrainingRow>(
 			{ ...stored, status: 'finished', finishedReason: 'completed', finishedAt: FINISHED },
@@ -202,7 +202,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('seals the row under the uuid the rekey left it in', async () => {
-		await repository.insert('training', born(training(SERVER_TRAINING)));
+		await repository.upsert('training', born(training(SERVER_TRAINING)));
 
 		await confirms.execute(
 			promising({ training: [TRAINING] }),
@@ -216,7 +216,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('seals under its own uuid when the server kept the one it was born with', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await confirms.execute(promising({ trainingGoal: ['goal-1'] }), answer());
 
@@ -227,7 +227,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('does not refresh `updatedAt` when it seals', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await confirms.execute(promising({ trainingGoal: ['goal-1'] }), answer());
 
@@ -238,7 +238,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('clears an earlier motive when the row finally enters', async () => {
-		await repository.insert(
+		await repository.upsert(
 			'trainingGoal',
 			rejected(born(goal('goal-1')), REFUSED_EARLIER, 'sync/unknown puzzle'),
 		);
@@ -252,7 +252,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('marks a refused row with its motive, under the uuid it kept', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await confirms.execute(
 			promising({ trainingGoal: ['goal-1'] }),
@@ -270,7 +270,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('does not read the motive of another table as its own', async () => {
-		await repository.insert('trainingGoal', born(goal('shared-uuid')));
+		await repository.upsert('trainingGoal', born(goal('shared-uuid')));
 
 		await confirms.execute(
 			promising({ trainingGoal: ['shared-uuid'] }),
@@ -285,8 +285,8 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('leaves alone a waiting row the manifest did not promise', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
-		await repository.insert('trainingGoal', born(goal('goal-2')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-2')));
 
 		await confirms.execute(promising({ trainingGoal: ['goal-1'] }), answer());
 
@@ -297,10 +297,10 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('counts what it sealed and what it refused', async () => {
-		await repository.insert('training', born(training(TRAINING)));
-		await repository.insert('trainingGoal', born(goal('goal-1')));
-		await repository.insert('calibrationRound', born(round('round-1')));
-		await repository.insert('attempt', born(attempt('attempt-1')));
+		await repository.upsert('training', born(training(TRAINING)));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('calibrationRound', born(round('round-1')));
+		await repository.upsert('attempt', born(attempt('attempt-1')));
 
 		const settled = await confirms.execute(
 			promising({
@@ -318,7 +318,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('counts nothing for a row another tab took away while the push travelled', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		const settled = await confirms.execute(
 			promising({ trainingGoal: ['goal-1', 'gone'] }),
@@ -329,7 +329,7 @@ describe('SyncConfirmUseCase.execute', () => {
 	});
 
 	it('seals nothing when the manifest promised nothing', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await expect(confirms.execute(promising(), answer())).resolves.toEqual({
 			confirmed: 0,
@@ -350,8 +350,8 @@ describe('SyncConfirmUseCase.rejectAll', () => {
 	});
 
 	it('marks every row the manifest promised with the same motive', async () => {
-		await repository.insert('training', born(training(TRAINING)));
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('training', born(training(TRAINING)));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		const settled = await confirms.rejectAll(
 			promising({ training: [TRAINING], trainingGoal: ['goal-1'] }),
@@ -368,8 +368,8 @@ describe('SyncConfirmUseCase.rejectAll', () => {
 	});
 
 	it('leaves a waiting row outside the manifest waiting', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
-		await repository.insert('trainingGoal', born(goal('goal-2')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-2')));
 
 		await confirms.rejectAll(promising({ trainingGoal: ['goal-1'] }), 'sync/bad request');
 
@@ -379,7 +379,7 @@ describe('SyncConfirmUseCase.rejectAll', () => {
 	});
 
 	it('counts only the rows it found', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await expect(
 			confirms.rejectAll(promising({ trainingGoal: ['goal-1', 'gone'] }), 'sync/bad request'),
@@ -396,7 +396,7 @@ describe('SyncConfirmUseCase on a row that changed while its push travelled', ()
 		({ repository, confirms } = configure());
 		trees = TestBed.inject(TrainingTreeUseCase);
 
-		await repository.insert('training', born(training(TRAINING)));
+		await repository.upsert('training', born(training(TRAINING)));
 	});
 
 	it('keeps waiting a row that changed while its push travelled', async () => {

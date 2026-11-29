@@ -61,7 +61,7 @@ export class SettingStore extends signalStore(
 	 */
 	save(item: Setting): void {
 		void this.settingRepository
-			.insert('setting', item)
+			.upsert('setting', item)
 			.then((saved) => {
 				patchState(this, setEntity(saved, settingConfig), { error: null });
 
@@ -147,7 +147,7 @@ export class SettingStore extends signalStore(
 		patchState(this, { isLoading: true });
 
 		this.loaded = this.settingRepository
-			.findAll('setting')
+			.list('setting')
 			.then((items) => {
 				patchState(this, setAllEntities(items, settingConfig), { arrived: items });
 			})

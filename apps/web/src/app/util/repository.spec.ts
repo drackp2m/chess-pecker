@@ -12,7 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
-import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
 
 type Database = typeof IDBDatabase.prototype;
 
@@ -53,10 +53,6 @@ function chain(error: unknown): string[] {
 	return messages;
 }
 
-function indexesClientRef(store: unknown): boolean {
-	return (store as { readonly indexNames: DOMStringList }).indexNames.contains('clientRef');
-}
-
 async function reasonOf(promise: Promise<unknown>): Promise<unknown> {
 	return promise.then(
 		() => undefined,
@@ -94,13 +90,13 @@ describe('the migrations that open the database', () => {
 	});
 
 	it('opens when every migration goes through', async () => {
-		await expect(repository.findAll('training')).resolves.toEqual([]);
+		await expect(repository.list('training')).resolves.toEqual([]);
 	});
 
 	it('names the migration that blew up, and why', async () => {
 		failCreating('setting');
 
-		const failure = await reasonOf(repository.findAll('training'));
+		const failure = await reasonOf(repository.list('training'));
 
 		expect(chain(failure)).toEqual([
 			'Could not open the `chess-pecker` database',
@@ -112,20 +108,18 @@ describe('the migrations that open the database', () => {
 	it('names the migration whatever its place in the queue', async () => {
 		failCreating('attemptDraft');
 
-		const failure = await reasonOf(repository.findAll('training'));
+		const failure = await reasonOf(repository.list('training'));
 
 		expect(chain(failure)[1]).toContain('IndexedDB migration v15 failed');
 	});
 
 	it('indexes clientRef in the eight sync stores', async () => {
-		const missing = await repository.runInTransaction(
-			[...SYNC_ENTITIES],
-			'readonly',
-			(transaction) =>
-				Promise.resolve(
-					SYNC_ENTITIES.filter((entity) => !indexesClientRef(transaction.objectStore(entity))),
-				),
+		const lookups = await repository.transaction([...SYNC_ENTITIES], 'readonly', (transaction) =>
+			Promise.allSettled(
+				SYNC_ENTITIES.map((entity) => pendingTable(transaction, entity).findBy('clientRef', 'x')),
+			),
 		);
+		const missing = SYNC_ENTITIES.filter((_entity, index) => 'rejected' === lookups[index]?.status);
 
 		expect(missing).toEqual([]);
 	});
@@ -133,10 +127,10 @@ describe('the migrations that open the database', () => {
 	it('does not cache the connection it could not open', async () => {
 		failCreating('setting');
 
-		await reasonOf(repository.findAll('training'));
+		await reasonOf(repository.list('training'));
 
 		IDBDatabase.prototype.createObjectStore = REAL_CREATE;
 
-		await expect(repository.findAll('training')).resolves.toEqual([]);
+		await expect(repository.list('training')).resolves.toEqual([]);
 	});
 });

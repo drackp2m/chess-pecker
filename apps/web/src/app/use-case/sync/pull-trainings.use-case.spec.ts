@@ -53,7 +53,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 	const trainings = { list: vi.fn(() => Promise.resolve([{ uuid: 'training-1' }])) };
 	const trees = { execute: vi.fn(() => Promise.resolve(7)) };
 	const restore = { execute: vi.fn(() => Promise.resolve(true)) };
-	const cursors = { saveCursor: vi.fn(() => Promise.resolve()) };
+	const cursors = { upsertCursor: vi.fn(() => Promise.resolve()) };
 
 	TestBed.configureTestingModule({
 		providers: [

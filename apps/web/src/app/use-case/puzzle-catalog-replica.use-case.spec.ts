@@ -63,8 +63,8 @@ function configure(options: Options = {}) {
 		getPage: vi.fn((_limit: number, _after: string | null) => Promise.resolve(lastPage())),
 	};
 	const cursors = {
-		findState: vi.fn(() => Promise.resolve(options.state)),
-		saveState: vi.fn((_state: CatalogCursorState) => Promise.resolve()),
+		find: vi.fn(() => Promise.resolve(options.state)),
+		upsert: vi.fn((_state: CatalogCursorState) => Promise.resolve()),
 	};
 	const puzzles = { countCatalog: vi.fn(() => Promise.resolve(options.localCount ?? 0)) };
 	const cache = { execute: vi.fn(() => Promise.resolve()) };

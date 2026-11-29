@@ -95,12 +95,12 @@ function configure(
 		countSet: vi.fn().mockResolvedValue(options.setSize ?? 0),
 	};
 	const local = {
-		findAllByIndex: vi.fn().mockResolvedValue(options.dealt ?? []),
+		listBy: vi.fn().mockResolvedValue(options.dealt ?? []),
 	};
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: AttemptRepository, useValue: { findAllByIndex: vi.fn().mockResolvedValue(rows) } },
+			{ provide: AttemptRepository, useValue: { listBy: vi.fn().mockResolvedValue(rows) } },
 			{
 				provide: PuzzleRepository,
 				useValue: {
@@ -111,7 +111,7 @@ function configure(
 			{ provide: LocalCycleUseCase, useValue: cycles },
 			{
 				provide: LocalKeyRepository,
-				useValue: { current: (_entity: string, uuid: string) => Promise.resolve(uuid) },
+				useValue: { getCurrentKey: (_entity: string, uuid: string) => Promise.resolve(uuid) },
 			},
 		],
 	});

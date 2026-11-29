@@ -38,11 +38,7 @@ export class LocalCalibrationUseCase {
 	private readonly trainings = inject(LocalTrainingUseCase);
 
 	async listRounds(trainingUuid: string): Promise<readonly CalibrationRoundRow[]> {
-		const rows = await this.repository.findAllByIndex(
-			'calibrationRound',
-			'trainingUuid',
-			trainingUuid,
-		);
+		const rows = await this.repository.listBy('calibrationRound', 'trainingUuid', trainingUuid);
 
 		return rows.sort((left, right) => left.index - right.index);
 	}
@@ -68,7 +64,7 @@ export class LocalCalibrationUseCase {
 		const puzzles = await this.dealPuzzles(kind, rating);
 		const round = await this.insertRound(trainingUuid, rounds.length + 1, kind, rating);
 
-		await this.repository.batchInsert('calibrationPuzzle', this.toDealtRows(round, puzzles));
+		await this.repository.upsertMany('calibrationPuzzle', this.toDealtRows(round, puzzles));
 
 		return { round, puzzles };
 	}
@@ -125,7 +121,7 @@ export class LocalCalibrationUseCase {
 			rounds.filter((other) => other.uuid !== round.uuid),
 		);
 
-		await this.repository.insert(
+		await this.repository.upsert(
 			'calibrationRound',
 			touch<CalibrationRoundRow>({ ...round, outcome }),
 		);
@@ -142,7 +138,7 @@ export class LocalCalibrationUseCase {
 		rating: number,
 	): Promise<readonly PuzzleRow[]> {
 		const size = roundPuzzleCount(kind);
-		const puzzles = await this.repository.sampleCatalogByRating(
+		const puzzles = await this.repository.listRandomByRating(
 			rating,
 			ratingBucketCeiling(rating),
 			size,
@@ -166,7 +162,7 @@ export class LocalCalibrationUseCase {
 	): Promise<CalibrationRoundRow> {
 		const now = new Date();
 
-		return this.repository.insert(
+		return this.repository.upsert(
 			'calibrationRound',
 			born<CalibrationRoundRow>({
 				uuid: crypto.randomUUID(),
@@ -200,17 +196,13 @@ export class LocalCalibrationUseCase {
 	}
 
 	private async listDealt(roundUuid: string): Promise<readonly CalibrationPuzzleRow[]> {
-		const rows = await this.repository.findAllByIndex('calibrationPuzzle', 'roundUuid', roundUuid);
+		const rows = await this.repository.listBy('calibrationPuzzle', 'roundUuid', roundUuid);
 
 		return rows.sort((left, right) => left.position - right.position);
 	}
 
 	private async roundAttempts(round: CalibrationRoundRow): Promise<readonly AttemptRow[]> {
-		const rows = await this.repository.findAllByIndex(
-			'attempt',
-			'trainingUuid',
-			round.trainingUuid,
-		);
+		const rows = await this.repository.listBy('attempt', 'trainingUuid', round.trainingUuid);
 
 		return rows.filter((row) => round.uuid === row.roundUuid);
 	}

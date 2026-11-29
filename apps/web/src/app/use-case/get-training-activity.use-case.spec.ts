@@ -34,10 +34,8 @@ function configure(rows: readonly AttemptRow[]) {
 	const within = (from: Date, to: Date) =>
 		rows.filter((row) => row.updatedAt >= from && row.updatedAt <= to);
 	const repository = {
-		findRangeByUpdatedAt: vi.fn((from: Date, to: Date) => Promise.resolve(within(from, to))),
-		countRangeByUpdatedAt: vi.fn((from: Date, to: Date) =>
-			Promise.resolve(within(from, to).length),
-		),
+		listByUpdatedAt: vi.fn((from: Date, to: Date) => Promise.resolve(within(from, to))),
+		countByUpdatedAt: vi.fn((from: Date, to: Date) => Promise.resolve(within(from, to).length)),
 	};
 
 	TestBed.configureTestingModule({
@@ -71,7 +69,7 @@ describe('GetTrainingActivityUseCase', () => {
 		const { useCase, repository } = configure([]);
 		const failure = new Error('blocked');
 
-		repository.countRangeByUpdatedAt.mockRejectedValue(failure);
+		repository.countByUpdatedAt.mockRejectedValue(failure);
 
 		await expect(useCase.execute(1, 'UTC', TODAY)).rejects.toBe(failure);
 	});
@@ -80,7 +78,7 @@ describe('GetTrainingActivityUseCase', () => {
 		const { useCase, repository } = configure([]);
 		const failure = new Error('blocked');
 
-		repository.findRangeByUpdatedAt.mockRejectedValue(failure);
+		repository.listByUpdatedAt.mockRejectedValue(failure);
 
 		await expect(useCase.execute(1, 'UTC', TODAY)).rejects.toBe(failure);
 	});
@@ -138,7 +136,7 @@ describe('GetTrainingActivityUseCase', () => {
 		expect(day(result, '2026-08-31').done).toBe(0);
 		expect(day(result, '2026-09-01').done).toBe(1);
 		expect(day(result, '2026-09-02').done).toBe(0);
-		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(2);
+		expect(repository.listByUpdatedAt).toHaveBeenCalledTimes(2);
 	});
 
 	it('reuses a cached month when its row count has not moved', async () => {
@@ -150,7 +148,7 @@ describe('GetTrainingActivityUseCase', () => {
 		const first = await useCase.execute(20, 'UTC', TODAY);
 		const second = await useCase.execute(20, 'UTC', TODAY);
 
-		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(2);
+		expect(repository.listByUpdatedAt).toHaveBeenCalledTimes(2);
 		expect(second).toEqual(first);
 	});
 
@@ -166,7 +164,7 @@ describe('GetTrainingActivityUseCase', () => {
 		rows.push(attempt({ updatedAt: new Date('2026-09-02T10:00:00.000Z') }));
 		const result = await useCase.execute(20, 'UTC', TODAY);
 
-		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(3);
+		expect(repository.listByUpdatedAt).toHaveBeenCalledTimes(3);
 		expect(day(result, '2026-08-15').done).toBe(1);
 		expect(day(result, '2026-09-02').done).toBe(1);
 	});
@@ -229,7 +227,7 @@ describe('GetTrainingActivityUseCase', () => {
 		]);
 		expect(day(result, '2026-12-31').done).toBe(2);
 		expect(day(result, '2027-01-01').done).toBe(1);
-		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(2);
+		expect(repository.listByUpdatedAt).toHaveBeenCalledTimes(2);
 	});
 
 	it('never serves a month cached for another zone', async () => {
@@ -245,7 +243,7 @@ describe('GetTrainingActivityUseCase', () => {
 		expect(day(losAngeles, '2026-08-31').done).toBe(1);
 		expect(day(losAngeles, '2026-09-01').done).toBe(0);
 		expect(utcAgain).toEqual(utc);
-		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(4);
+		expect(repository.listByUpdatedAt).toHaveBeenCalledTimes(4);
 	});
 
 	it('caps the range at 53 weeks', async () => {

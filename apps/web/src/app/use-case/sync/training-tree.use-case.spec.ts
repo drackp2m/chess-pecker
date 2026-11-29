@@ -174,8 +174,8 @@ function played(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 }
 
 async function fillBudget(repository: LocalDataRepository): Promise<void> {
-	await repository.insert('training', born(training(TRAINING)));
-	await repository.batchInsert(
+	await repository.upsert('training', born(training(TRAINING)));
+	await repository.upsertMany(
 		'trainingGoal',
 		Array.from({ length: GOAL_FILL }, (_unused, index) =>
 			born(goal(`goal-${index.toString().padStart(3, '0')}`)),
@@ -211,40 +211,40 @@ describe('TrainingTreeUseCase.listPending', () => {
 	beforeEach(async () => {
 		({ repository, trees } = configure());
 
-		await repository.insert('training', sealed(training(TRAINING)));
+		await repository.upsert('training', sealed(training(TRAINING)));
 	});
 
 	it('names the training a waiting row hangs from', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await expect(trees.listPending()).resolves.toEqual([TRAINING]);
 	});
 
 	it('reaches the training through the round a dealt puzzle hangs from', async () => {
-		await repository.insert('calibrationRound', sealed(round('round-1')));
-		await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+		await repository.upsert('calibrationRound', sealed(round('round-1')));
+		await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 
 		await expect(trees.listPending()).resolves.toEqual([TRAINING]);
 	});
 
 	it('reaches the training through the pass a slot hangs from', async () => {
-		await repository.insert('cycle', sealed(pass('cycle-1')));
-		await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1')));
+		await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
 
 		await expect(trees.listPending()).resolves.toEqual([TRAINING]);
 	});
 
 	it('names a training once however many of its rows are waiting', async () => {
-		await repository.insert('trainingGoal', born(goal('goal-1')));
-		await repository.insert('trainingPuzzle', born(exercise('set-1')));
-		await repository.insert('attempt', born(attempt('attempt-1')));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('attempt', born(attempt('attempt-1')));
 
 		await expect(trees.listPending()).resolves.toEqual([TRAINING]);
 	});
 
 	it('lists nothing when every row is already up', async () => {
-		await repository.insert('trainingGoal', sealed(goal('goal-1')));
-		await repository.insert('trainingPuzzle', sealed(exercise('set-1')));
+		await repository.upsert('trainingGoal', sealed(goal('goal-1')));
+		await repository.upsert('trainingPuzzle', sealed(exercise('set-1')));
 
 		await expect(trees.listPending()).resolves.toEqual([]);
 	});
@@ -259,18 +259,18 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('hangs every branch off the training, parents before children', async () => {
-		await repository.insert('training', born(training(TRAINING)));
-		await repository.insert('trainingGoal', born(goal('goal-1')));
-		await repository.insert('calibrationRound', born(round('round-1')));
-		await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
-		await repository.insert('trainingPuzzle', born(exercise('set-1')));
-		await repository.insert('cycle', born(pass('cycle-1')));
-		await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
-		await repository.insert(
+		await repository.upsert('training', born(training(TRAINING)));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('calibrationRound', born(round('round-1')));
+		await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('cycle', born(pass('cycle-1')));
+		await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert(
 			'attempt',
 			born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1' })),
 		);
-		await repository.insert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+		await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
 
 		const push = await trees.build(TRAINING);
 
@@ -307,10 +307,10 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('names a slot after the exercise of the set it points at', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('trainingPuzzle', born(exercise('set-1')));
-		await repository.insert('cycle', sealed(pass('cycle-1')));
-		await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1')));
+		await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
 
 		const push = await trees.build(TRAINING);
 
@@ -320,9 +320,9 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('leaves out a slot whose exercise of the set is not here', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('cycle', born(pass('cycle-1')));
-		await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'gone')));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('cycle', born(pass('cycle-1')));
+		await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'gone')));
 
 		const push = await trees.build(TRAINING);
 
@@ -331,11 +331,11 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('leaves out a branch that is already up, and the parent holding only those', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('calibrationRound', sealed(round('round-1')));
-		await repository.insert('calibrationPuzzle', sealed(dealt('dealt-1', 'round-1')));
-		await repository.insert('cycle', sealed(pass('cycle-1')));
-		await repository.insert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('calibrationRound', sealed(round('round-1')));
+		await repository.upsert('calibrationPuzzle', sealed(dealt('dealt-1', 'round-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1')));
+		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
 
 		const push = await trees.build(TRAINING);
 
@@ -345,11 +345,11 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('carries a parent that is already up when something under it is waiting', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('trainingPuzzle', sealed(exercise('set-1')));
-		await repository.insert('cycle', sealed(pass('cycle-1', { expectedItems: 3 })));
-		await repository.insert('cycleItem', sealed(slot('item-1', 'cycle-1', 'set-1')));
-		await repository.insert('cycleItem', born(slot('item-2', 'cycle-1', 'set-1', { position: 1 })));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('trainingPuzzle', sealed(exercise('set-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1', { expectedItems: 3 })));
+		await repository.upsert('cycleItem', sealed(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert('cycleItem', born(slot('item-2', 'cycle-1', 'set-1', { position: 1 })));
 
 		const push = await trees.build(TRAINING);
 
@@ -361,11 +361,11 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('leaves out a slot that is up, and keeps it as a parent of what is not', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('trainingPuzzle', sealed(exercise('set-1')));
-		await repository.insert('cycle', sealed(pass('cycle-1')));
-		await repository.insert('cycleItem', sealed(slot('item-1', 'cycle-1', 'set-1')));
-		await repository.insert('attempt', born(attempt('attempt-1', { cycleItemUuid: 'item-1' })));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('trainingPuzzle', sealed(exercise('set-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1')));
+		await repository.upsert('cycleItem', sealed(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert('attempt', born(attempt('attempt-1', { cycleItemUuid: 'item-1' })));
 
 		const push = await trees.build(TRAINING);
 
@@ -376,9 +376,9 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('leaves out a branch the server already refused', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('trainingGoal', refused(goal('goal-1')));
-		await repository.insert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('trainingGoal', refused(goal('goal-1')));
+		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
 
 		const push = await trees.build(TRAINING);
 
@@ -387,15 +387,15 @@ describe('TrainingTreeUseCase.build', () => {
 	});
 
 	it('builds nothing when the tree has nothing waiting', async () => {
-		await repository.insert('training', sealed(training(TRAINING)));
-		await repository.insert('trainingGoal', sealed(goal('goal-1')));
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('trainingGoal', sealed(goal('goal-1')));
 
 		await expect(trees.build(TRAINING)).resolves.toBeUndefined();
 	});
 
 	it('builds nothing for a training the server refused', async () => {
-		await repository.insert('training', refused(training(TRAINING)));
-		await repository.insert('trainingGoal', born(goal('goal-1')));
+		await repository.upsert('training', refused(training(TRAINING)));
+		await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 		await expect(trees.build(TRAINING)).resolves.toBeUndefined();
 	});
@@ -403,7 +403,7 @@ describe('TrainingTreeUseCase.build', () => {
 	describe('when the budget runs out', () => {
 		it('spends it on what comes first and stops there', async () => {
 			await fillBudget(repository);
-			await repository.insert('trainingPuzzle', born(exercise('set-1')));
+			await repository.upsert('trainingPuzzle', born(exercise('set-1')));
 
 			const push = await trees.build(TRAINING);
 
@@ -414,8 +414,8 @@ describe('TrainingTreeUseCase.build', () => {
 
 		it('does not send a child whose parent did not fit', async () => {
 			await fillBudget(repository);
-			await repository.insert('calibrationRound', born(round('round-1')));
-			await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert('calibrationRound', born(round('round-1')));
+			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 
 			const push = await trees.build(TRAINING);
 
@@ -426,8 +426,8 @@ describe('TrainingTreeUseCase.build', () => {
 
 		it('drops a parent that is already up once nothing under it fits either', async () => {
 			await fillBudget(repository);
-			await repository.insert('calibrationRound', sealed(round('round-1')));
-			await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert('calibrationRound', sealed(round('round-1')));
+			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 
 			const push = await trees.build(TRAINING);
 
@@ -436,10 +436,10 @@ describe('TrainingTreeUseCase.build', () => {
 		});
 
 		it('counts the bytes an attempt carries, not just the row', async () => {
-			await repository.insert('training', sealed(training(TRAINING)));
-			await repository.insert('calibrationRound', sealed(round('round-1')));
-			await repository.insert('attempt', born(played('attempt-1', { record: [longRecord()] })));
-			await repository.insert('attempt', born(played('attempt-2')));
+			await repository.upsert('training', sealed(training(TRAINING)));
+			await repository.upsert('calibrationRound', sealed(round('round-1')));
+			await repository.upsert('attempt', born(played('attempt-1', { record: [longRecord()] })));
+			await repository.upsert('attempt', born(played('attempt-2')));
 
 			const push = await trees.build(TRAINING);
 
