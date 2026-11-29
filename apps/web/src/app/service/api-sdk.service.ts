@@ -22,9 +22,7 @@ import type {
 	PuzzleSharePostRoutes,
 	SyncGetRoutes,
 	SyncPostRoutes,
-	TrainingDeleteRoutes,
 	TrainingGetRoutes,
-	TrainingPostRoutes,
 	UserBlockDeleteRoutes,
 	UserBlockGetRoutes,
 	UserBlockPostRoutes,
@@ -112,7 +110,6 @@ export class ApiSdkService {
 		puzzle: this.caller<PuzzlePostRoutes>('POST', 'puzzle'),
 		puzzleShare: this.caller<PuzzleSharePostRoutes>('POST', 'puzzleShare'),
 		sync: this.caller<SyncPostRoutes>('POST', 'sync'),
-		training: this.caller<TrainingPostRoutes>('POST', 'training'),
 		userBlock: this.caller<UserBlockPostRoutes>('POST', 'userBlock'),
 	};
 
@@ -129,7 +126,6 @@ export class ApiSdkService {
 	readonly DELETE = {
 		friendship: this.caller<FriendshipDeleteRoutes>('DELETE', 'friendship'),
 		puzzleBookmark: this.caller<PuzzleBookmarkDeleteRoutes>('DELETE', 'puzzleBookmark'),
-		training: this.caller<TrainingDeleteRoutes>('DELETE', 'training'),
 		userBlock: this.caller<UserBlockDeleteRoutes>('DELETE', 'userBlock'),
 		userSetting: this.caller<UserSettingDeleteRoutes>('DELETE', 'userSetting'),
 	};

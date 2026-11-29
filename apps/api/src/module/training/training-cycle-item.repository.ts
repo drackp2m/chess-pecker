@@ -10,13 +10,6 @@ export class TrainingCycleItemRepository extends CustomRepository<TrainingCycleI
 		return items;
 	}
 
-	async getManyByCycle(cycleUuid: string): Promise<TrainingCycleItem[]> {
-		return this.getMany(
-			{ cycle: cycleUuid },
-			{ orderBy: { position: 'asc' }, populate: ['trainingPuzzle.puzzle'] },
-		);
-	}
-
 	async getManyByTraining(
 		trainingUuid: string,
 		receivedAfter?: Date,
@@ -28,9 +21,5 @@ export class TrainingCycleItemRepository extends CustomRepository<TrainingCycleI
 			},
 			{ orderBy: { position: 'asc' }, populate: ['trainingPuzzle.puzzle'] },
 		);
-	}
-
-	async countByCycle(cycleUuid: string): Promise<number> {
-		return this.entityManager.fork().count(TrainingCycleItem, { cycle: cycleUuid });
 	}
 }

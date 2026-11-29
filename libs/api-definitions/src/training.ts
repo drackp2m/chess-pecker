@@ -30,45 +30,6 @@ export interface Training {
 	readonly updatedAt: string;
 }
 
-export interface CalibrationRound {
-	readonly uuid: string;
-	readonly index: number;
-	readonly kind: CalibrationRoundKind;
-	readonly rating: number;
-	readonly outcome: CalibrationRoundOutcome;
-}
-
-/**
- * A half-finished round: what is left to attempt does not locate you within it, so the
- * whole set travels separately and is what the indicator counts.
- */
-export interface CalibrationRoundPuzzles {
-	readonly total: number;
-	readonly attempted: number;
-	readonly puzzles: readonly ApiPuzzle[];
-}
-
-export interface TrainingCycle {
-	readonly uuid: string;
-	readonly index: number;
-	readonly status: TrainingCycleStatus;
-	readonly createdAt: string;
-}
-
-export interface TrainingCycleItem {
-	readonly uuid: string;
-	readonly position: number;
-	readonly trainingPuzzle: { readonly uuid: string; readonly puzzle: ApiPuzzle };
-}
-
-export interface TrainingGoal {
-	readonly uuid: string;
-	readonly puzzlesPerDay?: number;
-	readonly endDate?: string;
-	readonly createdAt: string;
-	readonly updatedAt: string;
-}
-
 export interface SetTrainingGoalRequest<TDate = string> extends SyncTimestamps<TDate> {
 	puzzlesPerDay?: number;
 	endDate?: TDate;
@@ -208,35 +169,6 @@ export interface TrainingAttempt extends PuzzleAttemptRecord {
 	/** When the exercise was opened and closed, both on the client clock. */
 	readonly createdAt: string;
 	readonly updatedAt: string;
-}
-
-export interface GetTrainingActivityRequest<TDate = string> {
-	/** @deprecated The web app aggregates activity from local attempts. */
-	/** Days the breakdown covers, today included. The backend clamps it to its maximum. */
-	days?: number;
-	/**
-	 * The previous response's `cursor`. With it only the days touched since come back, so the
-	 * rest can be cached locally without going stale when another device uploads.
-	 */
-	since?: TDate;
-}
-
-export const getTrainingActivityRequestSchema = z.object({
-	days: z.coerce.number().int().min(1).max(371).optional(),
-	since: z.iso
-		.datetime()
-		.transform((value) => new Date(value))
-		.optional(),
-});
-
-export type GetTrainingActivityRequestParsed = z.output<typeof getTrainingActivityRequestSchema>;
-
-export interface TrainingActivity {
-	/** @deprecated The web app aggregates activity from local attempts. */
-	/** Every day in range with activity, or only those touched when `since` was sent. */
-	readonly days: readonly TrainingActivityDay[];
-	/** How far this response reaches, in server time. Stored as given and sent back next time. */
-	readonly cursor: string;
 }
 
 /**

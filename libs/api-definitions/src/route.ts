@@ -39,18 +39,7 @@ import type {
 	SyncSummary,
 	SyncTrainingTree,
 } from './sync';
-import type {
-	CalibrationRound,
-	CalibrationRoundPuzzles,
-	GetTrainingActivityRequest,
-	GetTrainingAttemptsRequest,
-	Training,
-	TrainingActivity,
-	TrainingAttemptHistory,
-	TrainingCycle,
-	TrainingCycleItem,
-	TrainingProgress,
-} from './training';
+import type { GetTrainingAttemptsRequest, Training, TrainingAttemptHistory } from './training';
 import type { GetUserAvatarsRequest, PublicUser, SearchUserRequest, UserAvatar } from './user';
 import type { UpsertUserSettingRequest, UserSetting } from './user-setting';
 
@@ -186,35 +175,11 @@ export interface SyncPostRoutes {
 
 export interface TrainingGetRoutes {
 	'': { response: readonly Training[] };
-	/** @deprecated The web app aggregates activity from local attempts. */
-	'/activity': { query: GetTrainingActivityRequest; response: TrainingActivity };
-	'/:uuid': { path: { uuid: string }; response: Training };
-	'/:uuid/progress': { path: { uuid: string }; response: TrainingProgress };
 	'/:uuid/attempt': {
 		path: { uuid: string };
 		query: GetTrainingAttemptsRequest;
 		response: TrainingAttemptHistory;
 	};
-	'/:uuid/calibration/round': { path: { uuid: string }; response: readonly CalibrationRound[] };
-	'/:uuid/calibration/round/:roundUuid/puzzle': {
-		path: { uuid: string; roundUuid: string };
-		response: CalibrationRoundPuzzles;
-	};
-	'/:uuid/cycle': { path: { uuid: string }; response: readonly TrainingCycle[] };
-	'/:uuid/cycle/next': { path: { uuid: string }; response: TrainingCycleItem };
-}
-
-/**
- * Everything written about a training comes in through `POST /sync/training`: only opening
- * and completing it are left here, which are its two ends and not steps in the flow.
- */
-export interface TrainingPostRoutes {
-	'': { response: Training };
-	'/:uuid/finish': { path: { uuid: string }; response: undefined };
-}
-
-export interface TrainingDeleteRoutes {
-	'/:uuid': { path: { uuid: string }; response: undefined };
 }
 
 export interface UserGetRoutes {
