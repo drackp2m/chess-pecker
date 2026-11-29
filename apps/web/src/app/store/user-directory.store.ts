@@ -4,7 +4,7 @@ import type { Avatar } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { Resettable } from '@app/definition/resettable.interface';
-import { UserRepository } from '@app/repository/user.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
@@ -28,7 +28,7 @@ export class UserDirectoryStore
 	extends signalStore({ protectedState: false }, withState(initialState))
 	implements Resettable
 {
-	private readonly userRepository = inject(UserRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly session = inject(SessionStore);
 
 	private readonly asked = new Set<string>();
@@ -96,7 +96,7 @@ export class UserDirectoryStore
 
 	private async lookUp(uuids: readonly string[]): Promise<void> {
 		try {
-			this.remember(await this.userRepository.avatars(uuids));
+			this.remember(await this.apiSdk.GET.user('/avatar', { query: { uuids } }));
 		} catch (error) {
 			for (const uuid of uuids) {
 				this.asked.delete(uuid);

@@ -6,7 +6,7 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ConnectionPhase, SessionStatus } from '@app/definition/session-status.type';
 import { I18n, i18nRef } from '@app/i18n';
-import { AuthRepository } from '@app/repository/auth.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ConnectionStore } from '@app/store/connection.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { HttpError } from '@app/util/http-error';
@@ -49,7 +49,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		this.isUnreachable() ? 'unreachable' : this.connectionStore.phase(),
 	);
 
-	private readonly authRepository = inject(AuthRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly connectionStore = inject(ConnectionStore);
 	private refreshing: Promise<void> | null = null;
 	private probing: Promise<void> | null = null;
@@ -112,9 +112,9 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		patchState(this, { isSubmitting: true, error: null });
 
 		try {
-			await this.authRepository.logIn(request);
+			await this.apiSdk.POST.auth('/login', { params: request });
 
-			const user = await this.authRepository.getCurrentUser();
+			const user = await this.apiSdk.GET.auth('/me', { cancellable: false });
 			await beforeAdopting?.(user);
 
 			patchState(this, {
@@ -139,7 +139,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		patchState(this, { isSubmitting: true, error: null });
 
 		try {
-			await this.authRepository.register(request);
+			await this.apiSdk.POST.auth('/register', { params: request });
 		} catch (error) {
 			patchState(this, {
 				isSubmitting: false,
@@ -160,7 +160,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		patchState(this, { isSubmitting: true, error: null });
 
 		try {
-			await this.authRepository.logOut();
+			await this.apiSdk.GET.auth('/logout', { cancellable: false });
 		} catch (error) {
 			patchState(this, {
 				isSubmitting: false,
@@ -237,7 +237,9 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 	 */
 	private async probe(): Promise<void> {
 		try {
-			const user = await this.connectionStore.track(this.authRepository.getCurrentUser());
+			const user = await this.connectionStore.track(
+				this.apiSdk.GET.auth('/me', { cancellable: false }),
+			);
 
 			patchState(this, { status: 'authenticated', user });
 			this.checkedAt = Date.now();
@@ -253,7 +255,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 
 	private async renewSession(): Promise<void> {
 		try {
-			await this.authRepository.refreshSession();
+			await this.apiSdk.GET.auth('/refresh-session', { cancellable: false });
 		} finally {
 			this.refreshing = null;
 		}

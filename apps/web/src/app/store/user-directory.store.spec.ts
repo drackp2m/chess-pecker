@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { AuthUser, Avatar, UserAvatar } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { UserRepository } from '@app/repository/user.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
 
@@ -30,11 +30,13 @@ function configure(options: Options = {}) {
 			((uuids: readonly string[]) =>
 				Promise.resolve(uuids.map((uuid) => ({ uuid, avatar: KNIGHT })))),
 	);
+	const lookUp = (_route: string, request: { query: { uuids: readonly string[] } }) =>
+		avatars(request.query.uuids);
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: SessionStore, useValue: session },
-			{ provide: UserRepository, useValue: { avatars } },
+			{ provide: ApiSdkService, useValue: { GET: { user: lookUp } } },
 		],
 	});
 

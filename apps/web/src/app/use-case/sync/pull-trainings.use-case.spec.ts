@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
-import { TrainingRepository } from '@app/repository/training.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
@@ -50,7 +50,9 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 				: Promise.resolve(1),
 		),
 	};
-	const trainings = { list: vi.fn(() => Promise.resolve([{ uuid: 'training-1' }])) };
+	const trainings = {
+		list: vi.fn((_route: string, _options: unknown) => Promise.resolve([{ uuid: 'training-1' }])),
+	};
 	const trees = { execute: vi.fn(() => Promise.resolve(7)) };
 	const restore = { execute: vi.fn(() => Promise.resolve(true)) };
 	const cursors = { upsertCursor: vi.fn(() => Promise.resolve()) };
@@ -58,7 +60,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: LocalCycleUseCase, useValue: cycles },
-			{ provide: TrainingRepository, useValue: trainings },
+			{ provide: ApiSdkService, useValue: { GET: { training: trainings.list } } },
 			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
 			{ provide: SyncCursorRepository, useValue: cursors },
@@ -110,5 +112,13 @@ describe('PullTrainingsUseCase', () => {
 		await pull.execute(status(['cycle'], [PARTIAL]));
 
 		expect(order).toEqual(['declare', 'tree']);
+	});
+
+	it('lists the trainings without letting a navigation cut the list off', async () => {
+		const { pull, trainings } = configure();
+
+		await pull.execute(status(['cycle'], []));
+
+		expect(trainings.list).toHaveBeenCalledWith('', { cancellable: false });
 	});
 });

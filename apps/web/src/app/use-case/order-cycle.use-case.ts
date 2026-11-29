@@ -6,7 +6,7 @@ import {
 	TrainingCycleRow,
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { PreviousAttempt, difficultyScore, median } from '@app/util/cycle-difficulty';
 import { CycleCandidate, buildCycleOrder } from '@app/util/cycle-order';
 import { puzzleStructure } from '@app/util/puzzle-structure';
@@ -21,7 +21,7 @@ interface PersonalHistory {
 	providedIn: 'root',
 })
 export class OrderCycleUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 
 	async execute(
 		set: readonly TrainingPuzzleRow[],

@@ -11,8 +11,7 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { Syncable } from '@app/definition/syncable.interface';
 import { I18n, i18nRef } from '@app/i18n';
-import { FriendshipRepository } from '@app/repository/friendship.repository';
-import { UserRepository } from '@app/repository/user.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { NO_SYNC_STATE, withSyncState } from '@app/store/feature/with-sync-state';
 import { FriendStore } from '@app/store/friend.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
@@ -47,8 +46,7 @@ export class ProfileStore
 	extends signalStore({ protectedState: false }, withState(initialState), withSyncState())
 	implements Syncable
 {
-	private readonly friendshipRepository = inject(FriendshipRepository);
-	private readonly userRepository = inject(UserRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly friendStore = inject(FriendStore);
 	private readonly directory = inject(UserDirectoryStore);
 
@@ -64,9 +62,9 @@ export class ProfileStore
 
 		try {
 			const [friends, requests, blocked] = await Promise.all([
-				this.friendshipRepository.listFriends(),
-				this.friendshipRepository.listRequests(),
-				this.friendshipRepository.listBlocked(),
+				this.apiSdk.GET.friendship(''),
+				this.apiSdk.GET.friendship('/request'),
+				this.apiSdk.GET.userBlock(''),
 			]);
 
 			this.friendStore.replace(friends);
@@ -100,7 +98,7 @@ export class ProfileStore
 		patchState(this, { isSearching: true, error: null, notice: null });
 
 		try {
-			const matches = await this.userRepository.search(username);
+			const matches = await this.apiSdk.GET.user('', { query: { username } });
 
 			this.directory.remember(matches);
 			patchState(this, { matches, searchTerm: username, isSearching: false });
@@ -125,7 +123,7 @@ export class ProfileStore
 	async sendRequest(username: string): Promise<boolean> {
 		const sent = await this.mutate(
 			async () => {
-				await this.friendshipRepository.sendRequest(username);
+				await this.apiSdk.POST.friendship('/request', { params: { username } });
 			},
 			i18nRef(I18n.profile.REQUEST_SENT_TO, { username }),
 			i18nRef(I18n.profile.SEND_ERROR),
@@ -141,7 +139,7 @@ export class ProfileStore
 	async accept(uuid: string): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.accept(uuid);
+				await this.apiSdk.PATCH.friendship('/:uuid/accept', { path: { uuid } });
 			},
 			i18nRef(I18n.profile.REQUEST_ACCEPTED),
 			i18nRef(I18n.profile.ACCEPT_ERROR),
@@ -151,7 +149,7 @@ export class ProfileStore
 	async decline(uuid: string): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.decline(uuid);
+				await this.apiSdk.PATCH.friendship('/:uuid/decline', { path: { uuid } });
 			},
 			i18nRef(I18n.profile.REQUEST_DECLINED),
 			i18nRef(I18n.profile.DECLINE_ERROR),
@@ -162,7 +160,7 @@ export class ProfileStore
 	async remove(uuid: string): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.remove(uuid);
+				await this.apiSdk.DELETE.friendship('/:uuid', { path: { uuid } });
 			},
 			i18nRef(I18n.profile.REMOVED),
 			i18nRef(I18n.profile.REMOVE_ERROR),
@@ -173,7 +171,7 @@ export class ProfileStore
 	async unfriend(user: FriendUser): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.removeByUser(user.uuid);
+				await this.apiSdk.DELETE.friendship('/user/:uuid', { path: { uuid: user.uuid } });
 			},
 			i18nRef(I18n.profile.NO_LONGER_FRIEND, { username: user.username }),
 			i18nRef(I18n.profile.UNFRIEND_ERROR),
@@ -183,7 +181,7 @@ export class ProfileStore
 	async block(username: string): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.block(username);
+				await this.apiSdk.POST.userBlock('', { params: { username } });
 			},
 			i18nRef(I18n.profile.USER_BLOCKED, { username }),
 			i18nRef(I18n.profile.BLOCK_ERROR),
@@ -193,7 +191,7 @@ export class ProfileStore
 	async unblock(uuid: string): Promise<boolean> {
 		return this.mutate(
 			async () => {
-				await this.friendshipRepository.unblock(uuid);
+				await this.apiSdk.DELETE.userBlock('/:uuid', { path: { uuid } });
 			},
 			i18nRef(I18n.profile.UNBLOCKED),
 			i18nRef(I18n.profile.UNBLOCK_ERROR),

@@ -1,31 +1,39 @@
-import { Injectable, inject } from '@angular/core';
-import type {
-	GetTrainingAttemptsRequest,
-	Training,
-	TrainingAttemptHistory,
-} from '@chesspecker/api-definitions';
+import { Injectable } from '@angular/core';
 
-import { ApiSdkService } from '@app/service/api-sdk.service';
+import { AppSchema } from '@app/repository/definition/app-schema.interface';
+import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
+import { GenericRepository } from '@app/repository/generic.repository';
+import { shuffle } from '@app/util/shuffle';
 
 @Injectable({
 	providedIn: 'root',
 })
-export class TrainingRepository {
-	private readonly apiSdk = inject(ApiSdkService);
-
-	async list(): Promise<readonly Training[]> {
-		return this.apiSdk.GET.training('', { cancellable: false });
+export class TrainingRepository extends GenericRepository<AppSchema> {
+	async countByRating(ratingMin: number, ratingMax: number): Promise<number> {
+		return this.countBy('puzzle', 'rating', IDBKeyRange.bound(ratingMin, ratingMax));
 	}
 
-	/** One page of the history. Without `since` it starts from the beginning. */
-	async listAttempts(
-		uuid: string,
-		query: GetTrainingAttemptsRequest,
-	): Promise<TrainingAttemptHistory> {
-		return this.apiSdk.GET.training('/:uuid/attempt', {
-			path: { uuid },
-			query,
-			cancellable: false,
+	async listRandomByRating(
+		ratingMin: number,
+		ratingMax: number,
+		limit: number,
+	): Promise<PuzzleRow[]> {
+		if (0 >= limit) {
+			return [];
+		}
+
+		const rows = await this.listBy('puzzle', 'rating', IDBKeyRange.bound(ratingMin, ratingMax));
+
+		return shuffle(rows.filter((row) => undefined !== row.uuid)).slice(0, limit);
+	}
+
+	async listPuzzles(lichessIds: readonly string[]): Promise<PuzzleRow[]> {
+		const rows = await this.transaction(['puzzle'], 'readonly', (transaction) => {
+			const puzzles = transaction.table('puzzle');
+
+			return Promise.all(lichessIds.map((lichessId) => puzzles.find(lichessId)));
 		});
+
+		return rows.filter((row): row is PuzzleRow => undefined !== row);
 	}
 }

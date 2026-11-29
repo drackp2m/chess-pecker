@@ -8,7 +8,7 @@ import {
 	SyncCursorRow,
 } from '@app/repository/definition/sync-cursor-schema.interface';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 
 type StoredCursors = ReadonlyMap<SyncCursorKey, SyncCursorRow>;
 
@@ -29,11 +29,13 @@ export interface SyncStatus {
 	providedIn: 'root',
 })
 export class GetSyncSummaryUseCase {
-	private readonly remote = inject(SyncRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly cursors = inject(SyncCursorRepository);
 
 	async execute(): Promise<SyncStatus> {
-		const summary = await this.remote.getSummary();
+		// Uncancellable: it is asked at boot, and the router's first navigation would cut the
+		// very call that opens the gate.
+		const summary = await this.apiSdk.GET.sync('', { cancellable: false });
 		const stored: StoredCursors = new Map(
 			(await this.cursors.list('syncCursor')).map((row) => [row.key, row]),
 		);

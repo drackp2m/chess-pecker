@@ -11,7 +11,7 @@ import {
 	CalibrationRoundRow,
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
@@ -20,7 +20,7 @@ import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 	providedIn: 'root',
 })
 export class GetTrainingProgressUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 	private readonly trainings = inject(LocalTrainingUseCase);
 	private readonly calibration = inject(LocalCalibrationUseCase);
 	private readonly cycles = inject(LocalCycleUseCase);

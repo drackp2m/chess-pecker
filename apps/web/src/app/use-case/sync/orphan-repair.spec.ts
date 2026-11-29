@@ -28,7 +28,7 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 import { SyncableRow, born, confirmed } from '@app/util/sync/local-record';
 
@@ -223,7 +223,7 @@ function configure() {
 
 	const sent: PushTrainingRequest[] = [];
 	const remote = {
-		pushTraining: vi.fn((request: PushTrainingRequest) => {
+		pushTraining: vi.fn((_route: string, { params: request }: { params: PushTrainingRequest }) => {
 			sent.push(request);
 
 			return Promise.resolve(answer());
@@ -231,7 +231,9 @@ function configure() {
 	};
 
 	TestBed.resetTestingModule();
-	TestBed.configureTestingModule({ providers: [{ provide: SyncRepository, useValue: remote }] });
+	TestBed.configureTestingModule({
+		providers: [{ provide: ApiSdkService, useValue: { POST: { sync: remote.pushTraining } } }],
+	});
 
 	return {
 		sent,

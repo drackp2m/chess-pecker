@@ -4,7 +4,7 @@ import type { PushTrainingResult, SyncEntity } from '@chesspecker/api-definition
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
@@ -129,7 +129,7 @@ function configure(options: Options = {}) {
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: TrainingTreeUseCase, useValue: trees },
-			{ provide: SyncRepository, useValue: remote },
+			{ provide: ApiSdkService, useValue: { POST: { sync: remote.pushTraining } } },
 			{ provide: RekeyUseCase, useValue: rekey },
 			{ provide: SyncConfirmUseCase, useValue: confirmer },
 			{ provide: OrphanRepairUseCase, useValue: { execute: vi.fn(() => Promise.resolve(0)) } },

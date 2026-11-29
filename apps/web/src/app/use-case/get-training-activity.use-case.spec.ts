@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import type { TrainingActivityDay } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import type { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { countDateTimeFormats } from '@app/testing/intl.harness';
 import { GetTrainingActivityUseCase } from '@app/use-case/get-training-activity.use-case';
 
@@ -39,7 +39,10 @@ function configure(rows: readonly AttemptRow[]) {
 	};
 
 	TestBed.configureTestingModule({
-		providers: [{ provide: AttemptRepository, useValue: repository }, GetTrainingActivityUseCase],
+		providers: [
+			{ provide: PuzzleAttemptRepository, useValue: repository },
+			GetTrainingActivityUseCase,
+		],
 	});
 
 	return { useCase: TestBed.inject(GetTrainingActivityUseCase), repository };

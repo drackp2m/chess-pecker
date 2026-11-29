@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18n, i18nRef } from '@app/i18n';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
@@ -35,7 +35,7 @@ function trainingsAt(status: 'calibrating' | 'planning') {
 function calibratingTraining(): LocalCalibrationUseCase {
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingLocalRepository, useValue: emptyRepository() },
+			{ provide: TrainingRepository, useValue: emptyRepository() },
 			{ provide: LocalTrainingUseCase, useValue: trainingsAt('calibrating') },
 		],
 	});
@@ -46,7 +46,7 @@ function calibratingTraining(): LocalCalibrationUseCase {
 function calibratedTraining(): LocalCycleUseCase {
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingLocalRepository, useValue: emptyRepository() },
+			{ provide: TrainingRepository, useValue: emptyRepository() },
 			{ provide: LocalTrainingUseCase, useValue: trainingsAt('planning') },
 			{
 				provide: LocalCalibrationUseCase,

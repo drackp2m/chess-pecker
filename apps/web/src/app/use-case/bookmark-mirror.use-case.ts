@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import type { PuzzleBookmark, PuzzleBookmarkType } from '@chesspecker/api-definitions';
 
-import { AttemptRepository } from '@app/repository/attempt.repository';
-import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import {
 	BookmarkHistoryRow,
 	BookmarkRow,
 } from '@app/repository/definition/bookmark-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import {
 	adoptRemote,
@@ -27,19 +27,19 @@ import {
 	providedIn: 'root',
 })
 export class BookmarkMirrorUseCase {
-	private readonly localRepository = inject(BookmarkLocalRepository);
-	private readonly attemptRepository = inject(AttemptRepository);
-	private readonly remoteRepository = inject(PuzzleBookmarkRepository);
+	private readonly repository = inject(PuzzleBookmarkRepository);
+	private readonly attemptRepository = inject(PuzzleAttemptRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly sessionStore = inject(SessionStore);
 
 	async read(): Promise<readonly BookmarkRow[]> {
-		const rows = await this.localRepository.list('bookmark');
+		const rows = await this.repository.list('bookmark');
 
 		return this.backfill(rows);
 	}
 
 	async push(): Promise<void> {
-		const rows = await this.localRepository.list('bookmark');
+		const rows = await this.repository.list('bookmark');
 
 		for (const row of rows) {
 			if (isPending(row)) {
@@ -67,7 +67,7 @@ export class BookmarkMirrorUseCase {
 			history: [...(current?.history ?? []), this.event(type, now, attemptUuid)],
 		};
 
-		await this.localRepository.upsert('bookmark', row);
+		await this.repository.upsert('bookmark', row);
 
 		return (await this.pushRow(row)) ?? row;
 	}
@@ -86,7 +86,7 @@ export class BookmarkMirrorUseCase {
 			history: [...(current.history ?? []), this.event(null, now, attemptUuid)],
 		};
 
-		await this.localRepository.upsert('bookmark', tombstone);
+		await this.repository.upsert('bookmark', tombstone);
 		await this.pushRow(tombstone);
 	}
 
@@ -96,8 +96,11 @@ export class BookmarkMirrorUseCase {
 	 * the three moves, so a row nothing had to be done to is not lost on the way out.
 	 */
 	async pull(): Promise<readonly BookmarkRow[]> {
-		const local = await this.localRepository.list('bookmark');
-		const { save, drop, push } = mergeBookmarks(local, await this.remoteRepository.list());
+		const local = await this.repository.list('bookmark');
+		// Uncancellable: the lists are pulled as a session opens, and logging in navigates right
+		// after, which would cut the trip off before it started.
+		const remote = await this.apiSdk.GET.puzzleBookmark('', { cancellable: false });
+		const { save, drop, push } = mergeBookmarks(local, remote);
 		const before = new Map(local.map((row) => [row.lichessId, row]));
 		const dropped = drop.flatMap((lichessId) => {
 			const row = before.get(lichessId);
@@ -108,14 +111,14 @@ export class BookmarkMirrorUseCase {
 		await this.upsertUnchanged([...save, ...dropped], before);
 		await Promise.all(push.map((row) => this.pushRow(row)));
 
-		return this.localRepository.list('bookmark');
+		return this.repository.list('bookmark');
 	}
 
 	private async upsertUnchanged(
 		rows: readonly BookmarkRow[],
 		before: ReadonlyMap<string, BookmarkRow>,
 	): Promise<void> {
-		await this.localRepository.transaction(['bookmark'], 'readwrite', async (transaction) => {
+		await this.repository.transaction(['bookmark'], 'readwrite', async (transaction) => {
 			const bookmarks = transaction.table('bookmark');
 
 			for (const next of rows) {
@@ -155,51 +158,59 @@ export class BookmarkMirrorUseCase {
 			}
 
 			stored = await this.sendEvent(row.lichessId, event);
-			await this.localRepository.update('bookmark', row.lichessId, (current) =>
+			await this.repository.update('bookmark', row.lichessId, (current) =>
 				markSynced(current, event),
 			);
 		}
 
-		const sealed = await this.localRepository.update('bookmark', row.lichessId, (current) =>
+		const sealed = await this.repository.update('bookmark', row.lichessId, (current) =>
 			adoptRemote(markSent(current, row.updatedAt), stored),
 		);
 
 		return sealed ?? row;
 	}
 
+	/**
+	 * `updatedAt` travels so the row does not arrive claiming to be newer than it is: one
+	 * filed offline reaches the server whenever the trip is possible, not when it happened.
+	 */
 	private async sendCurrent(row: BookmarkRow): Promise<PuzzleBookmark | null> {
+		const path = { lichessId: row.lichessId };
+		const version = { ...withAttempt(row.attemptUuid), updatedAt: row.updatedAt.toISOString() };
+
 		if (undefined !== row.removedAt) {
-			await this.remoteRepository.remove(row.lichessId, undefined, row.attemptUuid, row.updatedAt);
+			await this.apiSdk.DELETE.puzzleBookmark('/:lichessId', { path, query: version });
 
 			return null;
 		}
 
-		return this.remoteRepository.upsert(
-			row.lichessId,
-			row.type,
-			row.updatedAt,
-			undefined,
-			row.attemptUuid,
-		);
+		return this.apiSdk.PUT.puzzleBookmark('/:lichessId', {
+			path,
+			params: { type: row.type, ...version },
+		});
 	}
 
 	private async sendEvent(
 		lichessId: string,
 		event: BookmarkHistoryRow,
 	): Promise<PuzzleBookmark | null> {
+		const path = { lichessId };
+		const version = {
+			eventUuid: event.uuid,
+			...withAttempt(event.attemptUuid),
+			updatedAt: event.createdAt.toISOString(),
+		};
+
 		if (null === event.type) {
-			await this.remoteRepository.remove(lichessId, event.uuid, event.attemptUuid, event.createdAt);
+			await this.apiSdk.DELETE.puzzleBookmark('/:lichessId', { path, query: version });
 
 			return null;
 		}
 
-		return this.remoteRepository.upsert(
-			lichessId,
-			event.type,
-			event.createdAt,
-			event.uuid,
-			event.attemptUuid,
-		);
+		return this.apiSdk.PUT.puzzleBookmark('/:lichessId', {
+			path,
+			params: { type: event.type, ...version },
+		});
 	}
 
 	private async backfill(rows: readonly BookmarkRow[]): Promise<readonly BookmarkRow[]> {
@@ -216,7 +227,7 @@ export class BookmarkMirrorUseCase {
 			const event = this.event(row.type, row.updatedAt, attempt?.uuid);
 			const backfilled = { ...row, history: [event] };
 
-			await this.localRepository.upsert('bookmark', backfilled);
+			await this.repository.upsert('bookmark', backfilled);
 			updated.push(backfilled);
 		}
 
@@ -235,4 +246,8 @@ export class BookmarkMirrorUseCase {
 			...(undefined === attemptUuid ? {} : { attemptUuid }),
 		};
 	}
+}
+
+function withAttempt(attemptUuid: string | undefined): { attemptUuid?: string } {
+	return undefined === attemptUuid ? {} : { attemptUuid };
 }

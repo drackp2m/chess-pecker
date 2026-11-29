@@ -9,9 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import {
-	PuzzleDifficultyComponent,
-} from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
+import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';

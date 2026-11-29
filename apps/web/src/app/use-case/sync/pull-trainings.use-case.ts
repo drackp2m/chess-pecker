@@ -3,7 +3,7 @@ import type { SyncSummary } from '@chesspecker/api-definitions';
 
 import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
-import { TrainingRepository } from '@app/repository/training.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
@@ -34,7 +34,7 @@ const NOTHING_PULLED: SyncPullReport = { trainings: 0, rows: 0, interrupted: fal
 	providedIn: 'root',
 })
 export class PullTrainingsUseCase {
-	private readonly trainings = inject(TrainingRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly trees = inject(PullTrainingTreeUseCase);
 	private readonly restore = inject(TrainingRestoreUseCase);
 	private readonly cursors = inject(SyncCursorRepository);
@@ -78,7 +78,9 @@ export class PullTrainingsUseCase {
 
 	private async list(): Promise<readonly string[] | undefined> {
 		try {
-			return (await this.trainings.list()).map((training) => training.uuid);
+			const trainings = await this.apiSdk.GET.training('', { cancellable: false });
+
+			return trainings.map((training) => training.uuid);
 		} catch {
 			return undefined;
 		}

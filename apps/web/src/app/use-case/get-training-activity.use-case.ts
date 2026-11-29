@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import type { TrainingActivityDay } from '@chesspecker/api-definitions';
 
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import type { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { fillActivityDays } from '@app/util/activity-day';
 import { addLabelDays, labelToUtcMidnight, zoneDayLabel } from '@app/util/timezone-date';
 
@@ -33,7 +33,7 @@ interface MonthDays {
 	providedIn: 'root',
 })
 export class GetTrainingActivityUseCase {
-	private readonly attempts = inject(AttemptRepository);
+	private readonly attempts = inject(PuzzleAttemptRepository);
 
 	private readonly months = new Map<string, MonthDays>();
 

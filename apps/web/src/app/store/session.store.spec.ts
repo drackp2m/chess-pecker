@@ -4,11 +4,11 @@ import type { AuthUser } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18n } from '@app/i18n';
-import { AuthRepository } from '@app/repository/auth.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 
-interface AuthRepositoryStub {
+interface AuthApiStub {
 	register: (...args: unknown[]) => Promise<AuthUser>;
 	logIn: (...args: unknown[]) => Promise<void>;
 	logOut: (...args: unknown[]) => Promise<void>;
@@ -44,7 +44,7 @@ function anonymousUntilLogIn(onRead: () => void = () => undefined): () => Promis
 	};
 }
 
-function createRepository(overrides: Partial<AuthRepositoryStub> = {}): AuthRepositoryStub {
+function createAuthApi(overrides: Partial<AuthApiStub> = {}): AuthApiStub {
 	return {
 		register: vi.fn(() => Promise.resolve(authUser)),
 		logIn: vi.fn(() => Promise.resolve()),
@@ -55,20 +55,39 @@ function createRepository(overrides: Partial<AuthRepositoryStub> = {}): AuthRepo
 	};
 }
 
-function injectStore(repository: AuthRepositoryStub): SessionStore {
+function toApiSdk(api: AuthApiStub) {
+	const reads: Record<string, () => Promise<unknown>> = {
+		'/logout': () => api.logOut(),
+		'/refresh-session': () => api.refreshSession(),
+		'/me': () => api.getCurrentUser(),
+	};
+	const writes: Record<string, (params: unknown) => Promise<unknown>> = {
+		'/login': (params) => api.logIn(params),
+		'/register': (params) => api.register(params),
+	};
+
+	return {
+		GET: { auth: (route: string) => reads[route]?.() },
+		POST: {
+			auth: (route: string, options: { params: unknown }) => writes[route]?.(options.params),
+		},
+	};
+}
+
+function injectStore(api: AuthApiStub): SessionStore {
 	TestBed.configureTestingModule({
 		providers: [
 			provideTestingI18n(),
 			SessionStore,
-			{ provide: AuthRepository, useValue: repository },
+			{ provide: ApiSdkService, useValue: toApiSdk(api) },
 		],
 	});
 
 	return TestBed.inject(SessionStore);
 }
 
-async function createStore(repository: AuthRepositoryStub): Promise<SessionStore> {
-	const store = injectStore(repository);
+async function createStore(api: AuthApiStub): Promise<SessionStore> {
+	const store = injectStore(api);
 
 	await store.restore();
 
@@ -81,7 +100,7 @@ describe('SessionStore', () => {
 	});
 
 	it('opens as authenticated with whoever the cookies belong to', async () => {
-		const store = await createStore(createRepository());
+		const store = await createStore(createAuthApi());
 
 		expect(store.isAuthenticated()).toBe(true);
 		expect(store.username()).toBe('pecker');
@@ -91,7 +110,7 @@ describe('SessionStore', () => {
 	// second close the session, so the store owes it a single shared round trip.
 	it('shares one refresh between everything that failed at the same instant', async () => {
 		const refreshSession = vi.fn(() => Promise.resolve());
-		const store = await createStore(createRepository({ refreshSession }));
+		const store = await createStore(createAuthApi({ refreshSession }));
 
 		await Promise.all([store.refresh(), store.refresh(), store.refresh()]);
 
@@ -100,7 +119,7 @@ describe('SessionStore', () => {
 
 	it('renews again once the shared refresh has settled', async () => {
 		const refreshSession = vi.fn(() => Promise.resolve());
-		const store = await createStore(createRepository({ refreshSession }));
+		const store = await createStore(createAuthApi({ refreshSession }));
 
 		await store.refresh();
 		await store.refresh();
@@ -109,7 +128,7 @@ describe('SessionStore', () => {
 	});
 
 	it('drops the session when the API refuses to renew it', async () => {
-		const store = await createStore(createRepository());
+		const store = await createStore(createAuthApi());
 
 		await store.logIn(credentials);
 		store.expire();
@@ -120,7 +139,7 @@ describe('SessionStore', () => {
 
 	it('falls back to anonymous when there is no session to restore', async () => {
 		const store = await createStore(
-			createRepository({
+			createAuthApi({
 				getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })),
 			}),
 		);
@@ -131,9 +150,7 @@ describe('SessionStore', () => {
 	// The distinction the connection state rests on: a 401 is an answer, no network is the
 	// absence of one, and reading the second as `anonymous` logs out an open session.
 	it('separates a server that does not answer from a session that does not exist', async () => {
-		const store = await createStore(
-			createRepository({ getCurrentUser: vi.fn(rejectsWith(0, null)) }),
-		);
+		const store = await createStore(createAuthApi({ getCurrentUser: vi.fn(rejectsWith(0, null)) }));
 
 		expect(store.isUnreachable()).toBe(true);
 		expect(store.isAnonymous()).toBe(false);
@@ -141,7 +158,7 @@ describe('SessionStore', () => {
 
 	it('treats a gateway that gave up on a cold start as unreachable', async () => {
 		const store = await createStore(
-			createRepository({ getCurrentUser: vi.fn(rejectsWith(502, null)) }),
+			createAuthApi({ getCurrentUser: vi.fn(rejectsWith(502, null)) }),
 		);
 
 		expect(store.isUnreachable()).toBe(true);
@@ -157,7 +174,7 @@ describe('SessionStore', () => {
 			return Promise.resolve(authUser);
 		});
 
-		const store = await createStore(createRepository({ getCurrentUser }));
+		const store = await createStore(createAuthApi({ getCurrentUser }));
 
 		expect(store.isUnreachable()).toBe(true);
 
@@ -171,7 +188,7 @@ describe('SessionStore', () => {
 	// it would only queue a second one behind the same wait.
 	it('ignores a retry while the first call is still out', async () => {
 		const getCurrentUser = vi.fn(() => new Promise<AuthUser>(() => undefined));
-		const store = injectStore(createRepository({ getCurrentUser }));
+		const store = injectStore(createAuthApi({ getCurrentUser }));
 
 		void store.restore();
 		await store.retry();
@@ -180,12 +197,12 @@ describe('SessionStore', () => {
 	});
 
 	it('keeps a fresh answer instead of asking again when the app comes back', async () => {
-		const repository = createRepository();
-		const store = await createStore(repository);
+		const api = createAuthApi();
+		const store = await createStore(api);
 
 		await store.revalidate();
 
-		expect(repository.getCurrentUser).toHaveBeenCalledTimes(1);
+		expect(api.getCurrentUser).toHaveBeenCalledTimes(1);
 	});
 
 	// The case the whole revalidation exists for: a tab left open long enough for the
@@ -193,20 +210,20 @@ describe('SessionStore', () => {
 	it('asks again when the answer it has is old', async () => {
 		vi.useFakeTimers();
 
-		const repository = createRepository();
-		const store = await createStore(repository);
+		const api = createAuthApi();
+		const store = await createStore(api);
 
 		vi.setSystemTime(Date.now() + 10 * 60 * 1000);
 		await store.revalidate();
 
-		expect(repository.getCurrentUser).toHaveBeenCalledTimes(2);
+		expect(api.getCurrentUser).toHaveBeenCalledTimes(2);
 
 		vi.useRealTimers();
 	});
 
 	it('shares one round trip between everything that asks at once', async () => {
 		const getCurrentUser = vi.fn(() => Promise.resolve(authUser));
-		const store = injectStore(createRepository({ getCurrentUser }));
+		const store = injectStore(createAuthApi({ getCurrentUser }));
 
 		await Promise.all([store.restore(), store.restore(), store.restore()]);
 
@@ -214,7 +231,7 @@ describe('SessionStore', () => {
 	});
 
 	it('keeps the username of whoever logs in', async () => {
-		const store = await createStore(createRepository());
+		const store = await createStore(createAuthApi());
 
 		const succeeded = await store.logIn(credentials);
 
@@ -226,7 +243,7 @@ describe('SessionStore', () => {
 	it('turns a rejected login into a readable error', async () => {
 		// No session to restore either: this is the login page of an anonymous visitor.
 		const store = await createStore(
-			createRepository({
+			createAuthApi({
 				getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })),
 				logIn: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
 			}),
@@ -241,7 +258,7 @@ describe('SessionStore', () => {
 
 	it('runs the hook after the API answers and before the session is adopted', async () => {
 		const order: string[] = [];
-		const repository = createRepository({
+		const api = createAuthApi({
 			logIn: vi.fn(() => {
 				order.push('log-in');
 
@@ -253,7 +270,7 @@ describe('SessionStore', () => {
 				}),
 			),
 		});
-		const store = await createStore(repository);
+		const store = await createStore(api);
 
 		const succeeded = await store.logIn(credentials, (user) => {
 			order.push(`adopt ${user.uuid} while ${store.status()}`);
@@ -268,7 +285,7 @@ describe('SessionStore', () => {
 
 	it('adopts nothing when the credentials are refused', async () => {
 		const store = await createStore(
-			createRepository({
+			createAuthApi({
 				getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })),
 				logIn: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
 			}),
@@ -281,7 +298,7 @@ describe('SessionStore', () => {
 
 	it('logs in with the credentials it just registered', async () => {
 		const logIn = vi.fn(() => Promise.resolve());
-		const store = await createStore(createRepository({ logIn }));
+		const store = await createStore(createAuthApi({ logIn }));
 
 		const succeeded = await store.register(credentials);
 
@@ -292,7 +309,7 @@ describe('SessionStore', () => {
 
 	it('hands the same hook down from register to log in', async () => {
 		const store = await createStore(
-			createRepository({ getCurrentUser: vi.fn(anonymousUntilLogIn()) }),
+			createAuthApi({ getCurrentUser: vi.fn(anonymousUntilLogIn()) }),
 		);
 		const seen: string[] = [];
 
@@ -308,7 +325,7 @@ describe('SessionStore', () => {
 
 	it('reports the field the API complains about when registering', async () => {
 		const store = await createStore(
-			createRepository({
+			createAuthApi({
 				register: vi.fn(rejectsWith(412, { message: { username: 'already exists' } })),
 			}),
 		);
@@ -323,7 +340,7 @@ describe('SessionStore', () => {
 	});
 
 	it('drops the session on log out', async () => {
-		const store = await createStore(createRepository());
+		const store = await createStore(createAuthApi());
 
 		await store.logIn(credentials);
 
@@ -335,7 +352,7 @@ describe('SessionStore', () => {
 	// The cookies are `httpOnly`: if the API does not expire them the session is still open,
 	// and going `anonymous` would only hide that logout did nothing.
 	it('keeps the session when the API cannot close it', async () => {
-		const store = await createStore(createRepository({ logOut: vi.fn(rejectsWith(500, null)) }));
+		const store = await createStore(createAuthApi({ logOut: vi.fn(rejectsWith(500, null)) }));
 
 		await store.logIn(credentials);
 

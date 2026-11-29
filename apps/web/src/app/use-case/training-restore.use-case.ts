@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import type { TrainingAttempt } from '@chesspecker/api-definitions';
 
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 
 /** Pages per visit: an empty device finishes filling up on the next one. */
@@ -17,8 +17,8 @@ const MAX_PAGES = 20;
 	providedIn: 'root',
 })
 export class TrainingRestoreUseCase {
-	private readonly remote = inject(TrainingRepository);
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly apiSdk = inject(ApiSdkService);
+	private readonly repository = inject(TrainingRepository);
 	private readonly cachePuzzlesUseCase = inject(CachePuzzlesUseCase);
 
 	/**
@@ -33,10 +33,11 @@ export class TrainingRestoreUseCase {
 		let since = (await this.repository.find('attemptCursor', trainingUuid))?.cursor;
 
 		for (let page = 0; page < MAX_PAGES; page += 1) {
-			const history = await this.remote.listAttempts(
-				trainingUuid,
-				undefined === since ? {} : { since },
-			);
+			const history = await this.apiSdk.GET.training('/:uuid/attempt', {
+				path: { uuid: trainingUuid },
+				query: undefined === since ? {} : { since },
+				cancellable: false,
+			});
 
 			await this.cachePuzzlesUseCase.execute(history.attempts.map((attempt) => attempt.puzzle));
 			await this.absorb(trainingUuid, history.attempts);

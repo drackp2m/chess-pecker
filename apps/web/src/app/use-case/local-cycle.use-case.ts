@@ -11,7 +11,7 @@ import {
 	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 import { OrderCycleUseCase } from '@app/use-case/order-cycle.use-case';
@@ -35,7 +35,7 @@ export interface LocalCycleSlot {
 	providedIn: 'root',
 })
 export class LocalCycleUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 	private readonly trainings = inject(LocalTrainingUseCase);
 	private readonly calibration = inject(LocalCalibrationUseCase);
 	private readonly plan = inject(OrderCycleUseCase);

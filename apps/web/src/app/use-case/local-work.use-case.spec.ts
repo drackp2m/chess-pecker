@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MatchPhase } from '@app/definition/match.type';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { Setting } from '@app/model/setting.model';
-import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interface';
 import {
 	LocalDataRepository,
@@ -14,6 +13,7 @@ import {
 	UnsavedCount,
 } from '@app/repository/local-data.repository';
 import { MatchRepository } from '@app/repository/match.repository';
+import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
 
@@ -67,7 +67,7 @@ function configure(options: Options = {}) {
 				},
 			},
 			{
-				provide: BookmarkLocalRepository,
+				provide: PuzzleBookmarkRepository,
 				useValue: { list: () => Promise.resolve(options.bookmarks ?? []) },
 			},
 			{

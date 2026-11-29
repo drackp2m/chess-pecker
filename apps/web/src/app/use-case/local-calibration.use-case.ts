@@ -8,7 +8,7 @@ import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 import {
 	resolveNextRound,
@@ -34,7 +34,7 @@ export interface LocalCalibrationRoundPuzzles {
 	providedIn: 'root',
 })
 export class LocalCalibrationUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 	private readonly trainings = inject(LocalTrainingUseCase);
 
 	async listRounds(trainingUuid: string): Promise<readonly CalibrationRoundRow[]> {

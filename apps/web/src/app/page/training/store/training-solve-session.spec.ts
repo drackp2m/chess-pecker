@@ -6,14 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { HINT_DELAY_MS } from '@app/definition/puzzle.type';
-import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
+import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { TrainingSolveSession } from '@app/page/training/store/training-solve-session';
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { CycleItemRow, TrainingRow } from '@app/repository/definition/training-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { ActivityStore } from '@app/store/activity.store';
 import { SyncStore } from '@app/store/sync.store';
@@ -160,7 +160,7 @@ function configure(
 			PuzzleStore,
 			TrainingRunStore,
 			TrainingSolveSession,
-			{ provide: AttemptRepository, useValue: attempts },
+			{ provide: PuzzleAttemptRepository, useValue: attempts },
 			{ provide: TrainingRunEngineUseCase, useValue: repository },
 			{ provide: ActivityStore, useValue: { refresh: vi.fn() } },
 			{ provide: SyncStore, useValue: { isTreeBehind: () => false, push: vi.fn() } },

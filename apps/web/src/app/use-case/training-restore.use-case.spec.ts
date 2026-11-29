@@ -7,12 +7,18 @@ import type {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 const TRAINING = 'training-1';
+
+interface AttemptPageRequest {
+	readonly path: { readonly uuid: string };
+	readonly query: { readonly since?: string };
+	readonly cancellable: boolean;
+}
 
 function apiPuzzle(lichessId: string): ApiPuzzle {
 	return {
@@ -56,9 +62,13 @@ function page(over: Partial<TrainingAttemptHistory> = {}): TrainingAttemptHistor
 	return { attempts: [attempt()], cursor: 'cursor-1', hasMore: false, ...over };
 }
 
+function pageAfter(since: string): [string, AttemptPageRequest] {
+	return ['/:uuid/attempt', { path: { uuid: TRAINING }, query: { since }, cancellable: false }];
+}
+
 function configure(options: { stored?: AttemptRow; cursor?: string } = {}) {
 	const inserted: { store: string; row: unknown }[] = [];
-	const listAttempts = vi.fn<(uuid: string, query: { since?: string }) => Promise<unknown>>();
+	const listAttempts = vi.fn<(route: string, request: AttemptPageRequest) => Promise<unknown>>();
 	const save = vi.fn().mockResolvedValue(undefined);
 
 	const repository = {
@@ -80,8 +90,8 @@ function configure(options: { stored?: AttemptRow; cursor?: string } = {}) {
 	TestBed.resetTestingModule();
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingRepository, useValue: { listAttempts } },
-			{ provide: TrainingLocalRepository, useValue: repository },
+			{ provide: ApiSdkService, useValue: { GET: { training: listAttempts } } },
+			{ provide: TrainingRepository, useValue: repository },
 			{ provide: CachePuzzlesUseCase, useValue: { execute: save } },
 		],
 	});
@@ -177,7 +187,7 @@ describe('TrainingRestoreUseCase', () => {
 
 		await useCase.execute(TRAINING);
 
-		expect(listAttempts).toHaveBeenCalledWith(TRAINING, { since: 'cursor-0' });
+		expect(listAttempts).toHaveBeenCalledWith(...pageAfter('cursor-0'));
 		expect(cursors()).toStrictEqual([
 			expect.objectContaining({ trainingUuid: TRAINING, cursor: 'cursor-1' }),
 		]);
@@ -197,7 +207,7 @@ describe('TrainingRestoreUseCase', () => {
 
 		await useCase.execute(TRAINING);
 
-		expect(listAttempts).toHaveBeenNthCalledWith(2, TRAINING, { since: 'cursor-1' });
+		expect(listAttempts).toHaveBeenNthCalledWith(2, ...pageAfter('cursor-1'));
 		expect(rows()).toHaveLength(2);
 	});
 

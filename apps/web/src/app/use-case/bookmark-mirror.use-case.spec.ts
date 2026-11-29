@@ -3,13 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import type { PuzzleBookmark, PuzzleBookmarkType } from '@chesspecker/api-definitions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptRepository } from '@app/repository/attempt.repository';
-import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import {
 	BookmarkHistoryRow,
 	BookmarkRow,
 } from '@app/repository/definition/bookmark-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
 import { isPending } from '@app/util/bookmark-merge';
@@ -27,6 +27,39 @@ interface Options {
 	readonly remote?: readonly PuzzleBookmark[];
 	readonly authenticated?: boolean;
 	readonly nearestAttempt?: string;
+}
+
+interface BookmarkWrite {
+	readonly path: { readonly lichessId: string };
+	readonly params: {
+		readonly type: PuzzleBookmarkType;
+		readonly updatedAt: string;
+		readonly eventUuid?: string;
+		readonly attemptUuid?: string;
+	};
+}
+
+function putRequest(
+	lichessId: string,
+	type: PuzzleBookmarkType,
+	updatedAt: Date,
+	eventUuid?: string,
+	attemptUuid?: string,
+): [string, unknown] {
+	const params = { type, eventUuid, attemptUuid, updatedAt: updatedAt.toISOString() };
+
+	return ['/:lichessId', { path: { lichessId }, params }];
+}
+
+function deleteRequest(
+	lichessId: string,
+	eventUuid: string | undefined,
+	attemptUuid: string | undefined,
+	updatedAt: Date,
+): [string, unknown] {
+	const query = { eventUuid, attemptUuid, updatedAt: updatedAt.toISOString() };
+
+	return ['/:lichessId', { path: { lichessId }, query }];
 }
 
 function row(over: Partial<BookmarkRow> = {}): BookmarkRow {
@@ -64,7 +97,7 @@ function remoteBookmark(over: Partial<PuzzleBookmark> = {}): PuzzleBookmark {
 }
 
 async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(BookmarkLocalRepository).list('bookmark')).some(isPending);
+	return (await TestBed.inject(PuzzleBookmarkRepository).list('bookmark')).some(isPending);
 }
 
 function configure(options: Options = {}) {
@@ -104,25 +137,17 @@ function configure(options: Options = {}) {
 		}),
 	};
 	const remote = {
-		list: vi.fn(() => Promise.resolve(options.remote ?? [])),
+		list: vi.fn((_route: string, _options: unknown) => Promise.resolve(options.remote ?? [])),
 		upsert: vi.fn(
-			(
-				lichessId: string,
-				type: PuzzleBookmarkType,
-				updatedAt: Date,
-				_eventUuid?: string,
-				_attemptUuid?: string,
-			): Promise<PuzzleBookmark> =>
-				Promise.resolve(remoteBookmark({ lichessId, type, updatedAt: updatedAt.toISOString() })),
+			(_route: string, { path, params: { type, updatedAt } }: BookmarkWrite) =>
+				Promise.resolve(remoteBookmark({ ...path, type, updatedAt })),
 		),
-		remove: vi.fn(
-			(
-				_lichessId: string,
-				_eventUuid?: string,
-				_attemptUuid?: string,
-				_updatedAt?: Date,
-			): Promise<void> => Promise.resolve(),
-		),
+		remove: vi.fn((_route: string, _request: unknown): Promise<void> => Promise.resolve()),
+	};
+	const apiSdk = {
+		GET: { puzzleBookmark: remote.list },
+		PUT: { puzzleBookmark: remote.upsert },
+		DELETE: { puzzleBookmark: remote.remove },
 	};
 	const attempts = {
 		findNearestBefore: vi.fn(() =>
@@ -135,9 +160,9 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: BookmarkLocalRepository, useValue: local },
-			{ provide: PuzzleBookmarkRepository, useValue: remote },
-			{ provide: AttemptRepository, useValue: attempts },
+			{ provide: PuzzleBookmarkRepository, useValue: local },
+			{ provide: ApiSdkService, useValue: apiSdk },
+			{ provide: PuzzleAttemptRepository, useValue: attempts },
 			{ provide: SessionStore, useValue: { isAuthenticated } },
 		],
 	});
@@ -192,7 +217,9 @@ describe('BookmarkMirrorUseCase', () => {
 			const [filing] = saved.history ?? [];
 
 			expect(remote.upsert).toHaveBeenCalledTimes(1);
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'hard', NOW, filing?.uuid, ATTEMPT);
+			expect(remote.upsert).toHaveBeenCalledWith(
+				...putRequest(LICHESS_ID, 'hard', NOW, filing?.uuid, ATTEMPT),
+			);
 			expect(saved.syncedAt).toEqual(NOW);
 			expect(filing?.syncedAt).toEqual(NOW);
 			expect(stored.get(LICHESS_ID)).toEqual(saved);
@@ -247,7 +274,9 @@ describe('BookmarkMirrorUseCase', () => {
 			expect(tombstone).toMatchObject({ removedAt: NOW, updatedAt: NOW, syncedAt: NOW });
 			expect(removal).toMatchObject({ type: null, createdAt: NOW, attemptUuid: ATTEMPT });
 			expect(remote.remove).toHaveBeenCalledTimes(1);
-			expect(remote.remove).toHaveBeenCalledWith(LICHESS_ID, removal?.uuid, ATTEMPT, NOW);
+			expect(remote.remove).toHaveBeenCalledWith(
+				...deleteRequest(LICHESS_ID, removal?.uuid, ATTEMPT, NOW),
+			);
 		});
 
 		it('leaves a pending tombstone while logged out', async () => {
@@ -287,8 +316,12 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(local.delete).not.toHaveBeenCalled();
 			expect(tombstone).toMatchObject({ removedAt: NOW, updatedAt: NOW, syncedAt: NOW });
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'favorite', OLD, 'event-1', undefined);
-			expect(remote.remove).toHaveBeenCalledWith(LICHESS_ID, removal?.uuid, ATTEMPT, NOW);
+			expect(remote.upsert).toHaveBeenCalledWith(
+				...putRequest(LICHESS_ID, 'favorite', OLD, 'event-1'),
+			);
+			expect(remote.remove).toHaveBeenCalledWith(
+				...deleteRequest(LICHESS_ID, removal?.uuid, ATTEMPT, NOW),
+			);
 			expect(remote.upsert.mock.invocationCallOrder[0]).toBeLessThan(
 				remote.remove.mock.invocationCallOrder[0] ?? 0,
 			);
@@ -367,7 +400,7 @@ describe('BookmarkMirrorUseCase', () => {
 			await mirror.push();
 
 			expect(remote.upsert).toHaveBeenCalledTimes(1);
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'hard', OLD, 'event-1', undefined);
+			expect(remote.upsert).toHaveBeenCalledWith(...putRequest(LICHESS_ID, 'hard', OLD, 'event-1'));
 			expect(await hasPending()).toBe(false);
 		});
 
@@ -387,9 +420,11 @@ describe('BookmarkMirrorUseCase', () => {
 			await mirror.push();
 
 			expect(remote.upsert).toHaveBeenCalledTimes(1);
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'hard', OLD, 'event-2', undefined);
+			expect(remote.upsert).toHaveBeenCalledWith(...putRequest(LICHESS_ID, 'hard', OLD, 'event-2'));
 			expect(remote.remove).toHaveBeenCalledTimes(1);
-			expect(remote.remove).toHaveBeenCalledWith(LICHESS_ID, 'event-3', ATTEMPT, NEW);
+			expect(remote.remove).toHaveBeenCalledWith(
+				...deleteRequest(LICHESS_ID, 'event-3', ATTEMPT, NEW),
+			);
 			expect(remote.upsert.mock.invocationCallOrder[0]).toBeLessThan(
 				remote.remove.mock.invocationCallOrder[0] ?? 0,
 			);
@@ -420,7 +455,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			await mirror.push();
 
-			expect(remote.upsert.mock.calls.map((call) => call[3])).toEqual([
+			expect(remote.upsert.mock.calls.map(([, request]) => request.params.eventUuid)).toEqual([
 				'event-1',
 				'event-2',
 				'event-2',
@@ -486,8 +521,12 @@ describe('BookmarkMirrorUseCase', () => {
 
 			await mirror.push();
 
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'hard', OLD, undefined, ATTEMPT);
-			expect(remote.remove).toHaveBeenCalledWith(OTHER_ID, undefined, undefined, NEW);
+			expect(remote.upsert).toHaveBeenCalledWith(
+				...putRequest(LICHESS_ID, 'hard', OLD, undefined, ATTEMPT),
+			);
+			expect(remote.remove).toHaveBeenCalledWith(
+				...deleteRequest(OTHER_ID, undefined, undefined, NEW),
+			);
 		});
 
 		it('sends nothing while logged out', async () => {
@@ -531,7 +570,9 @@ describe('BookmarkMirrorUseCase', () => {
 
 			const rows = await mirror.pull();
 
-			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'unclear', OLD, 'event-1', undefined);
+			expect(remote.upsert).toHaveBeenCalledWith(
+				...putRequest(LICHESS_ID, 'unclear', OLD, 'event-1'),
+			);
 			expect(rows[0]?.syncedAt).toEqual(OLD);
 		});
 

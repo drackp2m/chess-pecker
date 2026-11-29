@@ -7,7 +7,7 @@ import { GenericRepository } from '@app/repository/generic.repository';
 @Injectable({
 	providedIn: 'root',
 })
-export class AttemptRepository extends GenericRepository<AppSchema> {
+export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 	async findNearestBefore(lichessId: string, at: Date): Promise<AttemptRow | undefined> {
 		const attempts = await this.list('attempt');
 
