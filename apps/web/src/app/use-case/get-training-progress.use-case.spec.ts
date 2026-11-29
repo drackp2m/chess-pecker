@@ -22,7 +22,7 @@ import {
 	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { GetTrainingProgressUseCase } from '@app/use-case/get-training-progress.use-case';
 
 const TRAINING = 'training-1';
@@ -128,13 +128,13 @@ function configure() {
 	TestBed.configureTestingModule({});
 
 	return {
-		repository: TestBed.inject(TrainingLocalRepository),
+		repository: TestBed.inject(TrainingRepository),
 		useCase: TestBed.inject(GetTrainingProgressUseCase),
 	};
 }
 
 describe('GetTrainingProgressUseCase', () => {
-	let repository: TrainingLocalRepository;
+	let repository: TrainingRepository;
 	let useCase: GetTrainingProgressUseCase;
 
 	/** One cycle whose slots were each played once, taking these durations. */

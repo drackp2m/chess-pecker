@@ -10,7 +10,7 @@ import {
 	TrainingCycleRow,
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { OrderCycleUseCase } from '@app/use-case/order-cycle.use-case';
 
 const TRAINING = 'training-1';
@@ -109,7 +109,7 @@ function configure(stored: Stored = {}) {
 	};
 
 	TestBed.configureTestingModule({
-		providers: [{ provide: TrainingLocalRepository, useValue: repository }],
+		providers: [{ provide: TrainingRepository, useValue: repository }],
 	});
 
 	return { repository, useCase: TestBed.inject(OrderCycleUseCase) };

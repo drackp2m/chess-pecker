@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult } from '@chesspecker/api-definitions';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import {
@@ -55,7 +55,7 @@ const REFUSING_STATUS = new Set([400, 403, 409, 413, 422]);
 })
 export class PushTrainingsUseCase {
 	private readonly trees = inject(TrainingTreeUseCase);
-	private readonly remote = inject(SyncRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly rekey = inject(RekeyUseCase);
 	private readonly confirmer = inject(SyncConfirmUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
@@ -145,7 +145,9 @@ export class PushTrainingsUseCase {
 	private async send(push: TrainingTreePush): Promise<PushAnswer> {
 		for (let attempt = 0; attempt <= SyncPolicy.retryBackoffMs.length; attempt += 1) {
 			try {
-				return { kind: 'answered', result: await this.remote.pushTraining(push.request) };
+				const result = await this.apiSdk.POST.sync('/training', { params: push.request });
+
+				return { kind: 'answered', result };
 			} catch (error) {
 				const reason = toRefusal(error);
 

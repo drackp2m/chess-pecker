@@ -11,7 +11,7 @@ import { StoreNames } from 'idb';
 import { TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import { PullTransaction, absorbRow, absorbRows } from '@app/util/sync/pull-writer';
@@ -25,13 +25,17 @@ const TREE_STORES: StoreNames<AppSchema>[] = [...TREE_SYNC_ENTITIES];
 	providedIn: 'root',
 })
 export class PullTrainingTreeUseCase {
-	private readonly remote = inject(SyncRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly repository = inject(LocalDataRepository);
 	private readonly cachePuzzlesUseCase = inject(CachePuzzlesUseCase);
 	private readonly rekey = inject(RekeyUseCase);
 
 	async execute(trainingUuid: string, since?: string): Promise<number> {
-		const tree = await this.remote.getTrainingTree(trainingUuid, since);
+		const tree = await this.apiSdk.GET.sync('/training/:uuid', {
+			path: { uuid: trainingUuid },
+			query: undefined === since ? {} : { since },
+			cancellable: false,
+		});
 
 		await this.cachePuzzlesUseCase.execute(tree.puzzles);
 		await this.rekey.execute(await this.localTrainingUuid(tree), toRemap(tree));

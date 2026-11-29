@@ -5,8 +5,8 @@ import {
 	CatalogCursorRepository,
 	CatalogCursorState,
 } from '@app/repository/catalog-cursor.repository';
-import { PuzzleCatalogRepository } from '@app/repository/puzzle-catalog.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { CATALOG_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
@@ -23,7 +23,7 @@ export type CatalogProgress = (done: number, total: number) => void;
 	providedIn: 'root',
 })
 export class PuzzleCatalogReplicaUseCase {
-	private readonly catalog = inject(PuzzleCatalogRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly cursors = inject(CatalogCursorRepository);
 	private readonly puzzles = inject(PuzzleRepository);
 	private readonly cache = inject(CachePuzzlesUseCase);
@@ -69,7 +69,10 @@ export class PuzzleCatalogReplicaUseCase {
 		progress?.(done, summary?.total ?? state?.total ?? 0);
 
 		while (pending) {
-			const page = await this.catalog.getPage(PAGE_SIZE, cursor);
+			const page = await this.apiSdk.GET.puzzle('/catalog', {
+				query: null === cursor ? { limit: PAGE_SIZE } : { limit: PAGE_SIZE, after: cursor },
+				cancellable: false,
+			});
 
 			await this.cache.execute(page.items);
 

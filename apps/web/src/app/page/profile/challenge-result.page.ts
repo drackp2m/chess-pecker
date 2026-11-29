@@ -16,13 +16,13 @@ import { I18n, provideI18nScope } from '@app/i18n';
 import { DurationPipe } from '@app/pipe/duration.pipe';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
-import { PuzzleRemoteRepository } from '@app/repository/puzzle-remote.repository';
-import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
 import { LanguageService } from '@app/service/language.service';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
+import { GetPuzzleShareUseCase } from '@app/use-case/get-puzzle-share.use-case';
+import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 import { toShareRow } from '@app/use-case/share-mirror.use-case';
 import {
 	ChallengeStanding,
@@ -31,7 +31,6 @@ import {
 	rankStandings,
 	verdictOf,
 } from '@app/util/challenge-standing';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
 
 @Component({
 	templateUrl: './challenge-result.page.html',
@@ -53,8 +52,8 @@ export class ChallengeResultPage implements OnInit {
 	private readonly shareStore = inject(ShareStore);
 	private readonly receivedStore = inject(ReceivedShareStore);
 	private readonly session = inject(SessionStore);
-	private readonly repository = inject(PuzzleShareRepository);
-	private readonly puzzleRepository = inject(PuzzleRemoteRepository);
+	private readonly getPuzzleShareUseCase = inject(GetPuzzleShareUseCase);
+	private readonly getPuzzleUseCase = inject(GetPuzzleUseCase);
 	private readonly language = inject(LanguageService);
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly uuid = this.route.snapshot.paramMap.get('uuid') ?? '';
@@ -148,7 +147,7 @@ export class ChallengeResultPage implements OnInit {
 	}
 
 	private async refresh(): Promise<void> {
-		const fresh = await this.repository.getOne(this.uuid);
+		const fresh = await this.getPuzzleShareUseCase.execute(this.uuid);
 		const row = toShareRow(fresh);
 
 		if ('sent' === this.direction) {
@@ -168,9 +167,7 @@ export class ChallengeResultPage implements OnInit {
 		}
 
 		try {
-			const { uuid: _uuid, ...puzzle } = await this.puzzleRepository.getOne(share.lichessId);
-
-			this.puzzle.set(PuzzleMapper.toPuzzle(puzzle));
+			this.puzzle.set(await this.getPuzzleUseCase.execute(share.lichessId));
 		} catch (error: unknown) {
 			console.error('Could not load the challenge exercise', error);
 		}

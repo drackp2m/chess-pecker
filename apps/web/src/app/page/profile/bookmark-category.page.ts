@@ -8,10 +8,9 @@ import { Puzzle } from '@app/definition/puzzle.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { PuzzleRemoteRepository } from '@app/repository/puzzle-remote.repository';
 import { BookmarkStore } from '@app/store/bookmark.store';
 import { PageLoadStore } from '@app/store/page-load.store';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
+import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 
 @Component({
 	templateUrl: './bookmark-category.page.html',
@@ -27,7 +26,7 @@ export class BookmarkCategoryPage implements OnInit {
 	readonly loadError = signal(false);
 
 	private readonly bookmarks = inject(BookmarkStore);
-	private readonly puzzleRepository = inject(PuzzleRemoteRepository);
+	private readonly getPuzzleUseCase = inject(GetPuzzleUseCase);
 	private readonly route = inject(ActivatedRoute);
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly type = this.route.snapshot.paramMap.get('type') ?? '';
@@ -49,9 +48,7 @@ export class BookmarkCategoryPage implements OnInit {
 				.bookmarkEntities()
 				.filter((bookmark) => bookmark.type === this.type)
 				.map((bookmark) => bookmark.lichessId);
-			const loaded = await Promise.all(ids.map((id) => this.puzzleRepository.getOne(id)));
-
-			this.puzzles.set(loaded.map(({ uuid: _uuid, ...puzzle }) => PuzzleMapper.toPuzzle(puzzle)));
+			this.puzzles.set(await Promise.all(ids.map((id) => this.getPuzzleUseCase.execute(id))));
 		} catch {
 			this.loadError.set(true);
 		} finally {

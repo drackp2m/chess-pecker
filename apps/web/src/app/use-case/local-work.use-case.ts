@@ -2,9 +2,9 @@ import { Injectable, inject } from '@angular/core';
 
 import { UnsavedEntity } from '@app/definition/entity-policy.constant';
 import { isAccountSetting } from '@app/definition/model/setting/setting-scope.constant';
-import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import { LocalDataRepository, sumUnsaved } from '@app/repository/local-data.repository';
 import { MatchRepository } from '@app/repository/match.repository';
+import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { isPending as isBookmarkPending } from '@app/util/bookmark-merge';
 import { isPending as isSettingPending } from '@app/util/setting-merge';
@@ -16,7 +16,7 @@ export type LocalWorkCount = Readonly<Record<UnsavedEntity, number>>;
 })
 export class LocalWorkUseCase {
 	private readonly localDataRepository = inject(LocalDataRepository);
-	private readonly bookmarkRepository = inject(BookmarkLocalRepository);
+	private readonly bookmarkRepository = inject(PuzzleBookmarkRepository);
 	private readonly settingRepository = inject(SettingRepository);
 	private readonly matchRepository = inject(MatchRepository);
 

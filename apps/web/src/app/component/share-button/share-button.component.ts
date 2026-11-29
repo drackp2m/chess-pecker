@@ -7,13 +7,13 @@ import { I18n, i18nRef } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { puzzleShareResult } from '@app/page/puzzle/store/puzzle/share-result';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { FriendStore } from '@app/store/friend.store';
 import { ModalStore } from '@app/store/modal.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
+import { CreatePuzzleShareUseCase } from '@app/use-case/create-puzzle-share.use-case';
 
 /**
  * Sends a finished exercise to a friend as a challenge, with the sender's own numbers
@@ -30,7 +30,7 @@ export class ShareButtonComponent implements OnInit {
 	protected readonly I18n = I18n;
 
 	private readonly store = inject(PuzzleStore);
-	private readonly repository = inject(PuzzleShareRepository);
+	private readonly createPuzzleShareUseCase = inject(CreatePuzzleShareUseCase);
 	private readonly notificationService = inject(NotificationService);
 	private readonly modalStore = inject(ModalStore);
 	private readonly shareStore = inject(ShareStore);
@@ -93,7 +93,7 @@ export class ShareButtonComponent implements OnInit {
 		// `TrainingSolveSession` and never reaches this row. The API already takes it, and
 		// filling it is what points a challenge back at the attempt it came out of.
 		try {
-			const sent = await this.repository.create({
+			const sent = await this.createPuzzleShareUseCase.execute({
 				lichessId: puzzle.id,
 				recipientUuids: choice.recipients.map((friend) => friend.uuid),
 				...('' === choice.message ? {} : { message: choice.message }),

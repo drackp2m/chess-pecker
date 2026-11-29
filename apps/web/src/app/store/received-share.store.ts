@@ -3,7 +3,7 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { Resettable } from '@app/definition/resettable.interface';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
-import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { toShareRow } from '@app/use-case/share-mirror.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
@@ -28,7 +28,7 @@ export class ReceivedShareStore
 	extends signalStore({ protectedState: false }, withState(initialState))
 	implements Resettable
 {
-	private readonly repository = inject(PuzzleShareRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly session = inject(SessionStore);
 
 	private inFlight: Promise<void> | null = null;
@@ -94,7 +94,7 @@ export class ReceivedShareStore
 		patchState(this, { hasFailed: false });
 
 		try {
-			const shares = await this.repository.listReceived();
+			const shares = await this.apiSdk.GET.puzzleShare('/received');
 
 			if (generation === this.generation) {
 				patchState(this, { shares: shares.map(toShareRow), isLoaded: true });

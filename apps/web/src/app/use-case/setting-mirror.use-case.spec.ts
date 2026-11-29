@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { Setting } from '@app/model/setting.model';
 import { SettingRepository } from '@app/repository/setting.repository';
-import { UserSettingRepository } from '@app/repository/user-setting.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
 import { isPending } from '@app/util/setting-merge';
@@ -19,6 +19,11 @@ interface Options {
 	readonly rows?: readonly Setting[];
 	readonly remote?: readonly UserSetting[];
 	readonly authenticated?: boolean;
+}
+
+interface SettingWrite {
+	readonly path: { readonly key: string };
+	readonly params: { readonly value: unknown; readonly updatedAt: string };
 }
 
 function stored(type: SettingTypeKey, payload: unknown, updatedAt: Date, syncedAt?: Date): Setting {
@@ -59,17 +64,24 @@ function configure(options: Options = {}) {
 		),
 	};
 	const remote = {
-		list: vi.fn(() => Promise.resolve(options.remote ?? [])),
+		list: vi.fn((_route: string, _options: unknown) => Promise.resolve(options.remote ?? [])),
 		upsert: vi.fn((key: string, value: unknown, updatedAt: Date): Promise<UserSetting> =>
 			Promise.resolve(remoteSetting(key, value, updatedAt)),
 		),
+	};
+	const apiSdk = {
+		GET: { userSetting: remote.list },
+		PUT: {
+			userSetting: (_route: string, { path, params }: SettingWrite) =>
+				remote.upsert(path.key, params.value, new Date(params.updatedAt)),
+		},
 	};
 	const isAuthenticated = signal(options.authenticated ?? true);
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: SettingRepository, useValue: local },
-			{ provide: UserSettingRepository, useValue: remote },
+			{ provide: ApiSdkService, useValue: apiSdk },
 			{ provide: SessionStore, useValue: { isAuthenticated } },
 		],
 	});

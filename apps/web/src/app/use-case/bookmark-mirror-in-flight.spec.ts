@@ -13,9 +13,9 @@ import {
 } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interface';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
 import { isPending } from '@app/util/bookmark-merge';
@@ -27,6 +27,10 @@ const OLD = new Date('2026-08-01T10:00:00.000Z');
 const NEW = new Date('2026-08-02T10:00:00.000Z');
 
 const NOW = new Date('2026-08-03T10:00:00.000Z');
+
+interface BookmarkWrite {
+	readonly params: { readonly type: PuzzleBookmarkType; readonly updatedAt: string };
+}
 
 interface Gate<T> {
 	readonly promise: Promise<T>;
@@ -79,7 +83,7 @@ function settled(): BookmarkRow {
 }
 
 async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(BookmarkLocalRepository).list('bookmark')).some(isPending);
+	return (await TestBed.inject(PuzzleBookmarkRepository).list('bookmark')).some(isPending);
 }
 
 function configure() {
@@ -97,28 +101,33 @@ function configure() {
 	const remote = {
 		list: vi.fn((): Promise<readonly PuzzleBookmark[]> => Promise.resolve([])),
 		upsert: vi.fn(
-			(_lichessId: string, type: PuzzleBookmarkType, updatedAt: Date): Promise<PuzzleBookmark> =>
-				Promise.resolve(remoteBookmark(type, updatedAt)),
+			(_route: string, request: BookmarkWrite): Promise<PuzzleBookmark> =>
+				Promise.resolve(remoteBookmark(request.params.type, new Date(request.params.updatedAt))),
 		),
 		remove: vi.fn((): Promise<void> => Promise.resolve()),
+	};
+	const apiSdk = {
+		GET: { puzzleBookmark: remote.list },
+		PUT: { puzzleBookmark: remote.upsert },
+		DELETE: { puzzleBookmark: remote.remove },
 	};
 
 	TestBed.resetTestingModule();
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: PuzzleBookmarkRepository, useValue: remote },
+			{ provide: ApiSdkService, useValue: apiSdk },
 			{ provide: SessionStore, useValue: { isAuthenticated: signal(true) } },
 		],
 	});
 
 	return {
 		remote,
-		local: TestBed.inject(BookmarkLocalRepository),
+		local: TestBed.inject(PuzzleBookmarkRepository),
 		mirror: TestBed.inject(BookmarkMirrorUseCase),
 	};
 }
 
-async function current(local: BookmarkLocalRepository): Promise<BookmarkRow> {
+async function current(local: PuzzleBookmarkRepository): Promise<BookmarkRow> {
 	const row = await local.find('bookmark', LICHESS_ID);
 
 	if (undefined === row) {
@@ -130,7 +139,7 @@ async function current(local: BookmarkLocalRepository): Promise<BookmarkRow> {
 
 describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () => {
 	let remote: ReturnType<typeof configure>['remote'];
-	let local: BookmarkLocalRepository;
+	let local: PuzzleBookmarkRepository;
 	let mirror: BookmarkMirrorUseCase;
 
 	beforeEach(() => {

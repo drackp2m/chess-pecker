@@ -9,21 +9,20 @@ import { Puzzle } from '@app/definition/puzzle.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
+import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { puzzleShareResult } from '@app/page/puzzle/store/puzzle/share-result';
-import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
-import { PuzzleRemoteRepository } from '@app/repository/puzzle-remote.repository';
-import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { SessionStore } from '@app/store/session.store';
+import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 import { toShareRow } from '@app/use-case/share-mirror.use-case';
+import { SubmitPuzzleShareAttemptUseCase } from '@app/use-case/submit-puzzle-share-attempt.use-case';
 import { hasAnswered } from '@app/util/challenge-standing';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
 
 @Component({
 	templateUrl: './challenge-solve.page.html',
@@ -62,8 +61,8 @@ export class ChallengeSolvePage implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 	private readonly receivedStore = inject(ReceivedShareStore);
 	private readonly session = inject(SessionStore);
-	private readonly puzzles = inject(PuzzleRemoteRepository);
-	private readonly repository = inject(PuzzleShareRepository);
+	private readonly getPuzzleUseCase = inject(GetPuzzleUseCase);
+	private readonly submitPuzzleShareAttemptUseCase = inject(SubmitPuzzleShareAttemptUseCase);
 	private readonly notificationService = inject(NotificationService);
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly queue = signal<readonly ShareRow[]>([]);
@@ -128,10 +127,7 @@ export class ChallengeSolvePage implements OnInit {
 
 			const queue = this.buildQueue();
 			const ids = [...new Set(queue.map((share) => share.lichessId))];
-			const loaded = await Promise.all(ids.map((id) => this.puzzles.getOne(id)));
-			const exercises: Puzzle[] = loaded.map(({ uuid: _uuid, ...puzzle }) =>
-				PuzzleMapper.toPuzzle(puzzle),
-			);
+			const exercises = await Promise.all(ids.map((id) => this.getPuzzleUseCase.execute(id)));
 
 			this.queue.set(queue);
 			this.store.setPuzzles(exercises);
@@ -194,7 +190,7 @@ export class ChallengeSolvePage implements OnInit {
 		result: PuzzleShareResultRequest,
 	): Promise<void> {
 		const saved = await Promise.all(
-			targets.map((share) => this.repository.submitAttempt(share.uuid, result)),
+			targets.map((share) => this.submitPuzzleShareAttemptUseCase.execute(share.uuid, result)),
 		);
 
 		for (const share of saved) {

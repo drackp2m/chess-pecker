@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TrainingGoalRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
@@ -99,14 +99,16 @@ function configure(remoteTree: SyncTrainingTree) {
 	});
 
 	const remote = {
-		getTrainingTree: vi.fn((): Promise<SyncTrainingTree> => Promise.resolve(remoteTree)),
+		getTrainingTree: vi.fn(
+			(_route: string, _request: unknown): Promise<SyncTrainingTree> => Promise.resolve(remoteTree),
+		),
 	};
 	const cache = { execute: vi.fn((): Promise<void> => Promise.resolve()) };
 	const rekey = { execute: vi.fn((): Promise<void> => Promise.resolve()) };
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: SyncRepository, useValue: remote },
+			{ provide: ApiSdkService, useValue: { GET: { sync: remote.getTrainingTree } } },
 			{ provide: CachePuzzlesUseCase, useValue: cache },
 			{ provide: RekeyUseCase, useValue: rekey },
 		],
@@ -165,7 +167,11 @@ describe('PullTrainingTreeUseCase', () => {
 		it('asks the server for the tree from the given cursor', async () => {
 			await context.useCase.execute('server-training', RECEIVED);
 
-			expect(context.remote.getTrainingTree).toHaveBeenCalledWith('server-training', RECEIVED);
+			expect(context.remote.getTrainingTree).toHaveBeenCalledWith('/training/:uuid', {
+				path: { uuid: 'server-training' },
+				query: { since: RECEIVED },
+				cancellable: false,
+			});
 		});
 
 		it('caches the puzzles the tree came with', async () => {

@@ -6,8 +6,8 @@ import {
 	CatalogCursorRepository,
 	CatalogCursorState,
 } from '@app/repository/catalog-cursor.repository';
-import { PuzzleCatalogRepository } from '@app/repository/puzzle-catalog.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
 import { withExclusiveLock } from '@app/util/exclusive-lock';
@@ -60,7 +60,7 @@ function nextTask(): Promise<void> {
 
 function configure(options: Options = {}) {
 	const catalog = {
-		getPage: vi.fn((_limit: number, _after: string | null) => Promise.resolve(lastPage())),
+		getPage: vi.fn((_route: string, _request: unknown) => Promise.resolve(lastPage())),
 	};
 	const cursors = {
 		find: vi.fn(() => Promise.resolve(options.state)),
@@ -71,7 +71,7 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: PuzzleCatalogRepository, useValue: catalog },
+			{ provide: ApiSdkService, useValue: { GET: { puzzle: catalog.getPage } } },
 			{ provide: CatalogCursorRepository, useValue: cursors },
 			{ provide: PuzzleRepository, useValue: puzzles },
 			{ provide: CachePuzzlesUseCase, useValue: cache },
@@ -112,7 +112,10 @@ describe('PuzzleCatalogReplicaUseCase.run', () => {
 
 		await replica.run(CURRENT);
 
-		expect(catalog.getPage).toHaveBeenCalledWith(expect.any(Number), 'page-3');
+		expect(catalog.getPage).toHaveBeenCalledWith(
+			'/catalog',
+			expect.objectContaining({ query: expect.objectContaining({ after: 'page-3' }) }),
+		);
 	});
 
 	it('decides by the local count without a session', async () => {

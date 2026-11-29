@@ -4,8 +4,8 @@ import type { PuzzleShare, SyncEntitySummary } from '@chesspecker/api-definition
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
 import { SyncCursorRow } from '@app/repository/definition/sync-cursor-schema.interface';
 import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
-import { ShareLocalRepository } from '@app/repository/share-local.repository';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 
 /** A page of the feed. Small on purpose: a challenge carries everyone who is in it. */
 const PAGE_SIZE = 50;
@@ -35,17 +35,17 @@ export function toShareRow(share: PuzzleShare): ShareRow {
 	providedIn: 'root',
 })
 export class ShareMirrorUseCase {
-	private readonly localRepository = inject(ShareLocalRepository);
-	private readonly remoteRepository = inject(PuzzleShareRepository);
+	private readonly repository = inject(PuzzleShareRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly cursors = inject(SyncCursorRepository);
 
 	async read(): Promise<readonly ShareRow[]> {
-		return this.localRepository.list('share');
+		return this.repository.list('share');
 	}
 
 	/** What was just sent, written down before the next pass would have brought it back. */
 	async record(share: PuzzleShare): Promise<ShareRow> {
-		return this.localRepository.upsert('share', toShareRow(share));
+		return this.repository.upsert('share', toShareRow(share));
 	}
 
 	/**
@@ -71,22 +71,23 @@ export class ShareMirrorUseCase {
 	 * The feed, page by page, from where the copy stopped. The server answers `>=` the stamp,
 	 * so the row the last page ended on comes back once more: writing it again costs nothing
 	 * and keeps two challenges sharing a millisecond from falling through the gap.
+	 * Uncancellable: the router's navigation would cut a page out of the middle of it.
 	 */
 	private async walk(since: string | undefined): Promise<number> {
 		let cursor = since;
 		let written = 0;
 
 		for (let page = 0; page < MAX_PAGES; page += 1) {
-			const shares = await this.remoteRepository.listSent({
-				...(undefined === cursor ? {} : { since: cursor }),
-				limit: PAGE_SIZE,
+			const shares = await this.apiSdk.GET.puzzleShare('/sent', {
+				query: { ...(undefined === cursor ? {} : { since: cursor }), limit: PAGE_SIZE },
+				cancellable: false,
 			});
 
 			if (0 === shares.length) {
 				return written;
 			}
 
-			await this.localRepository.upsertMany('share', shares.map(toShareRow));
+			await this.repository.upsertMany('share', shares.map(toShareRow));
 			written += shares.length;
 
 			const last = shares[shares.length - 1]?.updatedAt;

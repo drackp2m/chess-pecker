@@ -5,7 +5,7 @@ import {
 	TrainingCycleRow,
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase, isActiveTraining } from '@app/use-case/local-training.use-case';
 import { CyclePlacement, planCycleRepair } from '@app/util/cycle-repair';
@@ -32,7 +32,7 @@ export interface CycleRepair {
 	providedIn: 'root',
 })
 export class RepairCycleUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 	private readonly cycles = inject(LocalCycleUseCase);
 	private readonly trainings = inject(LocalTrainingUseCase);
 

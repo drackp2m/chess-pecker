@@ -3,7 +3,7 @@ import type { FriendUser } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { Resettable } from '@app/definition/resettable.interface';
-import { FriendshipRepository } from '@app/repository/friendship.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
 interface FriendStoreProps {
@@ -30,7 +30,7 @@ export class FriendStore
 	extends signalStore({ protectedState: false }, withState(initialState))
 	implements Resettable
 {
-	private readonly friendshipRepository = inject(FriendshipRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 
 	private inFlight: Promise<void> | null = null;
 	private generation = 0;
@@ -67,7 +67,7 @@ export class FriendStore
 		patchState(this, { hasFailed: false });
 
 		try {
-			const friends = await this.friendshipRepository.listFriends();
+			const friends = await this.apiSdk.GET.friendship('');
 
 			// A reset in between means another account: its list must not land on this one.
 			if (generation === this.generation) {

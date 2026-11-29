@@ -5,7 +5,7 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { Resettable } from '@app/definition/resettable.interface';
 import { I18n, i18nRef } from '@app/i18n';
-import { NotificationRepository } from '@app/repository/notification.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
@@ -48,7 +48,7 @@ export class NotificationStore
 		this.notifications().filter((notification) => null === notification.readAt),
 	);
 
-	private readonly repository = inject(NotificationRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
 
@@ -74,7 +74,9 @@ export class NotificationStore
 		patchState(this, { isLoading: true });
 
 		try {
-			const notifications = await this.repository.list();
+			// The poll runs off the router's own navigations: a page change is not a reason to
+			// drop the answer on the floor.
+			const notifications = await this.apiSdk.GET.notification('', { cancellable: false });
 
 			patchState(this, { notifications });
 			await this.announce(notifications);
@@ -157,7 +159,9 @@ export class NotificationStore
 		}
 
 		try {
-			await this.repository.markRead(fresh.map((notification) => notification.uuid));
+			const uuids = fresh.map((notification) => notification.uuid);
+
+			await this.apiSdk.POST.notification('/read', { params: { uuids } });
 		} catch (error: unknown) {
 			console.error('Could not mark the notifications as read', error);
 		}

@@ -2,11 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import type { PuzzleAttemptKind } from '@chesspecker/api-definitions';
 
 import { Puzzle } from '@app/definition/puzzle.type';
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 import { isWholeCycle } from '@app/util/whole-cycle';
@@ -35,9 +35,9 @@ interface HistoryPlacement {
 	providedIn: 'root',
 })
 export class ListTrainingHistoryUseCase {
-	private readonly attempts = inject(AttemptRepository);
+	private readonly attempts = inject(PuzzleAttemptRepository);
 	private readonly puzzles = inject(PuzzleRepository);
-	private readonly local = inject(TrainingLocalRepository);
+	private readonly local = inject(TrainingRepository);
 	private readonly cycles = inject(LocalCycleUseCase);
 	private readonly keys = inject(LocalKeyRepository);
 

@@ -3,12 +3,12 @@ import type { PuzzleAttemptClosure, PuzzleAttemptKind } from '@chesspecker/api-d
 import { StoreNames } from 'idb';
 
 import { PuzzleRecord } from '@app/definition/puzzle.type';
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { currentKey } from '@app/repository/local-key.repository';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { born } from '@app/util/sync/local-record';
 
 export interface AttemptIdentity {
@@ -80,7 +80,7 @@ async function currentDraft<M extends 'readonly' | 'readwrite'>(
 	providedIn: 'root',
 })
 export class AttemptDraftUseCase {
-	private readonly repository = inject(AttemptRepository);
+	private readonly repository = inject(PuzzleAttemptRepository);
 
 	find(identity: AttemptIdentity): Promise<AttemptDraftRow | undefined> {
 		return this.repository.transaction(

@@ -6,7 +6,7 @@ import {
 	TrainingCycleRow,
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
@@ -115,7 +115,7 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingLocalRepository, useValue: repository },
+			{ provide: TrainingRepository, useValue: repository },
 			{ provide: LocalCycleUseCase, useValue: localCycles },
 			{ provide: LocalTrainingUseCase, useValue: localTrainings },
 		],

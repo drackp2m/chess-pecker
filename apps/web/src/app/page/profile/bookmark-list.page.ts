@@ -4,16 +4,14 @@ import { ActivatedRoute } from '@angular/router';
 import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
-import { Puzzle } from '@app/definition/puzzle.type';
 import { I18n, provideI18nScope } from '@app/i18n';
+import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
-import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { PuzzleRemoteRepository } from '@app/repository/puzzle-remote.repository';
 import { BookmarkStore } from '@app/store/bookmark.store';
 import { PageLoadStore } from '@app/store/page-load.store';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
+import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 
 @Component({
 	templateUrl: './bookmark-list.page.html',
@@ -43,7 +41,7 @@ export class BookmarkListPage implements OnInit {
 
 	private readonly route = inject(ActivatedRoute);
 	private readonly bookmarks = inject(BookmarkStore);
-	private readonly puzzles = inject(PuzzleRemoteRepository);
+	private readonly getPuzzleUseCase = inject(GetPuzzleUseCase);
 	private readonly pageLoad = inject(PageLoadStore);
 
 	ngOnInit(): void {
@@ -60,10 +58,7 @@ export class BookmarkListPage implements OnInit {
 				.bookmarkEntities()
 				.filter((bookmark) => bookmark.type === type)
 				.map((bookmark) => bookmark.lichessId);
-			const loaded = await Promise.all(ids.map((id) => this.puzzles.getOne(id)));
-			const exercises: Puzzle[] = loaded.map(({ uuid: _uuid, ...puzzle }) =>
-				PuzzleMapper.toPuzzle(puzzle),
-			);
+			const exercises = await Promise.all(ids.map((id) => this.getPuzzleUseCase.execute(id)));
 
 			this.store.setPuzzles(exercises);
 			const selected = this.route.snapshot.paramMap.get('id');

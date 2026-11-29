@@ -6,7 +6,7 @@ import type {
 } from '@chesspecker/api-definitions';
 
 import { TrainingGoalRow, TrainingRow } from '@app/repository/definition/training-schema.interface';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { born, touch } from '@app/util/sync/local-record';
 
 const ACTIVE_STATUSES: readonly TrainingStatus[] = ['calibrating', 'planning', 'running'];
@@ -19,7 +19,7 @@ export function isActiveTraining(training: TrainingRow): boolean {
 	providedIn: 'root',
 })
 export class LocalTrainingUseCase {
-	private readonly repository = inject(TrainingLocalRepository);
+	private readonly repository = inject(TrainingRepository);
 
 	async list(): Promise<readonly TrainingRow[]> {
 		const rows = await this.repository.list('training');

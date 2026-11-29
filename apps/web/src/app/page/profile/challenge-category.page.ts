@@ -13,13 +13,12 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
-import { PuzzleRemoteRepository } from '@app/repository/puzzle-remote.repository';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
+import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 import { answeredCount, participantOf, verdictOf } from '@app/util/challenge-standing';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
 
 @Component({
 	templateUrl: './challenge-category.page.html',
@@ -34,7 +33,7 @@ export class ChallengeCategoryPage implements OnInit {
 	private readonly shareStore = inject(ShareStore);
 	private readonly receivedStore = inject(ReceivedShareStore);
 	private readonly session = inject(SessionStore);
-	private readonly puzzleRepository = inject(PuzzleRemoteRepository);
+	private readonly getPuzzleUseCase = inject(GetPuzzleUseCase);
 	private readonly pageLoad = inject(PageLoadStore);
 
 	readonly direction = toChallengeDirection(this.route.snapshot.paramMap.get('direction'));
@@ -110,14 +109,12 @@ export class ChallengeCategoryPage implements OnInit {
 
 	private async loadPuzzles(shares: readonly ShareRow[]): Promise<ReadonlyMap<string, Puzzle>> {
 		const ids = [...new Set(shares.map((share) => share.lichessId))];
-		const settled = await Promise.allSettled(ids.map((id) => this.puzzleRepository.getOne(id)));
+		const settled = await Promise.allSettled(ids.map((id) => this.getPuzzleUseCase.execute(id)));
 		const puzzles = new Map<string, Puzzle>();
 
 		for (const outcome of settled) {
 			if ('fulfilled' === outcome.status) {
-				const { uuid: _uuid, ...puzzle } = outcome.value;
-
-				puzzles.set(puzzle.lichessId, PuzzleMapper.toPuzzle(puzzle));
+				puzzles.set(outcome.value.id, outcome.value);
 			}
 		}
 

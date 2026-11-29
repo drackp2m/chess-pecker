@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptRepository } from '@app/repository/attempt.repository';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
@@ -10,8 +9,9 @@ import {
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { ListTrainingHistoryUseCase } from '@app/use-case/list-training-history.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 
@@ -100,14 +100,14 @@ function configure(
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: AttemptRepository, useValue: { listBy: vi.fn().mockResolvedValue(rows) } },
+			{ provide: PuzzleAttemptRepository, useValue: { listBy: vi.fn().mockResolvedValue(rows) } },
 			{
 				provide: PuzzleRepository,
 				useValue: {
 					find: vi.fn((_store: string, key: string) => Promise.resolve(puzzles.get(key))),
 				},
 			},
-			{ provide: TrainingLocalRepository, useValue: local },
+			{ provide: TrainingRepository, useValue: local },
 			{ provide: LocalCycleUseCase, useValue: cycles },
 			{
 				provide: LocalKeyRepository,

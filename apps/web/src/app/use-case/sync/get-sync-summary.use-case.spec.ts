@@ -6,7 +6,7 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import { SyncCursorRow } from '@app/repository/definition/sync-cursor-schema.interface';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
-import { SyncRepository } from '@app/repository/sync.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
 
 const EMPTY: SyncEntitySummary = { cursor: null, count: 0 };
@@ -43,7 +43,7 @@ function configure(remoteSummary: SyncSummary = summary(), stored: SyncCursorRow
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: SyncRepository, useValue: remote },
+			{ provide: ApiSdkService, useValue: { GET: { sync: remote.getSummary } } },
 			{ provide: SyncCursorRepository, useValue: cursors },
 		],
 	});
