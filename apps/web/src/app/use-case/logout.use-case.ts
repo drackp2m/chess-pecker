@@ -17,7 +17,7 @@ import { Async } from '@app/util/async';
 @Injectable({
 	providedIn: 'root',
 })
-export class LogOutUseCase {
+export class LogoutUseCase {
 	private readonly localWorkUseCase = inject(LocalWorkUseCase);
 	private readonly modalStore = inject(ModalStore);
 	private readonly sessionStore = inject(SessionStore);
@@ -31,7 +31,7 @@ export class LogOutUseCase {
 			return false;
 		}
 
-		if (!(await this.sessionStore.logOut())) {
+		if (!(await this.sessionStore.logout())) {
 			return false;
 		}
 

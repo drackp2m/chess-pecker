@@ -29,9 +29,11 @@ pnpm workspace monorepo. Package-scoped scripts run as `pnpm --filter @chesspeck
 
 ## Architecture
 
-`apps/web/src/app/` is a clean-architecture-flavored split: `repository/` (data access), `use-case/` (business logic), `store/` (`@ngrx/signals`), `service/`, `directive/`, `component/`, `layout/`, `page/`, `pipe/`, `model/`, `definition/`, `util/`, `strategy/`, `guard/`, `interceptor/`, `testing/`.
+`apps/web/src/app/` is a clean-architecture-flavored split: `repository/` (IndexedDB only), `use-case/` (business logic, one public `execute` each), `store/` (`@ngrx/signals`), `service/`, `directive/`, `component/`, `layout/`, `page/`, `pipe/`, `model/`, `definition/`, `util/`, `strategy/`, `guard/`, `interceptor/`, `testing/`.
 
-The web app never calls `HttpClient` directly: `ApiSdkService` (`service/api-sdk.service.ts`) owns every request and the repositories call it. A call is `apiSdk.<VERB>.<module>(route, options)` with three named holes — `path` fills the route's `:params`, `params` is the body on writes and the query string on reads, `query` is always the query string — each required only when the route declares it. Reads are cancelled on router navigation, writes are not (`cancellable` overrides); a cancelled request rejects with `ApiCancelledError`, which stores treat as "nothing happened".
+Repository methods use CRUD verbs (the API's still have to move to them): `insert` (create only), `get` (must exist), `find`/`findBy` (may be `undefined`), `list`/`listBy`, `count`/`countBy`, `update`, `upsert`, `delete`/`clear`, `Many` for several rows; anything else is a use case built on `transaction()`, whose `table()` offers the same verbs.
+
+The web app never calls `HttpClient` directly: `ApiSdkService` (`service/api-sdk.service.ts`) owns every request, and use cases and stores call it directly (pages go through a use case): there are no remote repositories. A call is `apiSdk.<VERB>.<module>(route, options)` with three named holes — `path` fills the route's `:params`, `params` is the body on writes and the query string on reads, `query` is always the query string — each required only when the route declares it. Reads are cancelled on router navigation, writes are not (`cancellable` overrides); a cancelled request rejects with `ApiCancelledError`, which stores treat as "nothing happened".
 
 The session cookies are `httpOnly`: `SessionStore` probes `GET /auth/refresh-session` on startup and treats a 401 as "logged out".
 

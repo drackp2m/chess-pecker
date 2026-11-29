@@ -7,7 +7,7 @@ import { Modal } from '@app/model/modal.model';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { I18nService } from '@app/service/i18n.service';
 
-export type DiscardAction = 'log-in' | 'register';
+export type DiscardAction = 'login' | 'register';
 
 @Component({
 	selector: 'app-discard-local-data-modal',
@@ -17,10 +17,10 @@ export type DiscardAction = 'log-in' | 'register';
 export class DiscardLocalDataModalComponent extends Modal<boolean> {
 	protected readonly I18n = I18n;
 
-	readonly action = input<DiscardAction>('log-in');
+	readonly action = input<DiscardAction>('login');
 	readonly owner = input<string | null>(null);
 
-	readonly offersRegister = computed(() => 'log-in' === this.action() && null === this.owner());
+	readonly offersRegister = computed(() => 'login' === this.action() && null === this.owner());
 
 	private readonly i18n = inject(I18nService);
 	private readonly router = inject(Router);

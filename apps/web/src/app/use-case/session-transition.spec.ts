@@ -21,7 +21,7 @@ import {
 	EntityPolicy,
 	SETTING_ENTITY,
 	UnsavedEntity,
-	isClearedOnLogOut,
+	isClearedOnLogout,
 	keysOf,
 } from '@app/definition/entity-policy.constant';
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
@@ -47,8 +47,8 @@ import { UserDirectoryStore } from '@app/store/user-directory.store';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
 import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
-import { LogInUseCase } from '@app/use-case/log-in.use-case';
-import { LogOutUseCase } from '@app/use-case/log-out.use-case';
+import { LoginUseCase } from '@app/use-case/login.use-case';
+import { LogoutUseCase } from '@app/use-case/logout.use-case';
 import { RegisterUseCase } from '@app/use-case/register.use-case';
 
 type StoredEntity = {
@@ -63,8 +63,8 @@ interface Fixture {
 }
 
 interface Context {
-	readonly logIn: LogInUseCase;
-	readonly logOut: LogOutUseCase;
+	readonly login: LoginUseCase;
+	readonly logout: LogoutUseCase;
 	readonly register: RegisterUseCase;
 }
 
@@ -294,7 +294,7 @@ const LOGGING_OUT: Transition = {
 	asks: true,
 	clears: true,
 	pushes: true,
-	run: ({ logOut }) => logOut.execute(),
+	run: ({ logout }) => logout.execute(),
 };
 
 const TRANSITIONS: readonly Transition[] = [
@@ -304,7 +304,7 @@ const TRANSITIONS: readonly Transition[] = [
 		asks: false,
 		clears: false,
 		pushes: false,
-		run: ({ logIn }) => logIn.execute(credentials('ada')),
+		run: ({ login }) => login.execute(credentials('ada')),
 	},
 	{
 		name: 'logging in with another account',
@@ -312,7 +312,7 @@ const TRANSITIONS: readonly Transition[] = [
 		asks: true,
 		clears: true,
 		pushes: false,
-		run: ({ logIn }) => logIn.execute(credentials('bob')),
+		run: ({ login }) => login.execute(credentials('bob')),
 	},
 	{
 		name: 'logging in on a device nobody owns',
@@ -320,7 +320,7 @@ const TRANSITIONS: readonly Transition[] = [
 		asks: true,
 		clears: true,
 		pushes: false,
-		run: ({ logIn }) => logIn.execute(credentials('bob')),
+		run: ({ login }) => login.execute(credentials('bob')),
 	},
 	REGISTERING_ON_A_FREE_DEVICE,
 	{
@@ -347,13 +347,13 @@ function policyOf(entity: Entity): EntityPolicy {
 }
 
 function losesWork(entity: Entity): boolean {
-	const { write, onLogOut } = policyOf(entity);
+	const { write, onLogout } = policyOf(entity);
 
 	if ('local-first' === write) {
 		return true;
 	}
 
-	return 'local-only' === write && 'clear' === onLogOut && !DEVICE_SETTING_ENTITIES.has(entity);
+	return 'local-only' === write && 'clear' === onLogout && !DEVICE_SETTING_ENTITIES.has(entity);
 }
 
 function isRelevant(entity: StoredEntity, transition: Transition): boolean {
@@ -384,7 +384,7 @@ function configure(entity: StoredEntity | null, options: Options = {}) {
 	const sent = new Set<Entity>();
 	const sessionStore = {
 		user: signal<AuthUser | null>(null),
-		logIn: vi.fn(
+		login: vi.fn(
 			async (request: LoginRequest, beforeAdopting?: (user: AuthUser) => Promise<void>) => {
 				await beforeAdopting?.(account(request.username));
 
@@ -398,7 +398,7 @@ function configure(entity: StoredEntity | null, options: Options = {}) {
 				return true;
 			},
 		),
-		logOut: vi.fn(() => Promise.resolve(true)),
+		logout: vi.fn(() => Promise.resolve(true)),
 	};
 	const syncStore = {
 		reset: vi.fn(),
@@ -442,8 +442,8 @@ function configure(entity: StoredEntity | null, options: Options = {}) {
 		discard: TestBed.inject(DiscardLocalDataUseCase),
 		localWork: TestBed.inject(LocalWorkUseCase),
 		context: {
-			logIn: TestBed.inject(LogInUseCase),
-			logOut: TestBed.inject(LogOutUseCase),
+			login: TestBed.inject(LoginUseCase),
+			logout: TestBed.inject(LogoutUseCase),
 			register: TestBed.inject(RegisterUseCase),
 		},
 	};
@@ -478,7 +478,7 @@ describe('ENTITY_POLICY, across session changes', () => {
 
 	it.each(CASES)('%s leaves %s on the device as its policy says', async (_, entity, transition) => {
 		const { db, context } = await prepare(entity, transition);
-		const isGone = transition.clears && isClearedOnLogOut(entity);
+		const isGone = transition.clears && isClearedOnLogout(entity);
 
 		expect(await transition.run(context)).toBe(true);
 		expect(await FIXTURES[entity].present(db)).toBe(isGone ? 0 : FIXTURES[entity].pieces);
@@ -488,7 +488,7 @@ describe('ENTITY_POLICY, across session changes', () => {
 		'%s sends %s to the API only if its policy pushes it',
 		async (_, entity, transition) => {
 			const { sent, context } = await prepare(entity, transition);
-			const isPushed = transition.pushes && 'push-and-clear' === policyOf(entity).onLogOut;
+			const isPushed = transition.pushes && 'push-and-clear' === policyOf(entity).onLogout;
 
 			await transition.run(context);
 
@@ -517,7 +517,7 @@ describe('ENTITY_POLICY, across session changes', () => {
 
 			await transition.run(context);
 
-			const isReset = transition.clears && isClearedOnLogOut(entity);
+			const isReset = transition.clears && isClearedOnLogout(entity);
 
 			for (const store of discard.resettable[entity]) {
 				expect(store.reset).toHaveBeenCalledTimes(isReset ? 1 : 0);
@@ -541,7 +541,7 @@ describe('ENTITY_POLICY, when the last push cannot reach the server', () => {
 
 			expect(await LOGGING_OUT.run(context)).toBe(false);
 			expect(modalStore.open).toHaveBeenCalledTimes(1);
-			expect(sessionStore.logOut).not.toHaveBeenCalled();
+			expect(sessionStore.logout).not.toHaveBeenCalled();
 			expect(await FIXTURES[entity].present(db)).toBe(FIXTURES[entity].pieces);
 		},
 	);

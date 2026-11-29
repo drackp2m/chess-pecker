@@ -10,8 +10,8 @@ import { provideTestingI18n } from '@app/testing/i18n.harness';
 
 interface AuthApiStub {
 	register: (...args: unknown[]) => Promise<AuthUser>;
-	logIn: (...args: unknown[]) => Promise<void>;
-	logOut: (...args: unknown[]) => Promise<void>;
+	login: (...args: unknown[]) => Promise<void>;
+	logout: (...args: unknown[]) => Promise<void>;
 	refreshSession: (...args: unknown[]) => Promise<void>;
 	getCurrentUser: (...args: unknown[]) => Promise<AuthUser>;
 }
@@ -28,7 +28,7 @@ function rejectsWith(status: number, error: unknown): () => never {
 	};
 }
 
-function anonymousUntilLogIn(onRead: () => void = () => undefined): () => Promise<AuthUser> {
+function anonymousUntilLogin(onRead: () => void = () => undefined): () => Promise<AuthUser> {
 	let probed = false;
 
 	return () => {
@@ -47,8 +47,8 @@ function anonymousUntilLogIn(onRead: () => void = () => undefined): () => Promis
 function createAuthApi(overrides: Partial<AuthApiStub> = {}): AuthApiStub {
 	return {
 		register: vi.fn(() => Promise.resolve(authUser)),
-		logIn: vi.fn(() => Promise.resolve()),
-		logOut: vi.fn(() => Promise.resolve()),
+		login: vi.fn(() => Promise.resolve()),
+		logout: vi.fn(() => Promise.resolve()),
 		refreshSession: vi.fn(rejectsWith(401, { message: { refreshToken: 'invalid' } })),
 		getCurrentUser: vi.fn(() => Promise.resolve(authUser)),
 		...overrides,
@@ -57,12 +57,12 @@ function createAuthApi(overrides: Partial<AuthApiStub> = {}): AuthApiStub {
 
 function toApiSdk(api: AuthApiStub) {
 	const reads: Record<string, () => Promise<unknown>> = {
-		'/logout': () => api.logOut(),
+		'/logout': () => api.logout(),
 		'/refresh-session': () => api.refreshSession(),
 		'/me': () => api.getCurrentUser(),
 	};
 	const writes: Record<string, (params: unknown) => Promise<unknown>> = {
-		'/login': (params) => api.logIn(params),
+		'/login': (params) => api.login(params),
 		'/register': (params) => api.register(params),
 	};
 
@@ -130,7 +130,7 @@ describe('SessionStore', () => {
 	it('drops the session when the API refuses to renew it', async () => {
 		const store = await createStore(createAuthApi());
 
-		await store.logIn(credentials);
+		await store.login(credentials);
 		store.expire();
 
 		expect(store.isAnonymous()).toBe(true);
@@ -233,7 +233,7 @@ describe('SessionStore', () => {
 	it('keeps the username of whoever logs in', async () => {
 		const store = await createStore(createAuthApi());
 
-		const succeeded = await store.logIn(credentials);
+		const succeeded = await store.login(credentials);
 
 		expect(succeeded).toBe(true);
 		expect(store.isAuthenticated()).toBe(true);
@@ -245,11 +245,11 @@ describe('SessionStore', () => {
 		const store = await createStore(
 			createAuthApi({
 				getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })),
-				logIn: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
+				login: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
 			}),
 		);
 
-		const succeeded = await store.logIn(credentials);
+		const succeeded = await store.login(credentials);
 
 		expect(succeeded).toBe(false);
 		expect(store.isAuthenticated()).toBe(false);
@@ -259,27 +259,27 @@ describe('SessionStore', () => {
 	it('runs the hook after the API answers and before the session is adopted', async () => {
 		const order: string[] = [];
 		const api = createAuthApi({
-			logIn: vi.fn(() => {
-				order.push('log-in');
+			login: vi.fn(() => {
+				order.push('login');
 
 				return Promise.resolve();
 			}),
 			getCurrentUser: vi.fn(
-				anonymousUntilLogIn(() => {
+				anonymousUntilLogin(() => {
 					order.push('who');
 				}),
 			),
 		});
 		const store = await createStore(api);
 
-		const succeeded = await store.logIn(credentials, (user) => {
+		const succeeded = await store.login(credentials, (user) => {
 			order.push(`adopt ${user.uuid} while ${store.status()}`);
 
 			return Promise.resolve();
 		});
 
 		expect(succeeded).toBe(true);
-		expect(order).toEqual(['log-in', 'who', 'adopt uuid while anonymous']);
+		expect(order).toEqual(['login', 'who', 'adopt uuid while anonymous']);
 		expect(store.isAuthenticated()).toBe(true);
 	});
 
@@ -287,29 +287,29 @@ describe('SessionStore', () => {
 		const store = await createStore(
 			createAuthApi({
 				getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })),
-				logIn: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
+				login: vi.fn(rejectsWith(401, { message: { password: 'not match' } })),
 			}),
 		);
 		const beforeAdopting = vi.fn(() => Promise.resolve());
 
-		expect(await store.logIn(credentials, beforeAdopting)).toBe(false);
+		expect(await store.login(credentials, beforeAdopting)).toBe(false);
 		expect(beforeAdopting).not.toHaveBeenCalled();
 	});
 
 	it('logs in with the credentials it just registered', async () => {
-		const logIn = vi.fn(() => Promise.resolve());
-		const store = await createStore(createAuthApi({ logIn }));
+		const login = vi.fn(() => Promise.resolve());
+		const store = await createStore(createAuthApi({ login }));
 
 		const succeeded = await store.register(credentials);
 
 		expect(succeeded).toBe(true);
-		expect(logIn).toHaveBeenCalledWith(credentials);
+		expect(login).toHaveBeenCalledWith(credentials);
 		expect(store.isAuthenticated()).toBe(true);
 	});
 
 	it('hands the same hook down from register to log in', async () => {
 		const store = await createStore(
-			createAuthApi({ getCurrentUser: vi.fn(anonymousUntilLogIn()) }),
+			createAuthApi({ getCurrentUser: vi.fn(anonymousUntilLogin()) }),
 		);
 		const seen: string[] = [];
 
@@ -342,9 +342,9 @@ describe('SessionStore', () => {
 	it('drops the session on log out', async () => {
 		const store = await createStore(createAuthApi());
 
-		await store.logIn(credentials);
+		await store.login(credentials);
 
-		expect(await store.logOut()).toBe(true);
+		expect(await store.logout()).toBe(true);
 		expect(store.isAnonymous()).toBe(true);
 		expect(store.username()).toBeNull();
 	});
@@ -352,11 +352,11 @@ describe('SessionStore', () => {
 	// The cookies are `httpOnly`: if the API does not expire them the session is still open,
 	// and going `anonymous` would only hide that logout did nothing.
 	it('keeps the session when the API cannot close it', async () => {
-		const store = await createStore(createAuthApi({ logOut: vi.fn(rejectsWith(500, null)) }));
+		const store = await createStore(createAuthApi({ logout: vi.fn(rejectsWith(500, null)) }));
 
-		await store.logIn(credentials);
+		await store.login(credentials);
 
-		expect(await store.logOut()).toBe(false);
+		expect(await store.logout()).toBe(false);
 		expect(store.isAuthenticated()).toBe(true);
 		expect(store.error()).toEqual({ key: I18n.common.LOG_OUT_FAILED });
 	});

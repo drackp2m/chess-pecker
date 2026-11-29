@@ -7,7 +7,7 @@ import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
 import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
-import { LogOutUseCase } from '@app/use-case/log-out.use-case';
+import { LogoutUseCase } from '@app/use-case/logout.use-case';
 
 interface Options {
 	readonly hasUnsaved?: boolean;
@@ -27,8 +27,8 @@ function configure(options: Options = {}) {
 		open: vi.fn(() => Promise.resolve({ instance: { onClose$: of(options.answer ?? false) } })),
 	};
 	const sessionStore = {
-		logOut: vi.fn(() => {
-			order.push('logOut');
+		logout: vi.fn(() => {
+			order.push('logout');
 
 			return Promise.resolve(options.loggedOut ?? true);
 		}),
@@ -65,65 +65,65 @@ function configure(options: Options = {}) {
 		syncStore,
 		discard,
 		order,
-		logOut: TestBed.inject(LogOutUseCase),
+		logout: TestBed.inject(LogoutUseCase),
 	};
 }
 
-describe('LogOutUseCase', () => {
+describe('LogoutUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 	});
 
 	it('pushes what is waiting before asking anything', async () => {
-		const { logOut, order } = configure();
+		const { logout, order } = configure();
 
-		expect(await logOut.execute()).toBe(true);
-		expect(order).toEqual(['flush', 'logOut', 'discard']);
+		expect(await logout.execute()).toBe(true);
+		expect(order).toEqual(['flush', 'logout', 'discard']);
 	});
 
 	it('closes without a word when the push emptied the device', async () => {
-		const { logOut, modalStore } = configure();
+		const { logout, modalStore } = configure();
 
-		expect(await logOut.execute()).toBe(true);
+		expect(await logout.execute()).toBe(true);
 		expect(modalStore.open).not.toHaveBeenCalled();
 	});
 
 	it('warns about what the push could not take up', async () => {
-		const { logOut, modalStore } = configure({ hasUnsaved: true, answer: true });
+		const { logout, modalStore } = configure({ hasUnsaved: true, answer: true });
 
-		expect(await logOut.execute()).toBe(true);
+		expect(await logout.execute()).toBe(true);
 		expect(modalStore.open).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the session and the data when the warning is turned down', async () => {
-		const { logOut, sessionStore, discard } = configure({ hasUnsaved: true, answer: false });
+		const { logout, sessionStore, discard } = configure({ hasUnsaved: true, answer: false });
 
-		expect(await logOut.execute()).toBe(false);
-		expect(sessionStore.logOut).not.toHaveBeenCalled();
+		expect(await logout.execute()).toBe(false);
+		expect(sessionStore.logout).not.toHaveBeenCalled();
 		expect(discard.execute).not.toHaveBeenCalled();
 	});
 
 	it('leaves the device as it was when the API could not close the session', async () => {
-		const { logOut, discard } = configure({ loggedOut: false });
+		const { logout, discard } = configure({ loggedOut: false });
 
-		expect(await logOut.execute()).toBe(false);
+		expect(await logout.execute()).toBe(false);
 		expect(discard.execute).not.toHaveBeenCalled();
 	});
 
 	it('still closes when the wipe fails, because the session is already gone', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const { logOut, discard } = configure();
+		const { logout, discard } = configure();
 
 		discard.execute.mockRejectedValueOnce(new Error('database closed'));
 
-		expect(await logOut.execute()).toBe(true);
+		expect(await logout.execute()).toBe(true);
 		expect(logged).toHaveBeenCalled();
 
 		logged.mockRestore();
 	});
 });
 
-describe('LogOutUseCase, when the last push never comes back', () => {
+describe('LogoutUseCase, when the last push never comes back', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 	});
@@ -134,25 +134,25 @@ describe('LogOutUseCase, when the last push never comes back', () => {
 	});
 
 	it('does not hang when the last push never comes back', async () => {
-		const { logOut, sessionStore } = configure({ flushHangs: true });
-		const closing = logOut.execute();
+		const { logout, sessionStore } = configure({ flushHangs: true });
+		const closing = logout.execute();
 
 		await vi.advanceTimersByTimeAsync(NEVER_ANSWERS_MS);
 
 		await vi.waitFor(() => {
-			expect(sessionStore.logOut).toHaveBeenCalledTimes(1);
+			expect(sessionStore.logout).toHaveBeenCalledTimes(1);
 		});
 		await expect(closing).resolves.toBe(true);
 	});
 
 	it('still warns about what was left behind after giving up on the push', async () => {
-		const { logOut, localWork, modalStore } = configure({
+		const { logout, localWork, modalStore } = configure({
 			flushHangs: true,
 			hasUnsaved: true,
 			answer: true,
 		});
 
-		void logOut.execute();
+		void logout.execute();
 		await vi.advanceTimersByTimeAsync(NEVER_ANSWERS_MS);
 
 		await vi.waitFor(() => {

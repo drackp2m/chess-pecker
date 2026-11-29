@@ -30,12 +30,12 @@ describe('ENTITY_POLICY, field by field', () => {
 	it.each(entitiesWhere((entity) => 'local-first' === policyOf(entity).write))(
 		'pushes %s before clearing it and adopts it on registering, being written here first',
 		(entity) => {
-			expect(policyOf(entity).onLogOut).toBe('push-and-clear');
+			expect(policyOf(entity).onLogout).toBe('push-and-clear');
 			expect(policyOf(entity).onRegister).toBe('adopt');
 		},
 	);
 
-	it.each(entitiesWhere((entity) => 'push-and-clear' === policyOf(entity).onLogOut))(
+	it.each(entitiesWhere((entity) => 'push-and-clear' === policyOf(entity).onLogout))(
 		'only pushes %s on logging out because it is written here first',
 		(entity) => {
 			expect(policyOf(entity).write).toBe('local-first');

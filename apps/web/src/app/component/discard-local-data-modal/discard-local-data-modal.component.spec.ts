@@ -8,7 +8,7 @@ import { I18n } from '@app/i18n';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 
 interface Setup {
-	readonly action: 'log-in' | 'register';
+	readonly action: 'login' | 'register';
 	readonly owner?: string;
 }
 
@@ -51,20 +51,20 @@ describe('DiscardLocalDataModalComponent', () => {
 	});
 
 	it('recommends creating an account first when nobody owns the device', () => {
-		const { buttons } = createModal({ action: 'log-in' });
+		const { buttons } = createModal({ action: 'login' });
 
 		expect(buttons).toHaveLength(3);
 	});
 
 	it('takes the user to sign up instead of logging in', async () => {
-		const { modal, buttons, router } = createModal({ action: 'log-in' });
+		const { modal, buttons, router } = createModal({ action: 'login' });
 
 		expect(await answerOf(modal, buttons[0])).toBe(false);
 		expect(router.navigateByUrl).toHaveBeenCalledWith('/register');
 	});
 
 	it('only lets the user cancel or log in anyway when the device belongs to another account', async () => {
-		const { modal, buttons } = createModal({ action: 'log-in', owner: 'ada' });
+		const { modal, buttons } = createModal({ action: 'login', owner: 'ada' });
 
 		expect(buttons).toHaveLength(2);
 		expect(buttons[1]?.textContent).toContain(I18n.common.LOG_IN);

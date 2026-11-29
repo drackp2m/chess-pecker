@@ -105,7 +105,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		return this.restore();
 	}
 
-	async logIn(
+	async login(
 		request: LoginRequest,
 		beforeAdopting?: (user: AuthUser) => Promise<void>,
 	): Promise<boolean> {
@@ -126,7 +126,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 
 			return true;
 		} catch (error) {
-			patchState(this, { isSubmitting: false, error: SessionStore.logInError(error) });
+			patchState(this, { isSubmitting: false, error: SessionStore.loginError(error) });
 
 			return false;
 		}
@@ -149,14 +149,14 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 			return false;
 		}
 
-		return this.logIn({ username: request.username, password: request.password }, beforeAdopting);
+		return this.login({ username: request.username, password: request.password }, beforeAdopting);
 	}
 
 	/**
 	 * Only the API can close a session in `httpOnly` cookies, so a failed call stays visible
-	 * rather than lying about it. Wiping the device is `LogOutUseCase`'s job.
+	 * rather than lying about it. Wiping the device is `LogoutUseCase`'s job.
 	 */
-	async logOut(): Promise<boolean> {
+	async logout(): Promise<boolean> {
 		patchState(this, { isSubmitting: true, error: null });
 
 		try {
@@ -219,7 +219,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 			: 'unreachable';
 	}
 
-	private static logInError(error: unknown): TranslationRef {
+	private static loginError(error: unknown): TranslationRef {
 		if (HttpError.hasStatus(error, HttpStatusCode.Unauthorized)) {
 			return i18nRef(I18n.common.WRONG_CREDENTIALS);
 		}

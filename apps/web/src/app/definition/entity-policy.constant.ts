@@ -9,7 +9,7 @@ export interface EntityPolicy {
 	readonly write: 'local-first' | 'server' | 'read-only' | 'local-only';
 	readonly conflict: 'newest' | 'first-upload' | 'server' | 'none';
 	readonly onRegister: 'adopt' | 'none';
-	readonly onLogOut: 'push-and-clear' | 'clear' | 'keep';
+	readonly onLogout: 'push-and-clear' | 'clear' | 'keep';
 }
 
 export const ENTITY_POLICY = {
@@ -18,105 +18,105 @@ export const ENTITY_POLICY = {
 		write: 'local-first',
 		conflict: 'first-upload',
 		onRegister: 'adopt',
-		onLogOut: 'push-and-clear',
+		onLogout: 'push-and-clear',
 	},
 	bookmark: {
 		localData: 'indexed-db',
 		write: 'local-first',
 		conflict: 'newest',
 		onRegister: 'adopt',
-		onLogOut: 'push-and-clear',
+		onLogout: 'push-and-clear',
 	},
 	accountSetting: {
 		localData: 'indexed-db',
 		write: 'local-first',
 		conflict: 'newest',
 		onRegister: 'adopt',
-		onLogOut: 'push-and-clear',
+		onLogout: 'push-and-clear',
 	},
 	owner: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	lastSeenVersion: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
 		onRegister: 'none',
-		onLogOut: 'keep',
+		onLogout: 'keep',
 	},
 	intro: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
 		onRegister: 'none',
-		onLogOut: 'keep',
+		onLogout: 'keep',
 	},
 	match: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	library: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	sentShare: {
 		localData: 'indexed-db',
 		write: 'server',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	receivedShare: {
 		localData: 'memory',
 		write: 'server',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	friendship: {
 		localData: 'memory',
 		write: 'server',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	notification: {
 		localData: 'memory',
 		write: 'server',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	avatar: {
 		localData: 'memory',
 		write: 'server',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	activity: {
 		localData: 'memory',
 		write: 'read-only',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'clear',
+		onLogout: 'clear',
 	},
 	catalog: {
 		localData: 'indexed-db',
 		write: 'read-only',
 		conflict: 'server',
 		onRegister: 'none',
-		onLogOut: 'keep',
+		onLogout: 'keep',
 	},
 } as const satisfies Readonly<Record<string, EntityPolicy>>;
 
@@ -187,12 +187,12 @@ type DeviceSettingEntity = Extract<
 
 export type UnsavedEntity = Exclude<
 	| EntityWhere<{ readonly write: 'local-first' }>
-	| EntityWhere<{ readonly write: 'local-only'; readonly onLogOut: 'clear' }>,
+	| EntityWhere<{ readonly write: 'local-only'; readonly onLogout: 'clear' }>,
 	DeviceSettingEntity
 >;
 
-export function isClearedOnLogOut(entity: Entity): boolean {
-	return 'keep' !== ENTITY_POLICY[entity].onLogOut;
+export function isClearedOnLogout(entity: Entity): boolean {
+	return 'keep' !== ENTITY_POLICY[entity].onLogout;
 }
 
 export function keysOf<K extends string>(map: Readonly<Record<K, Entity>>): readonly K[] {

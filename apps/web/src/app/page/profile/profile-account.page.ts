@@ -5,7 +5,7 @@ import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { SessionStore } from '@app/store/session.store';
-import { LogOutUseCase } from '@app/use-case/log-out.use-case';
+import { LogoutUseCase } from '@app/use-case/logout.use-case';
 
 @Component({
 	templateUrl: './profile-account.page.html',
@@ -18,15 +18,15 @@ export class ProfileAccountPage {
 
 	readonly session = inject(SessionStore);
 
-	private readonly logOutUseCase = inject(LogOutUseCase);
+	private readonly logoutUseCase = inject(LogoutUseCase);
 	private readonly router = inject(Router);
 
-	logOut(): void {
-		void this.logOutAndLeave();
+	logout(): void {
+		void this.logoutAndLeave();
 	}
 
-	private async logOutAndLeave(): Promise<void> {
-		if (await this.logOutUseCase.execute()) {
+	private async logoutAndLeave(): Promise<void> {
+		if (await this.logoutUseCase.execute()) {
 			await this.router.navigateByUrl('/profile');
 		}
 	}
