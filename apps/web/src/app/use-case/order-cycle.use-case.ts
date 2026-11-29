@@ -20,10 +20,10 @@ interface PersonalHistory {
 @Injectable({
 	providedIn: 'root',
 })
-export class CyclePlanUseCase {
+export class OrderCycleUseCase {
 	private readonly repository = inject(TrainingLocalRepository);
 
-	async order(
+	async execute(
 		set: readonly TrainingPuzzleRow[],
 		previous: TrainingCycleRow | undefined,
 	): Promise<TrainingPuzzleRow[]> {

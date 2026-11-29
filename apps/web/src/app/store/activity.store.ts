@@ -7,7 +7,7 @@ import { I18n, i18nRef } from '@app/i18n';
 import { NotificationService } from '@app/service/notification.service';
 import { TimezoneService } from '@app/service/timezone.service';
 import { NO_SYNC_STATE, withSyncState } from '@app/store/feature/with-sync-state';
-import { ActivityAggregateUseCase } from '@app/use-case/activity-aggregate.use-case';
+import { GetTrainingActivityUseCase } from '@app/use-case/get-training-activity.use-case';
 
 interface ActivityStoreProps {
 	days: readonly TrainingActivityDay[];
@@ -26,7 +26,7 @@ export class ActivityStore
 	extends signalStore({ protectedState: false }, withState(initialState), withSyncState())
 	implements Syncable
 {
-	private readonly aggregate = inject(ActivityAggregateUseCase);
+	private readonly getTrainingActivityUseCase = inject(GetTrainingActivityUseCase);
 	private readonly notificationService = inject(NotificationService);
 	private readonly timezoneService = inject(TimezoneService);
 
@@ -56,7 +56,7 @@ export class ActivityStore
 		await this.whenReady();
 
 		try {
-			const days = await this.aggregate.read(rangeDays, timeZone);
+			const days = await this.getTrainingActivityUseCase.execute(rangeDays, timeZone);
 
 			patchState(this, { days, isLoading: false });
 		} catch {

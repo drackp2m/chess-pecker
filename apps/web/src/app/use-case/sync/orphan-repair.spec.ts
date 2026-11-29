@@ -29,8 +29,8 @@ import {
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SyncRepository } from '@app/repository/sync.repository';
-import { SyncableRow, born, confirmed } from '@app/use-case/sync/local-record';
-import { SyncPushUseCase } from '@app/use-case/sync/sync-push.use-case';
+import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
+import { SyncableRow, born, confirmed } from '@app/util/sync/local-record';
 
 const TRAINING = 'training-1';
 
@@ -236,14 +236,14 @@ function configure() {
 	return {
 		sent,
 		repository: TestBed.inject(LocalDataRepository),
-		push: TestBed.inject(SyncPushUseCase),
+		push: TestBed.inject(PushTrainingsUseCase),
 	};
 }
 
-describe('SyncPushUseCase, on rows that still name a parent by its old uuid', () => {
+describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid', () => {
 	let sent: PushTrainingRequest[];
 	let repository: LocalDataRepository;
-	let push: SyncPushUseCase;
+	let push: PushTrainingsUseCase;
 
 	beforeEach(() => {
 		({ sent, repository, push } = configure());

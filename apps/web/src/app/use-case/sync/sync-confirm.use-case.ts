@@ -7,8 +7,8 @@ import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PendingRow, PendingStore } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { confirmed, rejected } from '@app/use-case/sync/local-record';
 import { TrainingTreePush } from '@app/use-case/sync/training-tree.use-case';
+import { confirmed, rejected } from '@app/util/sync/local-record';
 
 export interface SyncConfirmCount {
 	readonly confirmed: number;

@@ -32,12 +32,12 @@ interface MonthDays {
 @Injectable({
 	providedIn: 'root',
 })
-export class ActivityAggregateUseCase {
+export class GetTrainingActivityUseCase {
 	private readonly attempts = inject(AttemptRepository);
 
 	private readonly months = new Map<string, MonthDays>();
 
-	async read(
+	async execute(
 		rangeDays: number,
 		timeZone: string,
 		today: Date = new Date(),

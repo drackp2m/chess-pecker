@@ -7,7 +7,7 @@ import type {
 
 import { TrainingGoalRow, TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
-import { born, touch } from '@app/use-case/sync/local-record';
+import { born, touch } from '@app/util/sync/local-record';
 
 const ACTIVE_STATUSES: readonly TrainingStatus[] = ['calibrating', 'planning', 'running'];
 

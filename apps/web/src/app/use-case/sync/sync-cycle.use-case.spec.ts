@@ -9,11 +9,11 @@ import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replic
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
 import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
 import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
+import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
+import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 import { SyncCycleUseCase, toFailurePhase } from '@app/use-case/sync/sync-cycle.use-case';
-import { SyncPullUseCase } from '@app/use-case/sync/sync-pull.use-case';
-import { SyncPushUseCase } from '@app/use-case/sync/sync-push.use-case';
-import { SyncSummaryUseCase } from '@app/use-case/sync/sync-summary.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
@@ -57,16 +57,16 @@ function configure(authenticated: boolean, sweep: Gate) {
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: SessionStore, useValue: { isAuthenticated: () => authenticated } },
-			{ provide: SyncSummaryUseCase, useValue: { read: () => Promise.resolve(status) } },
+			{ provide: GetSyncSummaryUseCase, useValue: { execute: () => Promise.resolve(status) } },
 			{
-				provide: SyncPushUseCase,
+				provide: PushTrainingsUseCase,
 				useValue: {
 					execute: () =>
 						Promise.resolve({ confirmed: 0, rejected: 0, pendingTrainings: 0, interrupted: false }),
 				},
 			},
 			{
-				provide: SyncPullUseCase,
+				provide: PullTrainingsUseCase,
 				useValue: { execute: () => Promise.resolve({ trainings: 0, rows: 0, interrupted: false }) },
 			},
 			{ provide: PuzzleCatalogReplicaUseCase, useValue: catalog },

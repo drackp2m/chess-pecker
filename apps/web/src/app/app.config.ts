@@ -18,7 +18,7 @@ import { SyncStore } from '@app/store/sync.store';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
 import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
-import { LostSessionNoticeUseCase } from '@app/use-case/lost-session-notice.use-case';
+import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -42,10 +42,10 @@ export const appConfig: ApplicationConfig = {
 			sessionStore.watch();
 			syncStore.watch();
 
-			const lostSessionNotice = inject(LostSessionNoticeUseCase);
+			const notifyLostSessionUseCase = inject(NotifyLostSessionUseCase);
 
 			void sessionStore.restore().then(() => {
-				void lostSessionNotice.check();
+				void notifyLostSessionUseCase.execute();
 
 				return syncStore.start();
 			});

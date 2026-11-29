@@ -3,10 +3,10 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import {
+	ListTrainingHistoryUseCase,
 	SolvedAttempt,
 	TrainingHistoryScope,
-	TrainingHistoryUseCase,
-} from '@app/use-case/training-history.use-case';
+} from '@app/use-case/list-training-history.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 
 interface TrainingReviewProps {
@@ -53,7 +53,7 @@ export class TrainingReviewStore extends signalStore(
 	});
 
 	private readonly run = inject(TrainingRunStore);
-	private readonly history = inject(TrainingHistoryUseCase);
+	private readonly listTrainingHistoryUseCase = inject(ListTrainingHistoryUseCase);
 
 	constructor() {
 		super();
@@ -118,6 +118,8 @@ export class TrainingReviewStore extends signalStore(
 		}
 
 		patchState(this, { index: null });
-		patchState(this, { entries: await this.history.list(scope).catch(() => []) });
+		patchState(this, {
+			entries: await this.listTrainingHistoryUseCase.execute(scope).catch(() => []),
+		});
 	}
 }

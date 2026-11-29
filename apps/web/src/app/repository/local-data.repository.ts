@@ -16,7 +16,7 @@ import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PendingStore } from '@app/repository/definition/pending-schema.interface';
 import { SyncCursorKey } from '@app/repository/definition/sync-cursor-schema.interface';
 import { GenericRepository } from '@app/repository/generic.repository';
-import { requeued } from '@app/use-case/sync/local-record';
+import { requeued } from '@app/util/sync/local-record';
 
 /** What is left to push, table by table. */
 export type PendingCount = Readonly<Record<SyncEntity, number>>;

@@ -3,7 +3,7 @@ import type { SyncEntity } from '@chesspecker/api-definitions';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PendingStore } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
-import { SyncableRow } from '@app/use-case/sync/local-record';
+import { SyncableRow } from '@app/util/sync/local-record';
 
 export type PullTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 

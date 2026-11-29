@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AttemptRepository } from '@app/repository/attempt.repository';
 import type { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { countDateTimeFormats } from '@app/testing/intl.harness';
-import { ActivityAggregateUseCase } from '@app/use-case/activity-aggregate.use-case';
+import { GetTrainingActivityUseCase } from '@app/use-case/get-training-activity.use-case';
 
 const TODAY = new Date('2026-09-02T12:00:00.000Z');
 
@@ -41,10 +41,10 @@ function configure(rows: readonly AttemptRow[]) {
 	};
 
 	TestBed.configureTestingModule({
-		providers: [{ provide: AttemptRepository, useValue: repository }, ActivityAggregateUseCase],
+		providers: [{ provide: AttemptRepository, useValue: repository }, GetTrainingActivityUseCase],
 	});
 
-	return { aggregate: TestBed.inject(ActivityAggregateUseCase), repository };
+	return { useCase: TestBed.inject(GetTrainingActivityUseCase), repository };
 }
 
 function day(days: readonly TrainingActivityDay[], date: string): TrainingActivityDay {
@@ -61,21 +61,39 @@ function total(days: readonly TrainingActivityDay[]): number {
 	return days.reduce((sum, item) => sum + item.done, 0);
 }
 
-describe('ActivityAggregateUseCase.read', () => {
+describe('GetTrainingActivityUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 		vi.unstubAllGlobals();
 	});
 
+	it('fails with the error of attempts this device could not count', async () => {
+		const { useCase, repository } = configure([]);
+		const failure = new Error('blocked');
+
+		repository.countRangeByUpdatedAt.mockRejectedValue(failure);
+
+		await expect(useCase.execute(1, 'UTC', TODAY)).rejects.toBe(failure);
+	});
+
+	it('fails with the error of attempts this device could not read', async () => {
+		const { useCase, repository } = configure([]);
+		const failure = new Error('blocked');
+
+		repository.findRangeByUpdatedAt.mockRejectedValue(failure);
+
+		await expect(useCase.execute(1, 'UTC', TODAY)).rejects.toBe(failure);
+	});
+
 	it('aggregates every activity metric from local attempts', async () => {
-		const { aggregate } = configure([
+		const { useCase } = configure([
 			attempt(),
 			attempt({ solved: false, hintUsed: true, mistakeCount: 2 }),
 			attempt({ solved: false, closure: 'revealed', mistakeCount: 1 }),
 			attempt({ solved: false, closure: 'revealed', hintUsed: true, durationMs: 2000 }),
 		]);
 
-		const result = day(await aggregate.read(1, 'UTC', TODAY), '2026-09-02');
+		const result = day(await useCase.execute(1, 'UTC', TODAY), '2026-09-02');
 
 		expect(result).toEqual({
 			date: '2026-09-02',
@@ -96,10 +114,10 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('assigns an attempt to the requested civil date', async () => {
-		const { aggregate } = configure([attempt({ updatedAt: new Date('2026-09-02T00:30:00.000Z') })]);
+		const { useCase } = configure([attempt({ updatedAt: new Date('2026-09-02T00:30:00.000Z') })]);
 
-		const utc = await aggregate.read(1, 'UTC', new Date('2026-09-02T00:30:00.000Z'));
-		const losAngeles = await aggregate.read(
+		const utc = await useCase.execute(1, 'UTC', new Date('2026-09-02T00:30:00.000Z'));
+		const losAngeles = await useCase.execute(
 			1,
 			'America/Los_Angeles',
 			new Date('2026-09-02T00:30:00.000Z'),
@@ -110,11 +128,11 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('fills requested days with zeroes and excludes attempts outside the range', async () => {
-		const { aggregate, repository } = configure([
+		const { useCase, repository } = configure([
 			attempt({ updatedAt: new Date('2026-09-01T10:00:00.000Z') }),
 		]);
 
-		const result = await aggregate.read(3, 'UTC', TODAY);
+		const result = await useCase.execute(3, 'UTC', TODAY);
 
 		expect(result).toHaveLength(3);
 		expect(day(result, '2026-08-31').done).toBe(0);
@@ -124,13 +142,13 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('reuses a cached month when its row count has not moved', async () => {
-		const { aggregate, repository } = configure([
+		const { useCase, repository } = configure([
 			attempt({ updatedAt: new Date('2026-08-15T10:00:00.000Z') }),
 			attempt({ updatedAt: new Date('2026-09-01T10:00:00.000Z') }),
 		]);
 
-		const first = await aggregate.read(20, 'UTC', TODAY);
-		const second = await aggregate.read(20, 'UTC', TODAY);
+		const first = await useCase.execute(20, 'UTC', TODAY);
+		const second = await useCase.execute(20, 'UTC', TODAY);
 
 		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(2);
 		expect(second).toEqual(first);
@@ -141,12 +159,12 @@ describe('ActivityAggregateUseCase.read', () => {
 			attempt({ updatedAt: new Date('2026-08-15T10:00:00.000Z') }),
 			attempt({ updatedAt: new Date('2026-09-01T10:00:00.000Z') }),
 		];
-		const { aggregate, repository } = configure(rows);
+		const { useCase, repository } = configure(rows);
 
-		await aggregate.read(20, 'UTC', TODAY);
+		await useCase.execute(20, 'UTC', TODAY);
 
 		rows.push(attempt({ updatedAt: new Date('2026-09-02T10:00:00.000Z') }));
-		const result = await aggregate.read(20, 'UTC', TODAY);
+		const result = await useCase.execute(20, 'UTC', TODAY);
 
 		expect(repository.findRangeByUpdatedAt).toHaveBeenCalledTimes(3);
 		expect(day(result, '2026-08-15').done).toBe(1);
@@ -154,18 +172,18 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('counts an attempt once when the local day sits in the padding of two months', async () => {
-		const { aggregate } = configure([attempt({ updatedAt: new Date('2026-09-01T06:00:00.000Z') })]);
+		const { useCase } = configure([attempt({ updatedAt: new Date('2026-09-01T06:00:00.000Z') })]);
 
-		const result = await aggregate.read(5, 'America/Los_Angeles', TODAY);
+		const result = await useCase.execute(5, 'America/Los_Angeles', TODAY);
 
 		expect(day(result, '2026-08-31').done).toBe(1);
 		expect(total(result)).toBe(1);
 	});
 
 	it('moves an attempt into the next month on a zone ahead of UTC', async () => {
-		const { aggregate } = configure([attempt({ updatedAt: new Date('2026-08-31T12:00:00.000Z') })]);
+		const { useCase } = configure([attempt({ updatedAt: new Date('2026-08-31T12:00:00.000Z') })]);
 
-		const result = await aggregate.read(5, 'Pacific/Kiritimati', TODAY);
+		const result = await useCase.execute(5, 'Pacific/Kiritimati', TODAY);
 
 		expect(result.at(-1)?.date).toBe('2026-09-03');
 		expect(day(result, '2026-09-01').done).toBe(1);
@@ -173,14 +191,14 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('keeps every attempt of a 25-hour fall-back day on that day', async () => {
-		const { aggregate } = configure([
+		const { useCase } = configure([
 			attempt({ updatedAt: new Date('2026-10-24T21:30:00.000Z') }),
 			attempt({ updatedAt: new Date('2026-10-24T22:30:00.000Z') }),
 			attempt({ updatedAt: new Date('2026-10-25T22:30:00.000Z') }),
 			attempt({ updatedAt: new Date('2026-10-25T23:30:00.000Z') }),
 		]);
 
-		const result = await aggregate.read(3, 'Europe/Madrid', new Date('2026-10-26T12:00:00.000Z'));
+		const result = await useCase.execute(3, 'Europe/Madrid', new Date('2026-10-26T12:00:00.000Z'));
 
 		expect(result.map((item) => [item.date, item.done])).toEqual([
 			['2026-10-24', 1],
@@ -190,13 +208,13 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('aggregates a range that crosses the new year in the requested zone', async () => {
-		const { aggregate, repository } = configure([
+		const { useCase, repository } = configure([
 			attempt({ updatedAt: new Date('2026-12-31T20:00:00.000Z') }),
 			attempt({ updatedAt: new Date('2027-01-01T05:00:00.000Z') }),
 			attempt({ updatedAt: new Date('2027-01-01T09:00:00.000Z') }),
 		]);
 
-		const result = await aggregate.read(
+		const result = await useCase.execute(
 			5,
 			'America/Los_Angeles',
 			new Date('2027-01-02T12:00:00.000Z'),
@@ -215,13 +233,13 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('never serves a month cached for another zone', async () => {
-		const { aggregate, repository } = configure([
+		const { useCase, repository } = configure([
 			attempt({ updatedAt: new Date('2026-09-01T06:00:00.000Z') }),
 		]);
 
-		const utc = await aggregate.read(5, 'UTC', TODAY);
-		const losAngeles = await aggregate.read(5, 'America/Los_Angeles', TODAY);
-		const utcAgain = await aggregate.read(5, 'UTC', TODAY);
+		const utc = await useCase.execute(5, 'UTC', TODAY);
+		const losAngeles = await useCase.execute(5, 'America/Los_Angeles', TODAY);
+		const utcAgain = await useCase.execute(5, 'UTC', TODAY);
 
 		expect(day(utc, '2026-09-01').done).toBe(1);
 		expect(day(losAngeles, '2026-08-31').done).toBe(1);
@@ -231,9 +249,9 @@ describe('ActivityAggregateUseCase.read', () => {
 	});
 
 	it('caps the range at 53 weeks', async () => {
-		const { aggregate } = configure([]);
+		const { useCase } = configure([]);
 
-		const result = await aggregate.read(10_000, 'UTC', TODAY);
+		const result = await useCase.execute(10_000, 'UTC', TODAY);
 
 		expect(result).toHaveLength(53 * 7);
 		expect(result[0]?.date).toBe('2025-08-28');
@@ -249,10 +267,10 @@ describe('ActivityAggregateUseCase.read', () => {
 				updatedAt: 0 === index % 2 ? beforeMidnight : afterMidnight,
 			}),
 		);
-		const { aggregate } = configure(rows);
+		const { useCase } = configure(rows);
 		const built = countDateTimeFormats();
 
-		const result = await aggregate.read(2, 'Asia/Tehran', TODAY);
+		const result = await useCase.execute(2, 'Asia/Tehran', TODAY);
 
 		expect(built.filter((zone) => 'Asia/Tehran' === zone)).toHaveLength(1);
 		expect(day(result, '2026-09-01').done).toBe(2500);

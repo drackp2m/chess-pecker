@@ -4,7 +4,7 @@ import type { TrainingAttempt } from '@chesspecker/api-definitions';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { PuzzleCacheUseCase } from '@app/use-case/puzzle-cache.use-case';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 
 /** Pages per visit: an empty device finishes filling up on the next one. */
 const MAX_PAGES = 20;
@@ -19,7 +19,7 @@ const MAX_PAGES = 20;
 export class TrainingRestoreUseCase {
 	private readonly remote = inject(TrainingRepository);
 	private readonly repository = inject(TrainingLocalRepository);
-	private readonly puzzleCache = inject(PuzzleCacheUseCase);
+	private readonly cachePuzzlesUseCase = inject(CachePuzzlesUseCase);
 
 	/**
 	 * Silent on purpose: a failed restore must not bring the sync cycle down. Returns whether
@@ -38,7 +38,7 @@ export class TrainingRestoreUseCase {
 				undefined === since ? {} : { since },
 			);
 
-			await this.puzzleCache.save(history.attempts.map((attempt) => attempt.puzzle));
+			await this.cachePuzzlesUseCase.execute(history.attempts.map((attempt) => attempt.puzzle));
 			await this.absorb(trainingUuid, history.attempts);
 
 			since = history.cursor;

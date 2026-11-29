@@ -19,10 +19,10 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { born, rejected, touch } from '@app/use-case/sync/local-record';
 import { SyncConfirmUseCase } from '@app/use-case/sync/sync-confirm.use-case';
-import { SyncManifest } from '@app/use-case/sync/sync-manifest';
 import { TrainingTreePush, TrainingTreeUseCase } from '@app/use-case/sync/training-tree.use-case';
+import { born, rejected, touch } from '@app/util/sync/local-record';
+import { SyncManifest } from '@app/util/sync/sync-manifest';
 
 const TRAINING = 'training-1';
 

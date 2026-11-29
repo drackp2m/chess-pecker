@@ -7,10 +7,10 @@ import { PuzzleRepository } from '@app/repository/puzzle.repository';
 @Injectable({
 	providedIn: 'root',
 })
-export class PuzzleCacheUseCase {
+export class CachePuzzlesUseCase {
 	private readonly puzzles = inject(PuzzleRepository);
 
-	async save(puzzles: readonly ApiPuzzle[]): Promise<void> {
+	async execute(puzzles: readonly ApiPuzzle[]): Promise<void> {
 		if (0 === puzzles.length) {
 			return;
 		}

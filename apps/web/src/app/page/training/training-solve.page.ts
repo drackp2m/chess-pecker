@@ -9,7 +9,9 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
+import {
+	PuzzleDifficultyComponent,
+} from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
@@ -19,7 +21,7 @@ import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { TrainingSolveSession } from '@app/page/training/store/training-solve-session';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { PageLoadStore } from '@app/store/page-load.store';
-import { SolvedAttempt } from '@app/use-case/training-history.use-case';
+import { SolvedAttempt } from '@app/use-case/list-training-history.use-case';
 
 @Component({
 	templateUrl: './training-solve.page.html',

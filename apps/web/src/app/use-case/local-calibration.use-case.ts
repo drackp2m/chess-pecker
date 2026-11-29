@@ -10,7 +10,6 @@ import {
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
-import { born, touch } from '@app/use-case/sync/local-record';
 import {
 	resolveNextRound,
 	resolveRoundOutcome,
@@ -18,6 +17,7 @@ import {
 } from '@app/util/calibration-plan';
 import { LocalFailureError } from '@app/util/local-failure-error';
 import { ratingBucketCeiling } from '@app/util/rating-bucket';
+import { born, touch } from '@app/util/sync/local-record';
 
 export interface LocalCalibrationRoundStart {
 	readonly round: CalibrationRoundRow;

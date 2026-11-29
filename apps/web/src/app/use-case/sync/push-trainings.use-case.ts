@@ -53,7 +53,7 @@ const REFUSING_STATUS = new Set([400, 403, 409, 413, 422]);
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncPushUseCase {
+export class PushTrainingsUseCase {
 	private readonly trees = inject(TrainingTreeUseCase);
 	private readonly remote = inject(SyncRepository);
 	private readonly rekey = inject(RekeyUseCase);

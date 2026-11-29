@@ -73,6 +73,7 @@ function checkClass(context, node) {
 	for (const { node: memberNode, name, member } of members) {
 		if (member && isExecute(member, name)) {
 			hasExecute = true;
+
 			continue;
 		}
 
@@ -93,8 +94,7 @@ module.exports = {
 		type: 'problem',
 		schema: [],
 		messages: {
-			missingExecute:
-				'`{{className}}` is a use case and must declare a public `execute` method.',
+			missingExecute: '`{{className}}` is a use case and must declare a public `execute` method.',
 			extraPublicMember:
 				'`{{className}}` is a use case, so `execute` is its only public member; make `{{name}}` private or move it out.',
 			executeNotMethod: '`execute` in `{{className}}` must be a public, non-static method.',

@@ -3,7 +3,7 @@ import type { PuzzleEvent, SyncEntity, SyncNode } from '@chesspecker/api-definit
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { SyncableRow } from '@app/use-case/sync/local-record';
+import { SyncableRow } from '@app/util/sync/local-record';
 
 /**
  * Which rows a push expects to confirm, by local uuid. The response can only name those born

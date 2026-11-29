@@ -8,7 +8,7 @@ import {
 } from '@app/repository/catalog-cursor.repository';
 import { PuzzleCatalogRepository } from '@app/repository/puzzle-catalog.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { PuzzleCacheUseCase } from '@app/use-case/puzzle-cache.use-case';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
 import { withExclusiveLock } from '@app/util/exclusive-lock';
 
@@ -67,14 +67,14 @@ function configure(options: Options = {}) {
 		saveState: vi.fn((_state: CatalogCursorState) => Promise.resolve()),
 	};
 	const puzzles = { countCatalog: vi.fn(() => Promise.resolve(options.localCount ?? 0)) };
-	const cache = { save: vi.fn(() => Promise.resolve()) };
+	const cache = { execute: vi.fn(() => Promise.resolve()) };
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: PuzzleCatalogRepository, useValue: catalog },
 			{ provide: CatalogCursorRepository, useValue: cursors },
 			{ provide: PuzzleRepository, useValue: puzzles },
-			{ provide: PuzzleCacheUseCase, useValue: cache },
+			{ provide: CachePuzzlesUseCase, useValue: cache },
 		],
 	});
 

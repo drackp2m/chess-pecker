@@ -24,8 +24,8 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { born } from '@app/use-case/sync/local-record';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
+import { born } from '@app/util/sync/local-record';
 
 const TRAINING = 'training-1';
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { SyncableRow } from '@app/use-case/sync/local-record';
+import { SyncableRow } from '@app/util/sync/local-record';
 import {
 	SyncManifestBuilder,
 	attemptWeight,
@@ -10,7 +10,7 @@ import {
 	syncNode,
 	syncRef,
 	travels,
-} from '@app/use-case/sync/sync-manifest';
+} from '@app/util/sync/sync-manifest';
 
 const CREATED = new Date('2026-08-11T09:00:00.000Z');
 const UPDATED = new Date('2026-08-11T09:30:00.000Z');

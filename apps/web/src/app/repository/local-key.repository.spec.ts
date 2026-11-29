@@ -13,8 +13,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
-import { born, confirmed } from '@app/use-case/sync/local-record';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
+import { born, confirmed } from '@app/util/sync/local-record';
 
 const CREATED = new Date('2026-08-01T09:00:00.000Z');
 
@@ -41,13 +41,13 @@ function configure() {
 
 	return {
 		repository: TestBed.inject(LocalDataRepository),
-		keys: TestBed.inject(LocalKeyUseCase),
+		keys: TestBed.inject(LocalKeyRepository),
 	};
 }
 
-describe('LocalKeyUseCase', () => {
+describe('LocalKeyRepository', () => {
 	let repository: LocalDataRepository;
-	let keys: LocalKeyUseCase;
+	let keys: LocalKeyRepository;
 
 	beforeEach(() => {
 		({ repository, keys } = configure());

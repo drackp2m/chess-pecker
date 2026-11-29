@@ -12,10 +12,10 @@ import { TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SyncRepository } from '@app/repository/sync.repository';
-import { PuzzleCacheUseCase } from '@app/use-case/puzzle-cache.use-case';
-import { PullTransaction, absorbRow, absorbRows } from '@app/use-case/sync/pull-writer';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
-import { PuzzleIndex, TrainingMirrorUseCase } from '@app/use-case/training-mirror.use-case';
+import { PullTransaction, absorbRow, absorbRows } from '@app/util/sync/pull-writer';
+import { PuzzleIndex, TrainingTreeMapper } from '@app/util/sync/training-tree-mapper';
 
 type Remap = PushTrainingResult['uuids'];
 
@@ -24,17 +24,16 @@ const TREE_STORES: StoreNames<AppSchema>[] = [...TREE_SYNC_ENTITIES];
 @Injectable({
 	providedIn: 'root',
 })
-export class PullTreeUseCase {
+export class PullTrainingTreeUseCase {
 	private readonly remote = inject(SyncRepository);
 	private readonly repository = inject(LocalDataRepository);
-	private readonly mirror = inject(TrainingMirrorUseCase);
-	private readonly puzzleCache = inject(PuzzleCacheUseCase);
+	private readonly cachePuzzlesUseCase = inject(CachePuzzlesUseCase);
 	private readonly rekey = inject(RekeyUseCase);
 
 	async execute(trainingUuid: string, since?: string): Promise<number> {
 		const tree = await this.remote.getTrainingTree(trainingUuid, since);
 
-		await this.puzzleCache.save(tree.puzzles);
+		await this.cachePuzzlesUseCase.execute(tree.puzzles);
 		await this.rekey.execute(await this.localTrainingUuid(tree), toRemap(tree));
 
 		return this.absorb(tree);
@@ -57,17 +56,21 @@ export class PullTreeUseCase {
 		const puzzles = toPuzzleIndex(tree.puzzles);
 
 		return this.repository.runInTransaction(TREE_STORES, 'readwrite', async (transaction) => {
-			let written = await absorbRow(transaction, 'training', this.mirror.training(tree.training));
+			let written = await absorbRow(
+				transaction,
+				'training',
+				TrainingTreeMapper.toTrainingRow(tree.training),
+			);
 
 			written += await absorbRows(
 				transaction,
 				'trainingGoal',
-				tree.goals.map((node) => this.mirror.goal(uuid, node)),
+				tree.goals.map((node) => TrainingTreeMapper.toGoalRow(uuid, node)),
 			);
 			written += await absorbRows(
 				transaction,
 				'trainingPuzzle',
-				tree.set.map((node) => this.mirror.setEntry(uuid, node, puzzles)),
+				tree.set.map((node) => TrainingTreeMapper.toSetRow(uuid, node, puzzles)),
 			);
 			written += await this.absorbRounds(transaction, tree);
 			written += await this.absorbCycles(transaction, tree);
@@ -86,12 +89,12 @@ export class PullTreeUseCase {
 			written += await absorbRow(
 				transaction,
 				'calibrationRound',
-				this.mirror.round(tree.training.uuid, node),
+				TrainingTreeMapper.toRoundRow(tree.training.uuid, node),
 			);
 			written += await absorbRows(
 				transaction,
 				'calibrationPuzzle',
-				node.puzzles.map((dealt) => this.mirror.dealt(node.uuid, dealt)),
+				node.puzzles.map((dealt) => TrainingTreeMapper.toDealtRow(node.uuid, dealt)),
 			);
 		}
 
@@ -105,11 +108,15 @@ export class PullTreeUseCase {
 		let written = 0;
 
 		for (const node of tree.cycles) {
-			written += await absorbRow(transaction, 'cycle', this.mirror.cycle(tree.training.uuid, node));
+			written += await absorbRow(
+				transaction,
+				'cycle',
+				TrainingTreeMapper.toCycleRow(tree.training.uuid, node),
+			);
 			written += await absorbRows(
 				transaction,
 				'cycleItem',
-				node.items.map((item) => this.mirror.cycleItem(node.uuid, item)),
+				node.items.map((item) => TrainingTreeMapper.toCycleItemRow(node.uuid, item)),
 			);
 		}
 

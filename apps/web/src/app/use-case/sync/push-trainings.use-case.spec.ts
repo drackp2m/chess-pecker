@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { SyncRepository } from '@app/repository/sync.repository';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import { SyncConfirmCount, SyncConfirmUseCase } from '@app/use-case/sync/sync-confirm.use-case';
-import { SyncManifest } from '@app/use-case/sync/sync-manifest';
-import { SyncPushUseCase } from '@app/use-case/sync/sync-push.use-case';
 import { TrainingTreePush, TrainingTreeUseCase } from '@app/use-case/sync/training-tree.use-case';
+import { SyncManifest } from '@app/util/sync/sync-manifest';
 
 const TRAINING = 'local-training';
 
@@ -136,10 +136,10 @@ function configure(options: Options = {}) {
 		],
 	});
 
-	return { calls, trees, remote, rekey, confirmer, push: TestBed.inject(SyncPushUseCase) };
+	return { calls, trees, remote, rekey, confirmer, push: TestBed.inject(PushTrainingsUseCase) };
 }
 
-describe('SyncPushUseCase', () => {
+describe('PushTrainingsUseCase', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 	});
@@ -148,53 +148,6 @@ describe('SyncPushUseCase', () => {
 		vi.useRealTimers();
 		vi.restoreAllMocks();
 		TestBed.resetTestingModule();
-	});
-
-	it('keys the tree before it seals it', async () => {
-		const { push, calls, rekey } = configure();
-
-		await push.execute();
-
-		expect(calls).toEqual(['send', 'rekey', 'confirm']);
-		expect(rekey.execute).toHaveBeenCalledWith(TRAINING, emptyUuids());
-	});
-
-	it('counts what the answer settled', async () => {
-		const { push } = configure({ settled: { confirmed: 4, rejected: 2 } });
-
-		await expect(push.execute()).resolves.toEqual({
-			confirmed: 4,
-			rejected: 2,
-			pendingTrainings: 0,
-			interrupted: false,
-		});
-	});
-
-	it('says how many trees still have something to give when the pass ends', async () => {
-		const { push } = configure({ pendingAfter: [OTHER_TRAINING] });
-
-		await expect(push.execute()).resolves.toMatchObject({ pendingTrainings: 1 });
-	});
-
-	it('asks for what is left under the uuid the server just handed out', async () => {
-		const { push, trees } = configure({
-			send: () =>
-				Promise.resolve(
-					answer({ uuids: { ...emptyUuids(), training: { [TRAINING]: SERVER_TRAINING } } }),
-				),
-		});
-
-		await push.execute();
-
-		expect(trees.build).toHaveBeenNthCalledWith(1, TRAINING);
-		expect(trees.build).toHaveBeenNthCalledWith(2, SERVER_TRAINING);
-	});
-
-	it('sends nothing when the tree has nothing left to send', async () => {
-		const { push, remote } = configure({ build: () => undefined });
-
-		await expect(push.execute()).resolves.toMatchObject({ interrupted: false });
-		expect(remote.pushTraining).not.toHaveBeenCalled();
 	});
 
 	describe('when the server answers with its own error', () => {
@@ -282,6 +235,53 @@ describe('SyncPushUseCase', () => {
 
 			expect(remote.pushTraining).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it('keys the tree before it seals it', async () => {
+		const { push, calls, rekey } = configure();
+
+		await push.execute();
+
+		expect(calls).toEqual(['send', 'rekey', 'confirm']);
+		expect(rekey.execute).toHaveBeenCalledWith(TRAINING, emptyUuids());
+	});
+
+	it('counts what the answer settled', async () => {
+		const { push } = configure({ settled: { confirmed: 4, rejected: 2 } });
+
+		await expect(push.execute()).resolves.toEqual({
+			confirmed: 4,
+			rejected: 2,
+			pendingTrainings: 0,
+			interrupted: false,
+		});
+	});
+
+	it('says how many trees still have something to give when the pass ends', async () => {
+		const { push } = configure({ pendingAfter: [OTHER_TRAINING] });
+
+		await expect(push.execute()).resolves.toMatchObject({ pendingTrainings: 1 });
+	});
+
+	it('asks for what is left under the uuid the server just handed out', async () => {
+		const { push, trees } = configure({
+			send: () =>
+				Promise.resolve(
+					answer({ uuids: { ...emptyUuids(), training: { [TRAINING]: SERVER_TRAINING } } }),
+				),
+		});
+
+		await push.execute();
+
+		expect(trees.build).toHaveBeenNthCalledWith(1, TRAINING);
+		expect(trees.build).toHaveBeenNthCalledWith(2, SERVER_TRAINING);
+	});
+
+	it('sends nothing when the tree has nothing left to send', async () => {
+		const { push, remote } = configure({ build: () => undefined });
+
+		await expect(push.execute()).resolves.toMatchObject({ interrupted: false });
+		expect(remote.pushTraining).not.toHaveBeenCalled();
 	});
 
 	describe('a tree that does not fit in one request', () => {

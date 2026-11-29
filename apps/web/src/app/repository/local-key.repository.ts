@@ -23,7 +23,7 @@ export async function currentKey<M extends 'readonly' | 'readwrite'>(
 @Injectable({
 	providedIn: 'root',
 })
-export class LocalKeyUseCase {
+export class LocalKeyRepository {
 	private readonly repository = inject(LocalDataRepository);
 
 	current(entity: SyncEntity, uuid: string): Promise<string> {

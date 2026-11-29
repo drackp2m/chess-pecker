@@ -7,7 +7,7 @@ import {
 	CatalogCursorState,
 } from '@app/repository/catalog-cursor.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { CatalogReadinessUseCase } from '@app/use-case/catalog-readiness.use-case';
+import { AssertCatalogDownloadedUseCase } from '@app/use-case/assert-catalog-downloaded.use-case';
 import { LocalFailureError } from '@app/util/local-failure-error';
 
 const TOTAL = 22_000;
@@ -33,20 +33,16 @@ function configure(state: CatalogCursorState | undefined, localCount = 0) {
 		],
 	});
 
-	return TestBed.inject(CatalogReadinessUseCase);
+	return TestBed.inject(AssertCatalogDownloadedUseCase);
 }
 
-describe('CatalogReadinessUseCase.assertDownloaded', () => {
+describe('AssertCatalogDownloadedUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 	});
 
-	it('lets a training start once a sweep has finished', async () => {
-		await expect(configure(swept()).assertDownloaded()).resolves.toBeUndefined();
-	});
-
 	it('refuses while nothing has ever been swept', async () => {
-		await expect(configure(undefined).assertDownloaded()).rejects.toMatchObject({
+		await expect(configure(undefined).execute()).rejects.toMatchObject({
 			ref: { key: I18n.common.CATALOG_NOT_READY },
 		});
 	});
@@ -54,12 +50,22 @@ describe('CatalogReadinessUseCase.assertDownloaded', () => {
 	it('refuses while the first sweep is still halfway', async () => {
 		const readiness = configure(swept({ cursor: 'page-3', completedAt: null }), 1500);
 
-		await expect(readiness.assertDownloaded()).rejects.toBeInstanceOf(LocalFailureError);
+		await expect(readiness.execute()).rejects.toBeInstanceOf(LocalFailureError);
+	});
+
+	it('refuses a sweep that found an empty catalogue, finished or not', async () => {
+		await expect(configure(swept({ total: 0 })).execute()).rejects.toMatchObject({
+			ref: { key: I18n.common.CATALOG_NOT_READY },
+		});
+	});
+
+	it('lets a training start once a sweep has finished', async () => {
+		await expect(configure(swept()).execute()).resolves.toBeUndefined();
 	});
 
 	it('does not block a new sweep over a catalogue that is already all here', async () => {
 		const readiness = configure(swept({ cursor: 'page-3', completedAt: null }), TOTAL);
 
-		await expect(readiness.assertDownloaded()).resolves.toBeUndefined();
+		await expect(readiness.execute()).resolves.toBeUndefined();
 	});
 });

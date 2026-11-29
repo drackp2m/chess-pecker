@@ -17,14 +17,14 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { isRejected } from '@app/use-case/sync/local-record';
+import { isRejected } from '@app/util/sync/local-record';
 import {
 	SyncManifest,
 	SyncManifestBuilder,
 	isWaiting,
 	syncNode,
 	travels,
-} from '@app/use-case/sync/sync-manifest';
+} from '@app/util/sync/sync-manifest';
 import {
 	AttemptIndex,
 	attemptNodes,
@@ -32,8 +32,8 @@ import {
 	itemNodes,
 	setNodes,
 	setRefs,
-} from '@app/use-case/sync/tree-nodes';
-import { pendingTrainings } from '@app/use-case/sync/tree-owners';
+} from '@app/util/sync/tree-nodes';
+import { pendingTrainings } from '@app/util/sync/tree-owners';
 import { expectedCycleItems } from '@app/util/whole-cycle';
 
 /** A tree ready to push, with the list its response will have to confirm. */

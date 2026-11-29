@@ -9,7 +9,7 @@ import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 @Injectable({
 	providedIn: 'root',
 })
-export class LostSessionNoticeUseCase {
+export class NotifyLostSessionUseCase {
 	private readonly localOwnerUseCase = inject(LocalOwnerUseCase);
 	private readonly notificationService = inject(NotificationService);
 	private readonly router = inject(Router);
@@ -21,7 +21,7 @@ export class LostSessionNoticeUseCase {
 		this.watchSession();
 	}
 
-	async check(): Promise<void> {
+	async execute(): Promise<void> {
 		if (!this.sessionStore.isAnonymous() || null !== this.noticeUuid) {
 			return;
 		}
