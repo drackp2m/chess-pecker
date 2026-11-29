@@ -2,6 +2,15 @@ import { Injectable } from '@angular/core';
 import type { SyncEntity } from '@chesspecker/api-definitions';
 import { StoreNames } from 'idb';
 
+import {
+	LOCAL_STORE_ENTITY,
+	LocalStoreName,
+	SETTING_ENTITY,
+	SYNC_CURSOR_ENTITY,
+	isClearedOnLogOut,
+	keysOf,
+} from '@app/definition/entity-policy.constant';
+import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PendingStore } from '@app/repository/definition/pending-schema.interface';
@@ -141,17 +150,16 @@ export class LocalDataRepository extends GenericRepository<AppSchema> {
 		);
 	}
 
-	/**
-	 * Everything the user owns, in one transaction. `puzzle` and `setting` stay, and only the
-	 * user's keys leave `syncCursor`, since the catalogue's cut still serves whoever comes next.
-	 */
 	async clearUserData(): Promise<void> {
 		await this.runInTransaction(clearedStores, 'readwrite', async (transaction) => {
-			await Promise.all(userStores.map((store) => transaction.objectStore(store).clear()));
-
+			const settings = transaction.objectStore('setting');
 			const cursors = transaction.objectStore('syncCursor');
 
-			await Promise.all(userCursors.map((key) => cursors.delete(key)));
+			await Promise.all([
+				...userStores.map((store) => transaction.objectStore(store).clear()),
+				...userSettings.map((key) => settings.delete(key)),
+				...userCursors.map((key) => cursors.delete(key)),
+			]);
 		});
 	}
 }
@@ -203,25 +211,16 @@ async function requeueStore(store: PendingStore<'readwrite'>, pendingSince: Date
 
 const syncStores: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
 
-const userCursors: SyncCursorKey[] = [...SYNC_ENTITIES, 'share'];
+const userStores: readonly LocalStoreName[] = keysOf(LOCAL_STORE_ENTITY).filter((store) =>
+	isClearedOnLogOut(LOCAL_STORE_ENTITY[store]),
+);
 
-const userStores: StoreNames<AppSchema>[] = [
-	'attempt',
-	// The restore cut leaves with the attempts: surviving, it would have the next user of
-	// the device ask only for what follows a cursor that is not theirs.
-	'attemptCursor',
-	'attemptDraft',
-	'bookmark',
-	'calibrationPuzzle',
-	'calibrationRound',
-	'cycle',
-	'cycleItem',
-	'match',
-	'puzzleSet',
-	'share',
-	'training',
-	'trainingGoal',
-	'trainingPuzzle',
-];
+const userSettings: readonly SettingTypeKey[] = keysOf(SETTING_ENTITY).filter((key) =>
+	isClearedOnLogOut(SETTING_ENTITY[key]),
+);
 
-const clearedStores: StoreNames<AppSchema>[] = [...userStores, 'syncCursor'];
+const userCursors: readonly SyncCursorKey[] = keysOf(SYNC_CURSOR_ENTITY).filter((key) =>
+	isClearedOnLogOut(SYNC_CURSOR_ENTITY[key]),
+);
+
+const clearedStores: StoreNames<AppSchema>[] = [...userStores, 'setting', 'syncCursor'];

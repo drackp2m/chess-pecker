@@ -54,16 +54,12 @@ describe('LocalOwnerUseCase', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('remembers the account this device belongs to and forgets it on release', async () => {
+	it('remembers the account this device belongs to', async () => {
 		const { owner } = configure();
 
 		await owner.claim(ada);
 
 		expect(await owner.read()).toEqual({ uuid: 'uuid-ada', username: 'ada' });
-
-		await owner.release();
-
-		expect(await owner.read()).toBeUndefined();
 	});
 
 	it('reads nothing on a device nobody has claimed', async () => {

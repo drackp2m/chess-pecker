@@ -5,21 +5,23 @@ import {
 	DiscardAction,
 	DiscardLocalDataModalComponent,
 } from '@app/component/discard-local-data-modal/discard-local-data-modal.component';
+import { ENTITIES, Entity, isClearedOnLogOut } from '@app/definition/entity-policy.constant';
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { Resettable } from '@app/definition/resettable.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ActivityStore } from '@app/store/activity.store';
 import { AvatarStore } from '@app/store/avatar.store';
 import { BookmarkStore } from '@app/store/bookmark.store';
+import { FriendStore } from '@app/store/friend.store';
 import { ModalStore } from '@app/store/modal.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
+import { ReceivedShareStore } from '@app/store/received-share.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
+import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
 export interface DiscardContext {
@@ -32,28 +34,29 @@ export interface DiscardContext {
 })
 export class DiscardLocalDataUseCase {
 	private readonly localDataRepository = inject(LocalDataRepository);
-	private readonly localOwnerUseCase = inject(LocalOwnerUseCase);
-	private readonly bookmarks = inject(BookmarkMirrorUseCase);
+	private readonly localWorkUseCase = inject(LocalWorkUseCase);
 	private readonly modalStore = inject(ModalStore);
 
-	/**
-	 * Everything holding user data in memory. A new store with any of it is added here, which
-	 * is the only thing to remember for it to leave with the rest.
-	 */
-	private readonly stores: readonly Resettable[] = [
-		inject(ActivityStore),
-		inject(AvatarStore),
-		inject(BookmarkStore),
-		inject(NotificationStore),
-		inject(ProfileStore),
-		inject(ShareStore),
-		inject(SyncStore),
-		inject(TrainingStore),
-		inject(UserDirectoryStore),
-	];
+	readonly resettable: Readonly<Record<Entity, readonly Resettable[]>> = {
+		training: [inject(SyncStore), inject(TrainingStore)],
+		bookmark: [inject(BookmarkStore)],
+		accountSetting: [],
+		owner: [],
+		lastSeenVersion: [],
+		intro: [],
+		match: [],
+		library: [],
+		sentShare: [inject(ShareStore)],
+		receivedShare: [inject(ReceivedShareStore)],
+		friendship: [inject(ProfileStore), inject(FriendStore)],
+		notification: [inject(NotificationStore)],
+		avatar: [inject(AvatarStore), inject(UserDirectoryStore)],
+		activity: [inject(ActivityStore)],
+		catalog: [],
+	};
 
 	async confirm(context: DiscardContext): Promise<boolean> {
-		if (!(await this.hasLocalWork())) {
+		if (!(await this.localWorkUseCase.hasUnsaved())) {
 			return true;
 		}
 
@@ -66,29 +69,12 @@ export class DiscardLocalDataUseCase {
 	}
 
 	async execute(): Promise<void> {
-		await withExclusiveLock(SYNC_LOCK, async () => {
-			await this.localDataRepository.clearUserData();
-			await this.localOwnerUseCase.release();
-		});
+		await withExclusiveLock(SYNC_LOCK, () => this.localDataRepository.clearUserData());
 
-		for (const store of this.stores) {
-			store.reset();
-		}
-	}
-
-	private async hasLocalWork(): Promise<boolean> {
-		try {
-			const { attempt } = await this.localDataRepository.countUnsavedByEntity();
-
-			return (
-				0 < attempt.pending + attempt.rejected ||
-				0 < (await this.localDataRepository.countPuzzleSets()) ||
-				(await this.bookmarks.hasPending())
-			);
-		} catch (error) {
-			console.error('Could not count what this device would lose', error);
-
-			return true;
+		for (const entity of ENTITIES.filter(isClearedOnLogOut)) {
+			for (const store of this.resettable[entity]) {
+				store.reset();
+			}
 		}
 	}
 }

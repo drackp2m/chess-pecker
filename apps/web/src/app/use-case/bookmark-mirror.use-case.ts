@@ -37,10 +37,6 @@ export class BookmarkMirrorUseCase {
 		return this.backfill(rows);
 	}
 
-	async hasPending(): Promise<boolean> {
-		return (await this.localRepository.readAll()).some(isPending);
-	}
-
 	async push(): Promise<void> {
 		const rows = await this.localRepository.readAll();
 

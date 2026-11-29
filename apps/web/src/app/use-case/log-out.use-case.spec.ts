@@ -2,34 +2,26 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LocalDataRepository, UnsavedCount } from '@app/repository/local-data.repository';
 import { ModalStore } from '@app/store/modal.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
+import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
 import { LogOutUseCase } from '@app/use-case/log-out.use-case';
 
 interface Options {
-	readonly unsaved?: UnsavedCount;
-	readonly countFails?: boolean;
+	readonly hasUnsaved?: boolean;
 	readonly answer?: boolean;
 	readonly loggedOut?: boolean;
 	readonly flushHangs?: boolean;
 }
 
-const NOTHING_UNSAVED: UnsavedCount = { pending: 0, rejected: 0 };
-
 const NEVER_ANSWERS_MS = 10 * 60 * 1000;
 
 function configure(options: Options = {}) {
 	const order: string[] = [];
-	const localData = {
-		countUnsavedSync: vi.fn(() =>
-			true === options.countFails
-				? Promise.reject(new Error('database closed'))
-				: Promise.resolve(options.unsaved ?? NOTHING_UNSAVED),
-		),
+	const localWork = {
+		hasUnsaved: vi.fn(() => Promise.resolve(options.hasUnsaved ?? false)),
 	};
 	const modalStore = {
 		open: vi.fn(() => Promise.resolve({ instance: { onClose$: of(options.answer ?? false) } })),
@@ -48,9 +40,6 @@ function configure(options: Options = {}) {
 			return true === options.flushHangs ? new Promise<void>(() => undefined) : Promise.resolve();
 		}),
 	};
-	const bookmarks = {
-		hasPending: vi.fn(() => Promise.resolve(false)),
-	};
 	const discard = {
 		execute: vi.fn(() => {
 			order.push('discard');
@@ -61,17 +50,16 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: LocalDataRepository, useValue: localData },
+			{ provide: LocalWorkUseCase, useValue: localWork },
 			{ provide: ModalStore, useValue: modalStore },
 			{ provide: SessionStore, useValue: sessionStore },
 			{ provide: SyncStore, useValue: syncStore },
-			{ provide: BookmarkMirrorUseCase, useValue: bookmarks },
 			{ provide: DiscardLocalDataUseCase, useValue: discard },
 		],
 	});
 
 	return {
-		localData,
+		localWork,
 		modalStore,
 		sessionStore,
 		syncStore,
@@ -100,46 +88,19 @@ describe('LogOutUseCase', () => {
 		expect(modalStore.open).not.toHaveBeenCalled();
 	});
 
-	it('warns about rows the server refused, which stopped being pending', async () => {
-		const { logOut, modalStore } = configure({
-			unsaved: { pending: 0, rejected: 601 },
-			answer: true,
-		});
-
-		expect(await logOut.execute()).toBe(true);
-		expect(modalStore.open).toHaveBeenCalledTimes(1);
-	});
-
-	it('warns about what never went up either', async () => {
-		const { logOut, modalStore } = configure({
-			unsaved: { pending: 4, rejected: 0 },
-			answer: true,
-		});
+	it('warns about what the push could not take up', async () => {
+		const { logOut, modalStore } = configure({ hasUnsaved: true, answer: true });
 
 		expect(await logOut.execute()).toBe(true);
 		expect(modalStore.open).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the session and the data when the warning is turned down', async () => {
-		const { logOut, sessionStore, discard } = configure({
-			unsaved: { pending: 0, rejected: 2 },
-			answer: false,
-		});
+		const { logOut, sessionStore, discard } = configure({ hasUnsaved: true, answer: false });
 
 		expect(await logOut.execute()).toBe(false);
 		expect(sessionStore.logOut).not.toHaveBeenCalled();
 		expect(discard.execute).not.toHaveBeenCalled();
-	});
-
-	it('warns anyway when it cannot tell what the device holds', async () => {
-		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const { logOut, modalStore } = configure({ countFails: true, answer: false });
-
-		expect(await logOut.execute()).toBe(false);
-		expect(modalStore.open).toHaveBeenCalledTimes(1);
-		expect(logged).toHaveBeenCalled();
-
-		logged.mockRestore();
 	});
 
 	it('leaves the device as it was when the API could not close the session', async () => {
@@ -184,10 +145,10 @@ describe('LogOutUseCase, when the last push never comes back', () => {
 		await expect(closing).resolves.toBe(true);
 	});
 
-	it('still says how many rows were left behind after giving up on the push', async () => {
-		const { logOut, localData, modalStore } = configure({
+	it('still warns about what was left behind after giving up on the push', async () => {
+		const { logOut, localWork, modalStore } = configure({
 			flushHangs: true,
-			unsaved: { pending: 3, rejected: 0 },
+			hasUnsaved: true,
 			answer: true,
 		});
 
@@ -197,6 +158,6 @@ describe('LogOutUseCase, when the last push never comes back', () => {
 		await vi.waitFor(() => {
 			expect(modalStore.open).toHaveBeenCalledTimes(1);
 		});
-		expect(localData.countUnsavedSync).toHaveBeenCalledTimes(1);
+		expect(localWork.hasUnsaved).toHaveBeenCalledTimes(1);
 	});
 });
