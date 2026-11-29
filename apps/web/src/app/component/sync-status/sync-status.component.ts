@@ -9,7 +9,8 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LanguageService } from '@app/service/language.service';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
-import { SyncAuditReport, SyncAuditUseCase } from '@app/use-case/sync/sync-audit.use-case';
+import { GetSyncAuditUseCase, SyncAuditReport } from '@app/use-case/sync/get-sync-audit.use-case';
+import { RequeueRejectedUseCase } from '@app/use-case/sync/requeue-rejected.use-case';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,7 +42,8 @@ export class SyncStatusComponent {
 
 	protected readonly isBusy = computed(() => this.sync.isSyncing() || this.isReading());
 
-	private readonly audit = inject(SyncAuditUseCase);
+	private readonly getSyncAuditUseCase = inject(GetSyncAuditUseCase);
+	private readonly requeueRejectedUseCase = inject(RequeueRejectedUseCase);
 	private readonly language = inject(LanguageService);
 
 	private readonly formatter = computed(
@@ -73,7 +75,7 @@ export class SyncStatusComponent {
 
 	protected async retryRejected(): Promise<void> {
 		try {
-			await this.audit.requeueRejected();
+			await this.requeueRejectedUseCase.execute();
 		} catch (error) {
 			console.error('Could not queue the rejected rows again', error);
 
@@ -87,7 +89,7 @@ export class SyncStatusComponent {
 		this.isReading.set(true);
 
 		try {
-			this.report.set(await this.audit.read());
+			this.report.set(await this.getSyncAuditUseCase.execute());
 		} catch (error) {
 			console.error('Could not read the sync status', error);
 		} finally {

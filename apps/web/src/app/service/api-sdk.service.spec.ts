@@ -9,8 +9,8 @@ import { API_BASE_URL } from '@app/definition/api.constant';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { NotificationService } from '@app/service/notification.service';
 import { ConnectionStore } from '@app/store/connection.store';
-import { toFailurePhase } from '@app/use-case/sync/sync-cycle.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
+import { toFailurePhase } from '@app/util/sync/sync-failure';
 
 const SUMMARY_URL = `${API_BASE_URL}/sync`;
 

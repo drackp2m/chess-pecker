@@ -1,53 +1,20 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { SyncCatalogSummary, SyncEntity } from '@chesspecker/api-definitions';
+import type { SyncCatalogSummary } from '@chesspecker/api-definitions';
 
-import type { TranslationRef } from '@app/definition/i18n.type';
 import { SyncPhase } from '@app/definition/sync-phase.type';
-import { I18n, i18nRef } from '@app/i18n';
-import {
-	LocalDataRepository,
-	PendingCount,
-	sumPending,
-} from '@app/repository/local-data.repository';
+import { SyncReport } from '@app/definition/sync-progress.type';
+import { LocalDataRepository, sumPending } from '@app/repository/local-data.repository';
 import { SessionStore } from '@app/store/session.store';
 import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
 import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
-import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
 import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
 import { GetSyncSummaryUseCase, SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
-import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
-import { ApiCancelledError } from '@app/util/api-cancelled-error';
+import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
-import { HttpError } from '@app/util/http-error';
-
-/** What the pass reports about itself while it runs. */
-export interface SyncCycleProgress {
-	readonly phase: SyncPhase;
-	/** Rows still to upload, broken down by table. */
-	readonly pending: number;
-	readonly pendingByEntity: PendingCount;
-	readonly uploaded: number;
-	readonly rejected: number;
-	readonly downloaded: number;
-	/** The tables the summary left behind the server. */
-	readonly behind: readonly SyncEntity[];
-	/** The server runs a newer model: pull, but never push. */
-	readonly canPush: boolean;
-	/**
-	 * Nothing left to pull, catalogue included. The only thing boot waits on, because it is
-	 * the only thing that changes what will be painted.
-	 */
-	readonly isReplicaComplete: boolean;
-	readonly catalogDone: number;
-	readonly catalogTotal: number;
-	readonly error: TranslationRef | null;
-}
-
-export type SyncReport = (progress: Partial<SyncCycleProgress>) => void;
+import { toFailurePhase, toSyncErrorRef } from '@app/util/sync/sync-failure';
 
 interface CatalogSweep {
 	readonly summary: SyncCatalogSummary | undefined;
@@ -60,29 +27,22 @@ interface LockedPass {
 }
 
 /**
- * The codes where nothing ever ran: no network, a timeout, a gateway with nobody to ask. A
- * 500 is deliberately not here — the server did run, and will answer the same until fixed.
- */
-const UNREACHABLE_STATUS = new Set([0, 408, 502, 503, 504]);
-
-/**
  * The whole pass: `checking` → `pushing` → `pulling`, never the other way round. Pushing
  * first is what gets local rows up before anything from above can overwrite them.
  */
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncCycleUseCase {
+export class RunSyncUseCase {
 	private readonly session = inject(SessionStore);
 	private readonly summaries = inject(GetSyncSummaryUseCase);
-	private readonly pusher = inject(PushTrainingsUseCase);
+	private readonly pushAllUseCase = inject(PushAllUseCase);
 	private readonly puller = inject(PullTrainingsUseCase);
 	private readonly catalog = inject(PuzzleCatalogReplicaUseCase);
 	private readonly repair = inject(RepairCycleUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
 	private readonly shares = inject(ShareMirrorUseCase);
 	private readonly bookmarks = inject(BookmarkMirrorUseCase);
-	private readonly settings = inject(SettingMirrorUseCase);
 	private readonly localData = inject(LocalDataRepository);
 
 	async execute(report: SyncReport): Promise<SyncPhase> {
@@ -98,27 +58,10 @@ export class SyncCycleUseCase {
 			return pass.phase;
 		} catch (error) {
 			console.error('The sync pass ended in an error it did not expect', error);
-			report({ error: toErrorRef(error) });
+			report({ error: toSyncErrorRef(error) });
 
 			return 'failed';
 		}
-	}
-
-	/**
-	 * Push only, for just before wiping: logging out destroys anything that never made it up,
-	 * so one last attempt is the least it deserves.
-	 */
-	async flush(report: SyncReport): Promise<void> {
-		await withExclusiveLock(SYNC_LOCK, async () => {
-			report({ phase: 'pushing' });
-
-			const pushed = await this.pusher.execute();
-			await this.pushBookmarks();
-			await this.pushSettings();
-
-			report({ uploaded: pushed.confirmed, rejected: pushed.rejected, phase: 'ready' });
-			await this.countPending(report);
-		});
 	}
 
 	private async run(report: SyncReport): Promise<LockedPass> {
@@ -139,7 +82,7 @@ export class SyncCycleUseCase {
 		try {
 			status = await this.summaries.execute();
 		} catch (error) {
-			report({ error: toErrorRef(error) });
+			report({ error: toSyncErrorRef(error) });
 
 			return { phase: toFailurePhase(error) };
 		}
@@ -154,7 +97,7 @@ export class SyncCycleUseCase {
 	}
 
 	private async transfer(status: SyncStatus, report: SyncReport): Promise<LockedPass> {
-		let cut = status.canPush ? await this.push(report) : false;
+		let cut = status.canPush ? await this.pushAllUseCase.execute(report) : false;
 
 		report({ phase: 'pulling' });
 
@@ -164,7 +107,7 @@ export class SyncCycleUseCase {
 		report({ downloaded: pulled.rows, ...(pulled.interrupted ? {} : { behind: [] }) });
 
 		if ((await this.heal()) && status.canPush) {
-			cut = (await this.push(report)) || cut;
+			cut = (await this.pushAllUseCase.execute(report)) || cut;
 		}
 
 		await this.mirrorShares(status);
@@ -192,22 +135,6 @@ export class SyncCycleUseCase {
 			await this.bookmarks.pull();
 		} catch (error) {
 			console.error('Could not mirror the bookmarks', error);
-		}
-	}
-
-	private async pushBookmarks(): Promise<void> {
-		try {
-			await this.bookmarks.push();
-		} catch (error) {
-			console.error('Could not upload the bookmarks', error);
-		}
-	}
-
-	private async pushSettings(): Promise<void> {
-		try {
-			await this.settings.pushPending();
-		} catch (error) {
-			console.error('Could not upload the settings', error);
 		}
 	}
 
@@ -241,20 +168,6 @@ export class SyncCycleUseCase {
 		}
 	}
 
-	/** `true` when something transient cut the push short and work is left for the next pass. */
-	private async push(report: SyncReport): Promise<boolean> {
-		report({ phase: 'pushing' });
-
-		const pushed = await this.pusher.execute();
-		await this.pushBookmarks();
-		await this.pushSettings();
-
-		report({ uploaded: pushed.confirmed, rejected: pushed.rejected });
-		await this.countPending(report);
-
-		return pushed.interrupted;
-	}
-
 	private async sweepCatalog(
 		{ summary, isTreeComplete }: CatalogSweep,
 		report: SyncReport,
@@ -271,22 +184,4 @@ export class SyncCycleUseCase {
 
 		report({ pendingByEntity, pending: sumPending(pendingByEntity) });
 	}
-}
-
-/**
- * A cut is not a refusal: whatever never answered is retried next pass, and until then the
- * app runs on what it has locally, which is the whole point.
- */
-export function toFailurePhase(error: unknown): SyncPhase {
-	if (ApiCancelledError.is(error)) {
-		return 'offline';
-	}
-
-	return error instanceof HttpErrorResponse && UNREACHABLE_STATUS.has(error.status)
-		? 'offline'
-		: 'failed';
-}
-
-function toErrorRef(error: unknown): TranslationRef {
-	return HttpError.toRef(error, i18nRef(I18n.common.SYNC_FAILED));
 }
