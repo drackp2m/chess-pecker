@@ -43,17 +43,20 @@ function remoteSetting(key: string, value: unknown, updatedAt: Date): UserSettin
 
 function configure(options: Options = {}) {
 	const rows = new Map((options.rows ?? []).map((row) => [row.type, row]));
-	const local = {
-		findAll: vi.fn(() => Promise.resolve([...rows.values()])),
-		replace: vi.fn((expected: Setting | undefined, next: Setting) => {
-			if (rows.get(next.type)?.updatedAt.getTime() !== expected?.updatedAt.getTime()) {
-				return Promise.resolve(null);
-			}
-
+	const table = {
+		find: (type: SettingTypeKey) => Promise.resolve(rows.get(type)),
+		upsert: (next: Setting) => {
 			rows.set(next.type, next);
 
 			return Promise.resolve(next);
-		}),
+		},
+	};
+	const local = {
+		list: vi.fn(() => Promise.resolve([...rows.values()])),
+		transaction: vi.fn(
+			(_stores: string[], _mode: string, work: (transaction: unknown) => Promise<unknown>) =>
+				work({ table: () => table }),
+		),
 	};
 	const remote = {
 		list: vi.fn(() => Promise.resolve(options.remote ?? [])),
@@ -159,7 +162,7 @@ describe('SettingMirrorUseCase', () => {
 			});
 			const choice = stored('MOVE_LIFT', false, LATER);
 
-			local.findAll.mockImplementationOnce(() => {
+			local.list.mockImplementationOnce(() => {
 				const read = [...rows.values()];
 
 				rows.set('MOVE_LIFT', choice);
@@ -179,7 +182,7 @@ describe('SettingMirrorUseCase', () => {
 			remote.list.mockRejectedValueOnce(new Error('offline'));
 
 			await expect(mirror.pull()).rejects.toThrow('offline');
-			expect(local.replace).not.toHaveBeenCalled();
+			expect(local.transaction).not.toHaveBeenCalled();
 		});
 	});
 

@@ -19,6 +19,7 @@ export interface ShareRow {
 }
 
 export interface ShareSchema extends DBSchema {
+	// FixMe => rename the store to `puzzleShare` with the next migration.
 	share: {
 		key: string;
 		value: ShareRow;

@@ -2,8 +2,9 @@ import type { SyncEntity } from '@chesspecker/api-definitions';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { PendingRow, PendingStore } from '@app/repository/definition/pending-schema.interface';
+import { PendingRow } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
+import { pendingTable } from '@app/repository/local-data.repository';
 
 export type PendingTransaction = RepositoryTransaction<AppSchema, 'readonly'>;
 
@@ -46,9 +47,9 @@ async function pendingRows(
 	transaction: PendingTransaction,
 	entity: SyncEntity,
 ): Promise<PendingRow[]> {
-	const store = transaction.objectStore(entity) as unknown as PendingStore<'readonly'>;
+	const table = pendingTable(transaction, entity);
 
-	return store.index('pendingSince').getAll();
+	return table.listBy('pendingSince');
 }
 
 function collectOwner(entity: SyncEntity, row: PendingRow, owners: PendingOwners): void {
@@ -81,10 +82,10 @@ async function resolveOwners(
 	keys: ReadonlySet<string>,
 	trainings: Set<string>,
 ): Promise<void> {
-	const store = transaction.objectStore(entity) as unknown as PendingStore<'readonly'>;
+	const table = pendingTable(transaction, entity);
 
 	for (const key of keys) {
-		const row = await store.get(key);
+		const row = await table.find(key);
 
 		if (undefined !== row?.trainingUuid) {
 			trainings.add(row.trainingUuid);

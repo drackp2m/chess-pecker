@@ -15,7 +15,6 @@ import { Setting } from '@app/model/setting.model';
 import { SettingRepository } from '@app/repository/setting.repository';
 
 const OLD = new Date('2026-08-01T10:00:00.000Z');
-const MID = new Date('2026-08-02T10:00:00.000Z');
 const NEW = new Date('2026-08-03T10:00:00.000Z');
 
 function configure(): SettingRepository {
@@ -54,7 +53,7 @@ describe('SettingRepository', () => {
 	});
 
 	it('reads back the date the account acknowledged a row at', async () => {
-		await repository.insert('setting', lift(false, NEW, NEW));
+		await repository.upsert('setting', lift(false, NEW, NEW));
 
 		const found = await repository.find('setting', 'MOVE_LIFT');
 
@@ -62,45 +61,27 @@ describe('SettingRepository', () => {
 		expect(found?.syncedAt).toStrictEqual(NEW);
 	});
 
-	describe('replace', () => {
-		it('writes over the row it was told to expect', async () => {
-			const read = lift(true, OLD);
-			const next = lift(false, NEW, NEW);
+	describe('inside a transaction', () => {
+		it('writes nothing when the work fails halfway', async () => {
+			const work = repository.transaction(['setting'], 'readwrite', async (transaction) => {
+				await transaction.table('setting').upsert(lift(false, NEW));
 
-			await repository.insert('setting', read);
-
-			await expect(repository.replace(read, next)).resolves.toBe(next);
-			expect(await repository.find('setting', 'MOVE_LIFT')).toMatchObject({
-				payload: false,
-				syncedAt: NEW,
+				throw new Error('halfway');
 			});
+
+			await expect(work).rejects.toThrow('halfway');
+			expect(await repository.find('setting', 'MOVE_LIFT')).toBeUndefined();
 		});
 
-		it('writes a row where none was expected and none is stored', async () => {
-			const next = lift(false, NEW, NEW);
+		it('hands the rows back as settings too', async () => {
+			await repository.upsert('setting', lift(true, OLD));
 
-			await expect(repository.replace(undefined, next)).resolves.toBe(next);
-			expect((await repository.find('setting', 'MOVE_LIFT'))?.payload).toBe(false);
-		});
+			const found = await repository.transaction(['setting'], 'readonly', (transaction) =>
+				transaction.table('setting').find('MOVE_LIFT'),
+			);
 
-		it('leaves alone a row changed since it was read', async () => {
-			const read = lift(true, OLD);
-
-			await repository.insert('setting', read);
-			await repository.insert('setting', lift(false, NEW));
-
-			await expect(repository.replace(read, lift(true, MID, MID))).resolves.toBeNull();
-			expect(await repository.find('setting', 'MOVE_LIFT')).toMatchObject({
-				payload: false,
-				updatedAt: NEW,
-			});
-		});
-
-		it('leaves alone a row stored since nothing was read', async () => {
-			await repository.insert('setting', lift(false, NEW));
-
-			await expect(repository.replace(undefined, lift(true, MID, MID))).resolves.toBeNull();
-			expect((await repository.find('setting', 'MOVE_LIFT'))?.payload).toBe(false);
+			expect(found).toBeInstanceOf(Setting);
+			expect(found?.payload).toBe(true);
 		});
 	});
 });

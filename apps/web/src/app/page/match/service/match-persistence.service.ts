@@ -24,7 +24,7 @@ export class MatchPersistenceService {
 	}
 
 	async open(): Promise<void> {
-		const row = await this.repository.read().catch(() => undefined);
+		const row = await this.repository.findCurrent().catch(() => undefined);
 
 		if (this.isDestroyed) {
 			return;
@@ -37,7 +37,7 @@ export class MatchPersistenceService {
 		this.restored.set(true);
 		effect(
 			() => {
-				void this.repository.save(this.store.snapshot()).catch(() => undefined);
+				void this.repository.upsertCurrent(this.store.snapshot()).catch(() => undefined);
 			},
 			{ injector: this.injector },
 		);

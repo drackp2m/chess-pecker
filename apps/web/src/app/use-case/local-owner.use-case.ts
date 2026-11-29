@@ -27,7 +27,7 @@ export class LocalOwnerUseCase {
 		const payload: LocalOwner = { uuid: user.uuid, username: user.username };
 		const stored = await this.settingRepository.find('setting', 'OWNER');
 
-		await this.settingRepository.insert(
+		await this.settingRepository.upsert(
 			'setting',
 			stored?.with({ payload }) ?? new Setting({ type: 'OWNER', payload }),
 		);

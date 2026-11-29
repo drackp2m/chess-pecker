@@ -69,8 +69,8 @@ function configure(options: { stored?: AttemptRow; cursor?: string } = {}) {
 					? undefined
 					: { trainingUuid: TRAINING, cursor: options.cursor, updatedAt: new Date() },
 			),
-		findByIndex: vi.fn().mockResolvedValue(options.stored),
-		insert: vi.fn((store: string, row: unknown) => {
+		findBy: vi.fn().mockResolvedValue(options.stored),
+		upsert: vi.fn((store: string, row: unknown) => {
 			inserted.push({ store, row });
 
 			return Promise.resolve(row);
@@ -110,7 +110,7 @@ describe('TrainingRestoreUseCase', () => {
 
 		expect(save).toHaveBeenCalledWith([apiPuzzle('AAA11')]);
 		expect(rows()).toHaveLength(1);
-		expect(repository.findByIndex).toHaveBeenCalledWith('attempt', 'cycleItemUuid', 'item-1');
+		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'cycleItemUuid', 'item-1');
 		expect(rows()[0]).toMatchObject({
 			uuid: 'server-attempt-1',
 			trainingUuid: TRAINING,
@@ -138,7 +138,7 @@ describe('TrainingRestoreUseCase', () => {
 
 		await useCase.execute(TRAINING);
 
-		expect(repository.findByIndex).toHaveBeenCalledWith('attempt', 'roundUuid-puzzleUuid', [
+		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'roundUuid-puzzleUuid', [
 			'round-1',
 			'puzzle-AAA11',
 		]);

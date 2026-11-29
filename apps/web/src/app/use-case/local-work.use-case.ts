@@ -25,7 +25,7 @@ export class LocalWorkUseCase {
 		bookmark: () => this.countBookmarks(),
 		accountSetting: () => this.countAccountSettings(),
 		match: () => this.countMatches(),
-		library: () => this.localDataRepository.countPuzzleSets(),
+		library: () => this.localDataRepository.count('puzzleSet'),
 	};
 
 	async countUnsaved(): Promise<LocalWorkCount> {
@@ -55,11 +55,11 @@ export class LocalWorkUseCase {
 	}
 
 	private async countBookmarks(): Promise<number> {
-		return (await this.bookmarkRepository.readAll()).filter(isBookmarkPending).length;
+		return (await this.bookmarkRepository.list('bookmark')).filter(isBookmarkPending).length;
 	}
 
 	private async countAccountSettings(): Promise<number> {
-		const settings = await this.settingRepository.findAll('setting');
+		const settings = await this.settingRepository.list('setting');
 		const pending = settings.filter(
 			(setting) => isAccountSetting(setting.type) && isSettingPending(setting),
 		);
@@ -68,6 +68,6 @@ export class LocalWorkUseCase {
 	}
 
 	private async countMatches(): Promise<number> {
-		return 'playing' === (await this.matchRepository.read())?.status ? 1 : 0;
+		return 'playing' === (await this.matchRepository.findCurrent())?.status ? 1 : 0;
 	}
 }

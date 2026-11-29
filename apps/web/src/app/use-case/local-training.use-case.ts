@@ -22,7 +22,7 @@ export class LocalTrainingUseCase {
 	private readonly repository = inject(TrainingLocalRepository);
 
 	async list(): Promise<readonly TrainingRow[]> {
-		const rows = await this.repository.findAll('training');
+		const rows = await this.repository.list('training');
 
 		return rows.sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
 	}
@@ -42,7 +42,7 @@ export class LocalTrainingUseCase {
 
 		const now = new Date();
 
-		return this.repository.insert(
+		return this.repository.upsert(
 			'training',
 			born<TrainingRow>({
 				uuid: crypto.randomUUID(),
@@ -54,7 +54,7 @@ export class LocalTrainingUseCase {
 	}
 
 	async save(training: TrainingRow): Promise<TrainingRow> {
-		return this.repository.insert('training', training);
+		return this.repository.upsert('training', training);
 	}
 
 	async updateStatus(uuid: string, status: TrainingStatus): Promise<TrainingRow | undefined> {
@@ -88,7 +88,7 @@ export class LocalTrainingUseCase {
 	}
 
 	async listGoals(trainingUuid: string): Promise<readonly TrainingGoalRow[]> {
-		const rows = await this.repository.findAllByIndex('trainingGoal', 'trainingUuid', trainingUuid);
+		const rows = await this.repository.listBy('trainingGoal', 'trainingUuid', trainingUuid);
 
 		return rows.sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime());
 	}
@@ -100,7 +100,7 @@ export class LocalTrainingUseCase {
 	async setGoal(trainingUuid: string, goal: SetTrainingGoalRequest): Promise<TrainingGoalRow> {
 		const now = new Date();
 
-		return this.repository.insert(
+		return this.repository.upsert(
 			'trainingGoal',
 			born<TrainingGoalRow>({
 				uuid: crypto.randomUUID(),

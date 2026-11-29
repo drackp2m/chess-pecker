@@ -144,7 +144,7 @@ function settingFixture(setting: () => Setting): Fixture {
 	return {
 		pieces: 1,
 		write: async (db) => {
-			await db.insert('setting', stamped(setting()));
+			await db.upsert('setting', stamped(setting()));
 		},
 		present: (db) => has(db.find('setting', setting().type)),
 	};
@@ -154,26 +154,26 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	training: {
 		pieces: 3,
 		write: async (db) => {
-			await db.insert('training', PENDING_TRAINING);
-			await db.insert('attemptCursor', {
+			await db.upsert('training', PENDING_TRAINING);
+			await db.upsert('attemptCursor', {
 				trainingUuid: 'training-1',
 				cursor: 'cut',
 				updatedAt: NOW,
 			});
-			await db.insert('syncCursor', { key: 'training', cursor: 'cut', updatedAt: NOW });
+			await db.upsert('syncCursor', { key: 'training', cursor: 'cut', updatedAt: NOW });
 		},
 		present: async (db) =>
 			(await has(db.find('training', 'training-1'))) +
 			(await has(db.find('attemptCursor', 'training-1'))) +
 			(await has(db.find('syncCursor', 'training'))),
 		push: async (db) => {
-			await db.insert('training', SYNCED_TRAINING);
+			await db.upsert('training', SYNCED_TRAINING);
 		},
 	},
 	bookmark: {
 		pieces: 1,
 		write: async (db) => {
-			await db.insert('bookmark', {
+			await db.upsert('bookmark', {
 				lichessId: 'AbCd1',
 				type: 'favorite',
 				createdAt: NOW,
@@ -182,7 +182,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 		},
 		present: (db) => has(db.find('bookmark', 'AbCd1')),
 		push: async (db) => {
-			await db.insert('bookmark', {
+			await db.upsert('bookmark', {
 				lichessId: 'AbCd1',
 				type: 'favorite',
 				createdAt: NOW,
@@ -194,7 +194,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	accountSetting: {
 		...settingFixture(() => new Setting({ type: 'THEME', payload: 'dark' })),
 		push: async (db) => {
-			await db.insert('setting', stamped(new Setting({ type: 'THEME', payload: 'dark' }), NOW));
+			await db.upsert('setting', stamped(new Setting({ type: 'THEME', payload: 'dark' }), NOW));
 		},
 	},
 	owner: {
@@ -215,7 +215,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	match: {
 		pieces: 1,
 		write: async (db) => {
-			await db.insert('match', {
+			await db.upsert('match', {
 				id: CURRENT_MATCH,
 				startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 				moves: ['e2e4'],
@@ -233,7 +233,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	library: {
 		pieces: 1,
 		write: async (db) => {
-			await db.insert('puzzleSet', {
+			await db.upsert('puzzleSet', {
 				uuid: 'set-1',
 				name: 'Importados',
 				lichessIds: ['AbCd1'],
@@ -246,7 +246,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	sentShare: {
 		pieces: 2,
 		write: async (db) => {
-			await db.insert('share', {
+			await db.upsert('share', {
 				uuid: 'share-1',
 				lichessId: 'AbCd1',
 				message: null,
@@ -255,7 +255,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 				createdAt: NOW,
 				updatedAt: NOW,
 			});
-			await db.insert('syncCursor', { key: 'share', cursor: 'cut', updatedAt: NOW });
+			await db.upsert('syncCursor', { key: 'share', cursor: 'cut', updatedAt: NOW });
 		},
 		present: async (db) =>
 			(await has(db.find('share', 'share-1'))) + (await has(db.find('syncCursor', 'share'))),
@@ -263,7 +263,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	catalog: {
 		pieces: 2,
 		write: async (db) => {
-			await db.insert('puzzle', {
+			await db.upsert('puzzle', {
 				lichessId: 'AbCd1',
 				fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 				moves: ['e2e4'],
@@ -272,7 +272,7 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 				createdAt: NOW,
 				updatedAt: NOW,
 			});
-			await db.insert('syncCursor', { key: 'catalog', cursor: 'AbCd1', updatedAt: NOW });
+			await db.upsert('syncCursor', { key: 'catalog', cursor: 'AbCd1', updatedAt: NOW });
 		},
 		present: async (db) =>
 			(await has(db.find('puzzle', 'AbCd1'))) + (await has(db.find('syncCursor', 'catalog'))),

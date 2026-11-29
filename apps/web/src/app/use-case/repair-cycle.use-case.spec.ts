@@ -86,12 +86,12 @@ function configure(options: Options = {}) {
 		find: vi.fn((_store: string, uuid: string) =>
 			Promise.resolve(cycles.find((row) => row.uuid === uuid)),
 		),
-		runInTransaction: vi.fn(
+		transaction: vi.fn(
 			(_stores: readonly string[], _mode: string, run: (transaction: unknown) => unknown) =>
 				Promise.resolve(
 					run({
-						objectStore: (name: 'cycleItem' | 'cycle') => ({
-							put: (row: unknown) => {
+						table: (name: 'cycleItem' | 'cycle') => ({
+							upsert: (row: unknown) => {
 								written[name].push(row as CycleItemRow & TrainingCycleRow);
 
 								return Promise.resolve();
@@ -258,7 +258,7 @@ describe('RepairCycleUseCase.execute', () => {
 		});
 
 		await expect(repair.execute(CYCLE)).resolves.toMatchObject({ restoredItems: 0 });
-		expect(repository.runInTransaction).not.toHaveBeenCalled();
+		expect(repository.transaction).not.toHaveBeenCalled();
 	});
 
 	it('refuses a cycle this device does not hold', async () => {

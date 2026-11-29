@@ -42,8 +42,8 @@ async function flush(): Promise<void> {
 function configure(options: Options = {}) {
 	const repository = {
 		isUpgradeBlocked: signal(false),
-		findAll: vi.fn(() => options.load?.() ?? Promise.resolve([])),
-		insert: vi.fn((_store: string, item: Setting) => Promise.resolve(item)),
+		list: vi.fn(() => options.load?.() ?? Promise.resolve([])),
+		upsert: vi.fn((_store: string, item: Setting) => Promise.resolve(item)),
 	};
 	const mirror = {
 		pull: vi.fn(() => options.pull?.() ?? Promise.resolve({ rows: [], isChanged: false })),
@@ -212,7 +212,7 @@ describe('SettingStore', () => {
 			store.save(lift);
 			await flush();
 
-			expect(repository.insert).toHaveBeenCalledWith('setting', lift);
+			expect(repository.upsert).toHaveBeenCalledWith('setting', lift);
 			expect(mirror.push).toHaveBeenCalledWith(lift);
 			expect(store.settingEntities()).toStrictEqual([lift]);
 		});

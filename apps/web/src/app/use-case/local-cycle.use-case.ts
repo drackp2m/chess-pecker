@@ -41,11 +41,11 @@ export class LocalCycleUseCase {
 	private readonly plan = inject(OrderCycleUseCase);
 
 	async listSet(trainingUuid: string): Promise<readonly TrainingPuzzleRow[]> {
-		return this.repository.findAllByIndex('trainingPuzzle', 'trainingUuid', trainingUuid);
+		return this.repository.listBy('trainingPuzzle', 'trainingUuid', trainingUuid);
 	}
 
 	async countSet(trainingUuid: string): Promise<number> {
-		return this.repository.countByIndex('trainingPuzzle', 'trainingUuid', trainingUuid);
+		return this.repository.countBy('trainingPuzzle', 'trainingUuid', trainingUuid);
 	}
 
 	async selectSet(trainingUuid: string, size: number): Promise<number> {
@@ -74,13 +74,13 @@ export class LocalCycleUseCase {
 			);
 		}
 
-		await this.repository.batchInsert('trainingPuzzle', this.toSetRows(trainingUuid, puzzles));
+		await this.repository.upsertMany('trainingPuzzle', this.toSetRows(trainingUuid, puzzles));
 
 		return puzzles.length;
 	}
 
 	async listCycles(trainingUuid: string): Promise<readonly TrainingCycleRow[]> {
-		const rows = await this.repository.findAllByIndex('cycle', 'trainingUuid', trainingUuid);
+		const rows = await this.repository.listBy('cycle', 'trainingUuid', trainingUuid);
 
 		return rows.sort((left, right) => left.index - right.index);
 	}
@@ -105,7 +105,7 @@ export class LocalCycleUseCase {
 				continue;
 			}
 
-			await this.repository.insert('cycle', { ...cycle, expectedItems: entry.itemCount });
+			await this.repository.upsert('cycle', { ...cycle, expectedItems: entry.itemCount });
 			declared++;
 		}
 
@@ -137,13 +137,13 @@ export class LocalCycleUseCase {
 	}
 
 	async listItems(cycleUuid: string): Promise<readonly CycleItemRow[]> {
-		const rows = await this.repository.findAllByIndex('cycleItem', 'cycleUuid', cycleUuid);
+		const rows = await this.repository.listBy('cycleItem', 'cycleUuid', cycleUuid);
 
 		return rows.sort((left, right) => left.position - right.position);
 	}
 
 	async countItems(cycleUuid: string): Promise<number> {
-		return this.repository.countByIndex('cycleItem', 'cycleUuid', cycleUuid);
+		return this.repository.countBy('cycleItem', 'cycleUuid', cycleUuid);
 	}
 
 	async findItem(uuid: string): Promise<CycleItemRow | undefined> {
@@ -215,7 +215,7 @@ export class LocalCycleUseCase {
 		const running = await this.findRunningCycle(trainingUuid);
 
 		if (undefined !== running) {
-			await this.repository.insert(
+			await this.repository.upsert(
 				'cycle',
 				touch<TrainingCycleRow>({ ...running, status: 'cancelled' }),
 			);
@@ -223,7 +223,7 @@ export class LocalCycleUseCase {
 	}
 
 	private async finishCycle(trainingUuid: string, cycle: TrainingCycleRow): Promise<void> {
-		await this.repository.insert(
+		await this.repository.upsert(
 			'cycle',
 			touch<TrainingCycleRow>({ ...cycle, status: 'finished' }),
 		);
@@ -260,7 +260,7 @@ export class LocalCycleUseCase {
 	private async sampleBand(rating: number, size: number): Promise<readonly PuzzleRow[]> {
 		const bucket = clampRatingBucket(rating);
 
-		return this.repository.sampleCatalogByRating(bucket, ratingBucketCeiling(bucket), size);
+		return this.repository.listRandomByRating(bucket, ratingBucketCeiling(bucket), size);
 	}
 
 	private newCycle(trainingUuid: string, index: number, expectedItems: number): TrainingCycleRow {
@@ -286,19 +286,19 @@ export class LocalCycleUseCase {
 		cycle: TrainingCycleRow,
 		items: readonly CycleItemRow[],
 	): Promise<void> {
-		await this.repository.runInTransaction(
+		await this.repository.transaction(
 			['cycle', 'cycleItem', 'training'],
 			'readwrite',
 			async (transaction) => {
-				const slots = transaction.objectStore('cycleItem');
+				const slots = transaction.table('cycleItem');
 
-				await transaction.objectStore('cycle').put(cycle);
-				await Promise.all(items.map((item) => slots.put(item)));
+				await transaction.table('cycle').upsert(cycle);
+				await Promise.all(items.map((item) => slots.upsert(item)));
 
 				if ('running' !== training.status) {
 					await transaction
-						.objectStore('training')
-						.put(touch<TrainingRow>({ ...training, status: 'running' }));
+						.table('training')
+						.upsert(touch<TrainingRow>({ ...training, status: 'running' }));
 				}
 			},
 		);
@@ -336,7 +336,7 @@ export class LocalCycleUseCase {
 	}
 
 	private async closedAttempts(trainingUuid: string): Promise<readonly AttemptRow[]> {
-		const rows = await this.repository.findAllByIndex('attempt', 'trainingUuid', trainingUuid);
+		const rows = await this.repository.listBy('attempt', 'trainingUuid', trainingUuid);
 
 		return rows.filter((row) => 'cycle' === row.kind);
 	}

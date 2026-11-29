@@ -172,17 +172,13 @@ export class RepairCycleUseCase {
 		expectedItems: number,
 		rows: readonly CycleItemRow[],
 	): Promise<void> {
-		await this.repository.runInTransaction(
-			['cycleItem', 'cycle'],
-			'readwrite',
-			async (transaction) => {
-				const store = transaction.objectStore('cycleItem');
+		await this.repository.transaction(['cycleItem', 'cycle'], 'readwrite', async (transaction) => {
+			const slots = transaction.table('cycleItem');
 
-				await Promise.all(rows.map((row) => store.put(row)));
-				await transaction
-					.objectStore('cycle')
-					.put(touch<TrainingCycleRow>({ ...cycle, status: 'running', expectedItems }));
-			},
-		);
+			await Promise.all(rows.map((row) => slots.upsert(row)));
+			await transaction
+				.table('cycle')
+				.upsert(touch<TrainingCycleRow>({ ...cycle, status: 'running', expectedItems }));
+		});
 	}
 }

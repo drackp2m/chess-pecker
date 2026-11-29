@@ -146,9 +146,9 @@ describe('GetTrainingProgressUseCase', () => {
 		const row = cycle(index);
 		const items = Array.from({ length: total }, (_unused, position) => item(row.uuid, position));
 
-		await repository.insert('cycle', row);
-		await repository.batchInsert('cycleItem', items);
-		await repository.batchInsert(
+		await repository.upsert('cycle', row);
+		await repository.upsertMany('cycleItem', items);
+		await repository.upsertMany(
 			'attempt',
 			durations.map((durationMs, position) =>
 				attempt(`${row.uuid}-attempt-${position.toString()}`, {
@@ -163,7 +163,7 @@ describe('GetTrainingProgressUseCase', () => {
 	beforeEach(async () => {
 		({ repository, useCase } = configure());
 
-		await repository.insert('training', training());
+		await repository.upsert('training', training());
 	});
 
 	afterEach(() => {
@@ -173,7 +173,7 @@ describe('GetTrainingProgressUseCase', () => {
 	it('fails with the error of attempts this device could not read', async () => {
 		const failure = new Error('blocked');
 
-		vi.spyOn(repository, 'findAllByIndex').mockRejectedValueOnce(failure);
+		vi.spyOn(repository, 'listBy').mockRejectedValueOnce(failure);
 
 		await expect(useCase.execute(TRAINING)).rejects.toBe(failure);
 	});
@@ -190,9 +190,9 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('counts each calibration round over what it dealt and what was played of it', async () => {
-		await repository.insert('calibrationRound', round(1, { outcome: 'raise', rating: 1200 }));
-		await repository.batchInsert('calibrationPuzzle', [dealt('round-1', 0), dealt('round-1', 1)]);
-		await repository.insert(
+		await repository.upsert('calibrationRound', round(1, { outcome: 'raise', rating: 1200 }));
+		await repository.upsertMany('calibrationPuzzle', [dealt('round-1', 0), dealt('round-1', 1)]);
+		await repository.upsert(
 			'attempt',
 			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', durationMs: 3000 }),
 		);
@@ -215,11 +215,11 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('takes the calibrated rating and pace from the accepted round', async () => {
-		await repository.batchInsert('calibrationRound', [
+		await repository.upsertMany('calibrationRound', [
 			round(1, { outcome: 'raise', rating: 1200 }),
 			round(2, { outcome: 'accept', rating: 1300 }),
 		]);
-		await repository.batchInsert('attempt', [
+		await repository.upsertMany('attempt', [
 			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', durationMs: 9000 }),
 			attempt('a-2', { kind: 'calibration', roundUuid: 'round-2', durationMs: 4000 }),
 			attempt('a-3', { kind: 'calibration', roundUuid: 'round-2', durationMs: 6000 }),
@@ -232,8 +232,8 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('takes the latest goal and estimates the first cycle from its daily pace', async () => {
-		await repository.batchInsert('trainingPuzzle', [setEntry('A'), setEntry('B'), setEntry('C')]);
-		await repository.batchInsert('trainingGoal', [
+		await repository.upsertMany('trainingPuzzle', [setEntry('A'), setEntry('B'), setEntry('C')]);
+		await repository.upsertMany('trainingGoal', [
 			goal('goal-1', 1, { puzzlesPerDay: 1 }),
 			goal('goal-2', 2, { puzzlesPerDay: 2, endDate: '2026-12-31' }),
 		]);
@@ -246,8 +246,8 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('does not estimate the first cycle for a goal without a daily pace', async () => {
-		await repository.insert('trainingPuzzle', setEntry('A'));
-		await repository.insert('trainingGoal', goal('goal-1', 1, { endDate: '2026-12-31' }));
+		await repository.upsert('trainingPuzzle', setEntry('A'));
+		await repository.upsert('trainingGoal', goal('goal-1', 1, { endDate: '2026-12-31' }));
 
 		const progress = await useCase.execute(TRAINING);
 
@@ -257,7 +257,7 @@ describe('GetTrainingProgressUseCase', () => {
 
 	it('sums each cycle over the attempts played in its own slots', async () => {
 		await playedCycle(1, [2000, 4000], 3);
-		await repository.insert(
+		await repository.upsert(
 			'attempt',
 			attempt('wrong-slot', { cycleItemUuid: 'cycle-9-item-0', durationMs: 99_000 }),
 		);

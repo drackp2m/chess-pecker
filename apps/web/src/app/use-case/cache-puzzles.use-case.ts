@@ -18,15 +18,15 @@ export class CachePuzzlesUseCase {
 		const now = new Date();
 
 		await this.puzzles
-			.runInTransaction(['puzzle'], 'readwrite', async (transaction) => {
-				const store = transaction.objectStore('puzzle');
+			.transaction(['puzzle'], 'readwrite', async (transaction) => {
+				const table = transaction.table('puzzle');
 
 				await Promise.all(
 					puzzles.map(async (puzzle) => {
-						const stored = await store.get(puzzle.lichessId);
+						const stored = await table.find(puzzle.lichessId);
 
 						if (stored?.uuid !== puzzle.uuid) {
-							await store.put(this.toRow(puzzle, stored, now));
+							await table.upsert(this.toRow(puzzle, stored, now));
 						}
 					}),
 				);

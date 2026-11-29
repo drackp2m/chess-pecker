@@ -175,7 +175,7 @@ describe('PullTrainingTreeUseCase', () => {
 		});
 
 		it('rekeys a training born here from its client reference to the server uuids', async () => {
-			await context.repository.insert('training', {
+			await context.repository.upsert('training', {
 				uuid: 'local-training',
 				status: 'running',
 				createdAt: LOCAL,
@@ -232,7 +232,7 @@ describe('PullTrainingTreeUseCase', () => {
 				pendingSince: LOCAL,
 			};
 
-			await repository.insert('trainingGoal', pending);
+			await repository.upsert('trainingGoal', pending);
 
 			await expect(useCase.execute('server-training')).resolves.toBe(6);
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toEqual(pending);

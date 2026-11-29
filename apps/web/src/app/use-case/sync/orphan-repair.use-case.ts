@@ -1,26 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 import type { SyncEntity } from '@chesspecker/api-definitions';
-import { IDBPObjectStore, StoreNames } from 'idb';
+import { StoreNames } from 'idb';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { PendingStore } from '@app/repository/definition/pending-schema.interface';
-import { RepositoryTransaction } from '@app/repository/generic.repository';
-import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { RepositoryTable, RepositoryTransaction } from '@app/repository/generic.repository';
+import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
 import { currentKey } from '@app/repository/local-key.repository';
 import { toSlotId } from '@app/use-case/attempt-draft.use-case';
 import { rejected } from '@app/util/sync/local-record';
 
 type RepairTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 
-type RepairStore<K extends StoreNames<AppSchema>> = IDBPObjectStore<
-	AppSchema,
-	StoreNames<AppSchema>[],
-	K,
-	'readwrite'
->;
+type RepairTable<K extends StoreNames<AppSchema>> = RepositoryTable<AppSchema, K, 'readwrite'>;
 
 type ReferenceField =
 	'trainingUuid' | 'roundUuid' | 'cycleUuid' | 'trainingPuzzleUuid' | 'cycleItemUuid';
@@ -71,7 +65,7 @@ export class OrphanRepairUseCase {
 	async execute(): Promise<number> {
 		const rejectedAt = new Date();
 
-		return this.repository.runInTransaction(REPAIR_STORES, 'readwrite', async (transaction) => {
+		return this.repository.transaction(REPAIR_STORES, 'readwrite', async (transaction) => {
 			let repaired = 0;
 
 			for (const entity of SYNC_ENTITIES) {
@@ -87,14 +81,14 @@ export class OrphanRepairUseCase {
 }
 
 async function repairRows(transaction: RepairTransaction, entity: SyncEntity): Promise<number> {
-	const store = transaction.objectStore(entity) as unknown as PendingStore<'readwrite'>;
+	const table = pendingTable(transaction, entity);
 	let repaired = 0;
 
-	for (const row of await store.index('pendingSince').getAll()) {
+	for (const row of await table.listBy('pendingSince')) {
 		const moved = await reattach(transaction, row, REFERENCES[entity]);
 
 		if (moved !== row) {
-			await store.put(moved);
+			await table.upsert(moved);
 			repaired += 1;
 		}
 	}
@@ -103,19 +97,19 @@ async function repairRows(transaction: RepairTransaction, entity: SyncEntity): P
 }
 
 async function repairAttempts(transaction: RepairTransaction, rejectedAt: Date): Promise<number> {
-	const store = transaction.objectStore('attempt');
+	const attempts = transaction.table('attempt');
 	let repaired = 0;
 
-	for (const row of await store.index('pendingSince').getAll()) {
+	for (const row of await attempts.listBy('pendingSince')) {
 		const moved = await reattach(transaction, row, REFERENCES.attempt);
 
 		if (moved === row) {
 			continue;
 		}
 
-		const holder = isSameSlot(row, moved) ? undefined : await slotHolder(store, moved);
+		const holder = isSameSlot(row, moved) ? undefined : await slotHolder(attempts, moved);
 
-		await store.put(
+		await attempts.upsert(
 			undefined === holder
 				? moved
 				: rejected(moved, rejectedAt, `slot already played by \`${holder}\``),
@@ -127,19 +121,19 @@ async function repairAttempts(transaction: RepairTransaction, rejectedAt: Date):
 }
 
 async function repairDrafts(transaction: RepairTransaction): Promise<number> {
-	const store = transaction.objectStore('attemptDraft');
-	const attempts = transaction.objectStore('attempt');
+	const drafts = transaction.table('attemptDraft');
+	const attempts = transaction.table('attempt');
 	let repaired = 0;
 
-	for (const row of await store.getAll()) {
+	for (const row of await drafts.list()) {
 		const moved = await reattach(transaction, row, DRAFT_REFERENCES);
 
 		if (moved === row) {
 			continue;
 		}
 
-		await store.delete(row.slotId);
-		await placeDraft(store, attempts, { ...moved, slotId: toSlotId(moved) });
+		await drafts.delete(row.slotId);
+		await placeDraft(drafts, attempts, { ...moved, slotId: toSlotId(moved) });
 		repaired += 1;
 	}
 
@@ -147,18 +141,18 @@ async function repairDrafts(transaction: RepairTransaction): Promise<number> {
 }
 
 async function placeDraft(
-	store: RepairStore<'attemptDraft'>,
-	attempts: RepairStore<'attempt'>,
+	drafts: RepairTable<'attemptDraft'>,
+	attempts: RepairTable<'attempt'>,
 	draft: AttemptDraftRow,
 ): Promise<void> {
 	if (undefined !== (await slotHolder(attempts, draft))) {
 		return;
 	}
 
-	const existing = await store.get(draft.slotId);
+	const existing = await drafts.find(draft.slotId);
 
 	if (undefined === existing || existing.updatedAt.getTime() < draft.updatedAt.getTime()) {
-		await store.put(draft);
+		await drafts.upsert(draft);
 	}
 }
 
@@ -191,16 +185,16 @@ function isSameSlot(row: AttemptRow, moved: AttemptRow): boolean {
 }
 
 async function slotHolder(
-	attempts: RepairStore<'attempt'>,
+	attempts: RepairTable<'attempt'>,
 	slot: Slot,
 ): Promise<string | undefined> {
 	if (undefined !== slot.cycleItemUuid) {
-		return attempts.index('cycleItemUuid').getKey(slot.cycleItemUuid);
+		return (await attempts.findBy('cycleItemUuid', slot.cycleItemUuid))?.uuid;
 	}
 
 	if (undefined === slot.roundUuid) {
 		return undefined;
 	}
 
-	return attempts.index('roundUuid-puzzleUuid').getKey([slot.roundUuid, slot.puzzleUuid]);
+	return (await attempts.findBy('roundUuid-puzzleUuid', [slot.roundUuid, slot.puzzleUuid]))?.uuid;
 }

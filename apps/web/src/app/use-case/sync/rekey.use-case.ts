@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult, SyncEntity } from '@chesspecker/api-definitions';
-import { DBSchema, IDBPObjectStore, StoreNames } from 'idb';
+import { DBSchema, StoreNames } from 'idb';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { RepositoryTransaction } from '@app/repository/generic.repository';
+import { RepositoryTable, RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { toSlotId } from '@app/use-case/attempt-draft.use-case';
 
@@ -23,7 +23,7 @@ interface RekeyableSchema extends DBSchema {
 	row: { key: string; value: RekeyableRow };
 }
 
-type RekeyableStore = IDBPObjectStore<RekeyableSchema, ['row'], 'row', 'readwrite'>;
+type RekeyableTable = RepositoryTable<RekeyableSchema, 'row', 'readwrite'>;
 
 /** The draft is included though it never uploads: its key is the slot, and the slot moves. */
 const REKEY_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES, 'attemptDraft'];
@@ -45,7 +45,7 @@ export class RekeyUseCase {
 			return;
 		}
 
-		await this.repository.runInTransaction(REKEY_STORES, 'readwrite', async (transaction) => {
+		await this.repository.transaction(REKEY_STORES, 'readwrite', async (transaction) => {
 			// References first: while the parents keep their old keys, the children are still
 			// findable by index.
 			await rewriteReferences(transaction, trainingUuid, remap);
@@ -102,10 +102,10 @@ async function rewriteGoals(
 	trainingUuid: string,
 	trainingRef: string,
 ): Promise<void> {
-	const store = transaction.objectStore('trainingGoal');
+	const table = transaction.table('trainingGoal');
 
-	for (const row of await store.index('trainingUuid').getAll(trainingUuid)) {
-		await store.put({ ...row, trainingUuid: trainingRef });
+	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
+		await table.upsert({ ...row, trainingUuid: trainingRef });
 	}
 }
 
@@ -114,10 +114,10 @@ async function rewriteSet(
 	trainingUuid: string,
 	trainingRef: string,
 ): Promise<void> {
-	const store = transaction.objectStore('trainingPuzzle');
+	const table = transaction.table('trainingPuzzle');
 
-	for (const row of await store.index('trainingUuid').getAll(trainingUuid)) {
-		await store.put({ ...row, trainingUuid: trainingRef });
+	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
+		await table.upsert({ ...row, trainingUuid: trainingRef });
 	}
 }
 
@@ -127,10 +127,10 @@ async function rewriteRounds(
 	trainingRef: string,
 	remap: Remap,
 ): Promise<void> {
-	const store = transaction.objectStore('calibrationRound');
+	const table = transaction.table('calibrationRound');
 
-	for (const row of await store.index('trainingUuid').getAll(trainingUuid)) {
-		await store.put({ ...row, trainingUuid: trainingRef });
+	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
+		await table.upsert({ ...row, trainingUuid: trainingRef });
 		await rewriteDealt(transaction, row.uuid, remap.calibrationRound.get(row.uuid) ?? row.uuid);
 	}
 }
@@ -145,10 +145,10 @@ async function rewriteDealt(
 		return;
 	}
 
-	const store = transaction.objectStore('calibrationPuzzle');
+	const table = transaction.table('calibrationPuzzle');
 
-	for (const row of await store.index('roundUuid').getAll(roundUuid)) {
-		await store.put({ ...row, roundUuid: roundRef });
+	for (const row of await table.listBy('roundUuid', roundUuid)) {
+		await table.upsert({ ...row, roundUuid: roundRef });
 	}
 }
 
@@ -158,10 +158,10 @@ async function rewriteCycles(
 	trainingRef: string,
 	remap: Remap,
 ): Promise<void> {
-	const store = transaction.objectStore('cycle');
+	const table = transaction.table('cycle');
 
-	for (const row of await store.index('trainingUuid').getAll(trainingUuid)) {
-		await store.put({ ...row, trainingUuid: trainingRef });
+	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
+		await table.upsert({ ...row, trainingUuid: trainingRef });
 		await rewriteItems(transaction, row.uuid, remap.cycle.get(row.uuid) ?? row.uuid, remap);
 	}
 }
@@ -173,13 +173,13 @@ async function rewriteItems(
 	cycleRef: string,
 	remap: Remap,
 ): Promise<void> {
-	const store = transaction.objectStore('cycleItem');
+	const table = transaction.table('cycleItem');
 
-	for (const row of await store.index('cycleUuid').getAll(cycleUuid)) {
+	for (const row of await table.listBy('cycleUuid', cycleUuid)) {
 		const trainingPuzzleUuid =
 			remap.trainingPuzzle.get(row.trainingPuzzleUuid) ?? row.trainingPuzzleUuid;
 
-		await store.put({ ...row, cycleUuid: cycleRef, trainingPuzzleUuid });
+		await table.upsert({ ...row, cycleUuid: cycleRef, trainingPuzzleUuid });
 	}
 }
 
@@ -189,10 +189,10 @@ async function rewriteAttempts(
 	trainingRef: string,
 	remap: Remap,
 ): Promise<void> {
-	const store = transaction.objectStore('attempt');
+	const table = transaction.table('attempt');
 
-	for (const row of await store.index('trainingUuid').getAll(trainingUuid)) {
-		await store.put(withAttemptParents(row, trainingRef, remap));
+	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
+		await table.upsert(withAttemptParents(row, trainingRef, remap));
 	}
 }
 
@@ -206,9 +206,9 @@ async function rewriteDrafts(
 	trainingRef: string,
 	remap: Remap,
 ): Promise<void> {
-	const store = transaction.objectStore('attemptDraft');
+	const table = transaction.table('attemptDraft');
 
-	for (const row of await store.getAll()) {
+	for (const row of await table.list()) {
 		if (row.trainingUuid !== trainingUuid) {
 			continue;
 		}
@@ -216,10 +216,10 @@ async function rewriteDrafts(
 		const moved = withDraftParents(row, trainingRef, remap);
 
 		if (moved.slotId !== row.slotId) {
-			await store.delete(row.slotId);
+			await table.delete(row.slotId);
 		}
 
-		await store.put(moved);
+		await table.upsert(moved);
 	}
 }
 
@@ -262,7 +262,7 @@ async function rekeyRows(transaction: RekeyTransaction, remap: Remap): Promise<v
 }
 
 /**
- * Rekeying needs nothing of a row but its uuid. `objectStore` is generic and a union of
+ * Rekeying needs nothing of a row but its uuid. `table` is generic and a union of
  * generic signatures cannot be called, so a structural view writes this once instead of eight.
  */
 async function rekeyStore(
@@ -270,14 +270,14 @@ async function rekeyStore(
 	entity: SyncEntity,
 	assigned: Map<string, string>,
 ): Promise<void> {
-	const store = transaction.objectStore(entity) as unknown as RekeyableStore;
+	const table = transaction.table(entity) as unknown as RekeyableTable;
 
 	for (const [key, uuid] of assigned) {
-		const row = await store.get(key);
+		const row = await table.find(key);
 
 		if (undefined !== row) {
-			await store.delete(key);
-			await store.put({ ...row, uuid });
+			await table.delete(key);
+			await table.upsert({ ...row, uuid });
 		}
 	}
 }

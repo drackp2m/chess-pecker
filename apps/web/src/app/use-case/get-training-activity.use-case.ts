@@ -60,14 +60,14 @@ export class GetTrainingActivityUseCase {
 		const [start, end] = monthBounds(month);
 		const lower = labelToUtcMidnight(addLabelDays(start, -1));
 		const upper = labelToUtcMidnight(addLabelDays(end, 2));
-		const count = await this.attempts.countRangeByUpdatedAt(lower, upper);
+		const count = await this.attempts.countByUpdatedAt(lower, upper);
 		const cached = this.months.get(`${timeZone}:${month}`);
 
 		if (cached?.count === count) {
 			return cached.days;
 		}
 
-		const rows = await this.attempts.findRangeByUpdatedAt(lower, upper);
+		const rows = await this.attempts.listByUpdatedAt(lower, upper);
 		const days = aggregate(rows, start, end, timeZone);
 
 		this.months.set(`${timeZone}:${month}`, { count, days });

@@ -83,13 +83,13 @@ export class AttemptDraftUseCase {
 	private readonly repository = inject(AttemptRepository);
 
 	find(identity: AttemptIdentity): Promise<AttemptDraftRow | undefined> {
-		return this.repository.runInTransaction(
+		return this.repository.transaction(
 			[...IDENTITY_STORES, 'attemptDraft'],
 			'readonly',
 			async (transaction) => {
 				const current = await currentIdentity(transaction, identity);
 
-				return transaction.objectStore('attemptDraft').get(toSlotId(current));
+				return transaction.table('attemptDraft').find(toSlotId(current));
 			},
 		);
 	}
@@ -99,32 +99,32 @@ export class AttemptDraftUseCase {
 	 * uuid, so matching on that would duplicate what is already here.
 	 */
 	findClosed(identity: AttemptIdentity): Promise<AttemptRow | undefined> {
-		return this.repository.runInTransaction(
+		return this.repository.transaction(
 			[...IDENTITY_STORES, 'attempt'],
 			'readonly',
 			async (transaction) => {
 				const current = await currentIdentity(transaction, identity);
-				const attempts = transaction.objectStore('attempt');
+				const attempts = transaction.table('attempt');
 
 				if (undefined !== current.cycleItemUuid) {
-					return attempts.index('cycleItemUuid').get(current.cycleItemUuid);
+					return attempts.findBy('cycleItemUuid', current.cycleItemUuid);
 				}
 
 				return undefined === current.roundUuid
 					? undefined
-					: attempts.index('roundUuid-puzzleUuid').get([current.roundUuid, current.puzzleUuid]);
+					: attempts.findBy('roundUuid-puzzleUuid', [current.roundUuid, current.puzzleUuid]);
 			},
 		);
 	}
 
 	async save(draft: AttemptDraft, progress: AttemptProgress): Promise<void> {
-		await this.repository.runInTransaction(
+		await this.repository.transaction(
 			[...IDENTITY_STORES, 'attemptDraft'],
 			'readwrite',
 			async (transaction) => {
 				const current = await currentDraft(transaction, draft);
 
-				await transaction.objectStore('attemptDraft').put(this.toDraftRow(current, progress));
+				await transaction.table('attemptDraft').upsert(this.toDraftRow(current, progress));
 			},
 		);
 	}
@@ -134,14 +134,14 @@ export class AttemptDraftUseCase {
 	 * instant where the same slot is in both places or in neither.
 	 */
 	async seal(draft: AttemptDraft, outcome: AttemptOutcome): Promise<void> {
-		await this.repository.runInTransaction(
+		await this.repository.transaction(
 			[...IDENTITY_STORES, 'attempt', 'attemptDraft'],
 			'readwrite',
 			async (transaction) => {
 				const current = await currentDraft(transaction, draft);
 
-				await transaction.objectStore('attempt').put(this.toAttemptRow(current, outcome));
-				await transaction.objectStore('attemptDraft').delete(toSlotId(current.identity));
+				await transaction.table('attempt').upsert(this.toAttemptRow(current, outcome));
+				await transaction.table('attemptDraft').delete(toSlotId(current.identity));
 			},
 		);
 	}

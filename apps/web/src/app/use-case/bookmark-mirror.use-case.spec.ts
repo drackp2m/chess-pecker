@@ -4,10 +4,7 @@ import type { PuzzleBookmark, PuzzleBookmarkType } from '@chesspecker/api-defini
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttemptRepository } from '@app/repository/attempt.repository';
-import {
-	BookmarkLocalRepository,
-	BookmarkReplacement,
-} from '@app/repository/bookmark-local.repository';
+import { BookmarkLocalRepository } from '@app/repository/bookmark-local.repository';
 import {
 	BookmarkHistoryRow,
 	BookmarkRow,
@@ -67,36 +64,40 @@ function remoteBookmark(over: Partial<PuzzleBookmark> = {}): PuzzleBookmark {
 }
 
 async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(BookmarkLocalRepository).readAll()).some(isPending);
+	return (await TestBed.inject(BookmarkLocalRepository).list('bookmark')).some(isPending);
 }
 
 function configure(options: Options = {}) {
 	const stored = new Map((options.rows ?? []).map((stock) => [stock.lichessId, stock]));
+	const write = (next: BookmarkRow): Promise<BookmarkRow> => {
+		stored.set(next.lichessId, next);
+
+		return Promise.resolve(next);
+	};
+	const table = {
+		find: (lichessId: string) => Promise.resolve(stored.get(lichessId)),
+		upsert: write,
+	};
 	const local = {
-		readAll: vi.fn(() => Promise.resolve([...stored.values()])),
-		save: vi.fn((next: BookmarkRow) => {
-			stored.set(next.lichessId, next);
+		list: vi.fn((_store: string) => Promise.resolve([...stored.values()])),
+		upsert: vi.fn((_store: string, next: BookmarkRow) => write(next)),
+		update: vi.fn(
+			(_store: string, lichessId: string, change: (current: BookmarkRow) => BookmarkRow) => {
+				const current = stored.get(lichessId);
+				const next = undefined === current ? undefined : change(current);
 
-			return Promise.resolve(next);
-		}),
-		update: vi.fn((lichessId: string, change: (current: BookmarkRow) => BookmarkRow) => {
-			const current = stored.get(lichessId);
-			const next = undefined === current ? undefined : change(current);
+				if (undefined !== next) {
+					stored.set(lichessId, next);
+				}
 
-			if (undefined !== next) {
-				stored.set(lichessId, next);
-			}
-
-			return Promise.resolve(next);
-		}),
-		replaceAll: vi.fn((replacements: readonly BookmarkReplacement[]) => {
-			for (const { next } of replacements) {
-				stored.set(next.lichessId, next);
-			}
-
-			return Promise.resolve();
-		}),
-		remove: vi.fn((lichessId: string) => {
+				return Promise.resolve(next);
+			},
+		),
+		transaction: vi.fn(
+			(_stores: string[], _mode: string, work: (transaction: unknown) => Promise<void>) =>
+				work({ table: () => table }),
+		),
+		delete: vi.fn((_store: string, lichessId: string) => {
 			stored.delete(lichessId);
 
 			return Promise.resolve();
@@ -284,7 +285,7 @@ describe('BookmarkMirrorUseCase', () => {
 			const tombstone = stored.get(LICHESS_ID);
 			const removal = tombstone?.history?.at(-1);
 
-			expect(local.remove).not.toHaveBeenCalled();
+			expect(local.delete).not.toHaveBeenCalled();
 			expect(tombstone).toMatchObject({ removedAt: NOW, updatedAt: NOW, syncedAt: NOW });
 			expect(remote.upsert).toHaveBeenCalledWith(LICHESS_ID, 'favorite', OLD, 'event-1', undefined);
 			expect(remote.remove).toHaveBeenCalledWith(LICHESS_ID, removal?.uuid, ATTEMPT, NOW);
@@ -305,7 +306,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			const tombstone = stored.get(LICHESS_ID);
 
-			expect(local.remove).not.toHaveBeenCalled();
+			expect(local.delete).not.toHaveBeenCalled();
 			expect(tombstone).toMatchObject({ removedAt: NOW, updatedAt: NOW });
 			expect(tombstone?.syncedAt).toBeUndefined();
 			expect(tombstone?.history?.at(-1)).toEqual({
@@ -571,9 +572,9 @@ describe('BookmarkMirrorUseCase', () => {
 			remote.list.mockRejectedValueOnce(new Error('offline'));
 
 			await expect(mirror.pull()).rejects.toThrow('offline');
-			expect(local.replaceAll).not.toHaveBeenCalled();
+			expect(local.transaction).not.toHaveBeenCalled();
 			expect(local.update).not.toHaveBeenCalled();
-			expect(local.save).not.toHaveBeenCalled();
+			expect(local.upsert).not.toHaveBeenCalled();
 			expect(stored.get(LICHESS_ID)).toEqual(current);
 		});
 
@@ -617,7 +618,7 @@ describe('BookmarkMirrorUseCase', () => {
 
 			expect(await mirror.read()).toEqual([current]);
 			expect(attempts.findNearestBefore).not.toHaveBeenCalled();
-			expect(local.save).not.toHaveBeenCalled();
+			expect(local.upsert).not.toHaveBeenCalled();
 		});
 	});
 });

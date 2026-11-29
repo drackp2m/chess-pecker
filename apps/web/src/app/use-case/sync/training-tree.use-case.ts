@@ -58,7 +58,7 @@ export class TrainingTreeUseCase {
 
 	/** The trainings with something to push, read straight off the pending index. */
 	async listPending(): Promise<readonly string[]> {
-		return this.repository.runInTransaction(PENDING_STORES, 'readonly', (transaction) =>
+		return this.repository.transaction(PENDING_STORES, 'readonly', (transaction) =>
 			pendingTrainings(transaction),
 		);
 	}
@@ -86,10 +86,8 @@ export class TrainingTreeUseCase {
 		training: TrainingRow,
 	): Promise<PushTrainingNode> {
 		const uuid = training.uuid;
-		const set = await this.repository.findAllByIndex('trainingPuzzle', 'trainingUuid', uuid);
-		const attempts = groupAttempts(
-			await this.repository.findAllByIndex('attempt', 'trainingUuid', uuid),
-		);
+		const set = await this.repository.listBy('trainingPuzzle', 'trainingUuid', uuid);
+		const attempts = groupAttempts(await this.repository.listBy('attempt', 'trainingUuid', uuid));
 
 		manifest.add('training', training);
 
@@ -111,7 +109,7 @@ export class TrainingTreeUseCase {
 		manifest: SyncManifestBuilder,
 		trainingUuid: string,
 	): Promise<PushGoalNode[]> {
-		const rows = await this.repository.findAllByIndex('trainingGoal', 'trainingUuid', trainingUuid);
+		const rows = await this.repository.listBy('trainingGoal', 'trainingUuid', trainingUuid);
 		const nodes: PushGoalNode[] = [];
 
 		for (const row of rows) {
@@ -134,11 +132,7 @@ export class TrainingTreeUseCase {
 		trainingUuid: string,
 		byRound: AttemptIndex,
 	): Promise<PushCalibrationRoundNode[]> {
-		const rows = await this.repository.findAllByIndex(
-			'calibrationRound',
-			'trainingUuid',
-			trainingUuid,
-		);
+		const rows = await this.repository.listBy('calibrationRound', 'trainingUuid', trainingUuid);
 		const nodes: PushCalibrationRoundNode[] = [];
 
 		for (const row of rows) {
@@ -183,7 +177,7 @@ export class TrainingTreeUseCase {
 		manifest: SyncManifestBuilder,
 		roundUuid: string,
 	): Promise<PushCalibrationPuzzleNode[]> {
-		const rows = await this.repository.findAllByIndex('calibrationPuzzle', 'roundUuid', roundUuid);
+		const rows = await this.repository.listBy('calibrationPuzzle', 'roundUuid', roundUuid);
 		const nodes: PushCalibrationPuzzleNode[] = [];
 
 		for (const row of rows) {
@@ -203,7 +197,7 @@ export class TrainingTreeUseCase {
 		set: readonly TrainingPuzzleRow[],
 		byItem: AttemptIndex,
 	): Promise<PushCycleNode[]> {
-		const rows = await this.repository.findAllByIndex('cycle', 'trainingUuid', trainingUuid);
+		const rows = await this.repository.listBy('cycle', 'trainingUuid', trainingUuid);
 		const refs = setRefs(set);
 		const nodes: PushCycleNode[] = [];
 
@@ -212,7 +206,7 @@ export class TrainingTreeUseCase {
 				continue;
 			}
 
-			const stored = await this.repository.findAllByIndex('cycleItem', 'cycleUuid', row.uuid);
+			const stored = await this.repository.listBy('cycleItem', 'cycleUuid', row.uuid);
 			const items = itemNodes(manifest, stored, refs, byItem);
 
 			if (!travels(row, items)) {

@@ -12,11 +12,11 @@ import { GenericRepository } from '@app/repository/generic.repository';
 	providedIn: 'root',
 })
 export class MatchRepository extends GenericRepository<MatchSchema> {
-	async read(): Promise<MatchRow | undefined> {
+	async findCurrent(): Promise<MatchRow | undefined> {
 		return this.find('match', CURRENT_MATCH);
 	}
 
-	async save(snapshot: MatchSnapshot): Promise<MatchRow> {
-		return this.insert('match', { ...snapshot, id: CURRENT_MATCH, updatedAt: new Date() });
+	async upsertCurrent(snapshot: MatchSnapshot): Promise<MatchRow> {
+		return this.upsert('match', { ...snapshot, id: CURRENT_MATCH, updatedAt: new Date() });
 	}
 }

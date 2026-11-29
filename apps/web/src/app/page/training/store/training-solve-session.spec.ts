@@ -91,11 +91,10 @@ type StoreName = 'attempt' | 'attemptDraft' | 'training' | 'calibrationRound' | 
 
 type SlotKey = string | readonly string[];
 
-interface FakeStore {
-	getKey: (key: string) => Promise<string>;
-	get: (slotId: string) => Promise<AttemptDraftRow | undefined>;
-	index: (name: string) => { get: (key: SlotKey) => Promise<AttemptRow | undefined> };
-	put: (row: AttemptRow | AttemptDraftRow) => Promise<void>;
+interface FakeTable {
+	find: (key: string) => Promise<AttemptDraftRow | { readonly uuid: string } | undefined>;
+	findBy: (name: string, key: SlotKey) => Promise<AttemptRow | undefined>;
+	upsert: (row: AttemptRow | AttemptDraftRow) => Promise<void>;
 	delete: (key: string) => Promise<void>;
 }
 
@@ -121,11 +120,10 @@ function createAttemptStorage() {
 				: row.roundUuid === key[0] && row.puzzleUuid === key[1],
 		);
 
-	const objectStore = (storeName: StoreName): FakeStore => ({
-		getKey: (key) => Promise.resolve(key),
-		get: (slotId) => Promise.resolve(drafts.get(slotId)),
-		index: () => ({ get: (key) => Promise.resolve(closed(key)) }),
-		put: (row) => {
+	const table = (storeName: StoreName): FakeTable => ({
+		find: (key) => Promise.resolve('attemptDraft' === storeName ? drafts.get(key) : { uuid: key }),
+		findBy: (_name, key) => Promise.resolve(closed(key)),
+		upsert: (row) => {
 			put(storeName, row);
 
 			return Promise.resolve();
@@ -140,14 +138,14 @@ function createAttemptStorage() {
 	return {
 		rows,
 		drafts,
-		runInTransaction: vi.fn(
+		transaction: vi.fn(
 			(
 				_stores: StoreName[],
 				_mode: string,
 				operation: (transaction: {
-					objectStore: (storeName: StoreName) => FakeStore;
+					table: (storeName: StoreName) => FakeTable;
 				}) => Promise<unknown>,
-			) => operation({ objectStore }),
+			) => operation({ table }),
 		),
 	};
 }

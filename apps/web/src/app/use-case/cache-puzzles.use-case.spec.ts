@@ -27,18 +27,18 @@ function stored(puzzle: ApiPuzzle, over: Partial<PuzzleRow> = {}): PuzzleRow {
 
 function configure(rows: readonly PuzzleRow[] = []) {
 	const table = new Map(rows.map((row) => [row.lichessId, row]));
-	const store = {
-		get: vi.fn((lichessId: string) => Promise.resolve(table.get(lichessId))),
-		put: vi.fn((row: PuzzleRow) => {
+	const puzzles = {
+		find: vi.fn((lichessId: string) => Promise.resolve(table.get(lichessId))),
+		upsert: vi.fn((row: PuzzleRow) => {
 			table.set(row.lichessId, row);
 
-			return Promise.resolve(row.lichessId);
+			return Promise.resolve(row);
 		}),
 	};
 	const repository = {
-		runInTransaction: vi.fn(
+		transaction: vi.fn(
 			(_stores: string[], _mode: string, work: (transaction: unknown) => Promise<void>) =>
-				work({ objectStore: () => store }),
+				work({ table: () => puzzles }),
 		),
 	};
 
@@ -46,7 +46,7 @@ function configure(rows: readonly PuzzleRow[] = []) {
 		providers: [{ provide: PuzzleRepository, useValue: repository }],
 	});
 
-	return { table, store, repository, useCase: TestBed.inject(CachePuzzlesUseCase) };
+	return { table, puzzles, repository, useCase: TestBed.inject(CachePuzzlesUseCase) };
 }
 
 describe('CachePuzzlesUseCase', () => {
@@ -63,7 +63,7 @@ describe('CachePuzzlesUseCase', () => {
 	it('swallows a write this device could not make: the cache is only a shortcut', async () => {
 		const { repository, useCase } = configure();
 
-		repository.runInTransaction.mockRejectedValue(new Error('quota exceeded'));
+		repository.transaction.mockRejectedValue(new Error('quota exceeded'));
 
 		await expect(useCase.execute([apiPuzzle('AAA11')])).resolves.toBeUndefined();
 	});
@@ -73,16 +73,16 @@ describe('CachePuzzlesUseCase', () => {
 
 		await useCase.execute([]);
 
-		expect(repository.runInTransaction).not.toHaveBeenCalled();
+		expect(repository.transaction).not.toHaveBeenCalled();
 	});
 
 	it('does not rewrite a puzzle already stored under the same uuid', async () => {
 		const puzzle = apiPuzzle('AAA11');
-		const { store, useCase } = configure([stored(puzzle)]);
+		const { puzzles, useCase } = configure([stored(puzzle)]);
 
 		await useCase.execute([puzzle]);
 
-		expect(store.put).not.toHaveBeenCalled();
+		expect(puzzles.upsert).not.toHaveBeenCalled();
 	});
 
 	it('writes a puzzle this device did not have, stamped as synced now', async () => {
@@ -118,8 +118,8 @@ describe('CachePuzzlesUseCase', () => {
 
 		await useCase.execute([apiPuzzle('AAA11'), apiPuzzle('BBB22')]);
 
-		expect(repository.runInTransaction).toHaveBeenCalledTimes(1);
-		expect(repository.runInTransaction).toHaveBeenCalledWith(
+		expect(repository.transaction).toHaveBeenCalledTimes(1);
+		expect(repository.transaction).toHaveBeenCalledWith(
 			['puzzle'],
 			'readwrite',
 			expect.any(Function),

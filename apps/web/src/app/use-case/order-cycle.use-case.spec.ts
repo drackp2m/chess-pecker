@@ -101,9 +101,9 @@ interface Stored {
 
 function configure(stored: Stored = {}) {
 	const repository = {
-		findPuzzles: vi.fn((): Promise<readonly PuzzleRow[]> => Promise.resolve(stored.puzzles ?? [])),
-		findAll: vi.fn(() => Promise.resolve(stored.bookmarks ?? [])),
-		findAllByIndex: vi.fn((storeName: string) =>
+		listPuzzles: vi.fn((): Promise<readonly PuzzleRow[]> => Promise.resolve(stored.puzzles ?? [])),
+		list: vi.fn(() => Promise.resolve(stored.bookmarks ?? [])),
+		listBy: vi.fn((storeName: string) =>
 			Promise.resolve('cycleItem' === storeName ? (stored.items ?? []) : (stored.attempts ?? [])),
 		),
 	};
@@ -124,7 +124,7 @@ describe('OrderCycleUseCase', () => {
 		const { repository, useCase } = configure();
 		const failure = new Error('blocked');
 
-		repository.findPuzzles.mockRejectedValue(failure);
+		repository.listPuzzles.mockRejectedValue(failure);
 
 		await expect(useCase.execute([entry('AAA11')], undefined)).rejects.toBe(failure);
 	});
@@ -133,7 +133,7 @@ describe('OrderCycleUseCase', () => {
 		const { repository, useCase } = configure();
 		const failure = new Error('blocked');
 
-		repository.findAllByIndex.mockRejectedValue(failure);
+		repository.listBy.mockRejectedValue(failure);
 
 		await expect(useCase.execute([entry('AAA11')], previousCycle())).rejects.toBe(failure);
 	});
@@ -159,7 +159,7 @@ describe('OrderCycleUseCase', () => {
 
 		await useCase.execute([entry('AAA11')], undefined);
 
-		expect(repository.findAllByIndex).not.toHaveBeenCalled();
+		expect(repository.listBy).not.toHaveBeenCalled();
 	});
 
 	it('reads the slots and attempts of the previous cycle', async () => {
@@ -167,8 +167,8 @@ describe('OrderCycleUseCase', () => {
 
 		await useCase.execute([entry('AAA11')], previousCycle());
 
-		expect(repository.findAllByIndex).toHaveBeenCalledWith('cycleItem', 'cycleUuid', 'cycle-1');
-		expect(repository.findAllByIndex).toHaveBeenCalledWith('attempt', 'trainingUuid', TRAINING);
+		expect(repository.listBy).toHaveBeenCalledWith('cycleItem', 'cycleUuid', 'cycle-1');
+		expect(repository.listBy).toHaveBeenCalledWith('attempt', 'trainingUuid', TRAINING);
 	});
 
 	it('sends an exercise bookmarked as unclear to the end', async () => {

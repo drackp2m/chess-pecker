@@ -223,42 +223,30 @@ function cyclePush(): PushTrainingResult['uuids'] {
 }
 
 async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
-	await repository.insert('training', training('calibrating'));
-	await repository.insert('calibrationRound', refineRound());
-	await repository.batchInsert(
-		'calibrationPuzzle',
-		POSITIONS.map((position) => dealt(position)),
-	);
-	await repository.batchInsert(
+	await repository.upsert('training', training('calibrating'));
+	await repository.upsert('calibrationRound', refineRound());
+	await repository.upsertMany('calibrationPuzzle', POSITIONS.map((position) => dealt(position)));
+	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
 	);
 }
 
 async function seedCycle(repository: LocalDataRepository): Promise<void> {
-	await repository.insert('training', training('running'));
-	await repository.batchInsert(
-		'trainingPuzzle',
-		POSITIONS.map((position) => exercise(position)),
-	);
-	await repository.insert('cycle', pass());
-	await repository.batchInsert(
-		'cycleItem',
-		POSITIONS.map((position) => slot(position)),
-	);
-	await repository.batchInsert(
+	await repository.upsert('training', training('running'));
+	await repository.upsertMany('trainingPuzzle', POSITIONS.map((position) => exercise(position)));
+	await repository.upsert('cycle', pass());
+	await repository.upsertMany('cycleItem', POSITIONS.map((position) => slot(position)));
+	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
 	);
 }
 
 async function seedPlanning(repository: LocalDataRepository): Promise<void> {
-	await repository.insert('training', training('planning'));
-	await repository.insert('trainingGoal', goal());
-	await repository.batchInsert(
-		'trainingPuzzle',
-		POSITIONS.map((position) => exercise(position)),
-	);
+	await repository.upsert('training', training('planning'));
+	await repository.upsert('trainingGoal', goal());
+	await repository.upsertMany('trainingPuzzle', POSITIONS.map((position) => exercise(position)));
 }
 
 function configure() {
@@ -328,8 +316,8 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 
 	describe('in a new training that went up before its first round', () => {
 		beforeEach(async () => {
-			await repository.insert('training', training('calibrating'));
-			await repository.batchInsert('puzzle', [puzzle('E1', 1200), puzzle('E2', 1250)]);
+			await repository.upsert('training', training('calibrating'));
+			await repository.upsertMany('puzzle', [puzzle('E1', 1200), puzzle('E2', 1250)]);
 			await rekey.execute(TRAINING, assigned({ training: upstream([TRAINING]) }));
 		});
 
@@ -359,13 +347,13 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		it('closes the draft the push moved when the exercise is sealed', async () => {
 			await drafts.seal(draft('attempt-2', cycleIdentity(1)), outcome());
 
-			await expect(repository.findAll('attemptDraft')).resolves.toEqual([]);
+			await expect(repository.list('attemptDraft')).resolves.toEqual([]);
 		});
 
 		it('keeps one draft when it is flushed with the old identity', async () => {
 			await drafts.save(draft('attempt-2', cycleIdentity(1)), progress());
 
-			await expect(repository.findAll('attemptDraft')).resolves.toMatchObject([
+			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
 				{ slotId: server('item-2') },
 			]);
 		});
@@ -402,11 +390,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		it("saves the goal of the active training with the row's old uuid", async () => {
 			await engine.setGoal(TRAINING, { puzzlesPerDay: 20 });
 
-			const goals = await repository.findAllByIndex(
-				'trainingGoal',
-				'trainingUuid',
-				server(TRAINING),
-			);
+			const goals = await repository.listBy('trainingGoal', 'trainingUuid', server(TRAINING));
 
 			expect(goals.map((row) => row.puzzlesPerDay)).toContain(20);
 		});
@@ -415,7 +399,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 			await engine.startCycle(TRAINING);
 
 			await expect(
-				repository.findAllByIndex('cycle', 'trainingUuid', server(TRAINING)),
+				repository.listBy('cycle', 'trainingUuid', server(TRAINING)),
 			).resolves.toHaveLength(1);
 		});
 	});

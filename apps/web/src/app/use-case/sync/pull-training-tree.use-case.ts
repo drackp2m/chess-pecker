@@ -55,7 +55,7 @@ export class PullTrainingTreeUseCase {
 		const uuid = tree.training.uuid;
 		const puzzles = toPuzzleIndex(tree.puzzles);
 
-		return this.repository.runInTransaction(TREE_STORES, 'readwrite', async (transaction) => {
+		return this.repository.transaction(TREE_STORES, 'readwrite', async (transaction) => {
 			let written = await absorbRow(
 				transaction,
 				'training',

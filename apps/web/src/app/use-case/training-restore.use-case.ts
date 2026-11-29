@@ -43,7 +43,7 @@ export class TrainingRestoreUseCase {
 
 			since = history.cursor;
 
-			await this.repository.insert('attemptCursor', {
+			await this.repository.upsert('attemptCursor', {
 				trainingUuid,
 				cursor: history.cursor,
 				updatedAt: new Date(),
@@ -63,7 +63,7 @@ export class TrainingRestoreUseCase {
 			const stored = await this.findBySlot(row);
 
 			if (undefined === stored) {
-				await this.repository.insert('attempt', row);
+				await this.repository.upsert('attempt', row);
 
 				continue;
 			}
@@ -71,21 +71,21 @@ export class TrainingRestoreUseCase {
 			// Nothing here is overwritten, but a gap is filled: a row written before the server
 			// sent the position never knew it.
 			if (undefined === stored.position && undefined !== row.position) {
-				await this.repository.insert('attempt', { ...stored, position: row.position });
+				await this.repository.upsert('attempt', { ...stored, position: row.position });
 			}
 		}
 	}
 
 	private async findBySlot(row: AttemptRow): Promise<AttemptRow | undefined> {
 		if (undefined !== row.cycleItemUuid) {
-			return this.repository.findByIndex('attempt', 'cycleItemUuid', row.cycleItemUuid);
+			return this.repository.findBy('attempt', 'cycleItemUuid', row.cycleItemUuid);
 		}
 
 		if (undefined === row.roundUuid) {
 			return undefined;
 		}
 
-		return this.repository.findByIndex('attempt', 'roundUuid-puzzleUuid', [
+		return this.repository.findBy('attempt', 'roundUuid-puzzleUuid', [
 			row.roundUuid,
 			row.puzzleUuid,
 		]);

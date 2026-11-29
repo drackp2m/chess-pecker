@@ -54,29 +54,31 @@ describe('LocalKeyRepository', () => {
 	});
 
 	it('resolves a current key to itself', async () => {
-		await repository.insert('training', born(training('training-1')));
+		await repository.upsert('training', born(training('training-1')));
 
-		await expect(keys.current('training', 'training-1')).resolves.toBe('training-1');
+		await expect(keys.getCurrentKey('training', 'training-1')).resolves.toBe('training-1');
 	});
 
 	it('resolves the uuid a row was born with after it was rekeyed', async () => {
-		await repository.insert(
+		await repository.upsert(
 			'training',
 			confirmed({ ...born(training('training-1')), uuid: 'server-training-1' }, SYNCED),
 		);
 
-		await expect(keys.current('training', 'training-1')).resolves.toBe('server-training-1');
+		await expect(keys.getCurrentKey('training', 'training-1')).resolves.toBe('server-training-1');
 	});
 
 	it('resolves a downloaded row, which has no clientRef, by its own uuid', async () => {
-		await repository.insert('training', confirmed(training('server-training-1'), SYNCED));
+		await repository.upsert('training', confirmed(training('server-training-1'), SYNCED));
 
-		await expect(keys.current('training', 'server-training-1')).resolves.toBe('server-training-1');
+		await expect(keys.getCurrentKey('training', 'server-training-1')).resolves.toBe(
+			'server-training-1',
+		);
 	});
 
 	it('leaves alone a key nobody holds', async () => {
-		await repository.insert('training', born(training('training-1')));
+		await repository.upsert('training', born(training('training-1')));
 
-		await expect(keys.current('training', 'nobody')).resolves.toBe('nobody');
+		await expect(keys.getCurrentKey('training', 'nobody')).resolves.toBe('nobody');
 	});
 });

@@ -26,7 +26,7 @@ export class GetTrainingProgressUseCase {
 	private readonly cycles = inject(LocalCycleUseCase);
 
 	async execute(trainingUuid: string): Promise<TrainingProgress> {
-		const closed = await this.repository.findAllByIndex('attempt', 'trainingUuid', trainingUuid);
+		const closed = await this.repository.listBy('attempt', 'trainingUuid', trainingUuid);
 
 		const setSize = (await this.cycles.listSet(trainingUuid)).length;
 		const goal = await this.trainings.currentGoal(trainingUuid);
@@ -72,11 +72,7 @@ export class GetTrainingProgressUseCase {
 		round: CalibrationRoundRow,
 		attempts: readonly AttemptRow[],
 	): Promise<CalibrationRoundProgress> {
-		const dealt = await this.repository.findAllByIndex(
-			'calibrationPuzzle',
-			'roundUuid',
-			round.uuid,
-		);
+		const dealt = await this.repository.listBy('calibrationPuzzle', 'roundUuid', round.uuid);
 		const played = attempts.filter((attempt) => round.uuid === attempt.roundUuid);
 
 		return {

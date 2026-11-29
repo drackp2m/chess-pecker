@@ -49,14 +49,14 @@ export class PuzzleCatalogReplicaUseCase {
 	 * download justifies making boot wait.
 	 */
 	async isSynced(summary?: SyncCatalogSummary): Promise<boolean> {
-		return this.isUpToDate(await this.cursors.findState(), summary);
+		return this.isUpToDate(await this.cursors.find(), summary);
 	}
 
 	private async sweep(
 		summary: SyncCatalogSummary | undefined,
 		progress: CatalogProgress | undefined,
 	): Promise<void> {
-		const state = await this.cursors.findState();
+		const state = await this.cursors.find();
 
 		if (await this.isUpToDate(state, summary)) {
 			return;
@@ -78,7 +78,7 @@ export class PuzzleCatalogReplicaUseCase {
 			done += page.items.length;
 			progress?.(done, summary?.total ?? page.total);
 
-			await this.cursors.saveState({
+			await this.cursors.upsert({
 				cursor: next,
 				total: page.total,
 				// The version is the one from before the sweep began: keeping the old one is what

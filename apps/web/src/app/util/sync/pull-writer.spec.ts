@@ -21,7 +21,7 @@ function fakeTransaction(seed: readonly PendingRow[] = []) {
 		[ENTITY, new Map(seed.map((stored) => [stored.uuid, stored]))],
 	]);
 
-	const table = (entity: string): Map<string, PendingRow> => {
+	const rowsOf = (entity: string): Map<string, PendingRow> => {
 		const rows = tables.get(entity) ?? new Map<string, PendingRow>();
 
 		tables.set(entity, rows);
@@ -29,20 +29,20 @@ function fakeTransaction(seed: readonly PendingRow[] = []) {
 		return rows;
 	};
 
-	const objectStore = vi.fn((entity: string) => ({
-		get: vi.fn((uuid: string) => Promise.resolve(table(entity).get(uuid))),
-		put: vi.fn((stored: PendingRow) => {
-			table(entity).set(stored.uuid, stored);
+	const table = vi.fn((entity: string) => ({
+		find: vi.fn((uuid: string) => Promise.resolve(rowsOf(entity).get(uuid))),
+		upsert: vi.fn((stored: PendingRow) => {
+			rowsOf(entity).set(stored.uuid, stored);
 
-			return Promise.resolve(stored.uuid);
+			return Promise.resolve(stored);
 		}),
 	}));
 
 	return {
-		objectStore,
-		transaction: { objectStore } as unknown as PullTransaction,
-		stored: (uuid: string, entity: string = ENTITY) => table(entity).get(uuid),
-		count: (entity: string = ENTITY) => table(entity).size,
+		table,
+		transaction: { table } as unknown as PullTransaction,
+		stored: (uuid: string, entity: string = ENTITY) => rowsOf(entity).get(uuid),
+		count: (entity: string = ENTITY) => rowsOf(entity).size,
 	};
 }
 
@@ -76,20 +76,20 @@ describe('absorbRow', () => {
 	});
 
 	it('reads and writes the table it was given', async () => {
-		const { transaction, objectStore, count } = fakeTransaction();
+		const { transaction, table, count } = fakeTransaction();
 
 		await absorbRow(transaction, 'cycleItem', row('item-1'));
 
-		expect(objectStore).toHaveBeenCalledWith('cycleItem');
+		expect(table).toHaveBeenCalledWith('cycleItem');
 		expect(count('cycleItem')).toBe(1);
 		expect(count()).toBe(0);
 	});
 
 	it('does not even open the table for a branch that did not come down', async () => {
-		const { transaction, objectStore } = fakeTransaction();
+		const { transaction, table } = fakeTransaction();
 
 		await expect(absorbRow(transaction, ENTITY, undefined)).resolves.toBe(0);
-		expect(objectStore).not.toHaveBeenCalled();
+		expect(table).not.toHaveBeenCalled();
 	});
 });
 

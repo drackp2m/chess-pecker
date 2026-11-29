@@ -79,7 +79,7 @@ function settled(): BookmarkRow {
 }
 
 async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(BookmarkLocalRepository).readAll()).some(isPending);
+	return (await TestBed.inject(BookmarkLocalRepository).list('bookmark')).some(isPending);
 }
 
 function configure() {
@@ -153,7 +153,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 			trip = gate<PuzzleBookmark>();
 			remote.upsert.mockImplementationOnce(() => trip.promise);
 
-			await local.save(pending());
+			await local.upsert('bookmark', pending());
 
 			pushing = mirror.push();
 
@@ -207,7 +207,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 			remote.list.mockImplementationOnce(() => lists.promise);
 			remote.upsert.mockRejectedValue(new Error('offline'));
 
-			await local.save(settled());
+			await local.upsert('bookmark', settled());
 
 			const pulling = mirror.pull();
 

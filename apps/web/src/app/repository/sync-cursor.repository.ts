@@ -17,15 +17,7 @@ export type SyncCursorState = Omit<SyncCursorRow, 'key' | 'updatedAt'>;
 	providedIn: 'root',
 })
 export class SyncCursorRepository extends GenericRepository<SyncCursorSchema> {
-	async findCursor(key: SyncCursorKey): Promise<SyncCursorRow | undefined> {
-		return this.find('syncCursor', key);
-	}
-
-	async findAllCursors(): Promise<SyncCursorRow[]> {
-		return this.findAll('syncCursor');
-	}
-
-	async saveCursor(key: SyncCursorKey, state: SyncCursorState): Promise<void> {
-		await this.insert('syncCursor', { ...state, key, updatedAt: new Date() });
+	async upsertCursor(key: SyncCursorKey, state: SyncCursorState): Promise<void> {
+		await this.upsert('syncCursor', { ...state, key, updatedAt: new Date() });
 	}
 }

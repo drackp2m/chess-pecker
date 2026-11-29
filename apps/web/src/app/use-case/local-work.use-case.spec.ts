@@ -63,21 +63,21 @@ function configure(options: Options = {}) {
 				provide: LocalDataRepository,
 				useValue: {
 					countUnsavedByEntity: training,
-					countPuzzleSets: () => Promise.resolve(options.puzzleSets ?? 0),
+					count: () => Promise.resolve(options.puzzleSets ?? 0),
 				},
 			},
 			{
 				provide: BookmarkLocalRepository,
-				useValue: { readAll: () => Promise.resolve(options.bookmarks ?? []) },
+				useValue: { list: () => Promise.resolve(options.bookmarks ?? []) },
 			},
 			{
 				provide: SettingRepository,
-				useValue: { findAll: () => Promise.resolve(options.settings ?? []) },
+				useValue: { list: () => Promise.resolve(options.settings ?? []) },
 			},
 			{
 				provide: MatchRepository,
 				useValue: {
-					read: () =>
+					findCurrent: () =>
 						Promise.resolve(undefined === options.match ? undefined : { status: options.match }),
 				},
 			},

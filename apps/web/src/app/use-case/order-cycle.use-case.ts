@@ -27,7 +27,7 @@ export class OrderCycleUseCase {
 		set: readonly TrainingPuzzleRow[],
 		previous: TrainingCycleRow | undefined,
 	): Promise<TrainingPuzzleRow[]> {
-		const rows = await this.repository.findPuzzles(set.map((entry) => entry.lichessId));
+		const rows = await this.repository.listPuzzles(set.map((entry) => entry.lichessId));
 		const puzzles = new Map(rows.map((row) => [row.lichessId, row]));
 		const history = await this.history(previous);
 
@@ -65,7 +65,7 @@ export class OrderCycleUseCase {
 	}
 
 	private async bookmarks(): Promise<ReadonlyMap<string, PuzzleBookmarkType>> {
-		const rows = await this.repository.findAll('bookmark');
+		const rows = await this.repository.list('bookmark');
 
 		return new Map(
 			rows.filter((row) => undefined === row.removedAt).map((row) => [row.lichessId, row.type]),
@@ -79,13 +79,9 @@ export class OrderCycleUseCase {
 			return new Map();
 		}
 
-		const items = await this.repository.findAllByIndex('cycleItem', 'cycleUuid', previous.uuid);
+		const items = await this.repository.listBy('cycleItem', 'cycleUuid', previous.uuid);
 		const slots = new Set(items.map((item) => item.uuid));
-		const attempts = await this.repository.findAllByIndex(
-			'attempt',
-			'trainingUuid',
-			previous.trainingUuid,
-		);
+		const attempts = await this.repository.listBy('attempt', 'trainingUuid', previous.trainingUuid);
 
 		return new Map(
 			attempts

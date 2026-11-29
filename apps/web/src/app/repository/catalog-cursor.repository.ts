@@ -21,8 +21,8 @@ export interface CatalogCursorState {
 export class CatalogCursorRepository {
 	private readonly cursors = inject(SyncCursorRepository);
 
-	async findState(): Promise<CatalogCursorState | undefined> {
-		const row = await this.cursors.findCursor('catalog');
+	async find(): Promise<CatalogCursorState | undefined> {
+		const row = await this.cursors.find('syncCursor', 'catalog');
 
 		if (undefined === row) {
 			return undefined;
@@ -36,8 +36,8 @@ export class CatalogCursorRepository {
 		};
 	}
 
-	async saveState(state: CatalogCursorState): Promise<void> {
-		await this.cursors.saveCursor('catalog', {
+	async upsert(state: CatalogCursorState): Promise<void> {
+		await this.cursors.upsertCursor('catalog', {
 			cursor: state.cursor,
 			count: state.total,
 			version: state.version,

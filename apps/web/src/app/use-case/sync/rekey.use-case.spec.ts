@@ -200,30 +200,30 @@ function wholeTree(): PushTrainingResult['uuids'] {
 }
 
 async function seedTree(repository: LocalDataRepository): Promise<void> {
-	await repository.insert('training', born(training(TRAINING)));
-	await repository.insert('trainingGoal', born(goal('goal-1')));
-	await repository.insert('calibrationRound', born(round('round-1')));
-	await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
-	await repository.insert('trainingPuzzle', born(exercise('set-1')));
-	await repository.insert('cycle', born(pass('cycle-1')));
-	await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
-	await repository.insert(
+	await repository.upsert('training', born(training(TRAINING)));
+	await repository.upsert('trainingGoal', born(goal('goal-1')));
+	await repository.upsert('calibrationRound', born(round('round-1')));
+	await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+	await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+	await repository.upsert('cycle', born(pass('cycle-1')));
+	await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+	await repository.upsert(
 		'attempt',
 		born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1' })),
 	);
-	await repository.insert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+	await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
 }
 
 async function keys(repository: LocalDataRepository): Promise<string[]> {
 	const tables = await Promise.all([
-		repository.findAll('training'),
-		repository.findAll('trainingGoal'),
-		repository.findAll('calibrationRound'),
-		repository.findAll('calibrationPuzzle'),
-		repository.findAll('trainingPuzzle'),
-		repository.findAll('cycle'),
-		repository.findAll('cycleItem'),
-		repository.findAll('attempt'),
+		repository.list('training'),
+		repository.list('trainingGoal'),
+		repository.list('calibrationRound'),
+		repository.list('calibrationPuzzle'),
+		repository.list('trainingPuzzle'),
+		repository.list('cycle'),
+		repository.list('cycleItem'),
+		repository.list('attempt'),
 	]);
 
 	return tables.flat().map((row) => row.uuid);
@@ -231,14 +231,14 @@ async function keys(repository: LocalDataRepository): Promise<string[]> {
 
 async function references(repository: LocalDataRepository): Promise<string[]> {
 	const [goals, rounds, puzzles, exercises, cycles, items, attempts, drafts] = await Promise.all([
-		repository.findAll('trainingGoal'),
-		repository.findAll('calibrationRound'),
-		repository.findAll('calibrationPuzzle'),
-		repository.findAll('trainingPuzzle'),
-		repository.findAll('cycle'),
-		repository.findAll('cycleItem'),
-		repository.findAll('attempt'),
-		repository.findAll('attemptDraft'),
+		repository.list('trainingGoal'),
+		repository.list('calibrationRound'),
+		repository.list('calibrationPuzzle'),
+		repository.list('trainingPuzzle'),
+		repository.list('cycle'),
+		repository.list('cycleItem'),
+		repository.list('attempt'),
+		repository.list('attemptDraft'),
 	]);
 
 	return [
@@ -349,8 +349,8 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('leaves no reference to an old key in any of the eight tables nor in the draft', async () => {
-			await repository.insert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
-			await repository.insert(
+			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert(
 				'attemptDraft',
 				draft(`${TRAINING}/round-1/${PUZZLE}`, { kind: 'calibration', roundUuid: 'round-1' }),
 			);
@@ -375,8 +375,8 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('does not touch a tree the push did not name', async () => {
-			await repository.insert('training', born(training('training-2')));
-			await repository.insert('trainingGoal', born(goal('goal-2', 'training-2')));
+			await repository.upsert('training', born(training('training-2')));
+			await repository.upsert('trainingGoal', born(goal('goal-2', 'training-2')));
 
 			await rekey.execute(TRAINING, wholeTree());
 
@@ -388,8 +388,8 @@ describe('RekeyUseCase', () => {
 
 	describe('when only a branch moved', () => {
 		it('follows the round from the puzzles it dealt', async () => {
-			await repository.insert('calibrationRound', born(round('round-1')));
-			await repository.insert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert('calibrationRound', born(round('round-1')));
+			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 
 			await rekey.execute(TRAINING, assigned({ calibrationRound: { 'round-1': SERVER.round } }));
 
@@ -399,9 +399,9 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('follows the exercise of the set from the slot that points at it', async () => {
-			await repository.insert('trainingPuzzle', born(exercise('set-1')));
-			await repository.insert('cycle', born(pass('cycle-1')));
-			await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+			await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+			await repository.upsert('cycle', born(pass('cycle-1')));
+			await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
 
 			await rekey.execute(TRAINING, assigned({ trainingPuzzle: { 'set-1': SERVER.set } }));
 
@@ -430,8 +430,8 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('skips a row another tab already took away', async () => {
-			await repository.insert('training', born(training(TRAINING)));
-			await repository.insert('trainingGoal', born(goal('goal-1')));
+			await repository.upsert('training', born(training(TRAINING)));
+			await repository.upsert('trainingGoal', born(goal('goal-1')));
 
 			await rekey.execute(
 				TRAINING,
@@ -450,9 +450,9 @@ describe('RekeyUseCase', () => {
 
 	describe('the draft, which never goes up but sits in a slot', () => {
 		it('moves to the slot its cycle item now occupies', async () => {
-			await repository.insert('cycle', born(pass('cycle-1')));
-			await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
-			await repository.insert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('cycle', born(pass('cycle-1')));
+			await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
 
 			await rekey.execute(TRAINING, assigned({ cycleItem: { 'item-1': SERVER.item } }));
 
@@ -465,8 +465,8 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('moves with the round and the training it hangs from', async () => {
-			await repository.insert('calibrationRound', born(round('round-1')));
-			await repository.insert(
+			await repository.upsert('calibrationRound', born(round('round-1')));
+			await repository.upsert(
 				'attemptDraft',
 				draft(`${TRAINING}/round-1/${PUZZLE}`, { kind: 'calibration', roundUuid: 'round-1' }),
 			);
@@ -488,9 +488,9 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('stays where it is when the pass moved but its slot did not', async () => {
-			await repository.insert('cycle', born(pass('cycle-1')));
-			await repository.insert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
-			await repository.insert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('cycle', born(pass('cycle-1')));
+			await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
 
 			await rekey.execute(TRAINING, assigned({ cycle: { 'cycle-1': SERVER.cycle } }));
 
@@ -504,8 +504,8 @@ describe('RekeyUseCase', () => {
 		});
 
 		it('leaves the draft of another training alone', async () => {
-			await repository.insert('training', born(training(TRAINING)));
-			await repository.insert(
+			await repository.upsert('training', born(training(TRAINING)));
+			await repository.upsert(
 				'attemptDraft',
 				draft(`training-2//${PUZZLE}`, { trainingUuid: 'training-2' }),
 			);

@@ -12,6 +12,7 @@ import { SessionStore } from '@app/store/session.store';
 import {
 	adoptRemote,
 	isPending,
+	isSameVersion,
 	markSent,
 	markSynced,
 	mergeBookmarks,
@@ -32,13 +33,13 @@ export class BookmarkMirrorUseCase {
 	private readonly sessionStore = inject(SessionStore);
 
 	async read(): Promise<readonly BookmarkRow[]> {
-		const rows = await this.localRepository.readAll();
+		const rows = await this.localRepository.list('bookmark');
 
 		return this.backfill(rows);
 	}
 
 	async push(): Promise<void> {
-		const rows = await this.localRepository.readAll();
+		const rows = await this.localRepository.list('bookmark');
 
 		for (const row of rows) {
 			if (isPending(row)) {
@@ -66,7 +67,7 @@ export class BookmarkMirrorUseCase {
 			history: [...(current?.history ?? []), this.event(type, now, attemptUuid)],
 		};
 
-		await this.localRepository.save(row);
+		await this.localRepository.upsert('bookmark', row);
 
 		return (await this.pushRow(row)) ?? row;
 	}
@@ -85,7 +86,7 @@ export class BookmarkMirrorUseCase {
 			history: [...(current.history ?? []), this.event(null, now, attemptUuid)],
 		};
 
-		await this.localRepository.save(tombstone);
+		await this.localRepository.upsert('bookmark', tombstone);
 		await this.pushRow(tombstone);
 	}
 
@@ -95,7 +96,7 @@ export class BookmarkMirrorUseCase {
 	 * the three moves, so a row nothing had to be done to is not lost on the way out.
 	 */
 	async pull(): Promise<readonly BookmarkRow[]> {
-		const local = await this.localRepository.readAll();
+		const local = await this.localRepository.list('bookmark');
 		const { save, drop, push } = mergeBookmarks(local, await this.remoteRepository.list());
 		const before = new Map(local.map((row) => [row.lichessId, row]));
 		const dropped = drop.flatMap((lichessId) => {
@@ -104,12 +105,28 @@ export class BookmarkMirrorUseCase {
 			return undefined === row ? [] : [{ ...row, removedAt: row.updatedAt }];
 		});
 
-		await this.localRepository.replaceAll(
-			[...save, ...dropped].map((next) => ({ expected: before.get(next.lichessId), next })),
-		);
+		await this.upsertUnchanged([...save, ...dropped], before);
 		await Promise.all(push.map((row) => this.pushRow(row)));
 
-		return this.localRepository.readAll();
+		return this.localRepository.list('bookmark');
+	}
+
+	private async upsertUnchanged(
+		rows: readonly BookmarkRow[],
+		before: ReadonlyMap<string, BookmarkRow>,
+	): Promise<void> {
+		await this.localRepository.transaction(['bookmark'], 'readwrite', async (transaction) => {
+			const bookmarks = transaction.table('bookmark');
+
+			for (const next of rows) {
+				const stored = await bookmarks.find(next.lichessId);
+				const isUnchanged = isSameVersion(stored, before.get(next.lichessId));
+
+				if (isUnchanged) {
+					await bookmarks.upsert(next);
+				}
+			}
+		});
 	}
 
 	/**
@@ -138,10 +155,12 @@ export class BookmarkMirrorUseCase {
 			}
 
 			stored = await this.sendEvent(row.lichessId, event);
-			await this.localRepository.update(row.lichessId, (current) => markSynced(current, event));
+			await this.localRepository.update('bookmark', row.lichessId, (current) =>
+				markSynced(current, event),
+			);
 		}
 
-		const sealed = await this.localRepository.update(row.lichessId, (current) =>
+		const sealed = await this.localRepository.update('bookmark', row.lichessId, (current) =>
 			adoptRemote(markSent(current, row.updatedAt), stored),
 		);
 
@@ -197,7 +216,7 @@ export class BookmarkMirrorUseCase {
 			const event = this.event(row.type, row.updatedAt, attempt?.uuid);
 			const backfilled = { ...row, history: [event] };
 
-			await this.localRepository.save(backfilled);
+			await this.localRepository.upsert('bookmark', backfilled);
 			updated.push(backfilled);
 		}
 
