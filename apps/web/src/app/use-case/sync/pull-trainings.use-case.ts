@@ -5,8 +5,8 @@ import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.c
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { PullTreeUseCase } from '@app/use-case/sync/pull-tree.use-case';
-import { SyncStatus } from '@app/use-case/sync/sync-summary.use-case';
+import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
+import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 export interface SyncPullReport {
@@ -33,9 +33,9 @@ const NOTHING_PULLED: SyncPullReport = { trainings: 0, rows: 0, interrupted: fal
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncPullUseCase {
+export class PullTrainingsUseCase {
 	private readonly trainings = inject(TrainingRepository);
-	private readonly trees = inject(PullTreeUseCase);
+	private readonly trees = inject(PullTrainingTreeUseCase);
 	private readonly restore = inject(TrainingRestoreUseCase);
 	private readonly cursors = inject(SyncCursorRepository);
 	private readonly cycles = inject(LocalCycleUseCase);

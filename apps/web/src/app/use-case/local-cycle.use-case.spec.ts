@@ -9,10 +9,10 @@ import {
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
-import { CyclePlanUseCase } from '@app/use-case/cycle-plan.use-case';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
+import { OrderCycleUseCase } from '@app/use-case/order-cycle.use-case';
 
 const TRAINING = 'training-1';
 
@@ -102,7 +102,7 @@ function configure(
 	};
 
 	const plan = {
-		order: vi.fn((entries: readonly TrainingPuzzleRow[]) => Promise.resolve([...entries])),
+		execute: vi.fn((entries: readonly TrainingPuzzleRow[]) => Promise.resolve([...entries])),
 	};
 
 	TestBed.configureTestingModule({
@@ -110,7 +110,7 @@ function configure(
 			{ provide: TrainingLocalRepository, useValue: repository },
 			{ provide: LocalTrainingUseCase, useValue: trainings },
 			{ provide: LocalCalibrationUseCase, useValue: {} },
-			{ provide: CyclePlanUseCase, useValue: plan },
+			{ provide: OrderCycleUseCase, useValue: plan },
 		],
 	});
 
@@ -150,13 +150,13 @@ describe('LocalCycleUseCase.startCycle', () => {
 		const previous = cycle(1, { expectedItems: 3 });
 		const { cycles, plan, written } = configure([previous], set(3));
 
-		plan.order.mockImplementation((entries: readonly TrainingPuzzleRow[]) =>
+		plan.execute.mockImplementation((entries: readonly TrainingPuzzleRow[]) =>
 			Promise.resolve([...entries].reverse()),
 		);
 
 		await cycles.startCycle(TRAINING);
 
-		expect(plan.order).toHaveBeenCalledWith(set(3), previous);
+		expect(plan.execute).toHaveBeenCalledWith(set(3), previous);
 		expect(written.cycleItem).toMatchObject([
 			{ lichessId: 'L2', position: 0 },
 			{ lichessId: 'L1', position: 1 },

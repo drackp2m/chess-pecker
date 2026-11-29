@@ -3,12 +3,12 @@ import type { SetTrainingGoalRequest, TrainingProgress } from '@chesspecker/api-
 
 import { TrainingPolicy } from '@app/definition/training-policy.constant';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
-import { CatalogReadinessUseCase } from '@app/use-case/catalog-readiness.use-case';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
+import { AssertCatalogDownloadedUseCase } from '@app/use-case/assert-catalog-downloaded.use-case';
+import { GetTrainingProgressUseCase } from '@app/use-case/get-training-progress.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalProgressUseCase } from '@app/use-case/local-progress.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 import { PartialCycle, RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
-import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
 
 @Injectable({
 	providedIn: 'root',
@@ -16,26 +16,26 @@ import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
 export class TrainingEngineUseCase {
 	private readonly trainings = inject(LocalTrainingUseCase);
 	private readonly cycles = inject(LocalCycleUseCase);
-	private readonly progress = inject(LocalProgressUseCase);
+	private readonly progress = inject(GetTrainingProgressUseCase);
 	private readonly repair = inject(RepairCycleUseCase);
-	private readonly keys = inject(LocalKeyUseCase);
-	private readonly catalog = inject(CatalogReadinessUseCase);
+	private readonly keys = inject(LocalKeyRepository);
+	private readonly catalog = inject(AssertCatalogDownloadedUseCase);
 
 	async list(): Promise<readonly TrainingRow[]> {
 		return this.trainings.list();
 	}
 
 	async getProgress(uuid: string): Promise<TrainingProgress> {
-		return this.progress.build(await this.training(uuid));
+		return this.progress.execute(await this.training(uuid));
 	}
 
 	async start(): Promise<void> {
-		await this.catalog.assertDownloaded();
+		await this.catalog.execute();
 		await this.trainings.start();
 	}
 
 	async selectSet(uuid: string, size: number): Promise<number> {
-		await this.catalog.assertDownloaded();
+		await this.catalog.execute();
 
 		return this.cycles.selectSet(await this.training(uuid), size);
 	}
@@ -58,7 +58,7 @@ export class TrainingEngineUseCase {
 
 	async finish(uuid: string): Promise<void> {
 		const trainingUuid = await this.training(uuid);
-		const progress = await this.progress.build(trainingUuid);
+		const progress = await this.progress.execute(trainingUuid);
 		const completed = progress.cycles.filter(
 			(cycle) => 0 < cycle.total && cycle.attempted === cycle.total,
 		);

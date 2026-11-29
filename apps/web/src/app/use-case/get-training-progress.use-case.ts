@@ -19,13 +19,13 @@ import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 @Injectable({
 	providedIn: 'root',
 })
-export class LocalProgressUseCase {
+export class GetTrainingProgressUseCase {
 	private readonly repository = inject(TrainingLocalRepository);
 	private readonly trainings = inject(LocalTrainingUseCase);
 	private readonly calibration = inject(LocalCalibrationUseCase);
 	private readonly cycles = inject(LocalCycleUseCase);
 
-	async build(trainingUuid: string): Promise<TrainingProgress> {
+	async execute(trainingUuid: string): Promise<TrainingProgress> {
 		const closed = await this.repository.findAllByIndex('attempt', 'trainingUuid', trainingUuid);
 
 		const setSize = (await this.cycles.listSet(trainingUuid)).length;

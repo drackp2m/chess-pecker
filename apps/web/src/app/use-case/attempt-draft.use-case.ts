@@ -8,8 +8,8 @@ import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
-import { currentKey } from '@app/use-case/sync/local-key.use-case';
-import { born } from '@app/use-case/sync/local-record';
+import { currentKey } from '@app/repository/local-key.repository';
+import { born } from '@app/util/sync/local-record';
 
 export interface AttemptIdentity {
 	readonly trainingUuid: string;

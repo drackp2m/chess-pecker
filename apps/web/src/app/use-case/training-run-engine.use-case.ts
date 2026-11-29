@@ -6,9 +6,9 @@ import {
 	CalibrationRoundRow,
 	CycleItemRow,
 } from '@app/repository/definition/training-schema.interface';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
 
 export interface RunCalibrationRound {
 	readonly round: CalibrationRoundRow;
@@ -33,7 +33,7 @@ export interface RunCycleSlot {
 export class TrainingRunEngineUseCase {
 	private readonly calibration = inject(LocalCalibrationUseCase);
 	private readonly cycles = inject(LocalCycleUseCase);
-	private readonly keys = inject(LocalKeyUseCase);
+	private readonly keys = inject(LocalKeyRepository);
 
 	async listRounds(trainingUuid: string): Promise<readonly CalibrationRoundRow[]> {
 		return this.calibration.listRounds(await this.training(trainingUuid));

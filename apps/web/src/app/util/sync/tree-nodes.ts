@@ -9,7 +9,7 @@ import {
 	CycleItemRow,
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
-import { isRejected } from '@app/use-case/sync/local-record';
+import { isRejected } from '@app/util/sync/local-record';
 import {
 	SyncManifestBuilder,
 	attemptWeight,
@@ -17,7 +17,7 @@ import {
 	syncNode,
 	syncRef,
 	travels,
-} from '@app/use-case/sync/sync-manifest';
+} from '@app/util/sync/sync-manifest';
 
 /** A tree's attempts grouped by the slot they fill, which is where they will travel. */
 export type AttemptIndex = ReadonlyMap<string, AttemptRow[]>;

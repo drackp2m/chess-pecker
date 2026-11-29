@@ -7,7 +7,7 @@ import {
 } from '@app/repository/catalog-cursor.repository';
 import { PuzzleCatalogRepository } from '@app/repository/puzzle-catalog.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { PuzzleCacheUseCase } from '@app/use-case/puzzle-cache.use-case';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { CATALOG_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
 const PAGE_SIZE = 500;
@@ -26,7 +26,7 @@ export class PuzzleCatalogReplicaUseCase {
 	private readonly catalog = inject(PuzzleCatalogRepository);
 	private readonly cursors = inject(CatalogCursorRepository);
 	private readonly puzzles = inject(PuzzleRepository);
-	private readonly cache = inject(PuzzleCacheUseCase);
+	private readonly cache = inject(CachePuzzlesUseCase);
 
 	private sweeping: Promise<void> | null = null;
 
@@ -71,7 +71,7 @@ export class PuzzleCatalogReplicaUseCase {
 		while (pending) {
 			const page = await this.catalog.getPage(PAGE_SIZE, cursor);
 
-			await this.cache.save(page.items);
+			await this.cache.execute(page.items);
 
 			const next = page.nextCursor === cursor ? null : page.nextCursor;
 

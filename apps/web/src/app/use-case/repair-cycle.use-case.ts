@@ -8,8 +8,8 @@ import {
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { LocalTrainingUseCase, isActiveTraining } from '@app/use-case/local-training.use-case';
-import { born, touch } from '@app/use-case/sync/local-record';
 import { CyclePlacement, planCycleRepair } from '@app/util/cycle-repair';
+import { born, touch } from '@app/util/sync/local-record';
 import { expectedCycleItems } from '@app/util/whole-cycle';
 
 export interface PartialCycle {

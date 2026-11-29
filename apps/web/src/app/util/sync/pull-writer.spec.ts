@@ -2,7 +2,7 @@ import type { SyncEntity } from '@chesspecker/api-definitions';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PendingRow } from '@app/repository/definition/pending-schema.interface';
-import { PullTransaction, absorbRow, absorbRows } from '@app/use-case/sync/pull-writer';
+import { PullTransaction, absorbRow, absorbRows } from '@app/util/sync/pull-writer';
 
 const ENTITY: SyncEntity = 'training';
 

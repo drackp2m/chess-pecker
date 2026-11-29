@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { PuzzleCacheUseCase } from '@app/use-case/puzzle-cache.use-case';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 const TRAINING = 'training-1';
@@ -82,7 +82,7 @@ function configure(options: { stored?: AttemptRow; cursor?: string } = {}) {
 		providers: [
 			{ provide: TrainingRepository, useValue: { listAttempts } },
 			{ provide: TrainingLocalRepository, useValue: repository },
-			{ provide: PuzzleCacheUseCase, useValue: { save } },
+			{ provide: CachePuzzlesUseCase, useValue: { execute: save } },
 		],
 	});
 

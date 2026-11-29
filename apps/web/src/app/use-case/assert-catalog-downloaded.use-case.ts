@@ -8,11 +8,11 @@ import { LocalFailureError } from '@app/util/local-failure-error';
 @Injectable({
 	providedIn: 'root',
 })
-export class CatalogReadinessUseCase {
+export class AssertCatalogDownloadedUseCase {
 	private readonly cursors = inject(CatalogCursorRepository);
 	private readonly puzzles = inject(PuzzleRepository);
 
-	async assertDownloaded(): Promise<void> {
+	async execute(): Promise<void> {
 		if (!(await this.isDownloaded())) {
 			throw new LocalFailureError(
 				i18nRef(I18n.common.CATALOG_NOT_READY),

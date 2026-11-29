@@ -1,0 +1,241 @@
+import { TestBed } from '@angular/core/testing';
+import type { ApiPuzzle, SyncTrainingTree, SyncTreeRow } from '@chesspecker/api-definitions';
+import {
+	IDBCursor,
+	IDBDatabase,
+	IDBFactory,
+	IDBIndex,
+	IDBKeyRange,
+	IDBObjectStore,
+	IDBRequest,
+	IDBTransaction,
+} from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TrainingGoalRow } from '@app/repository/definition/training-schema.interface';
+import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { SyncRepository } from '@app/repository/sync.repository';
+import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
+import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
+import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
+
+const RECEIVED = '2026-11-20T10:00:00.000Z';
+
+const LOCAL = new Date('2026-11-19T10:00:00.000Z');
+
+const NO_REMAP = {
+	training: {},
+	trainingGoal: {},
+	calibrationRound: {},
+	calibrationPuzzle: {},
+	trainingPuzzle: {},
+	cycle: {},
+	cycleItem: {},
+	attempt: {},
+};
+
+function node(uuid: string, clientRef?: string): SyncTreeRow {
+	return {
+		uuid,
+		...(undefined === clientRef ? {} : { clientRef }),
+		createdAt: RECEIVED,
+		updatedAt: RECEIVED,
+		receivedAt: RECEIVED,
+	};
+}
+
+function apiPuzzle(lichessId: string): ApiPuzzle {
+	return {
+		uuid: `puzzle-${lichessId}`,
+		lichessId,
+		fen: '6k1/5ppp/8/8/8/8/8/R5K1 b - - 0 1',
+		moves: ['g8h8', 'a1a8'],
+		rating: 1500,
+		themes: ['backRankMate'],
+	};
+}
+
+function tree(over: Partial<SyncTrainingTree> = {}): SyncTrainingTree {
+	return {
+		training: { ...node('server-training'), status: 'running' },
+		goals: [{ ...node('goal-1'), puzzlesPerDay: 10 }],
+		rounds: [
+			{
+				...node('round-1'),
+				index: 1,
+				kind: 'refine',
+				rating: 1500,
+				outcome: 'accept',
+				puzzles: [{ ...node('dealt-1'), lichessId: 'AAA11', position: 0 }],
+			},
+		],
+		set: [{ ...node('set-1'), lichessId: 'AAA11' }],
+		cycles: [
+			{
+				...node('cycle-1'),
+				index: 1,
+				status: 'running',
+				itemCount: 1,
+				items: [
+					{ ...node('item-1'), trainingPuzzleUuid: 'set-1', lichessId: 'AAA11', position: 0 },
+				],
+			},
+		],
+		puzzles: [apiPuzzle('AAA11')],
+		...over,
+	};
+}
+
+function configure(remoteTree: SyncTrainingTree) {
+	Object.assign(globalThis, {
+		indexedDB: new IDBFactory(),
+		IDBCursor,
+		IDBDatabase,
+		IDBIndex,
+		IDBKeyRange,
+		IDBObjectStore,
+		IDBRequest,
+		IDBTransaction,
+	});
+
+	const remote = {
+		getTrainingTree: vi.fn((): Promise<SyncTrainingTree> => Promise.resolve(remoteTree)),
+	};
+	const cache = { execute: vi.fn((): Promise<void> => Promise.resolve()) };
+	const rekey = { execute: vi.fn((): Promise<void> => Promise.resolve()) };
+
+	TestBed.configureTestingModule({
+		providers: [
+			{ provide: SyncRepository, useValue: remote },
+			{ provide: CachePuzzlesUseCase, useValue: cache },
+			{ provide: RekeyUseCase, useValue: rekey },
+		],
+	});
+
+	return {
+		remote,
+		cache,
+		rekey,
+		repository: TestBed.inject(LocalDataRepository),
+		useCase: TestBed.inject(PullTrainingTreeUseCase),
+	};
+}
+
+describe('PullTrainingTreeUseCase', () => {
+	afterEach(() => {
+		TestBed.resetTestingModule();
+	});
+
+	describe('when something fails', () => {
+		it('fails with the error of a tree the server could not give, and writes nothing', async () => {
+			const { remote, cache, rekey, repository, useCase } = configure(tree());
+			const failure = new Error('offline');
+
+			remote.getTrainingTree.mockRejectedValue(failure);
+
+			await expect(useCase.execute('server-training')).rejects.toBe(failure);
+			expect(cache.execute).not.toHaveBeenCalled();
+			expect(rekey.execute).not.toHaveBeenCalled();
+			await expect(repository.find('training', 'server-training')).resolves.toBeUndefined();
+		});
+
+		it('fails with the error of a rekey that could not finish, and absorbs nothing', async () => {
+			const { rekey, repository, useCase } = configure(tree());
+			const failure = new Error('aborted');
+
+			rekey.execute.mockRejectedValue(failure);
+
+			await expect(useCase.execute('server-training')).rejects.toBe(failure);
+			await expect(repository.find('training', 'server-training')).resolves.toBeUndefined();
+		});
+	});
+
+	describe('when the tree comes down', () => {
+		let context: ReturnType<typeof configure>;
+
+		beforeEach(() => {
+			context = configure(
+				tree({
+					training: { ...node('server-training', 'local-training'), status: 'running' },
+					goals: [{ ...node('goal-1', 'local-goal'), puzzlesPerDay: 10 }],
+				}),
+			);
+		});
+
+		it('asks the server for the tree from the given cursor', async () => {
+			await context.useCase.execute('server-training', RECEIVED);
+
+			expect(context.remote.getTrainingTree).toHaveBeenCalledWith('server-training', RECEIVED);
+		});
+
+		it('caches the puzzles the tree came with', async () => {
+			await context.useCase.execute('server-training');
+
+			expect(context.cache.execute).toHaveBeenCalledWith([apiPuzzle('AAA11')]);
+		});
+
+		it('rekeys a training born here from its client reference to the server uuids', async () => {
+			await context.repository.insert('training', {
+				uuid: 'local-training',
+				status: 'running',
+				createdAt: LOCAL,
+				updatedAt: LOCAL,
+			});
+
+			await context.useCase.execute('server-training');
+
+			expect(context.rekey.execute).toHaveBeenCalledWith('local-training', {
+				...NO_REMAP,
+				training: { 'local-training': 'server-training' },
+				trainingGoal: { 'local-goal': 'goal-1' },
+			});
+		});
+
+		it('rekeys under the server uuid when the client reference names nothing here', async () => {
+			await context.useCase.execute('server-training');
+
+			expect(context.rekey.execute).toHaveBeenCalledWith('server-training', expect.anything());
+		});
+	});
+
+	describe('when the rows are absorbed', () => {
+		it('writes every node of the tree and answers how many rows it wrote', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await expect(useCase.execute('server-training')).resolves.toBe(7);
+			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toMatchObject({
+				trainingUuid: 'server-training',
+				puzzlesPerDay: 10,
+				syncedAt: new Date(RECEIVED),
+			});
+			await expect(repository.find('cycleItem', 'item-1')).resolves.toMatchObject({
+				cycleUuid: 'cycle-1',
+				trainingPuzzleUuid: 'set-1',
+			});
+		});
+
+		it('skips a set entry whose puzzle did not come with the tree', async () => {
+			const { repository, useCase } = configure(tree({ puzzles: [] }));
+
+			await expect(useCase.execute('server-training')).resolves.toBe(6);
+			await expect(repository.find('trainingPuzzle', 'set-1')).resolves.toBeUndefined();
+		});
+
+		it('does not overwrite a row that is still waiting to go up from here', async () => {
+			const { repository, useCase } = configure(tree());
+			const pending: TrainingGoalRow = {
+				uuid: 'goal-1',
+				trainingUuid: 'server-training',
+				puzzlesPerDay: 3,
+				createdAt: LOCAL,
+				updatedAt: LOCAL,
+				pendingSince: LOCAL,
+			};
+
+			await repository.insert('trainingGoal', pending);
+
+			await expect(useCase.execute('server-training')).resolves.toBe(6);
+			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toEqual(pending);
+		});
+	});
+});

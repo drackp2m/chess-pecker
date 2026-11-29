@@ -12,12 +12,12 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
-import { CyclePlanUseCase } from '@app/use-case/cycle-plan.use-case';
 import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
 import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
-import { born, touch } from '@app/use-case/sync/local-record';
+import { OrderCycleUseCase } from '@app/use-case/order-cycle.use-case';
 import { LocalFailureError } from '@app/util/local-failure-error';
 import { clampRatingBucket, ratingBucketCeiling } from '@app/util/rating-bucket';
+import { born, touch } from '@app/util/sync/local-record';
 import { expectedCycleItems, isWholeCycle } from '@app/util/whole-cycle';
 
 interface StartableTraining {
@@ -38,7 +38,7 @@ export class LocalCycleUseCase {
 	private readonly repository = inject(TrainingLocalRepository);
 	private readonly trainings = inject(LocalTrainingUseCase);
 	private readonly calibration = inject(LocalCalibrationUseCase);
-	private readonly plan = inject(CyclePlanUseCase);
+	private readonly plan = inject(OrderCycleUseCase);
 
 	async listSet(trainingUuid: string): Promise<readonly TrainingPuzzleRow[]> {
 		return this.repository.findAllByIndex('trainingPuzzle', 'trainingUuid', trainingUuid);
@@ -129,7 +129,7 @@ export class LocalCycleUseCase {
 
 		const cycle = this.newCycle(trainingUuid, cycles.length + 1, set.length);
 
-		const order = await this.plan.order(set, last);
+		const order = await this.plan.execute(set, last);
 
 		await this.openCycle(training, cycle, this.toItemRows(cycle, order));
 

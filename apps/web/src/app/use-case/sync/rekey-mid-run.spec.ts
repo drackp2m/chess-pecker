@@ -30,10 +30,10 @@ import {
 	AttemptOutcome,
 	AttemptProgress,
 } from '@app/use-case/attempt-draft.use-case';
-import { born } from '@app/use-case/sync/local-record';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import { TrainingEngineUseCase } from '@app/use-case/training-engine.use-case';
 import { TrainingRunEngineUseCase } from '@app/use-case/training-run-engine.use-case';
+import { born } from '@app/util/sync/local-record';
 
 const TRAINING = 'training-1';
 

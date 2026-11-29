@@ -25,8 +25,8 @@ import {
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { SyncableRow, born, confirmed, rejected } from '@app/use-case/sync/local-record';
 import { TrainingTreePush, TrainingTreeUseCase } from '@app/use-case/sync/training-tree.use-case';
+import { SyncableRow, born, confirmed, rejected } from '@app/util/sync/local-record';
 
 const TRAINING = 'training-1';
 

@@ -20,7 +20,7 @@ import {
 	AttemptDraftUseCase,
 	AttemptIdentity,
 } from '@app/use-case/attempt-draft.use-case';
-import { SolvedAttempt } from '@app/use-case/training-history.use-case';
+import { SolvedAttempt } from '@app/use-case/list-training-history.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 import { SolveTimer, SolveTiming } from '@app/util/solve-timer';
 

@@ -4,10 +4,10 @@ import type { PuzzleAttemptKind } from '@chesspecker/api-definitions';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { AttemptRepository } from '@app/repository/attempt.repository';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 import { isWholeCycle } from '@app/util/whole-cycle';
 
@@ -34,14 +34,14 @@ interface HistoryPlacement {
 @Injectable({
 	providedIn: 'root',
 })
-export class TrainingHistoryUseCase {
+export class ListTrainingHistoryUseCase {
 	private readonly attempts = inject(AttemptRepository);
 	private readonly puzzles = inject(PuzzleRepository);
 	private readonly local = inject(TrainingLocalRepository);
 	private readonly cycles = inject(LocalCycleUseCase);
-	private readonly keys = inject(LocalKeyUseCase);
+	private readonly keys = inject(LocalKeyRepository);
 
-	async list(asked: TrainingHistoryScope): Promise<readonly SolvedAttempt[]> {
+	async execute(asked: TrainingHistoryScope): Promise<readonly SolvedAttempt[]> {
 		const scope = await this.currentScope(asked);
 		const placement = await this.resolvePlacement(scope);
 

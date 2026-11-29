@@ -9,9 +9,9 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import { PendingStore } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { currentKey } from '@app/repository/local-key.repository';
 import { toSlotId } from '@app/use-case/attempt-draft.use-case';
-import { currentKey } from '@app/use-case/sync/local-key.use-case';
-import { rejected } from '@app/use-case/sync/local-record';
+import { rejected } from '@app/util/sync/local-record';
 
 type RepairTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 

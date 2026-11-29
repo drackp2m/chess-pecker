@@ -1,4 +1,3 @@
-import { Injectable } from '@angular/core';
 import type {
 	ApiPuzzle,
 	SyncTreeCycleNode,
@@ -24,11 +23,8 @@ import {
 
 export type PuzzleIndex = ReadonlyMap<string, ApiPuzzle>;
 
-@Injectable({
-	providedIn: 'root',
-})
-export class TrainingMirrorUseCase {
-	training(node: SyncTreeTrainingNode): TrainingRow {
+export abstract class TrainingTreeMapper {
+	static toTrainingRow(node: SyncTreeTrainingNode): TrainingRow {
 		const finishedReason = node.finishedReason ?? undefined;
 		const finishedAt = node.finishedAt ?? undefined;
 
@@ -41,7 +37,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	goal(trainingUuid: string, node: SyncTreeGoalNode): TrainingGoalRow {
+	static toGoalRow(trainingUuid: string, node: SyncTreeGoalNode): TrainingGoalRow {
 		const puzzlesPerDay = node.puzzlesPerDay ?? undefined;
 		const endDate = node.endDate ?? undefined;
 
@@ -54,7 +50,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	round(trainingUuid: string, node: SyncTreeRoundNode): CalibrationRoundRow {
+	static toRoundRow(trainingUuid: string, node: SyncTreeRoundNode): CalibrationRoundRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,
@@ -66,7 +62,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	dealt(roundUuid: string, node: SyncTreeDealtNode): CalibrationPuzzleRow {
+	static toDealtRow(roundUuid: string, node: SyncTreeDealtNode): CalibrationPuzzleRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,
@@ -76,7 +72,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	setEntry(
+	static toSetRow(
 		trainingUuid: string,
 		node: SyncTreeSetNode,
 		puzzles: PuzzleIndex,
@@ -96,7 +92,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	cycle(trainingUuid: string, node: SyncTreeCycleNode): TrainingCycleRow {
+	static toCycleRow(trainingUuid: string, node: SyncTreeCycleNode): TrainingCycleRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,
@@ -107,7 +103,7 @@ export class TrainingMirrorUseCase {
 		};
 	}
 
-	cycleItem(cycleUuid: string, node: SyncTreeItemNode): CycleItemRow {
+	static toCycleItemRow(cycleUuid: string, node: SyncTreeItemNode): CycleItemRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,

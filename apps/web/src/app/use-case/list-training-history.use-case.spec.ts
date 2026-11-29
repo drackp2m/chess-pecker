@@ -9,11 +9,11 @@ import {
 	CycleItemRow,
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { TrainingLocalRepository } from '@app/repository/training-local.repository';
+import { ListTrainingHistoryUseCase } from '@app/use-case/list-training-history.use-case';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalKeyUseCase } from '@app/use-case/sync/local-key.use-case';
-import { TrainingHistoryUseCase } from '@app/use-case/training-history.use-case';
 
 const TRAINING = 'training-1';
 
@@ -110,18 +110,27 @@ function configure(
 			{ provide: TrainingLocalRepository, useValue: local },
 			{ provide: LocalCycleUseCase, useValue: cycles },
 			{
-				provide: LocalKeyUseCase,
+				provide: LocalKeyRepository,
 				useValue: { current: (_entity: string, uuid: string) => Promise.resolve(uuid) },
 			},
 		],
 	});
 
-	return { cycles, local, puzzles, history: TestBed.inject(TrainingHistoryUseCase) };
+	return { cycles, local, puzzles, history: TestBed.inject(ListTrainingHistoryUseCase) };
 }
 
-describe('TrainingHistoryUseCase', () => {
+describe('ListTrainingHistoryUseCase', () => {
 	beforeEach(() => {
 		TestBed.resetTestingModule();
+	});
+
+	it('fails with the error of a pass this device could not read', async () => {
+		const { cycles, history } = configure([]);
+		const failure = new Error('blocked');
+
+		cycles.listCycles.mockRejectedValue(failure);
+
+		await expect(history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).rejects.toBe(failure);
 	});
 
 	it('lists what the pass has finished, oldest first', async () => {
@@ -138,7 +147,7 @@ describe('TrainingHistoryUseCase', () => {
 			}),
 		]);
 
-		const entries = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.puzzle.id)).toEqual(['AAA11', 'BBB22']);
 		expect(entries[0]?.row.uuid).toBe('attempt-item-1');
@@ -147,7 +156,7 @@ describe('TrainingHistoryUseCase', () => {
 	it('numbers every exercise by its place in the pass', async () => {
 		const { history } = configure([row({ cycleItemUuid: 'item-2', lichessId: 'BBB22' })]);
 
-		const [entry] = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entry?.position).toBe(2);
 		expect(entry?.total).toBe(2);
@@ -166,7 +175,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ cycles: [EARLIER_CYCLE, CYCLE], items: [item('item-1', 0)] },
 		);
 
-		const entries = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.row.uuid)).toEqual(['attempt-item-1']);
 	});
@@ -177,7 +186,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ items: [item('item-1', 0)] },
 		);
 
-		const [entry] = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entry?.position).toBe(9);
 	});
@@ -187,7 +196,7 @@ describe('TrainingHistoryUseCase', () => {
 			items: [item('item-1', 0)],
 		});
 
-		const [entry] = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entry?.row.uuid).toBe('attempt-item-2');
 		expect(entry?.position).toBeNull();
@@ -207,7 +216,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ cycles: [WHOLE_CYCLE] },
 		);
 
-		const entries = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.row.uuid)).toEqual(['attempt-item-1']);
 	});
@@ -226,7 +235,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ cycles: [WHOLE_CYCLE], setSize: 5 },
 		);
 
-		const entries = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.position)).toEqual([1, 5]);
 	});
@@ -243,7 +252,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ cycles: [WHOLE_CYCLE] },
 		);
 
-		const [entry] = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entry?.position).toBe(2);
 	});
@@ -261,7 +270,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ cycles: [{ ...CYCLE, expectedItems: 9 }] },
 		);
 
-		const [entry] = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entry?.position).toBe(5);
 	});
@@ -269,7 +278,7 @@ describe('TrainingHistoryUseCase', () => {
 	it('has nothing to show when the pass cannot be told apart', async () => {
 		const { history } = configure([row()], { cycles: [] });
 
-		expect(await history.list({ trainingUuid: TRAINING, kind: 'cycle' })).toEqual([]);
+		expect(await history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).toEqual([]);
 	});
 
 	it('keeps a calibration inside its own round', async () => {
@@ -281,7 +290,7 @@ describe('TrainingHistoryUseCase', () => {
 			{ dealt: [dealt('BBB22', 0, 'round-2')] },
 		);
 
-		const entries = await history.list({
+		const entries = await history.execute({
 			trainingUuid: TRAINING,
 			kind: 'calibration',
 			roundUuid: 'round-2',
@@ -299,7 +308,7 @@ describe('TrainingHistoryUseCase', () => {
 
 		puzzles.delete('BBB22');
 
-		const entries = await history.list({ trainingUuid: TRAINING, kind: 'cycle' });
+		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.puzzle.id)).toEqual(['AAA11']);
 	});

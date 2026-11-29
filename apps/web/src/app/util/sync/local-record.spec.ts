@@ -8,7 +8,7 @@ import {
 	rejected,
 	requeued,
 	touch,
-} from '@app/use-case/sync/local-record';
+} from '@app/util/sync/local-record';
 
 const CREATED = new Date('2026-08-11T09:00:00.000Z');
 const UPDATED = new Date('2026-08-11T09:30:00.000Z');

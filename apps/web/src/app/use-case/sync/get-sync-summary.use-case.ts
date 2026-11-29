@@ -28,11 +28,11 @@ export interface SyncStatus {
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncSummaryUseCase {
+export class GetSyncSummaryUseCase {
 	private readonly remote = inject(SyncRepository);
 	private readonly cursors = inject(SyncCursorRepository);
 
-	async read(): Promise<SyncStatus> {
+	async execute(): Promise<SyncStatus> {
 		const summary = await this.remote.getSummary();
 		const stored: StoredCursors = new Map(
 			(await this.cursors.findAllCursors()).map((row) => [row.key, row]),

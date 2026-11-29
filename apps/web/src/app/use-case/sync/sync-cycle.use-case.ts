@@ -16,10 +16,10 @@ import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replic
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
 import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
 import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
+import { GetSyncSummaryUseCase, SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
-import { SyncPullUseCase } from '@app/use-case/sync/sync-pull.use-case';
-import { SyncPushUseCase } from '@app/use-case/sync/sync-push.use-case';
-import { SyncStatus, SyncSummaryUseCase } from '@app/use-case/sync/sync-summary.use-case';
+import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
+import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 import { HttpError } from '@app/util/http-error';
@@ -74,9 +74,9 @@ const UNREACHABLE_STATUS = new Set([0, 408, 502, 503, 504]);
 })
 export class SyncCycleUseCase {
 	private readonly session = inject(SessionStore);
-	private readonly summaries = inject(SyncSummaryUseCase);
-	private readonly pusher = inject(SyncPushUseCase);
-	private readonly puller = inject(SyncPullUseCase);
+	private readonly summaries = inject(GetSyncSummaryUseCase);
+	private readonly pusher = inject(PushTrainingsUseCase);
+	private readonly puller = inject(PullTrainingsUseCase);
 	private readonly catalog = inject(PuzzleCatalogReplicaUseCase);
 	private readonly repair = inject(RepairCycleUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
@@ -137,7 +137,7 @@ export class SyncCycleUseCase {
 		let status: SyncStatus;
 
 		try {
-			status = await this.summaries.read();
+			status = await this.summaries.execute();
 		} catch (error) {
 			report({ error: toErrorRef(error) });
 

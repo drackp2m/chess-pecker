@@ -7,9 +7,9 @@ import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { PullTreeUseCase } from '@app/use-case/sync/pull-tree.use-case';
-import { SyncPullUseCase } from '@app/use-case/sync/sync-pull.use-case';
-import { SyncStatus } from '@app/use-case/sync/sync-summary.use-case';
+import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
+import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
+import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 const NOTHING = { cursor: null, count: 0 };
@@ -59,18 +59,29 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 		providers: [
 			{ provide: LocalCycleUseCase, useValue: cycles },
 			{ provide: TrainingRepository, useValue: trainings },
-			{ provide: PullTreeUseCase, useValue: trees },
+			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
 			{ provide: SyncCursorRepository, useValue: cursors },
 		],
 	});
 
-	return { cycles, trainings, trees, restore, cursors, pull: TestBed.inject(SyncPullUseCase) };
+	return { cycles, trainings, trees, restore, cursors, pull: TestBed.inject(PullTrainingsUseCase) };
 }
 
-describe('SyncPullUseCase', () => {
+describe('PullTrainingsUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
+	});
+
+	it('goes on with the download when the marking could not be written', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { pull, trees } = configure({ declareFails: true });
+
+		await expect(pull.execute(status(['cycle'], [PARTIAL]))).resolves.toMatchObject({ rows: 7 });
+		expect(trees.execute).toHaveBeenCalledTimes(1);
+		expect(logged).toHaveBeenCalled();
+
+		logged.mockRestore();
 	});
 
 	it('marks the cycles the server reported as partial, even with nothing to download', async () => {
@@ -99,16 +110,5 @@ describe('SyncPullUseCase', () => {
 		await pull.execute(status(['cycle'], [PARTIAL]));
 
 		expect(order).toEqual(['declare', 'tree']);
-	});
-
-	it('goes on with the download when the marking could not be written', async () => {
-		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const { pull, trees } = configure({ declareFails: true });
-
-		await expect(pull.execute(status(['cycle'], [PARTIAL]))).resolves.toMatchObject({ rows: 7 });
-		expect(trees.execute).toHaveBeenCalledTimes(1);
-		expect(logged).toHaveBeenCalled();
-
-		logged.mockRestore();
 	});
 });

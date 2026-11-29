@@ -10,7 +10,7 @@ import { SessionStatus } from '@app/definition/session-status.type';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
-import { LostSessionNoticeUseCase } from '@app/use-case/lost-session-notice.use-case';
+import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 
 const NOTICE = 'notice-uuid';
 
@@ -50,18 +50,26 @@ function configure(options: Options) {
 		],
 	});
 
-	return { status, notifications, router, notice: TestBed.inject(LostSessionNoticeUseCase) };
+	return { status, notifications, router, notice: TestBed.inject(NotifyLostSessionUseCase) };
 }
 
-describe('LostSessionNoticeUseCase', () => {
+describe('NotifyLostSessionUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
+	});
+
+	it('says nothing when the server could not be asked', async () => {
+		const { notice, notifications } = configure({ status: 'unreachable', owner: adaStamp });
+
+		await notice.execute();
+
+		expect(notifications.notify).not.toHaveBeenCalled();
 	});
 
 	it('warns that the progress is not syncing when the session of the owner is gone', async () => {
 		const { notice, notifications } = configure({ status: 'anonymous', owner: adaStamp });
 
-		await notice.check();
+		await notice.execute();
 
 		expect(notifications.notify).toHaveBeenCalledTimes(1);
 		expect(notifications.notify.mock.calls[0]?.[0].params).toEqual({ username: 'ada' });
@@ -71,7 +79,7 @@ describe('LostSessionNoticeUseCase', () => {
 	it('says nothing on a device nobody had claimed', async () => {
 		const { notice, notifications } = configure({ status: 'anonymous' });
 
-		await notice.check();
+		await notice.execute();
 
 		expect(notifications.notify).not.toHaveBeenCalled();
 	});
@@ -79,15 +87,7 @@ describe('LostSessionNoticeUseCase', () => {
 	it('says nothing while the session is open', async () => {
 		const { notice, notifications } = configure({ status: 'authenticated', owner: adaStamp });
 
-		await notice.check();
-
-		expect(notifications.notify).not.toHaveBeenCalled();
-	});
-
-	it('says nothing when the server could not be asked', async () => {
-		const { notice, notifications } = configure({ status: 'unreachable', owner: adaStamp });
-
-		await notice.check();
+		await notice.execute();
 
 		expect(notifications.notify).not.toHaveBeenCalled();
 	});
@@ -95,7 +95,7 @@ describe('LostSessionNoticeUseCase', () => {
 	it('takes the user to log in from the notice', async () => {
 		const { notice, notifications, router } = configure({ status: 'anonymous', owner: adaStamp });
 
-		await notice.check();
+		await notice.execute();
 		notifications.notify.mock.calls[0]?.[1]?.action?.callback();
 
 		expect(router.navigateByUrl).toHaveBeenCalledWith('/login');
@@ -104,7 +104,7 @@ describe('LostSessionNoticeUseCase', () => {
 	it('withdraws the notice once a session opens', async () => {
 		const { notice, notifications, status } = configure({ status: 'anonymous', owner: adaStamp });
 
-		await notice.check();
+		await notice.execute();
 		status.set('authenticated');
 		TestBed.tick();
 
