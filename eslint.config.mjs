@@ -1,6 +1,7 @@
 import eslint from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import angularEslint from 'angular-eslint';
+import { defineConfig, globalIgnores } from 'eslint/config';
 import eslintPluginImportX from 'eslint-plugin-import-x';
 import eslintPluginRxjs from 'eslint-plugin-rxjs-updated';
 import eslintPluginSonarjs from 'eslint-plugin-sonarjs';
@@ -45,21 +46,20 @@ function transformEslintConfigs(config) {
 	return config;
 }
 
-export default typescriptEslint.config(
-	{
-		ignores: [
-			'**/.angular/**',
-			'.pnpm-store/**',
-			'.devcontainers/**',
-			'**/node_modules/**',
-			'**/dist/**',
-			'**/out-tsc/**',
-			'**/coverage/**',
-			'**/.venv/**',
-			'ideas/**',
-			'apps/api/migrations/**',
-		],
-	},
+export default defineConfig(
+	globalIgnores([
+		'**/.angular/**',
+		'.pnpm-store/**',
+		'.devcontainer/**',
+		'.docker/**',
+		'**/node_modules/**',
+		'**/dist/**',
+		'**/out-tsc/**',
+		'**/coverage/**',
+		'**/.venv/**',
+		'ideas/**',
+		'apps/api/migrations/**',
+	]),
 	// ── Global ignores & settings ──────────────────────────────────────────────
 	{
 		settings: {
