@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, effect, inject } from '@angular/core';
 import { patchState } from '@ngrx/signals';
 
+import { AttemptDraft, AttemptIdentity } from '@app/definition/attempt-draft.type';
 import { PuzzleClosure, PuzzleResult } from '@app/definition/puzzle.type';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleRestore } from '@app/page/puzzle/store/puzzle/session';
@@ -11,16 +12,13 @@ import {
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { ActivityStore } from '@app/store/activity.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
-import {
-	AttemptDraft,
-	AttemptDraftUseCase,
-	AttemptIdentity,
-} from '@app/use-case/attempt-draft.use-case';
 import { SolvedAttempt } from '@app/use-case/list-training-history.use-case';
+import { SealAttemptUseCase } from '@app/use-case/seal-attempt.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
 import { SolveTimer, SolveTiming } from '@app/util/solve-timer';
 
@@ -34,7 +32,8 @@ export class TrainingSolveSession {
 	private readonly run = inject(TrainingRunStore);
 	private readonly board = inject(PuzzleStore);
 	private readonly training = inject(TrainingStore);
-	private readonly drafts = inject(AttemptDraftUseCase);
+	private readonly attempts = inject(PuzzleAttemptRepository);
+	private readonly sealAttemptUseCase = inject(SealAttemptUseCase);
 	private readonly activity = inject(ActivityStore);
 	private readonly sync = inject(SyncStore);
 	private readonly pageLoad = inject(PageLoadStore);
@@ -220,7 +219,7 @@ export class TrainingSolveSession {
 			return;
 		}
 
-		const stored = await this.drafts.find(identity).catch(() => undefined);
+		const stored = await this.attempts.findDraft(identity).catch(() => undefined);
 
 		if (this.slot !== slot) {
 			return;
@@ -250,7 +249,7 @@ export class TrainingSolveSession {
 	 * opened for it and nothing more is written.
 	 */
 	private async openClosed(slot: TrainingRunSlot, identity: AttemptIdentity): Promise<boolean> {
-		const closed = await this.drafts.findClosed(identity).catch(() => undefined);
+		const closed = await this.attempts.findClosed(identity).catch(() => undefined);
 
 		if (this.slot !== slot || undefined === closed) {
 			return false;
@@ -310,8 +309,8 @@ export class TrainingSolveSession {
 		const { durationMs, updatedAt } = this.timer.snapshot();
 		const result = this.board.result();
 
-		return this.drafts
-			.save(draft, {
+		return this.attempts
+			.upsertDraft(draft, {
 				durationMs,
 				updatedAt,
 				record: this.board.record(),
@@ -388,8 +387,8 @@ export class TrainingSolveSession {
 		attempt: TrainingAttemptRecord,
 		timing: SolveTiming,
 	): Promise<void> {
-		await this.drafts
-			.seal(draft, {
+		await this.sealAttemptUseCase
+			.execute(draft, {
 				durationMs: timing.durationMs,
 				updatedAt: new Date(timing.updatedAt),
 				record: attempt.record,

@@ -13,7 +13,6 @@ import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.reposito
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { ListTrainingHistoryUseCase } from '@app/use-case/list-training-history.use-case';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 
 const TRAINING = 'training-1';
 
@@ -89,13 +88,11 @@ function configure(
 	const puzzles = new Map(
 		rows.map((stored) => [stored.lichessId, puzzleRow(stored.lichessId)] as const),
 	);
-	const cycles = {
+	const local = {
+		listBy: vi.fn().mockResolvedValue(options.dealt ?? []),
 		listCycles: vi.fn().mockResolvedValue(options.cycles ?? [CYCLE]),
 		listItems: vi.fn().mockResolvedValue(options.items ?? DEFAULT_ITEMS),
 		countSet: vi.fn().mockResolvedValue(options.setSize ?? 0),
-	};
-	const local = {
-		listBy: vi.fn().mockResolvedValue(options.dealt ?? []),
 	};
 
 	TestBed.configureTestingModule({
@@ -108,7 +105,6 @@ function configure(
 				},
 			},
 			{ provide: TrainingRepository, useValue: local },
-			{ provide: LocalCycleUseCase, useValue: cycles },
 			{
 				provide: LocalKeyRepository,
 				useValue: { getCurrentKey: (_entity: string, uuid: string) => Promise.resolve(uuid) },
@@ -116,7 +112,7 @@ function configure(
 		],
 	});
 
-	return { cycles, local, puzzles, history: TestBed.inject(ListTrainingHistoryUseCase) };
+	return { local, puzzles, history: TestBed.inject(ListTrainingHistoryUseCase) };
 }
 
 describe('ListTrainingHistoryUseCase', () => {
@@ -125,10 +121,10 @@ describe('ListTrainingHistoryUseCase', () => {
 	});
 
 	it('fails with the error of a pass this device could not read', async () => {
-		const { cycles, history } = configure([]);
+		const { local, history } = configure([]);
 		const failure = new Error('blocked');
 
-		cycles.listCycles.mockRejectedValue(failure);
+		local.listCycles.mockRejectedValue(failure);
 
 		await expect(history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).rejects.toBe(failure);
 	});

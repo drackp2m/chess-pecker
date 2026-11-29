@@ -7,9 +7,8 @@ import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
-import { isWholeCycle } from '@app/util/whole-cycle';
+import { isWholeCycle } from '@app/util/training/whole-cycle';
 
 export interface SolvedAttempt {
 	readonly row: AttemptRow;
@@ -38,7 +37,6 @@ export class ListTrainingHistoryUseCase {
 	private readonly attempts = inject(PuzzleAttemptRepository);
 	private readonly puzzles = inject(PuzzleRepository);
 	private readonly local = inject(TrainingRepository);
-	private readonly cycles = inject(LocalCycleUseCase);
 	private readonly keys = inject(LocalKeyRepository);
 
 	async execute(asked: TrainingHistoryScope): Promise<readonly SolvedAttempt[]> {
@@ -98,16 +96,16 @@ export class ListTrainingHistoryUseCase {
 	}
 
 	private async cyclePlacement(trainingUuid: string): Promise<HistoryPlacement | undefined> {
-		const cycles = await this.cycles.listCycles(trainingUuid);
+		const cycles = await this.local.listCycles(trainingUuid);
 		const cycle = cycles.find((candidate) => 'running' === candidate.status) ?? cycles.at(-1);
 
 		if (undefined === cycle) {
 			return undefined;
 		}
 
-		const items = await this.cycles.listItems(cycle.uuid);
+		const items = await this.local.listItems(cycle.uuid);
 		const positions = new Map(items.map((item) => [item.uuid, item.position]));
-		const whole = isWholeCycle(cycle, items, await this.cycles.countSet(trainingUuid));
+		const whole = isWholeCycle(cycle, items, await this.local.countSet(trainingUuid));
 		const opened = cycle.createdAt.getTime();
 		const placeOwn = (row: AttemptRow): number | null =>
 			toPlace(undefined === row.cycleItemUuid ? undefined : positions.get(row.cycleItemUuid));

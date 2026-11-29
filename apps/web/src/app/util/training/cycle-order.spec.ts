@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CycleDifficulty } from '@app/definition/cycle-difficulty.constant';
-import { CycleCandidate, buildCycleOrder, themeSimilarity } from '@app/util/cycle-order';
+import { CycleCandidate, buildCycleOrder, themeSimilarity } from '@app/util/training/cycle-order';
 
 interface Entry {
 	readonly id: string;

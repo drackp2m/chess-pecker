@@ -6,12 +6,20 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { Syncable } from '@app/definition/syncable.interface';
 import { I18n, i18nRef } from '@app/i18n';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { NO_SYNC_STATE, withSyncState } from '@app/store/feature/with-sync-state';
-import { isActiveTraining } from '@app/use-case/local-training.use-case';
-import { PartialCycle } from '@app/use-case/repair-cycle.use-case';
-import { TrainingEngineUseCase } from '@app/use-case/training-engine.use-case';
+import { CancelTrainingUseCase } from '@app/use-case/cancel-training.use-case';
+import { FinishTrainingUseCase } from '@app/use-case/finish-training.use-case';
+import { GetTrainingProgressUseCase } from '@app/use-case/get-training-progress.use-case';
+import { ListPartialCyclesUseCase, PartialCycle } from '@app/use-case/list-partial-cycles.use-case';
+import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
+import { SelectTrainingSetUseCase } from '@app/use-case/select-training-set.use-case';
+import { SetTrainingGoalUseCase } from '@app/use-case/set-training-goal.use-case';
+import { StartCycleUseCase } from '@app/use-case/start-cycle.use-case';
+import { StartTrainingUseCase } from '@app/use-case/start-training.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { API_FAILURE, HttpError } from '@app/util/http-error';
+import { isActiveTraining } from '@app/util/training/training-status';
 
 interface TrainingStoreProps {
 	trainings: readonly TrainingRow[];
@@ -62,7 +70,16 @@ export class TrainingStore
 		return isReady && undefined === this.runningCycle() && 0 < progress.setSize;
 	});
 
-	private readonly engine = inject(TrainingEngineUseCase);
+	private readonly repository = inject(TrainingRepository);
+	private readonly startTrainingUseCase = inject(StartTrainingUseCase);
+	private readonly selectTrainingSetUseCase = inject(SelectTrainingSetUseCase);
+	private readonly setTrainingGoalUseCase = inject(SetTrainingGoalUseCase);
+	private readonly startCycleUseCase = inject(StartCycleUseCase);
+	private readonly getTrainingProgressUseCase = inject(GetTrainingProgressUseCase);
+	private readonly listPartialCyclesUseCase = inject(ListPartialCyclesUseCase);
+	private readonly repairCycleUseCase = inject(RepairCycleUseCase);
+	private readonly finishTrainingUseCase = inject(FinishTrainingUseCase);
+	private readonly cancelTrainingUseCase = inject(CancelTrainingUseCase);
 
 	/**
 	 * Reads only what is already here: the sync cycle pulls the history before the app serves
@@ -73,16 +90,14 @@ export class TrainingStore
 		await this.whenReady();
 
 		try {
-			const trainings = await this.engine.list();
+			const trainings = await this.repository.listTrainings();
 			const active = trainings.find((training) => isActiveTraining(training)) ?? null;
+			const progress =
+				null === active ? null : await this.getTrainingProgressUseCase.execute(active.uuid);
+			const partialCycles =
+				null === active ? [] : await this.listPartialCyclesUseCase.execute(active.uuid);
 
-			patchState(this, {
-				trainings,
-				active,
-				progress: null === active ? null : await this.engine.getProgress(active.uuid),
-				partialCycles: null === active ? [] : await this.engine.listPartialCycles(active.uuid),
-				isLoading: false,
-			});
+			patchState(this, { trainings, active, progress, partialCycles, isLoading: false });
 		} catch (error) {
 			patchState(this, {
 				isLoading: false,
@@ -95,27 +110,27 @@ export class TrainingStore
 
 	async start(): Promise<boolean> {
 		return this.mutate(async () => {
-			await this.engine.start();
+			await this.startTrainingUseCase.execute();
 		}, i18nRef(I18n.training.START_ERROR));
 	}
 
 	async selectSet(size: number): Promise<boolean> {
 		return this.withActive(
-			(uuid) => this.engine.selectSet(uuid, size),
+			(uuid) => this.selectTrainingSetUseCase.execute(uuid, size),
 			i18nRef(I18n.training.SELECT_SET_ERROR),
 		);
 	}
 
 	async setGoal(goal: SetTrainingGoalRequest): Promise<boolean> {
 		return this.withActive(
-			(uuid) => this.engine.setGoal(uuid, goal),
+			(uuid) => this.setTrainingGoalUseCase.execute(uuid, goal),
 			i18nRef(I18n.training.SAVE_PACE_ERROR),
 		);
 	}
 
 	async startCycle(): Promise<boolean> {
 		return this.withActive(
-			(uuid) => this.engine.startCycle(uuid),
+			(uuid) => this.startCycleUseCase.execute(uuid),
 			i18nRef(I18n.training.START_CYCLE_ERROR),
 		);
 	}
@@ -127,16 +142,22 @@ export class TrainingStore
 	/** Fills back the slots a truncated upload left behind, so the cycle can go on. */
 	async repairCycle(cycleUuid: string): Promise<boolean> {
 		return this.mutate(async () => {
-			await this.engine.repairCycle(cycleUuid);
+			await this.repairCycleUseCase.execute(cycleUuid);
 		}, i18nRef(I18n.training.REPAIR_CYCLE_ERROR));
 	}
 
 	async finish(): Promise<boolean> {
-		return this.withActive((uuid) => this.engine.finish(uuid), i18nRef(I18n.training.FINISH_ERROR));
+		return this.withActive(
+			(uuid) => this.finishTrainingUseCase.execute(uuid),
+			i18nRef(I18n.training.FINISH_ERROR),
+		);
 	}
 
 	async cancel(): Promise<boolean> {
-		return this.withActive((uuid) => this.engine.cancel(uuid), i18nRef(I18n.training.CANCEL_ERROR));
+		return this.withActive(
+			(uuid) => this.cancelTrainingUseCase.execute(uuid),
+			i18nRef(I18n.training.CANCEL_ERROR),
+		);
 	}
 
 	reset(): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PreviousAttempt, difficultyScore, median } from '@app/util/cycle-difficulty';
 import { PuzzleStructure } from '@app/util/puzzle-structure';
+import { PreviousAttempt, difficultyScore, median } from '@app/util/training/cycle-difficulty';
 
 const PLAIN: PuzzleStructure = { playerMoves: 1, isQuietStart: false, material: 0 };
 

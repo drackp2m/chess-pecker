@@ -205,3 +205,93 @@ describe('TrainingRepository.listPendingUuids', () => {
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
 	});
 });
+
+describe('TrainingRepository.listTrainings', () => {
+	let repository: TrainingRepository;
+
+	beforeEach(async () => {
+		repository = configure();
+
+		await repository.upsert('training', training('old', { status: 'finished' }));
+		await repository.upsert(
+			'training',
+			training('new', { status: 'planning', createdAt: UPDATED }),
+		);
+	});
+
+	it('lists the newest training first', async () => {
+		const trainings = await repository.listTrainings();
+
+		expect(trainings.map((row) => row.uuid)).toEqual(['new', 'old']);
+	});
+
+	it('finds the one still in play', async () => {
+		await expect(repository.findActiveTraining()).resolves.toMatchObject({ uuid: 'new' });
+	});
+});
+
+describe('TrainingRepository.updateTrainingStatus', () => {
+	let repository: TrainingRepository;
+
+	beforeEach(async () => {
+		repository = configure();
+
+		await repository.upsert('training', sealed(training(TRAINING, { status: 'calibrating' })));
+	});
+
+	it('has nothing to update for a training this device does not hold', async () => {
+		const updated = await repository.updateTrainingStatus('training-9', 'planning');
+
+		expect(updated).toBeUndefined();
+	});
+
+	it('leaves the row untouched when it already has that status', async () => {
+		await repository.updateTrainingStatus(TRAINING, 'calibrating');
+
+		const stored = await repository.find('training', TRAINING);
+
+		expect(stored?.updatedAt).toEqual(UPDATED);
+		expect(stored?.pendingSince).toBeUndefined();
+	});
+
+	it('moves the training on and leaves it waiting to go up', async () => {
+		await repository.updateTrainingStatus(TRAINING, 'planning');
+
+		const stored = await repository.find('training', TRAINING);
+
+		expect(stored?.status).toBe('planning');
+		expect(stored?.pendingSince).toBeInstanceOf(Date);
+	});
+});
+
+describe('TrainingRepository.listRounds', () => {
+	let repository: TrainingRepository;
+
+	beforeEach(async () => {
+		repository = configure();
+
+		await repository.upsert('training', training('server-1', { clientRef: TRAINING }));
+		await repository.upsert('calibrationRound', round('round-2', { index: 2 }));
+		await repository.upsert('calibrationRound', round('round-1', { index: 1 }));
+	});
+
+	it('reads nothing under a training this device does not hold', async () => {
+		await expect(repository.listRounds('training-9')).resolves.toEqual([]);
+	});
+
+	it('lists the rounds in the order they were played', async () => {
+		await repository.upsert('training', training(TRAINING));
+
+		const rounds = await repository.listRounds(TRAINING);
+
+		expect(rounds.map((row) => row.uuid)).toEqual(['round-1', 'round-2']);
+	});
+
+	it('follows a training that went up and took the uuid the server gave it', async () => {
+		await repository.upsert('calibrationRound', round('round-3', { trainingUuid: 'server-1' }));
+
+		const rounds = await repository.listRounds(TRAINING);
+
+		expect(rounds.map((row) => row.uuid)).toEqual(['round-3']);
+	});
+});

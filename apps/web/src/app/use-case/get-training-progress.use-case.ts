@@ -11,25 +11,22 @@ import {
 	CalibrationRoundRow,
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
+import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { LocalCalibrationUseCase } from '@app/use-case/local-calibration.use-case';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
-import { LocalTrainingUseCase } from '@app/use-case/local-training.use-case';
 
 @Injectable({
 	providedIn: 'root',
 })
 export class GetTrainingProgressUseCase {
 	private readonly repository = inject(TrainingRepository);
-	private readonly trainings = inject(LocalTrainingUseCase);
-	private readonly calibration = inject(LocalCalibrationUseCase);
-	private readonly cycles = inject(LocalCycleUseCase);
+	private readonly keys = inject(LocalKeyRepository);
 
-	async execute(trainingUuid: string): Promise<TrainingProgress> {
+	async execute(uuid: string): Promise<TrainingProgress> {
+		const trainingUuid = await this.keys.getCurrentKey('training', uuid);
 		const closed = await this.repository.listBy('attempt', 'trainingUuid', trainingUuid);
 
-		const setSize = (await this.cycles.listSet(trainingUuid)).length;
-		const goal = await this.trainings.currentGoal(trainingUuid);
+		const setSize = await this.repository.countSet(trainingUuid);
+		const goal = await this.repository.findCurrentGoal(trainingUuid);
 		const cycles = await this.buildCycles(trainingUuid, closed);
 
 		return {
@@ -52,7 +49,7 @@ export class GetTrainingProgressUseCase {
 		trainingUuid: string,
 		attempts: readonly AttemptRow[],
 	): Promise<TrainingProgress['calibration']> {
-		const rounds = await this.calibration.listRounds(trainingUuid);
+		const rounds = await this.repository.listRounds(trainingUuid);
 		const progress: CalibrationRoundProgress[] = [];
 
 		for (const round of rounds) {
@@ -92,13 +89,13 @@ export class GetTrainingProgressUseCase {
 		trainingUuid: string,
 		attempts: readonly AttemptRow[],
 	): Promise<CycleProgress[]> {
-		const cycles = await this.cycles.listCycles(trainingUuid);
+		const cycles = await this.repository.listCycles(trainingUuid);
 		const progress: CycleProgress[] = [];
 
 		let firstCycleDurationMs: number | null = null;
 
 		for (const cycle of cycles) {
-			const items = await this.cycles.listItems(cycle.uuid);
+			const items = await this.repository.listItems(cycle.uuid);
 			const played = attempts.filter((attempt) =>
 				items.some((item) => item.uuid === attempt.cycleItemUuid),
 			);

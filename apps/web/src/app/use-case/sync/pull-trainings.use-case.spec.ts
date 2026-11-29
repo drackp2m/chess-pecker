@@ -6,7 +6,7 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
-import { LocalCycleUseCase } from '@app/use-case/local-cycle.use-case';
+import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
@@ -43,8 +43,8 @@ function status(
 }
 
 function configure(options: { readonly declareFails?: boolean } = {}) {
-	const cycles = {
-		declarePartial: vi.fn(() =>
+	const declare = {
+		execute: vi.fn(() =>
 			true === options.declareFails
 				? Promise.reject(new Error('database closed'))
 				: Promise.resolve(1),
@@ -59,7 +59,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: LocalCycleUseCase, useValue: cycles },
+			{ provide: DeclarePartialCyclesUseCase, useValue: declare },
 			{ provide: ApiSdkService, useValue: { GET: { training: trainings.list } } },
 			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
@@ -67,7 +67,14 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 		],
 	});
 
-	return { cycles, trainings, trees, restore, cursors, pull: TestBed.inject(PullTrainingsUseCase) };
+	return {
+		declare,
+		trainings,
+		trees,
+		restore,
+		cursors,
+		pull: TestBed.inject(PullTrainingsUseCase),
+	};
 }
 
 describe('PullTrainingsUseCase', () => {
@@ -87,18 +94,18 @@ describe('PullTrainingsUseCase', () => {
 	});
 
 	it('marks the cycles the server reported as partial, even with nothing to download', async () => {
-		const { pull, cycles, trainings } = configure();
+		const { pull, declare, trainings } = configure();
 
 		await expect(pull.execute(status([], [PARTIAL]))).resolves.toMatchObject({ rows: 0 });
-		expect(cycles.declarePartial).toHaveBeenCalledWith([PARTIAL]);
+		expect(declare.execute).toHaveBeenCalledWith([PARTIAL]);
 		expect(trainings.list).not.toHaveBeenCalled();
 	});
 
 	it('marks them before pulling anything, so a cut download still leaves the warning', async () => {
 		const order: string[] = [];
-		const { pull, cycles, trees } = configure();
+		const { pull, declare, trees } = configure();
 
-		cycles.declarePartial.mockImplementationOnce(() => {
+		declare.execute.mockImplementationOnce(() => {
 			order.push('declare');
 
 			return Promise.resolve(1);

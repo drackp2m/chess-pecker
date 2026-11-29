@@ -13,7 +13,6 @@ import {
 	ListTrainingHistoryUseCase,
 	SolvedAttempt,
 } from '@app/use-case/list-training-history.use-case';
-import { TrainingRunEngineUseCase } from '@app/use-case/training-run-engine.use-case';
 
 function puzzleRow(uuid: string, lichessId: string): PuzzleRow {
 	return {
@@ -62,7 +61,6 @@ async function configure(entries: readonly SolvedAttempt[], solving = 'puzzle-3'
 		providers: [
 			TrainingRunStore,
 			TrainingReviewStore,
-			{ provide: TrainingRunEngineUseCase, useValue: {} },
 			{ provide: SyncStore, useValue: { isTreeBehind: () => false } },
 			{ provide: ListTrainingHistoryUseCase, useValue: { execute: list } },
 		],

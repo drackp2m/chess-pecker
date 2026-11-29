@@ -7,9 +7,9 @@ import {
 	TrainingPuzzleRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { PreviousAttempt, difficultyScore, median } from '@app/util/cycle-difficulty';
-import { CycleCandidate, buildCycleOrder } from '@app/util/cycle-order';
 import { puzzleStructure } from '@app/util/puzzle-structure';
+import { PreviousAttempt, difficultyScore, median } from '@app/util/training/cycle-difficulty';
+import { CycleCandidate, buildCycleOrder } from '@app/util/training/cycle-order';
 
 interface PersonalHistory {
 	readonly bookmarks: ReadonlyMap<string, PuzzleBookmarkType>;

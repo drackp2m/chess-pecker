@@ -8,7 +8,7 @@ import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { RepositoryTable, RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
-import { toSlotId } from '@app/use-case/attempt-draft.use-case';
+import { AttemptDraftMapper } from '@app/util/training/attempt-draft-mapper';
 
 type Remap = Record<SyncEntity, Map<string, string>>;
 
@@ -252,7 +252,7 @@ function withDraftParents(
 			: { cycleItemUuid: remap.cycleItem.get(row.cycleItemUuid) ?? row.cycleItemUuid }),
 	};
 
-	return { ...moved, slotId: toSlotId(moved) };
+	return { ...moved, slotId: AttemptDraftMapper.toSlotId(moved) };
 }
 
 async function rekeyRows(transaction: RekeyTransaction, remap: Remap): Promise<void> {

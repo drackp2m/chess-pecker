@@ -9,8 +9,8 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import { RepositoryTable, RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
 import { currentKey } from '@app/repository/local-key.repository';
-import { toSlotId } from '@app/use-case/attempt-draft.use-case';
 import { rejected } from '@app/util/sync/local-record';
+import { AttemptDraftMapper } from '@app/util/training/attempt-draft-mapper';
 
 type RepairTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 
@@ -133,7 +133,7 @@ async function repairDrafts(transaction: RepairTransaction): Promise<number> {
 		}
 
 		await drafts.delete(row.slotId);
-		await placeDraft(drafts, attempts, { ...moved, slotId: toSlotId(moved) });
+		await placeDraft(drafts, attempts, { ...moved, slotId: AttemptDraftMapper.toSlotId(moved) });
 		repaired += 1;
 	}
 
