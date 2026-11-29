@@ -16,7 +16,10 @@ import { I18n, i18nRef } from '@app/i18n';
 import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interface';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
+import { DeletePuzzleBookmarkUseCase } from '@app/use-case/delete-puzzle-bookmark.use-case';
+import { ListBookmarksUseCase } from '@app/use-case/list-bookmarks.use-case';
+import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
+import { UpsertPuzzleBookmarkUseCase } from '@app/use-case/upsert-puzzle-bookmark.use-case';
 
 interface BookmarkStoreProps {
 	isLoading: boolean;
@@ -39,7 +42,7 @@ const bookmarkConfig = entityConfig({
 
 /**
  * Which list each exercise is filed under. The rows are the device's, and the account is
- * mirrored into them whenever a session opens: a bookmark never waits for the network.
+ * pulled into them whenever a session opens: a bookmark never waits for the network.
  */
 @Injectable({
 	providedIn: 'root',
@@ -52,7 +55,10 @@ export class BookmarkStore
 	)
 	implements Resettable
 {
-	private readonly mirror = inject(BookmarkMirrorUseCase);
+	private readonly listBookmarksUseCase = inject(ListBookmarksUseCase);
+	private readonly upsertPuzzleBookmarkUseCase = inject(UpsertPuzzleBookmarkUseCase);
+	private readonly deletePuzzleBookmarkUseCase = inject(DeletePuzzleBookmarkUseCase);
+	private readonly pullBookmarksUseCase = inject(PullBookmarksUseCase);
 	private readonly sessionStore = inject(SessionStore);
 	private readonly notificationService = inject(NotificationService);
 
@@ -60,7 +66,7 @@ export class BookmarkStore
 		() => new Map(this.bookmarkEntities().map((row) => [row.lichessId, row])),
 	);
 
-	/** What the device held, so a mirror never lands on top of a load that has not arrived. */
+	/** What the device held, so a pull never lands on top of a load that has not arrived. */
 	private readonly loaded: Promise<void> = this.load();
 
 	constructor() {
@@ -76,7 +82,7 @@ export class BookmarkStore
 
 	async file(lichessId: string, type: PuzzleBookmarkType, attemptUuid?: string): Promise<void> {
 		try {
-			const saved = await this.mirror.file(
+			const saved = await this.upsertPuzzleBookmarkUseCase.execute(
 				lichessId,
 				this.byPuzzle().get(lichessId),
 				type,
@@ -97,7 +103,7 @@ export class BookmarkStore
 		}
 
 		try {
-			await this.mirror.unfile(current, attemptUuid);
+			await this.deletePuzzleBookmarkUseCase.execute(current, attemptUuid);
 
 			patchState(this, removeEntity(lichessId, bookmarkConfig), { error: null });
 		} catch (error: unknown) {
@@ -117,7 +123,10 @@ export class BookmarkStore
 		patchState(this, { isLoading: true });
 
 		try {
-			patchState(this, setAllEntities(live(await this.mirror.read()), bookmarkConfig));
+			patchState(
+				this,
+				setAllEntities(live(await this.listBookmarksUseCase.execute()), bookmarkConfig),
+			);
 		} catch (error: unknown) {
 			this.report('Could not load the stored bookmarks', error, LOAD_ERROR_MESSAGE);
 		} finally {
@@ -130,17 +139,17 @@ export class BookmarkStore
 	 * one: what the device filed while logged out goes up in the same pass.
 	 */
 	private watchSession(): void {
-		let mirrored = false;
+		let isPulled = false;
 
 		effect(() => {
 			if (!this.sessionStore.isAuthenticated()) {
-				mirrored = false;
+				isPulled = false;
 
 				return;
 			}
 
-			if (!mirrored) {
-				mirrored = true;
+			if (!isPulled) {
+				isPulled = true;
 				void this.pull();
 			}
 		});
@@ -150,11 +159,13 @@ export class BookmarkStore
 		try {
 			await this.loaded;
 
-			patchState(this, setAllEntities(live(await this.mirror.pull()), bookmarkConfig));
+			const { rows } = await this.pullBookmarksUseCase.execute();
+
+			patchState(this, setAllEntities(live(rows), bookmarkConfig));
 		} catch (error: unknown) {
 			// Silent on purpose: the device already answers with what it holds, and saying
 			// the lists could not be brought down would be noise on every flaky trip.
-			console.error('Could not mirror the stored bookmarks', error);
+			console.error('Could not pull the stored bookmarks', error);
 		}
 	}
 

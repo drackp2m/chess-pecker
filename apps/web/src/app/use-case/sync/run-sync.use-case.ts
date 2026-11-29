@@ -3,17 +3,20 @@ import type { SyncCatalogSummary } from '@chesspecker/api-definitions';
 
 import { SyncPhase } from '@app/definition/sync-phase.type';
 import { SyncReport } from '@app/definition/sync-progress.type';
+import { CatalogCursorRepository } from '@app/repository/catalog-cursor.repository';
 import { LocalDataRepository, sumPending } from '@app/repository/local-data.repository';
+import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { SessionStore } from '@app/store/session.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
-import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
-import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
 import { GetSyncSummaryUseCase, SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
+import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
+import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
+import { isCatalogSynced } from '@app/util/sync/catalog-sync';
 import { toFailurePhase, toSyncErrorRef } from '@app/util/sync/sync-failure';
 
 interface CatalogSweep {
@@ -38,12 +41,14 @@ export class RunSyncUseCase {
 	private readonly summaries = inject(GetSyncSummaryUseCase);
 	private readonly pushAllUseCase = inject(PushAllUseCase);
 	private readonly puller = inject(PullTrainingsUseCase);
-	private readonly catalog = inject(PuzzleCatalogReplicaUseCase);
+	private readonly pullPuzzleCatalogUseCase = inject(PullPuzzleCatalogUseCase);
 	private readonly repair = inject(RepairCycleUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
-	private readonly shares = inject(ShareMirrorUseCase);
-	private readonly bookmarks = inject(BookmarkMirrorUseCase);
+	private readonly pullSharesUseCase = inject(PullSharesUseCase);
+	private readonly pullBookmarksUseCase = inject(PullBookmarksUseCase);
 	private readonly localData = inject(LocalDataRepository);
+	private readonly catalogCursors = inject(CatalogCursorRepository);
+	private readonly puzzles = inject(PuzzleRepository);
 
 	async execute(report: SyncReport): Promise<SyncPhase> {
 		try {
@@ -72,7 +77,7 @@ export class RunSyncUseCase {
 		// `GET /sync` belongs to a user, so there is no summary without a session; the catalogue
 		// replicates anyway, being global.
 		if (!this.session.isAuthenticated()) {
-			report({ isReplicaComplete: await this.catalog.isSynced() });
+			report({ isReplicaComplete: await this.isCatalogSynced() });
 
 			return { phase: 'ready', sweep: { summary: undefined, isTreeComplete: true } };
 		}
@@ -110,7 +115,7 @@ export class RunSyncUseCase {
 			cut = (await this.pushAllUseCase.execute(report)) || cut;
 		}
 
-		await this.mirrorShares(status);
+		await this.pullShares(status);
 
 		return {
 			phase: cut || pulled.interrupted ? 'offline' : 'ready',
@@ -122,19 +127,19 @@ export class RunSyncUseCase {
 	 * The challenges this account sent, of which the device only ever keeps a copy: there is
 	 * nothing to push, so a trip that fails takes nothing with it and the pass carries on.
 	 */
-	private async mirrorShares(status: SyncStatus): Promise<void> {
+	private async pullShares(status: SyncStatus): Promise<void> {
 		try {
-			await this.shares.pull(status.summary.shares);
+			await this.pullSharesUseCase.execute(status.summary.shares);
 		} catch (error) {
-			console.error('Could not mirror the challenges this account sent', error);
+			console.error('Could not pull the challenges this account sent', error);
 		}
 	}
 
 	private async pullBookmarks(): Promise<void> {
 		try {
-			await this.bookmarks.pull();
+			await this.pullBookmarksUseCase.execute();
 		} catch (error) {
-			console.error('Could not mirror the bookmarks', error);
+			console.error('Could not pull the bookmarks', error);
 		}
 	}
 
@@ -143,7 +148,7 @@ export class RunSyncUseCase {
 	 * rest of the pass changes nothing that is about to be painted.
 	 */
 	private async isReplicaComplete(status: SyncStatus): Promise<boolean> {
-		return 0 === status.behind.length && (await this.catalog.isSynced(status.summary.catalog));
+		return 0 === status.behind.length && (await this.isCatalogSynced(status.summary.catalog));
 	}
 
 	private async heal(): Promise<boolean> {
@@ -172,11 +177,18 @@ export class RunSyncUseCase {
 		{ summary, isTreeComplete }: CatalogSweep,
 		report: SyncReport,
 	): Promise<void> {
-		await this.catalog.run(summary, (catalogDone, catalogTotal) => {
+		await this.pullPuzzleCatalogUseCase.execute(summary, (catalogDone, catalogTotal) => {
 			report({ catalogDone, catalogTotal });
 		});
 
-		report({ isReplicaComplete: isTreeComplete && (await this.catalog.isSynced(summary)) });
+		report({ isReplicaComplete: isTreeComplete && (await this.isCatalogSynced(summary)) });
+	}
+
+	private async isCatalogSynced(summary?: SyncCatalogSummary): Promise<boolean> {
+		const state = await this.catalogCursors.find();
+		const localTotal = undefined === summary ? await this.puzzles.countCatalog() : undefined;
+
+		return isCatalogSynced(state, summary, localTotal);
 	}
 
 	private async countPending(report: SyncReport): Promise<void> {

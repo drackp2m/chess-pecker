@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 
 import { SyncReport } from '@app/definition/sync-progress.type';
 import { LocalDataRepository, sumPending } from '@app/repository/local-data.repository';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
-import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
+import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
+import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
 
 /**
@@ -15,8 +15,8 @@ import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case
 })
 export class PushAllUseCase {
 	private readonly pushTrainingsUseCase = inject(PushTrainingsUseCase);
-	private readonly bookmarks = inject(BookmarkMirrorUseCase);
-	private readonly settings = inject(SettingMirrorUseCase);
+	private readonly pushBookmarksUseCase = inject(PushBookmarksUseCase);
+	private readonly pushSettingsUseCase = inject(PushSettingsUseCase);
 	private readonly localData = inject(LocalDataRepository);
 
 	/** `true` when something transient cut the push short and work is left for the next pass. */
@@ -41,7 +41,7 @@ export class PushAllUseCase {
 
 	private async pushBookmarks(): Promise<void> {
 		try {
-			await this.bookmarks.push();
+			await this.pushBookmarksUseCase.execute();
 		} catch (error) {
 			console.error('Could not upload the bookmarks', error);
 		}
@@ -49,7 +49,7 @@ export class PushAllUseCase {
 
 	private async pushSettings(): Promise<void> {
 		try {
-			await this.settings.pushPending();
+			await this.pushSettingsUseCase.execute();
 		} catch (error) {
 			console.error('Could not upload the settings', error);
 		}

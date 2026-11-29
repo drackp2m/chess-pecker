@@ -17,7 +17,10 @@ import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interfac
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
+import { DeletePuzzleBookmarkUseCase } from '@app/use-case/delete-puzzle-bookmark.use-case';
+import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
+import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
+import { UpsertPuzzleBookmarkUseCase } from '@app/use-case/upsert-puzzle-bookmark.use-case';
 import { isPending } from '@app/util/bookmark-merge';
 
 const LICHESS_ID = 'abcde';
@@ -100,9 +103,8 @@ function configure() {
 
 	const remote = {
 		list: vi.fn((): Promise<readonly PuzzleBookmark[]> => Promise.resolve([])),
-		upsert: vi.fn(
-			(_route: string, request: BookmarkWrite): Promise<PuzzleBookmark> =>
-				Promise.resolve(remoteBookmark(request.params.type, new Date(request.params.updatedAt))),
+		upsert: vi.fn((_route: string, request: BookmarkWrite): Promise<PuzzleBookmark> =>
+			Promise.resolve(remoteBookmark(request.params.type, new Date(request.params.updatedAt))),
 		),
 		remove: vi.fn((): Promise<void> => Promise.resolve()),
 	};
@@ -123,7 +125,10 @@ function configure() {
 	return {
 		remote,
 		local: TestBed.inject(PuzzleBookmarkRepository),
-		mirror: TestBed.inject(BookmarkMirrorUseCase),
+		upsertBookmark: TestBed.inject(UpsertPuzzleBookmarkUseCase),
+		deleteBookmark: TestBed.inject(DeletePuzzleBookmarkUseCase),
+		pushBookmarks: TestBed.inject(PushBookmarksUseCase),
+		pullBookmarks: TestBed.inject(PullBookmarksUseCase),
 	};
 }
 
@@ -137,16 +142,19 @@ async function current(local: PuzzleBookmarkRepository): Promise<BookmarkRow> {
 	return row;
 }
 
-describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () => {
+describe('the bookmark use cases, while a trip to the account is in flight', () => {
 	let remote: ReturnType<typeof configure>['remote'];
 	let local: PuzzleBookmarkRepository;
-	let mirror: BookmarkMirrorUseCase;
+	let upsertBookmark: UpsertPuzzleBookmarkUseCase;
+	let deleteBookmark: DeletePuzzleBookmarkUseCase;
+	let pushBookmarks: PushBookmarksUseCase;
+	let pullBookmarks: PullBookmarksUseCase;
 
 	beforeEach(() => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(NOW);
 
-		({ remote, local, mirror } = configure());
+		({ remote, local, upsertBookmark, deleteBookmark, pushBookmarks, pullBookmarks } = configure());
 	});
 
 	afterEach(() => {
@@ -156,7 +164,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 
 	describe('push', () => {
 		let trip: Gate<PuzzleBookmark>;
-		let pushing: Promise<void>;
+		let pushing: Promise<unknown>;
 
 		beforeEach(async () => {
 			trip = gate<PuzzleBookmark>();
@@ -164,7 +172,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 
 			await local.upsert('bookmark', pending());
 
-			pushing = mirror.push();
+			pushing = pushBookmarks.execute();
 
 			await vi.waitFor(() => {
 				expect(remote.upsert).toHaveBeenCalledTimes(1);
@@ -173,7 +181,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 		});
 
 		it('keeps a filing made while the push was in flight', async () => {
-			await mirror.file(LICHESS_ID, await current(local), 'hard');
+			await upsertBookmark.execute(LICHESS_ID, await current(local), 'hard');
 
 			trip.open(remoteBookmark('favorite', OLD));
 			await pushing;
@@ -185,7 +193,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 		});
 
 		it('keeps an unfiling made while the push was in flight', async () => {
-			await mirror.unfile(await current(local));
+			await deleteBookmark.execute(await current(local));
 
 			trip.open(remoteBookmark('favorite', OLD));
 			await pushing;
@@ -196,7 +204,7 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 		it('leaves waiting the event that did not go up yet', async () => {
 			remote.upsert.mockRejectedValue(new Error('offline'));
 
-			await mirror.file(LICHESS_ID, await current(local), 'hard');
+			await upsertBookmark.execute(LICHESS_ID, await current(local), 'hard');
 
 			trip.open(remoteBookmark('favorite', OLD));
 			await pushing;
@@ -218,14 +226,14 @@ describe('BookmarkMirrorUseCase, while a trip to the account is in flight', () =
 
 			await local.upsert('bookmark', settled());
 
-			const pulling = mirror.pull();
+			const pulling = pullBookmarks.execute();
 
 			await vi.waitFor(() => {
 				expect(remote.list).toHaveBeenCalledTimes(1);
 			});
 			vi.setSystemTime(NOW);
 
-			await mirror.file(LICHESS_ID, await current(local), 'hard');
+			await upsertBookmark.execute(LICHESS_ID, await current(local), 'hard');
 
 			lists.open([remoteBookmark('easy', NEW)]);
 			await pulling;

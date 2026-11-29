@@ -9,7 +9,7 @@ import {
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
-import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
+import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
 import { withExclusiveLock } from '@app/util/exclusive-lock';
 
 const CATALOG_LOCK_NAME = 'chesspecker-catalog';
@@ -78,10 +78,10 @@ function configure(options: Options = {}) {
 		],
 	});
 
-	return { catalog, cursors, replica: TestBed.inject(PuzzleCatalogReplicaUseCase) };
+	return { catalog, cursors, useCase: TestBed.inject(PullPuzzleCatalogUseCase) };
 }
 
-describe('PuzzleCatalogReplicaUseCase.run', () => {
+describe('PullPuzzleCatalogUseCase', () => {
 	let releaseLock: () => void = () => undefined;
 
 	afterEach(() => {
@@ -89,28 +89,37 @@ describe('PuzzleCatalogReplicaUseCase.run', () => {
 		TestBed.resetTestingModule();
 	});
 
-	it('does nothing when version and total match', async () => {
-		const { catalog, replica } = configure({ state: swept() });
+	it('swallows a page that fails, leaving the cursor where it was', async () => {
+		const { catalog, cursors, useCase } = configure({ state: swept({ version: 'v0' }) });
 
-		await replica.run(CURRENT);
+		catalog.getPage.mockRejectedValueOnce(new Error('offline'));
+
+		await expect(useCase.execute(CURRENT)).resolves.toBeUndefined();
+		expect(cursors.upsert).not.toHaveBeenCalled();
+	});
+
+	it('does nothing when version and total match', async () => {
+		const { catalog, useCase } = configure({ state: swept() });
+
+		await useCase.execute(CURRENT);
 
 		expect(catalog.getPage).not.toHaveBeenCalled();
 	});
 
 	it('sweeps again when the version moved though the total did not', async () => {
-		const { catalog, replica } = configure({ state: swept() });
+		const { catalog, useCase } = configure({ state: swept() });
 
-		await replica.run({ ...CURRENT, version: 'v2' });
+		await useCase.execute({ ...CURRENT, version: 'v2' });
 
 		expect(catalog.getPage).toHaveBeenCalledTimes(1);
 	});
 
 	it('resumes from the last page it served', async () => {
-		const { catalog, replica } = configure({
+		const { catalog, useCase } = configure({
 			state: swept({ cursor: 'page-3', completedAt: null }),
 		});
 
-		await replica.run(CURRENT);
+		await useCase.execute(CURRENT);
 
 		expect(catalog.getPage).toHaveBeenCalledWith(
 			'/catalog',
@@ -119,19 +128,19 @@ describe('PuzzleCatalogReplicaUseCase.run', () => {
 	});
 
 	it('decides by the local count without a session', async () => {
-		const { catalog, replica } = configure({ state: swept(), localCount: CURRENT.total });
+		const { catalog, useCase } = configure({ state: swept(), localCount: CURRENT.total });
 
-		await replica.run();
+		await useCase.execute();
 
 		expect(catalog.getPage).not.toHaveBeenCalled();
 	});
 
 	it('sweeps under its own lock', async () => {
-		const { catalog, replica } = configure({ state: swept({ version: 'v0' }) });
+		const { catalog, useCase } = configure({ state: swept({ version: 'v0' }) });
 
 		releaseLock = holdLock(CATALOG_LOCK_NAME);
 
-		const sweeping = replica.run(CURRENT);
+		const sweeping = useCase.execute(CURRENT);
 
 		await nextTask();
 

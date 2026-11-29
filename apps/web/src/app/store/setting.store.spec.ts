@@ -3,19 +3,21 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
+import { SyncPull, SyncPush } from '@app/definition/sync-transfer.type';
 import { Setting } from '@app/model/setting.model';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 import { SettingStore } from '@app/store/setting.store';
-import { SettingMirrorUseCase, SettingPull } from '@app/use-case/setting-mirror.use-case';
+import { PullSettingsUseCase } from '@app/use-case/sync/pull-settings.use-case';
+import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 
 const OLD = new Date('2026-08-01T10:00:00.000Z');
 const NEW = new Date('2026-08-02T10:00:00.000Z');
 
 interface Options {
 	readonly load?: () => Promise<Setting[]>;
-	readonly pull?: () => Promise<SettingPull>;
+	readonly pull?: () => Promise<SyncPull<Setting>>;
 	readonly authenticated?: boolean;
 }
 
@@ -45,9 +47,13 @@ function configure(options: Options = {}) {
 		list: vi.fn(() => options.load?.() ?? Promise.resolve([])),
 		upsert: vi.fn((_store: string, item: Setting) => Promise.resolve(item)),
 	};
-	const mirror = {
-		pull: vi.fn(() => options.pull?.() ?? Promise.resolve({ rows: [], isChanged: false })),
-		push: vi.fn((_setting: Setting): Promise<Setting | null> => Promise.resolve(null)),
+	const pull = {
+		execute: vi.fn(() => options.pull?.() ?? Promise.resolve({ rows: [], isChanged: false })),
+	};
+	const push = {
+		execute: vi.fn((_settings: readonly Setting[]): Promise<SyncPush<Setting>> =>
+			Promise.resolve({ settled: [], isChanged: false }),
+		),
 	};
 	const notifications = { notify: vi.fn(() => 'notification'), dismiss: vi.fn() };
 	const isAuthenticated = signal(options.authenticated ?? false);
@@ -55,7 +61,8 @@ function configure(options: Options = {}) {
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: SettingRepository, useValue: repository },
-			{ provide: SettingMirrorUseCase, useValue: mirror },
+			{ provide: PullSettingsUseCase, useValue: pull },
+			{ provide: PushSettingsUseCase, useValue: push },
 			{ provide: SessionStore, useValue: { isAuthenticated } },
 			{ provide: NotificationService, useValue: notifications },
 		],
@@ -63,7 +70,8 @@ function configure(options: Options = {}) {
 
 	return {
 		repository,
-		mirror,
+		pull,
+		push,
 		notifications,
 		session: isAuthenticated,
 		store: TestBed.inject(SettingStore),
@@ -116,29 +124,29 @@ describe('SettingStore', () => {
 		});
 	});
 
-	describe('mirroring the account', () => {
+	describe('pulling the account', () => {
 		it('hands the readers the account settings when a session opens', async () => {
 			const pulled = [stored('MOVE_ANIMATION', 'always', NEW), stored('MOVE_LIFT', false, NEW)];
-			const { store, mirror, session } = configure({
+			const { store, pull, session } = configure({
 				pull: () => Promise.resolve({ rows: pulled, isChanged: true }),
 			});
 
 			await flush();
 
 			expect(store.arrived()).toStrictEqual([]);
-			expect(mirror.pull).not.toHaveBeenCalled();
+			expect(pull.execute).not.toHaveBeenCalled();
 
 			session.set(true);
 			await flush();
 
-			expect(mirror.pull).toHaveBeenCalledTimes(1);
+			expect(pull.execute).toHaveBeenCalledTimes(1);
 			expect(payloadOf(store.arrived(), 'MOVE_ANIMATION')).toBe('always');
 			expect(payloadOf(store.arrived(), 'MOVE_LIFT')).toBe(false);
 			expect(store.settingEntities()).toStrictEqual(pulled);
 		});
 
-		it('mirrors again when the session comes back after it expired', async () => {
-			const { mirror, session } = configure({ authenticated: true });
+		it('pulls again when the session comes back after it expired', async () => {
+			const { pull, session } = configure({ authenticated: true });
 
 			await flush();
 
@@ -148,30 +156,30 @@ describe('SettingStore', () => {
 			session.set(true);
 			await flush();
 
-			expect(mirror.pull).toHaveBeenCalledTimes(2);
+			expect(pull.execute).toHaveBeenCalledTimes(2);
 		});
 
-		it('mirrors only once for as long as the same session lasts', async () => {
-			const { mirror } = configure({ authenticated: true });
+		it('pulls only once for as long as the same session lasts', async () => {
+			const { pull } = configure({ authenticated: true });
 
 			await flush();
 			await flush();
 
-			expect(mirror.pull).toHaveBeenCalledTimes(1);
+			expect(pull.execute).toHaveBeenCalledTimes(1);
 		});
 
-		it('waits for the device rows before mirroring', async () => {
+		it('waits for the device rows before pulling', async () => {
 			const load = deferred<Setting[]>();
-			const { mirror } = configure({ load: () => load.promise, authenticated: true });
+			const { pull } = configure({ load: () => load.promise, authenticated: true });
 
 			await flush();
 
-			expect(mirror.pull).not.toHaveBeenCalled();
+			expect(pull.execute).not.toHaveBeenCalled();
 
 			load.resolve([]);
 			await flush();
 
-			expect(mirror.pull).toHaveBeenCalledTimes(1);
+			expect(pull.execute).toHaveBeenCalledTimes(1);
 		});
 
 		it('leaves the readers alone when the account changed nothing here', async () => {
@@ -189,7 +197,7 @@ describe('SettingStore', () => {
 
 		it('keeps the device settings when the account cannot be read', async () => {
 			const rows = [stored('MOVE_LIFT', false, OLD)];
-			const { store, mirror } = configure({
+			const { store, pull } = configure({
 				load: () => Promise.resolve(rows),
 				pull: () => Promise.reject(new Error('offline')),
 				authenticated: true,
@@ -197,7 +205,7 @@ describe('SettingStore', () => {
 
 			await flush();
 
-			expect(mirror.pull).toHaveBeenCalledTimes(1);
+			expect(pull.execute).toHaveBeenCalledTimes(1);
 			expect(store.arrived()).toBe(rows);
 			expect(store.settingEntities()).toStrictEqual(rows);
 		});
@@ -205,7 +213,7 @@ describe('SettingStore', () => {
 
 	describe('save', () => {
 		it('stores the change on the device and uploads it', async () => {
-			const { store, repository, mirror } = configure({ authenticated: true });
+			const { store, repository, push } = configure({ authenticated: true });
 			const lift = stored('MOVE_LIFT', false, NEW);
 
 			await flush();
@@ -213,12 +221,12 @@ describe('SettingStore', () => {
 			await flush();
 
 			expect(repository.upsert).toHaveBeenCalledWith('setting', lift);
-			expect(mirror.push).toHaveBeenCalledWith(lift);
+			expect(push.execute).toHaveBeenCalledWith([lift]);
 			expect(store.settingEntities()).toStrictEqual([lift]);
 		});
 
 		it('does not hand the readers their own change back', async () => {
-			const { store, mirror } = configure();
+			const { store, push } = configure();
 			const lift = stored('MOVE_LIFT', false, NEW);
 
 			await flush();
@@ -226,7 +234,7 @@ describe('SettingStore', () => {
 			const settled = Object.assign(stored('MOVE_LIFT', false, NEW), { syncedAt: NEW });
 			const before = store.arrived();
 
-			mirror.push.mockResolvedValueOnce(settled);
+			push.execute.mockResolvedValueOnce({ settled: [settled], isChanged: false });
 			store.save(lift);
 			await flush();
 
@@ -234,11 +242,11 @@ describe('SettingStore', () => {
 		});
 
 		it('hands the readers the value the account kept when it was newer', async () => {
-			const { store, mirror } = configure({ authenticated: true });
+			const { store, push } = configure({ authenticated: true });
 			const lift = stored('MOVE_LIFT', false, OLD);
 			const kept = stored('MOVE_LIFT', true, NEW);
 
-			mirror.push.mockResolvedValueOnce(kept);
+			push.execute.mockResolvedValueOnce({ settled: [kept], isChanged: true });
 
 			await flush();
 			store.save(lift);

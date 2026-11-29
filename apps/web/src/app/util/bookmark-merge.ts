@@ -154,3 +154,16 @@ function mergeHistory(left: BookmarkRow, right: BookmarkRow): readonly BookmarkH
 		(first, second) => first.createdAt.getTime() - second.createdAt.getTime(),
 	);
 }
+
+export function toHistoryEvent(
+	type: BookmarkRow['type'] | null,
+	createdAt: Date,
+	attemptUuid?: string,
+): BookmarkHistoryRow {
+	return {
+		uuid: crypto.randomUUID(),
+		type,
+		createdAt,
+		...(undefined === attemptUuid ? {} : { attemptUuid }),
+	};
+}

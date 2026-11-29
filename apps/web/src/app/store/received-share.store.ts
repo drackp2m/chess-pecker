@@ -5,9 +5,9 @@ import { Resettable } from '@app/definition/resettable.interface';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
-import { toShareRow } from '@app/use-case/share-mirror.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { hasAnswered } from '@app/util/challenge-standing';
+import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 
 interface ReceivedShareStoreProps {
 	shares: readonly ShareRow[];
@@ -97,7 +97,7 @@ export class ReceivedShareStore
 			const shares = await this.apiSdk.GET.puzzleShare('/received');
 
 			if (generation === this.generation) {
-				patchState(this, { shares: shares.map(toShareRow), isLoaded: true });
+				patchState(this, { shares: shares.map(PuzzleShareMapper.toRow), isLoaded: true });
 			}
 		} catch (error: unknown) {
 			if (!ApiCancelledError.is(error) && generation === this.generation) {

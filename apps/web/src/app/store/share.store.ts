@@ -11,8 +11,9 @@ import {
 
 import { Resettable } from '@app/definition/resettable.interface';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
+import { PuzzleShareRepository } from '@app/repository/puzzle-share.repository';
 import { SyncStore } from '@app/store/sync.store';
-import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
+import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 
 interface ShareStoreProps {
 	isLoading: boolean;
@@ -40,7 +41,7 @@ export class ShareStore
 	extends signalStore({ protectedState: false }, withState(initialState), withEntities(shareConfig))
 	implements Resettable
 {
-	private readonly mirror = inject(ShareMirrorUseCase);
+	private readonly repository = inject(PuzzleShareRepository);
 	private readonly syncStore = inject(SyncStore);
 
 	private readonly byPuzzle = computed(() => {
@@ -89,7 +90,9 @@ export class ShareStore
 	/** What was just sent, in before the pass that would have brought it back on its own. */
 	async record(share: PuzzleShare): Promise<void> {
 		try {
-			patchState(this, setEntity(await this.mirror.record(share), shareConfig));
+			const row = await this.repository.upsert('share', PuzzleShareMapper.toRow(share));
+
+			patchState(this, setEntity(row, shareConfig));
 		} catch (error: unknown) {
 			// The challenge is up: the copy catching up late is not worth telling anybody.
 			console.error('Could not store the challenge that was just sent', error);
@@ -108,7 +111,7 @@ export class ShareStore
 		patchState(this, { isLoading: true });
 
 		try {
-			patchState(this, setAllEntities([...(await this.mirror.read())], shareConfig));
+			patchState(this, setAllEntities(await this.repository.list('share'), shareConfig));
 		} catch (error: unknown) {
 			// Silent on purpose: the button simply says nothing about having shared, which is
 			// what it says on an exercise that was never shared either.

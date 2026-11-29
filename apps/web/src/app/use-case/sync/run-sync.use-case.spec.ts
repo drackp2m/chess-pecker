@@ -4,14 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncProgress, SyncReport } from '@app/definition/sync-progress.type';
 import { I18n } from '@app/i18n';
+import { CatalogCursorRepository } from '@app/repository/catalog-cursor.repository';
 import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repository';
+import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { SessionStore } from '@app/store/session.store';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
-import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
 import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
-import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
 import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
+import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
+import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
@@ -61,8 +63,7 @@ function syncStatus(canPush: boolean) {
 function configure(options: Options = {}) {
 	const calls: string[] = [];
 	const catalog = {
-		run: vi.fn(() => options.sweep?.promise ?? Promise.resolve()),
-		isSynced: vi.fn(() => Promise.resolve(false)),
+		execute: vi.fn(() => options.sweep?.promise ?? Promise.resolve()),
 	};
 	const pushAll = {
 		execute: vi.fn(() => {
@@ -90,11 +91,16 @@ function configure(options: Options = {}) {
 			{ provide: GetSyncSummaryUseCase, useValue: { execute: summary } },
 			{ provide: PushAllUseCase, useValue: pushAll },
 			{ provide: PullTrainingsUseCase, useValue: pullTrainings },
-			{ provide: PuzzleCatalogReplicaUseCase, useValue: catalog },
+			{ provide: PullPuzzleCatalogUseCase, useValue: catalog },
+			{ provide: CatalogCursorRepository, useValue: { find: () => Promise.resolve(undefined) } },
+			{ provide: PuzzleRepository, useValue: { countCatalog: () => Promise.resolve(0) } },
 			{ provide: RepairCycleUseCase, useValue: { repairAll: () => Promise.resolve([]) } },
 			{ provide: OrphanRepairUseCase, useValue: { execute: () => Promise.resolve(0) } },
-			{ provide: ShareMirrorUseCase, useValue: { pull: () => Promise.resolve() } },
-			{ provide: BookmarkMirrorUseCase, useValue: { pull: () => Promise.resolve([]) } },
+			{ provide: PullSharesUseCase, useValue: { execute: () => Promise.resolve() } },
+			{
+				provide: PullBookmarksUseCase,
+				useValue: { execute: () => Promise.resolve({ rows: [], isChanged: false }) },
+			},
 			{ provide: LocalDataRepository, useValue: { countPendingByEntity } },
 		],
 	});
@@ -189,7 +195,7 @@ describe('RunSyncUseCase, while the catalogue is being swept', () => {
 		void runSync.execute(() => undefined);
 
 		await vi.waitFor(() => {
-			expect(catalog.run).toHaveBeenCalledTimes(1);
+			expect(catalog.execute).toHaveBeenCalledTimes(1);
 		});
 
 		void withExclusiveLock(SYNC_LOCK, () => {

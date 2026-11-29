@@ -23,7 +23,6 @@ import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
 import { GetPuzzleShareUseCase } from '@app/use-case/get-puzzle-share.use-case';
 import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
-import { toShareRow } from '@app/use-case/share-mirror.use-case';
 import {
 	ChallengeStanding,
 	answeredCount,
@@ -31,6 +30,7 @@ import {
 	rankStandings,
 	verdictOf,
 } from '@app/util/challenge-standing';
+import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 
 @Component({
 	templateUrl: './challenge-result.page.html',
@@ -148,7 +148,7 @@ export class ChallengeResultPage implements OnInit {
 
 	private async refresh(): Promise<void> {
 		const fresh = await this.getPuzzleShareUseCase.execute(this.uuid);
-		const row = toShareRow(fresh);
+		const row = PuzzleShareMapper.toRow(fresh);
 
 		if ('sent' === this.direction) {
 			await this.shareStore.record(fresh);
