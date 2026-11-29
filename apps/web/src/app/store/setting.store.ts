@@ -1,6 +1,12 @@
 import { Injectable, effect, inject } from '@angular/core';
 import { patchState, signalStore, type, withState } from '@ngrx/signals';
-import { entityConfig, setAllEntities, setEntity, withEntities } from '@ngrx/signals/entities';
+import {
+	entityConfig,
+	setAllEntities,
+	setEntities,
+	setEntity,
+	withEntities,
+} from '@ngrx/signals/entities';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
@@ -8,7 +14,8 @@ import { Setting } from '@app/model/setting.model';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
-import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
+import { PullSettingsUseCase } from '@app/use-case/sync/pull-settings.use-case';
+import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 
 interface SettingStoreProps {
 	isLoading: boolean;
@@ -43,7 +50,8 @@ export class SettingStore extends signalStore(
 	private readonly settingRepository = inject(SettingRepository);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
-	private readonly mirror = inject(SettingMirrorUseCase);
+	private readonly pullSettingsUseCase = inject(PullSettingsUseCase);
+	private readonly pushSettingsUseCase = inject(PushSettingsUseCase);
 
 	private loaded: Promise<void> = Promise.resolve();
 
@@ -76,31 +84,27 @@ export class SettingStore extends signalStore(
 	}
 
 	private async push(setting: Setting): Promise<void> {
-		const stored = await this.mirror.push(setting);
+		const { settled, isChanged } = await this.pushSettingsUseCase.execute([setting]);
 
-		if (null === stored) {
-			return;
-		}
+		patchState(this, setEntities([...settled], settingConfig));
 
-		patchState(this, setEntity(stored, settingConfig));
-
-		if (stored.updatedAt.getTime() > setting.updatedAt.getTime()) {
+		if (isChanged) {
 			patchState(this, { arrived: this.settingEntities() });
 		}
 	}
 
 	private watchSession(): void {
-		let isMirrored = false;
+		let isPulled = false;
 
 		effect(() => {
 			if (!this.sessionStore.isAuthenticated()) {
-				isMirrored = false;
+				isPulled = false;
 
 				return;
 			}
 
-			if (!isMirrored) {
-				isMirrored = true;
+			if (!isPulled) {
+				isPulled = true;
 
 				void this.pull();
 			}
@@ -111,7 +115,7 @@ export class SettingStore extends signalStore(
 		try {
 			await this.loaded;
 
-			const { rows, isChanged } = await this.mirror.pull();
+			const { rows, isChanged } = await this.pullSettingsUseCase.execute();
 
 			patchState(
 				this,
@@ -119,7 +123,7 @@ export class SettingStore extends signalStore(
 				isChanged ? { arrived: rows } : {},
 			);
 		} catch (error: unknown) {
-			console.error('Could not mirror the stored settings', error);
+			console.error('Could not pull the stored settings', error);
 		}
 	}
 

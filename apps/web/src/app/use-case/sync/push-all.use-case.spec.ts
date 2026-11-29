@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncProgress } from '@app/definition/sync-progress.type';
 import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repository';
-import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
-import { SettingMirrorUseCase } from '@app/use-case/setting-mirror.use-case';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
+import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
+import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 import { PushTrainingsUseCase, SyncPushReport } from '@app/use-case/sync/push-trainings.use-case';
 
 const PUSHED: SyncPushReport = {
@@ -21,17 +21,17 @@ function configure(pushed: SyncPushReport = PUSHED) {
 		vi.fn(() => {
 			calls.push(name);
 
-			return Promise.resolve();
+			return Promise.resolve({ settled: [], isChanged: false });
 		});
 	const trainings = { execute: vi.fn(() => Promise.resolve(pushed)) };
-	const bookmarks = { push: record('bookmarks') };
-	const settings = { pushPending: record('settings') };
+	const bookmarks = { execute: record('bookmarks') };
+	const settings = { execute: record('settings') };
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: PushTrainingsUseCase, useValue: trainings },
-			{ provide: BookmarkMirrorUseCase, useValue: bookmarks },
-			{ provide: SettingMirrorUseCase, useValue: settings },
+			{ provide: PushBookmarksUseCase, useValue: bookmarks },
+			{ provide: PushSettingsUseCase, useValue: settings },
 			{
 				provide: LocalDataRepository,
 				useValue: { countPendingByEntity: () => Promise.resolve(NO_PENDING) },
@@ -52,7 +52,7 @@ describe('PushAllUseCase', () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const { pushAll, bookmarks, calls } = configure();
 
-		bookmarks.push.mockRejectedValueOnce(new Error('offline'));
+		bookmarks.execute.mockRejectedValueOnce(new Error('offline'));
 
 		await expect(pushAll.execute(() => undefined)).resolves.toBe(false);
 		expect(calls).toEqual(['settings']);
@@ -64,7 +64,7 @@ describe('PushAllUseCase', () => {
 		const { pushAll, settings } = configure();
 		const reports: Partial<SyncProgress>[] = [];
 
-		settings.pushPending.mockRejectedValueOnce(new Error('offline'));
+		settings.execute.mockRejectedValueOnce(new Error('offline'));
 
 		await pushAll.execute((progress) => {
 			reports.push(progress);

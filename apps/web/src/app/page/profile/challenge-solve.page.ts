@@ -9,10 +9,10 @@ import { Puzzle } from '@app/definition/puzzle.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
-import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { puzzleShareResult } from '@app/page/puzzle/store/puzzle/share-result';
+import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
 import { NotificationService } from '@app/service/notification.service';
@@ -20,9 +20,9 @@ import { PageLoadStore } from '@app/store/page-load.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { SessionStore } from '@app/store/session.store';
 import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
-import { toShareRow } from '@app/use-case/share-mirror.use-case';
 import { SubmitPuzzleShareAttemptUseCase } from '@app/use-case/submit-puzzle-share-attempt.use-case';
 import { hasAnswered } from '@app/util/challenge-standing';
+import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 
 @Component({
 	templateUrl: './challenge-solve.page.html',
@@ -194,7 +194,7 @@ export class ChallengeSolvePage implements OnInit {
 		);
 
 		for (const share of saved) {
-			this.receivedStore.upsert(toShareRow(share));
+			this.receivedStore.upsert(PuzzleShareMapper.toRow(share));
 		}
 
 		this.notificationService.notify(
