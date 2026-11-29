@@ -7,7 +7,7 @@ import {
 	LocalStoreName,
 	SETTING_ENTITY,
 	SYNC_CURSOR_ENTITY,
-	isClearedOnLogOut,
+	isClearedOnLogout,
 	keysOf,
 } from '@app/definition/entity-policy.constant';
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
@@ -121,15 +121,15 @@ export function pendingTable<M extends TransactionMode>(
 }
 
 const userStores: readonly LocalStoreName[] = keysOf(LOCAL_STORE_ENTITY).filter((store) =>
-	isClearedOnLogOut(LOCAL_STORE_ENTITY[store]),
+	isClearedOnLogout(LOCAL_STORE_ENTITY[store]),
 );
 
 const userSettings: readonly SettingTypeKey[] = keysOf(SETTING_ENTITY).filter((key) =>
-	isClearedOnLogOut(SETTING_ENTITY[key]),
+	isClearedOnLogout(SETTING_ENTITY[key]),
 );
 
 const userCursors: readonly SyncCursorKey[] = keysOf(SYNC_CURSOR_ENTITY).filter((key) =>
-	isClearedOnLogOut(SYNC_CURSOR_ENTITY[key]),
+	isClearedOnLogout(SYNC_CURSOR_ENTITY[key]),
 );
 
 const clearedStores: StoreNames<AppSchema>[] = [...userStores, 'setting', 'syncCursor'];

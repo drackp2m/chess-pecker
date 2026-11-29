@@ -30,7 +30,7 @@ interface Options {
 	readonly answer?: boolean;
 }
 
-const LOGGING_IN: DiscardContext = { action: 'log-in', owner: undefined };
+const LOGGING_IN: DiscardContext = { action: 'login', owner: undefined };
 
 const STORES = [
 	ActivityStore,
@@ -160,14 +160,14 @@ describe('DiscardLocalDataUseCase.resettable', () => {
 	});
 
 	it.each(
-		entitiesWhere(({ localData, onLogOut }) => 'memory' === localData && 'keep' !== onLogOut),
+		entitiesWhere(({ localData, onLogout }) => 'memory' === localData && 'keep' !== onLogout),
 	)('has a store to empty for %s, which lives only in memory', (entity) => {
 		const { discard } = configure();
 
 		expect(discard.resettable[entity].length).toBeGreaterThan(0);
 	});
 
-	it.each(entitiesWhere(({ onLogOut }) => 'keep' === onLogOut))(
+	it.each(entitiesWhere(({ onLogout }) => 'keep' === onLogout))(
 		'has nothing to empty for %s, which outlives the session',
 		(entity) => {
 			const { discard } = configure();

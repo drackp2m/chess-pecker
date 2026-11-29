@@ -5,7 +5,7 @@ import {
 	DiscardAction,
 	DiscardLocalDataModalComponent,
 } from '@app/component/discard-local-data-modal/discard-local-data-modal.component';
-import { ENTITIES, Entity, isClearedOnLogOut } from '@app/definition/entity-policy.constant';
+import { ENTITIES, Entity, isClearedOnLogout } from '@app/definition/entity-policy.constant';
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { Resettable } from '@app/definition/resettable.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
@@ -71,7 +71,7 @@ export class DiscardLocalDataUseCase {
 	async execute(): Promise<void> {
 		await withExclusiveLock(SYNC_LOCK, () => this.localDataRepository.clearUserData());
 
-		for (const entity of ENTITIES.filter(isClearedOnLogOut)) {
+		for (const entity of ENTITIES.filter(isClearedOnLogout)) {
 			for (const store of this.resettable[entity]) {
 				store.reset();
 			}
