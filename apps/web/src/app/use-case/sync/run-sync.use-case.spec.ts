@@ -1,0 +1,205 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { SyncProgress, SyncReport } from '@app/definition/sync-progress.type';
+import { I18n } from '@app/i18n';
+import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repository';
+import { SessionStore } from '@app/store/session.store';
+import { BookmarkMirrorUseCase } from '@app/use-case/bookmark-mirror.use-case';
+import { PuzzleCatalogReplicaUseCase } from '@app/use-case/puzzle-catalog-replica.use-case';
+import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
+import { ShareMirrorUseCase } from '@app/use-case/share-mirror.use-case';
+import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
+import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
+import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
+import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
+import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
+
+const CATALOG = { version: 'v1', total: 2 };
+
+interface Gate {
+	readonly promise: Promise<void>;
+	readonly open: () => void;
+}
+
+interface Options {
+	readonly authenticated?: boolean;
+	readonly canPush?: boolean;
+	readonly summary?: () => Promise<unknown>;
+	readonly sweep?: Gate;
+}
+
+function gate(): Gate {
+	let open: () => void = () => undefined;
+	const promise = new Promise<void>((resolve) => {
+		open = resolve;
+	});
+
+	return {
+		promise,
+		open: () => {
+			open();
+		},
+	};
+}
+
+function answeredWith(status: number): HttpErrorResponse {
+	return new HttpErrorResponse({ status, error: null });
+}
+
+function syncStatus(canPush: boolean) {
+	return {
+		summary: { catalog: CATALOG, shares: { cursor: null, count: 0 }, partialCycles: [] },
+		canPush,
+		behind: [],
+		treeCursor: undefined,
+	};
+}
+
+function configure(options: Options = {}) {
+	const calls: string[] = [];
+	const catalog = {
+		run: vi.fn(() => options.sweep?.promise ?? Promise.resolve()),
+		isSynced: vi.fn(() => Promise.resolve(false)),
+	};
+	const pushAll = {
+		execute: vi.fn(() => {
+			calls.push('push');
+
+			return Promise.resolve(false);
+		}),
+	};
+	const pullTrainings = {
+		execute: vi.fn(() => {
+			calls.push('pull');
+
+			return Promise.resolve({ trainings: 0, rows: 0, interrupted: false });
+		}),
+	};
+	const countPendingByEntity = vi.fn(() => Promise.resolve(NO_PENDING));
+	const summary = options.summary ?? (() => Promise.resolve(syncStatus(options.canPush ?? true)));
+
+	TestBed.configureTestingModule({
+		providers: [
+			{
+				provide: SessionStore,
+				useValue: { isAuthenticated: () => options.authenticated ?? true },
+			},
+			{ provide: GetSyncSummaryUseCase, useValue: { execute: summary } },
+			{ provide: PushAllUseCase, useValue: pushAll },
+			{ provide: PullTrainingsUseCase, useValue: pullTrainings },
+			{ provide: PuzzleCatalogReplicaUseCase, useValue: catalog },
+			{ provide: RepairCycleUseCase, useValue: { repairAll: () => Promise.resolve([]) } },
+			{ provide: OrphanRepairUseCase, useValue: { execute: () => Promise.resolve(0) } },
+			{ provide: ShareMirrorUseCase, useValue: { pull: () => Promise.resolve() } },
+			{ provide: BookmarkMirrorUseCase, useValue: { pull: () => Promise.resolve([]) } },
+			{ provide: LocalDataRepository, useValue: { countPendingByEntity } },
+		],
+	});
+
+	return {
+		calls,
+		catalog,
+		pushAll,
+		countPendingByEntity,
+		runSync: TestBed.inject(RunSyncUseCase),
+	};
+}
+
+function collect(): { reports: Partial<SyncProgress>[]; report: SyncReport } {
+	const reports: Partial<SyncProgress>[] = [];
+
+	return {
+		reports,
+		report: (progress) => {
+			reports.push(progress);
+		},
+	};
+}
+
+describe('RunSyncUseCase', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		TestBed.resetTestingModule();
+	});
+
+	it('ends offline without pushing when the summary never answers', async () => {
+		const { runSync, pushAll } = configure({ summary: () => Promise.reject(answeredWith(503)) });
+		const { reports, report } = collect();
+
+		await expect(runSync.execute(report)).resolves.toBe('offline');
+		expect(pushAll.execute).not.toHaveBeenCalled();
+		expect(reports).toContainEqual({ error: expect.anything() });
+	});
+
+	it('ends failed without pushing when the server refuses the summary', async () => {
+		const { runSync, pushAll } = configure({ summary: () => Promise.reject(answeredWith(401)) });
+
+		await expect(runSync.execute(() => undefined)).resolves.toBe('failed');
+		expect(pushAll.execute).not.toHaveBeenCalled();
+	});
+
+	it('ends failed and says so when something it did not expect breaks the pass', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { runSync, countPendingByEntity } = configure();
+		const { reports, report } = collect();
+
+		countPendingByEntity.mockRejectedValueOnce(new Error('the database is closed'));
+
+		await expect(runSync.execute(report)).resolves.toBe('failed');
+		expect(reports.at(-1)).toEqual({
+			error: expect.objectContaining({ key: I18n.common.SYNC_FAILED }),
+		});
+		expect(logged).toHaveBeenCalled();
+	});
+
+	it('pulls but never pushes to a server on a newer model', async () => {
+		const { runSync, calls } = configure({ canPush: false });
+
+		await expect(runSync.execute(() => undefined)).resolves.toBe('ready');
+		expect(calls).toEqual(['pull']);
+	});
+
+	it('pushes before it pulls', async () => {
+		const { runSync, calls } = configure();
+
+		await expect(runSync.execute(() => undefined)).resolves.toBe('ready');
+		expect(calls).toEqual(['push', 'pull']);
+	});
+});
+
+describe('RunSyncUseCase, while the catalogue is being swept', () => {
+	let sweep = gate();
+
+	afterEach(() => {
+		sweep.open();
+		sweep = gate();
+		TestBed.resetTestingModule();
+	});
+
+	it.each([
+		{ label: 'with a session', authenticated: true },
+		{ label: 'without a session', authenticated: false },
+	])('lets the sync lock go before sweeping the catalogue, $label', async ({ authenticated }) => {
+		const { catalog, runSync } = configure({ authenticated, sweep });
+		let entered = false;
+
+		void runSync.execute(() => undefined);
+
+		await vi.waitFor(() => {
+			expect(catalog.run).toHaveBeenCalledTimes(1);
+		});
+
+		void withExclusiveLock(SYNC_LOCK, () => {
+			entered = true;
+
+			return Promise.resolve();
+		});
+
+		await vi.waitFor(() => {
+			expect(entered).toBe(true);
+		});
+	});
+});

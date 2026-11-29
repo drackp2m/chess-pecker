@@ -11,7 +11,6 @@ import {
 	pendingTable,
 } from '@app/repository/local-data.repository';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
-import { requeued } from '@app/util/sync/local-record';
 
 export interface EntityRejection {
 	readonly uuid: string;
@@ -47,11 +46,11 @@ export interface SyncAuditReport {
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncAuditUseCase {
+export class GetSyncAuditUseCase {
 	private readonly localData = inject(LocalDataRepository);
 	private readonly cursors = inject(SyncCursorRepository);
 
-	async read(): Promise<SyncAuditReport> {
+	async execute(): Promise<SyncAuditReport> {
 		const [audit, stored] = await Promise.all([
 			this.audit(SyncPolicy.rejectionSampleSize),
 			this.cursors.list('syncCursor'),
@@ -69,24 +68,6 @@ export class SyncAuditUseCase {
 				rejections.map((rejection) => ({ ...rejection, entity })),
 			),
 		};
-	}
-
-	async requeueRejected(): Promise<number> {
-		const pendingSince = new Date();
-
-		return this.localData.transaction(SYNC_STORES, 'readwrite', async (transaction) => {
-			let count = 0;
-
-			for (const entity of SYNC_ENTITIES) {
-				const table = pendingTable(transaction, entity);
-				const rejected = await table.listBy('rejectedAt');
-
-				await table.upsertMany(rejected.map((row) => requeued(row, pendingSince)));
-				count += rejected.length;
-			}
-
-			return count;
-		});
 	}
 
 	private async audit(sampleSize: number): Promise<SyncAudit> {

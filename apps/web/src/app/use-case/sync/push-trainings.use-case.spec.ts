@@ -4,12 +4,18 @@ import type { PushTrainingResult, SyncEntity } from '@chesspecker/api-definition
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import {
+	BuildTrainingPushUseCase,
+	TrainingTreePush,
+} from '@app/use-case/sync/build-training-push.use-case';
+import { ConfirmPushUseCase } from '@app/use-case/sync/confirm-push.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
+import { RejectPushUseCase } from '@app/use-case/sync/reject-push.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
-import { SyncConfirmCount, SyncConfirmUseCase } from '@app/use-case/sync/sync-confirm.use-case';
-import { TrainingTreePush, TrainingTreeUseCase } from '@app/use-case/sync/training-tree.use-case';
+import { SyncConfirmCount } from '@app/util/sync/push-settlement';
 import { SyncManifest } from '@app/util/sync/sync-manifest';
 
 const TRAINING = 'local-training';
@@ -92,12 +98,14 @@ function configure(options: Options = {}) {
 		return 1 === built ? treePush(uuid) : undefined;
 	};
 
-	const trees = {
-		listPending: vi
+	const repository = {
+		listPendingUuids: vi
 			.fn()
 			.mockResolvedValueOnce(options.pending ?? [TRAINING])
 			.mockResolvedValue(options.pendingAfter ?? []),
-		build: vi.fn((uuid: string) => Promise.resolve((options.build ?? buildOnce)(uuid))),
+	};
+	const buildPush = {
+		execute: vi.fn((uuid: string) => Promise.resolve((options.build ?? buildOnce)(uuid))),
 	};
 	const remote = {
 		pushTraining: vi.fn(() => {
@@ -113,14 +121,16 @@ function configure(options: Options = {}) {
 			return Promise.resolve();
 		}),
 	};
-	const confirmer = {
+	const confirmPush = {
 		execute: vi.fn(() => {
 			calls.push('confirm');
 
 			return Promise.resolve(options.settled ?? { confirmed: 1, rejected: 0 });
 		}),
-		rejectAll: vi.fn(() => {
-			calls.push('rejectAll');
+	};
+	const rejectPush = {
+		execute: vi.fn(() => {
+			calls.push('reject');
 
 			return Promise.resolve(options.refused ?? { confirmed: 0, rejected: 1 });
 		}),
@@ -128,15 +138,26 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: TrainingTreeUseCase, useValue: trees },
+			{ provide: TrainingRepository, useValue: repository },
+			{ provide: BuildTrainingPushUseCase, useValue: buildPush },
 			{ provide: ApiSdkService, useValue: { POST: { sync: remote.pushTraining } } },
 			{ provide: RekeyUseCase, useValue: rekey },
-			{ provide: SyncConfirmUseCase, useValue: confirmer },
+			{ provide: ConfirmPushUseCase, useValue: confirmPush },
+			{ provide: RejectPushUseCase, useValue: rejectPush },
 			{ provide: OrphanRepairUseCase, useValue: { execute: vi.fn(() => Promise.resolve(0)) } },
 		],
 	});
 
-	return { calls, trees, remote, rekey, confirmer, push: TestBed.inject(PushTrainingsUseCase) };
+	return {
+		calls,
+		repository,
+		buildPush,
+		remote,
+		rekey,
+		confirmPush,
+		rejectPush,
+		push: TestBed.inject(PushTrainingsUseCase),
+	};
 }
 
 describe('PushTrainingsUseCase', () => {
@@ -152,7 +173,7 @@ describe('PushTrainingsUseCase', () => {
 
 	describe('when the server answers with its own error', () => {
 		it('leaves the rows pending instead of marking them refused', async () => {
-			const { push, rekey, confirmer } = configure({
+			const { push, rekey, confirmPush, rejectPush } = configure({
 				send: () => Promise.reject(answeredWith(500)),
 			});
 			const report = push.execute();
@@ -164,8 +185,8 @@ describe('PushTrainingsUseCase', () => {
 				rejected: 0,
 				interrupted: true,
 			});
-			expect(confirmer.rejectAll).not.toHaveBeenCalled();
-			expect(confirmer.execute).not.toHaveBeenCalled();
+			expect(rejectPush.execute).not.toHaveBeenCalled();
+			expect(confirmPush.execute).not.toHaveBeenCalled();
 			expect(rekey.execute).not.toHaveBeenCalled();
 		});
 
@@ -189,7 +210,7 @@ describe('PushTrainingsUseCase', () => {
 		});
 
 		it('leaves the trees behind it for the pass that comes', async () => {
-			const { push, trees } = configure({
+			const { push, buildPush } = configure({
 				pending: [TRAINING, OTHER_TRAINING],
 				send: () => Promise.reject(answeredWith(503)),
 			});
@@ -198,14 +219,14 @@ describe('PushTrainingsUseCase', () => {
 			await vi.runAllTimersAsync();
 
 			await expect(report).resolves.toMatchObject({ interrupted: true });
-			expect(trees.build).toHaveBeenCalledTimes(1);
-			expect(trees.build).toHaveBeenCalledWith(TRAINING);
+			expect(buildPush.execute).toHaveBeenCalledTimes(1);
+			expect(buildPush.execute).toHaveBeenCalledWith(TRAINING);
 		});
 	});
 
 	describe('when the server refuses the tree', () => {
 		it('marks everything that travelled with the reason it came back with', async () => {
-			const { push, confirmer, rekey } = configure({
+			const { push, rejectPush, rekey } = configure({
 				send: () => Promise.reject(answeredWith(422, { message: { training: 'unknown goal' } })),
 			});
 
@@ -213,7 +234,7 @@ describe('PushTrainingsUseCase', () => {
 				rejected: 1,
 				interrupted: false,
 			});
-			expect(confirmer.rejectAll).toHaveBeenCalledWith(
+			expect(rejectPush.execute).toHaveBeenCalledWith(
 				expect.objectContaining({ trainingUuid: TRAINING }),
 				'training/unknown goal',
 			);
@@ -221,11 +242,11 @@ describe('PushTrainingsUseCase', () => {
 		});
 
 		it('falls back to the status when the answer carries no reason', async () => {
-			const { push, confirmer } = configure({ send: () => Promise.reject(answeredWith(409)) });
+			const { push, rejectPush } = configure({ send: () => Promise.reject(answeredWith(409)) });
 
 			await push.execute();
 
-			expect(confirmer.rejectAll).toHaveBeenCalledWith(expect.anything(), 'HTTP 409');
+			expect(rejectPush.execute).toHaveBeenCalledWith(expect.anything(), 'HTTP 409');
 		});
 
 		it('does not try the same request again', async () => {
@@ -264,7 +285,7 @@ describe('PushTrainingsUseCase', () => {
 	});
 
 	it('asks for what is left under the uuid the server just handed out', async () => {
-		const { push, trees } = configure({
+		const { push, buildPush } = configure({
 			send: () =>
 				Promise.resolve(
 					answer({ uuids: { ...emptyUuids(), training: { [TRAINING]: SERVER_TRAINING } } }),
@@ -273,8 +294,8 @@ describe('PushTrainingsUseCase', () => {
 
 		await push.execute();
 
-		expect(trees.build).toHaveBeenNthCalledWith(1, TRAINING);
-		expect(trees.build).toHaveBeenNthCalledWith(2, SERVER_TRAINING);
+		expect(buildPush.execute).toHaveBeenNthCalledWith(1, TRAINING);
+		expect(buildPush.execute).toHaveBeenNthCalledWith(2, SERVER_TRAINING);
 	});
 
 	it('sends nothing when the tree has nothing left to send', async () => {

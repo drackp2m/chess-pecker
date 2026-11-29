@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
+import { SyncReport } from '@app/definition/sync-progress.type';
 import { I18n } from '@app/i18n';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
-import { SyncCycleUseCase, SyncReport } from '@app/use-case/sync/sync-cycle.use-case';
+import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
+import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
 
 type CycleRun = (report: SyncReport) => Promise<SyncPhase>;
 
@@ -18,7 +20,8 @@ function configure(execute: CycleRun): SyncStore {
 	TestBed.configureTestingModule({
 		providers: [
 			SyncStore,
-			{ provide: SyncCycleUseCase, useValue: { execute: vi.fn(execute), flush: vi.fn() } },
+			{ provide: RunSyncUseCase, useValue: { execute: vi.fn(execute) } },
+			{ provide: PushAllUseCase, useValue: { execute: vi.fn() } },
 			{
 				provide: SessionStore,
 				useValue: { isAuthenticated: () => false, status: () => 'anonymous' },

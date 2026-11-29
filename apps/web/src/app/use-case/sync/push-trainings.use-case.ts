@@ -3,17 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult } from '@chesspecker/api-definitions';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
+import { TrainingRepository } from '@app/repository/training.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
-import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
-import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import {
-	NOTHING_SETTLED,
-	SyncConfirmCount,
-	SyncConfirmUseCase,
-	addSettled,
-} from '@app/use-case/sync/sync-confirm.use-case';
-import { TrainingTreePush, TrainingTreeUseCase } from '@app/use-case/sync/training-tree.use-case';
+	BuildTrainingPushUseCase,
+	TrainingTreePush,
+} from '@app/use-case/sync/build-training-push.use-case';
+import { ConfirmPushUseCase } from '@app/use-case/sync/confirm-push.use-case';
+import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
+import { RejectPushUseCase } from '@app/use-case/sync/reject-push.use-case';
+import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import { HttpError } from '@app/util/http-error';
+import { NOTHING_SETTLED, SyncConfirmCount, addSettled } from '@app/util/sync/push-settlement';
 
 export interface SyncPushReport {
 	readonly confirmed: number;
@@ -54,10 +55,12 @@ const REFUSING_STATUS = new Set([400, 403, 409, 413, 422]);
 	providedIn: 'root',
 })
 export class PushTrainingsUseCase {
-	private readonly trees = inject(TrainingTreeUseCase);
+	private readonly repository = inject(TrainingRepository);
+	private readonly buildTrainingPushUseCase = inject(BuildTrainingPushUseCase);
 	private readonly apiSdk = inject(ApiSdkService);
 	private readonly rekey = inject(RekeyUseCase);
-	private readonly confirmer = inject(SyncConfirmUseCase);
+	private readonly confirmPushUseCase = inject(ConfirmPushUseCase);
+	private readonly rejectPushUseCase = inject(RejectPushUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
 
 	async execute(): Promise<SyncPushReport> {
@@ -66,7 +69,7 @@ export class PushTrainingsUseCase {
 
 		await this.reattachOrphans();
 
-		for (const trainingUuid of await this.trees.listPending()) {
+		for (const trainingUuid of await this.repository.listPendingUuids()) {
 			const outcome = await this.pushTraining(trainingUuid);
 
 			settled = addSettled(settled, outcome.settled);
@@ -79,7 +82,7 @@ export class PushTrainingsUseCase {
 			}
 		}
 
-		const pending = await this.trees.listPending();
+		const pending = await this.repository.listPendingUuids();
 
 		return { ...settled, pendingTrainings: pending.length, interrupted };
 	}
@@ -98,7 +101,7 @@ export class PushTrainingsUseCase {
 		let settled = NOTHING_SETTLED;
 
 		for (let request = 0; request < SyncPolicy.maxRequestsPerRun; request += 1) {
-			const push = await this.trees.build(trainingUuid);
+			const push = await this.buildTrainingPushUseCase.execute(trainingUuid);
 
 			if (undefined === push) {
 				break;
@@ -126,7 +129,7 @@ export class PushTrainingsUseCase {
 		}
 
 		if ('refused' === answer.kind) {
-			const settled = await this.confirmer.rejectAll(push, answer.reason);
+			const settled = await this.rejectPushUseCase.execute(push, answer.reason);
 
 			return { settled, interrupted: false, trainingUuid: undefined };
 		}
@@ -136,7 +139,7 @@ export class PushTrainingsUseCase {
 		await this.rekey.execute(push.trainingUuid, answer.result.uuids);
 
 		return {
-			settled: await this.confirmer.execute(push, answer.result),
+			settled: await this.confirmPushUseCase.execute(push, answer.result),
 			interrupted: false,
 			trainingUuid: answer.result.uuids.training[push.trainingUuid],
 		};

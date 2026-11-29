@@ -7,10 +7,7 @@ import type {
 	PushTrainingNode,
 	PushTrainingRequest,
 } from '@chesspecker/api-definitions';
-import { StoreNames } from 'idb';
 
-import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
-import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import {
 	CalibrationRoundRow,
 	TrainingPuzzleRow,
@@ -33,7 +30,6 @@ import {
 	setNodes,
 	setRefs,
 } from '@app/util/sync/tree-nodes';
-import { pendingTrainings } from '@app/util/sync/tree-owners';
 import { expectedCycleItems } from '@app/util/whole-cycle';
 
 /** A tree ready to push, with the list its response will have to confirm. */
@@ -43,8 +39,6 @@ export interface TrainingTreePush {
 	readonly manifest: SyncManifest;
 }
 
-const PENDING_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
-
 /**
  * A training's tree as it travels: the branches holding something to push, and above them
  * only the parents those need to be named by. A row already up says nothing the server does
@@ -53,18 +47,11 @@ const PENDING_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
 @Injectable({
 	providedIn: 'root',
 })
-export class TrainingTreeUseCase {
+export class BuildTrainingPushUseCase {
 	private readonly repository = inject(LocalDataRepository);
 
-	/** The trainings with something to push, read straight off the pending index. */
-	async listPending(): Promise<readonly string[]> {
-		return this.repository.transaction(PENDING_STORES, 'readonly', (transaction) =>
-			pendingTrainings(transaction),
-		);
-	}
-
 	/** `undefined` when the tree has nothing left to push, or was refused whole. */
-	async build(trainingUuid: string): Promise<TrainingTreePush | undefined> {
+	async execute(trainingUuid: string): Promise<TrainingTreePush | undefined> {
 		const training = await this.repository.find('training', trainingUuid);
 
 		if (undefined === training || isRejected(training)) {

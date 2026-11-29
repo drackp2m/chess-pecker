@@ -10,7 +10,9 @@ import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { I18n, i18nRef } from '@app/i18n';
 import { NO_PENDING, PendingCount } from '@app/repository/local-data.repository';
 import { SessionStore } from '@app/store/session.store';
-import { SyncCycleUseCase } from '@app/use-case/sync/sync-cycle.use-case';
+import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
+import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
+import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
 interface SyncStoreProps {
 	phase: SyncPhase;
@@ -50,7 +52,7 @@ const initialState: SyncStoreProps = {
 
 /**
  * The gate boot passes through, and the only thing to read to know the replica is current.
- * `SyncCycleUseCase` runs the cycle; only its state lives here.
+ * `RunSyncUseCase` runs the pass; only its state lives here.
  */
 @Injectable({
 	providedIn: 'root',
@@ -67,7 +69,8 @@ export class SyncStore
 		TREE_SYNC_ENTITIES.some((entity) => this.behind().includes(entity)),
 	);
 
-	private readonly cycle = inject(SyncCycleUseCase);
+	private readonly runSyncUseCase = inject(RunSyncUseCase);
+	private readonly pushAllUseCase = inject(PushAllUseCase);
 	private readonly session = inject(SessionStore);
 	private readonly injector = inject(Injector);
 
@@ -116,8 +119,11 @@ export class SyncStore
 		}
 
 		try {
-			await this.cycle.flush((progress) => {
-				patchState(this, progress);
+			await withExclusiveLock(SYNC_LOCK, async () => {
+				await this.pushAllUseCase.execute((progress) => {
+					patchState(this, progress);
+				});
+				patchState(this, { phase: 'ready' });
 			});
 		} catch (error) {
 			console.error('Could not upload what was pending', error);
@@ -220,7 +226,7 @@ export class SyncStore
 		patchState(this, { uploaded: 0, rejected: 0, downloaded: 0, error: null });
 
 		try {
-			const phase = await this.cycle.execute((progress) => {
+			const phase = await this.runSyncUseCase.execute((progress) => {
 				patchState(this, progress);
 
 				if (this.isReplicaComplete()) {

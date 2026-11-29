@@ -1,23 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult, SyncEntity, SyncRejection } from '@chesspecker/api-definitions';
-import { StoreNames } from 'idb';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { PendingRow, PendingTable } from '@app/repository/definition/pending-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
-import { TrainingTreePush } from '@app/use-case/sync/training-tree.use-case';
-import { confirmed, rejected } from '@app/util/sync/local-record';
-
-export interface SyncConfirmCount {
-	readonly confirmed: number;
-	readonly rejected: number;
-}
-
-type ConfirmTable = PendingTable<'readwrite'>;
-
-type Settle = (row: PendingRow) => PendingRow | undefined;
+import { TrainingTreePush } from '@app/use-case/sync/build-training-push.use-case';
+import {
+	NOTHING_SETTLED,
+	SETTLE_STORES,
+	SyncConfirmCount,
+	addSettled,
+	refusing,
+	sealing,
+	settleRow,
+} from '@app/util/sync/push-settlement';
 
 type ConfirmTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 
@@ -28,17 +25,6 @@ interface Settlement {
 	readonly reasons: ReadonlyMap<string, string>;
 }
 
-const CONFIRM_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES];
-
-export const NOTHING_SETTLED: SyncConfirmCount = { confirmed: 0, rejected: 0 };
-
-export function addSettled(left: SyncConfirmCount, right: SyncConfirmCount): SyncConfirmCount {
-	return {
-		confirmed: left.confirmed + right.confirmed,
-		rejected: left.rejected + right.rejected,
-	};
-}
-
 /**
  * What a push response writes back: what landed is sealed, what never will is marked with
  * its reason. It runs after the rekey, so confirmed rows already live under server uuids.
@@ -46,7 +32,7 @@ export function addSettled(left: SyncConfirmCount, right: SyncConfirmCount): Syn
 @Injectable({
 	providedIn: 'root',
 })
-export class SyncConfirmUseCase {
+export class ConfirmPushUseCase {
 	private readonly repository = inject(LocalDataRepository);
 
 	async execute(push: TrainingTreePush, result: PushTrainingResult): Promise<SyncConfirmCount> {
@@ -56,7 +42,7 @@ export class SyncConfirmUseCase {
 			reasons: toReasons(result.rejected),
 		};
 
-		return this.repository.transaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
+		return this.repository.transaction(SETTLE_STORES, 'readwrite', async (transaction) => {
 			let settled = NOTHING_SETTLED;
 
 			for (const entity of SYNC_ENTITIES) {
@@ -64,28 +50,6 @@ export class SyncConfirmUseCase {
 			}
 
 			return settled;
-		});
-	}
-
-	/**
-	 * A 4xx over the whole tree is not a data clash but a request the server will never take,
-	 * so everything inside it stops being retried.
-	 */
-	async rejectAll(push: TrainingTreePush, reason: string): Promise<SyncConfirmCount> {
-		const rejectedAt = new Date();
-
-		return this.repository.transaction(CONFIRM_STORES, 'readwrite', async (transaction) => {
-			let count = 0;
-
-			for (const entity of SYNC_ENTITIES) {
-				const table = pendingTable(transaction, entity);
-
-				for (const [uuid, sentAt] of push.manifest[entity]) {
-					count += await settleRow(table, uuid, refusing(sentAt, rejectedAt, reason));
-				}
-			}
-
-			return { confirmed: 0, rejected: count };
 		});
 	}
 }
@@ -121,32 +85,6 @@ async function settleEntity(
 	}
 
 	return settled;
-}
-
-/** `0` when the row is gone: another tab may have taken it while the push was in flight. */
-async function settleRow(table: ConfirmTable, uuid: string, settle: Settle): Promise<number> {
-	const row = await table.find(uuid);
-	const settled = undefined === row ? undefined : settle(row);
-
-	if (undefined === settled) {
-		return 0;
-	}
-
-	await table.upsert(settled);
-
-	return 1;
-}
-
-function sealing(sentAt: number, syncedAt: Date): Settle {
-	return (row) => (isAsSent(row, sentAt) ? confirmed(row, syncedAt) : { ...row, syncedAt });
-}
-
-function refusing(sentAt: number, rejectedAt: Date, reason: string): Settle {
-	return (row) => (isAsSent(row, sentAt) ? rejected(row, rejectedAt, reason) : undefined);
-}
-
-function isAsSent(row: PendingRow, sentAt: number): boolean {
-	return row.updatedAt.getTime() === sentAt;
 }
 
 function toReasons(rejections: readonly SyncRejection[]): Map<string, string> {
