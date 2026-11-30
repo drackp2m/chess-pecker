@@ -33,6 +33,8 @@ export const BORN = new Date('2026-08-01T09:00:00.000Z');
 
 export const CLOSED = new Date('2026-08-02T18:30:00.000Z');
 
+export const LATER = new Date('2026-08-03T08:00:00.000Z');
+
 export interface TreeRefs {
 	training: string;
 	goal: string;

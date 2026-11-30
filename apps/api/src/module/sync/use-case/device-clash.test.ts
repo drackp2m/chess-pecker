@@ -17,6 +17,7 @@ import { AppModule } from '../../app/app.module';
 import { CalibrationRoundKind } from '../../training/definition/calibration-round-kind.enum';
 import { CalibrationRoundOutcome } from '../../training/definition/calibration-round-outcome.enum';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
+import { TrainingFinishedReason } from '../../training/definition/training-finished-reason.enum';
 import { TrainingStatus } from '../../training/definition/training-status.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
@@ -172,6 +173,46 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			expect(result.rejected).toStrictEqual([clash('training', second)]);
 			await expect(entityManager.fork().count(Training, {})).resolves.toBe(1);
+		});
+
+		it('lets only one in when both push at the same moment', async () => {
+			const first = uuid();
+			const second = uuid();
+
+			const results = await Promise.all([push(newTraining(first)), push(newTraining(second))]);
+			const refused = results.flatMap((result) => result.rejected);
+
+			expect(refused).toHaveLength(1);
+			expect([clash('training', first), clash('training', second)]).toContainEqual(refused[0]);
+			await expect(entityManager.fork().count(Training, {})).resolves.toBe(1);
+		});
+	});
+
+	describe('when one finishes the training and the other cancels it', () => {
+		it('refuses the second ending and keeps the first', async () => {
+			const training = uuid();
+			const base = await push(newTraining(training, { status: TrainingStatus.Running }));
+
+			await push(
+				onTraining(base, training, {
+					status: TrainingStatus.Finished,
+					finishedReason: TrainingFinishedReason.Completed,
+					finishedAt: CLOSED,
+				}),
+			);
+
+			const result = await push(
+				onTraining(base, training, {
+					status: TrainingStatus.Cancelled,
+					finishedReason: TrainingFinishedReason.Cancelled,
+					finishedAt: CLOSED,
+				}),
+			);
+			const stored = await entityManager.fork().findOneOrFail(Training, { clientRef: training });
+
+			expect(result.rejected).toStrictEqual([clash('training', training)]);
+			expect(stored.status).toStrictEqual(TrainingStatus.Finished);
+			expect(stored.finishedReason).toStrictEqual(TrainingFinishedReason.Completed);
 		});
 	});
 
@@ -337,13 +378,11 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both solve the same slot', () => {
-		it('refuses the second attempt on a cycle slot', async () => {
+		const solvingCycleSlot = async (): Promise<(clientRef: string) => TrainingNode> => {
 			const training = uuid();
 			const exercise = uuid();
 			const pass = uuid();
 			const item = uuid();
-			const first = uuid();
-			const second = uuid();
 			const base = await push(
 				newTraining(training, {
 					status: TrainingStatus.Running,
@@ -352,7 +391,8 @@ describe('two devices pushing from the same uploaded point', () => {
 				}),
 			);
 			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
-			const solved = (clientRef: string): TrainingNode =>
+
+			return (clientRef: string): TrainingNode =>
 				onTraining(base, training, {
 					cycles: [
 						cycle(uploaded(base, 'cycle', pass), 1, {
@@ -364,12 +404,31 @@ describe('two devices pushing from the same uploaded point', () => {
 						}),
 					],
 				});
+		};
+
+		it('refuses the second attempt on a cycle slot', async () => {
+			const first = uuid();
+			const second = uuid();
+			const solved = await solvingCycleSlot();
 
 			await push(solved(first));
 
 			const result = await push(solved(second));
 
 			expect(result.rejected).toStrictEqual([clash('attempt', second)]);
+			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
+		});
+
+		it('keeps only one attempt on a cycle slot when both push at the same moment', async () => {
+			const first = uuid();
+			const second = uuid();
+			const solved = await solvingCycleSlot();
+
+			const results = await Promise.all([push(solved(first)), push(solved(second))]);
+			const refused = results.flatMap((result) => result.rejected);
+
+			expect(refused).toHaveLength(1);
+			expect([clash('attempt', first), clash('attempt', second)]).toContainEqual(refused[0]);
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
 		});
 

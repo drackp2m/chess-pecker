@@ -12,8 +12,9 @@ import { TrainingCalibrationRound } from '../../training/training-calibration-ro
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
-import { claimSyncRow, isFresherNode, reuseSyncRow } from '../util/sync-node.util';
+import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
+import { ROUND_STEPS, SyncTransition, syncTransition } from '../util/sync-transition.util';
 
 import { PushSyncAttemptUseCase } from './push-sync-attempt.use-case';
 
@@ -76,6 +77,15 @@ export class PushCalibrationBranchUseCase {
 		existing: TrainingCalibrationRound,
 	): TrainingCalibrationRound | undefined {
 		const belongsHere = existing.training.uuid === training.uuid;
+		const outcome = node.outcome as CalibrationRoundOutcome;
+		const transition = syncTransition(ROUND_STEPS, existing.outcome, outcome);
+
+		if (belongsHere && 'clash' === transition) {
+			context.outcome.clash('calibrationRound', node);
+
+			return undefined;
+		}
+
 		const reused = reuseSyncRow(
 			context,
 			'calibrationRound',
@@ -86,15 +96,19 @@ export class PushCalibrationBranchUseCase {
 		);
 
 		if (undefined !== reused) {
-			this.refreshRound(reused, node);
+			this.refreshRound(reused, node, transition);
 		}
 
 		return reused;
 	}
 
 	/** A round uploads open and decides afterwards: raise, lower, or accept the band. */
-	private refreshRound(row: TrainingCalibrationRound, node: PushCalibrationRoundNodeParsed): void {
-		if (!isFresherNode(node, row)) {
+	private refreshRound(
+		row: TrainingCalibrationRound,
+		node: PushCalibrationRoundNodeParsed,
+		transition: SyncTransition,
+	): void {
+		if ('forward' !== transition) {
 			return;
 		}
 

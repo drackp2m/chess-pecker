@@ -19,6 +19,7 @@ import { SyncModule } from '../sync.module';
 import {
 	BORN,
 	CLOSED,
+	LATER,
 	PlainNode,
 	TreeRefs,
 	buildRefs,
@@ -172,6 +173,21 @@ describe('PushCycleBranchUseCase', () => {
 		).resolves.toStrictEqual(1);
 	});
 
+	it('refuses a stored cycle that ended otherwise up here, and what was played in it', async () => {
+		await pushCycles(refs, [
+			{ ...unplayed(cycleNode(refs)), status: TrainingCycleStatus.Cancelled },
+		]);
+
+		const result = await pushCycles(refs, [finished(cycleNode(refs))]);
+
+		expect(result.rejected).toStrictEqual([
+			{ clientRef: refs.cycle, entity: 'cycle', reason: SYNC_CLASH_REASON },
+		]);
+		expect(result.uuids.cycle).toStrictEqual({});
+		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Cancelled);
+		await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toStrictEqual(0);
+	});
+
 	it('refuses a slot stored under another cycle', async () => {
 		await pushCycles(refs, [finished(cycleNode(refs))]);
 
@@ -230,7 +246,7 @@ describe('PushCycleBranchUseCase', () => {
 		expect(cycle.status).toStrictEqual(TrainingCycleStatus.Running);
 	});
 
-	it('reopens a stored cycle a fresher node closes with a slot never played', async () => {
+	it('reopens a stored cycle a node closes with a slot never played', async () => {
 		await pushCycles(refs, [unplayed(cycleNode(refs))]);
 		await pushCycles(refs, [finished(unplayed(cycleNode(refs)))]);
 
@@ -282,14 +298,14 @@ describe('PushCycleBranchUseCase', () => {
 		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Finished);
 	});
 
-	it('closes a stored cycle with a fresher node once every slot was played', async () => {
+	it('closes a stored cycle once every slot was played', async () => {
 		await pushCycles(refs, [cycleNode(refs)]);
 		await pushCycles(refs, [finished(cycleNode(refs))]);
 
 		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Finished);
 	});
 
-	it('closes again a cycle it reopened once a staler node brings the slot it lacked', async () => {
+	it('closes a cycle it reopened once a node brings the slot it lacked', async () => {
 		await pushCycles(refs, [finished(unplayed(cycleNode(refs)))]);
 		await pushCycles(refs, [finished(cycleNode(refs))]);
 
@@ -307,9 +323,16 @@ describe('PushCycleBranchUseCase', () => {
 		expect((await storedCycle(following.clientRef ?? '')).index).toStrictEqual(2);
 	});
 
-	it('does not move a stored cycle back with a staler node, but still widens it', async () => {
+	it('cancels a stored cycle with a node older than the row', async () => {
+		await pushCycles(refs, [{ ...cycleNode(refs), updatedAt: CLOSED }]);
+		await pushCycles(refs, [{ ...cycleNode(refs), status: TrainingCycleStatus.Cancelled }]);
+
+		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Cancelled);
+	});
+
+	it('does not move a stored cycle back, however late the node, but still widens it', async () => {
 		await pushCycles(refs, [finished(cycleNode(refs))]);
-		await pushCycles(refs, [{ ...cycleNode(refs), itemCount: 3 }]);
+		await pushCycles(refs, [{ ...cycleNode(refs), itemCount: 3, updatedAt: LATER }]);
 
 		const cycle = await storedCycle(refs.cycle);
 

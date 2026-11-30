@@ -30,6 +30,7 @@ import {
 	CALIBRATION_PUZZLE,
 	CLOSED,
 	EXTRA_PUZZLE,
+	LATER,
 	PlainNode,
 	SET_PUZZLE,
 	SPARE_PUZZLE,
@@ -622,6 +623,48 @@ describe('PushTrainingTreeUseCase', () => {
 			expect(training.finishedReason).toStrictEqual(TrainingFinishedReason.Cancelled);
 			expect(training.finishedAt).toStrictEqual(CLOSED);
 			expect(cycle.status).toStrictEqual(TrainingCycleStatus.Cancelled);
+		});
+	});
+
+	describe('a training that moves on after it went up', () => {
+		const storedTraining = async (refs: TreeRefs): Promise<Training> =>
+			entityManager.fork().findOneOrFail(Training, { clientRef: refs.training });
+
+		it('moves forward whatever the dates on the node', async () => {
+			const refs = buildRefs();
+
+			await useCase.execute(user, tree(refs, { status: TrainingStatus.Planning, cycles: [] }));
+			await useCase.execute(
+				user,
+				tree(refs, { status: TrainingStatus.Running, cycles: [], updatedAt: BORN }),
+			);
+
+			expect((await storedTraining(refs)).status).toStrictEqual(TrainingStatus.Running);
+		});
+
+		it('does not move back, however late the node', async () => {
+			const refs = buildRefs();
+
+			await useCase.execute(
+				user,
+				tree(refs, {
+					status: TrainingStatus.Finished,
+					finishedReason: TrainingFinishedReason.Completed,
+					finishedAt: CLOSED,
+					cycles: [],
+				}),
+			);
+
+			const result = await useCase.execute(
+				user,
+				tree(refs, { status: TrainingStatus.Running, cycles: [], updatedAt: LATER }),
+			);
+			const training = await storedTraining(refs);
+
+			expect(result.rejected).toStrictEqual([]);
+			expect(result.uuids.training[refs.training]).toStrictEqual(training.uuid);
+			expect(training.status).toStrictEqual(TrainingStatus.Finished);
+			expect(training.finishedReason).toStrictEqual(TrainingFinishedReason.Completed);
 		});
 	});
 
