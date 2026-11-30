@@ -15,7 +15,8 @@ import { SoundService } from '@app/service/sound.service';
 import { provideTestingBookmarks } from '@app/testing/bookmark.harness';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 import { provideTestingShares } from '@app/testing/share.harness';
-import { PuzzleImportUseCase } from '@app/use-case/puzzle-import.use-case';
+import { GetLastPuzzleSetUseCase } from '@app/use-case/get-last-puzzle-set.use-case';
+import { ImportPuzzleSetUseCase } from '@app/use-case/import-puzzle-set.use-case';
 
 /**
  * Every settings-backed service is stubbed whole, so the page is tested against fixed
@@ -40,12 +41,17 @@ function createPage(data: Record<string, unknown>): PuzzlePage {
 			},
 			{ provide: SoundService, useValue: { play: (): void => undefined } },
 			{
-				provide: PuzzleImportUseCase,
+				provide: ImportPuzzleSetUseCase,
 				useValue: {
-					import: (name: string, puzzles: readonly Puzzle[]) =>
+					execute: (name: string, puzzles: readonly Puzzle[]) =>
 						Promise.resolve({ uuid: name, name, puzzles }),
-					findLast: () => Promise.resolve(undefined),
-				} satisfies Partial<PuzzleImportUseCase>,
+				} satisfies Partial<ImportPuzzleSetUseCase>,
+			},
+			{
+				provide: GetLastPuzzleSetUseCase,
+				useValue: {
+					execute: () => Promise.resolve(undefined),
+				} satisfies Partial<GetLastPuzzleSetUseCase>,
 			},
 		],
 	});

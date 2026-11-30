@@ -42,7 +42,7 @@ export class PushCalibrationBranchUseCase {
 			}
 
 			for (const attempt of node.attempts) {
-				this.pushSyncAttemptUseCase.calibration(context, training, round, attempt);
+				this.pushSyncAttemptUseCase.execute(context, training, round, attempt);
 			}
 		}
 	}

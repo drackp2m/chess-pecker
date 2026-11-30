@@ -7,7 +7,6 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { APP_ROUTES } from '@app/app.routes';
 import { provideI18n } from '@app/i18n';
 import { authInterceptor } from '@app/interceptor/auth.interceptor';
-import { SettingRepository } from '@app/repository/setting.repository';
 import { DocumentScrollService } from '@app/service/document-scroll.service';
 import { LanguageService } from '@app/service/language.service';
 import { ThemeService } from '@app/service/theme.service';
@@ -17,19 +16,16 @@ import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 
 export const appConfig: ApplicationConfig = {
 	providers: [
-		SettingRepository,
 		provideHttpClient(withInterceptors([authInterceptor])),
 		provideAppInitializer(() => {
 			const _themeService = inject(ThemeService);
 			const _languageService = inject(LanguageService);
 			const _updateService = inject(UpdateService);
 			const _documentScrollService = inject(DocumentScrollService);
-			const _localOwnerUseCase = inject(LocalOwnerUseCase);
 			// Polls the account for as long as a session is open, and nothing while there is
 			// none: it starts itself off the session, so injecting it is all it needs.
 			const _notificationStore = inject(NotificationStore);

@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_BASE_URL } from '@app/definition/api.constant';
 import { authInterceptor } from '@app/interceptor/auth.interceptor';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { SessionStore } from '@app/store/session.store';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 
@@ -48,6 +49,7 @@ function setUp(): Harness {
 			provideHttpClient(withInterceptors([authInterceptor])),
 			provideHttpClientTesting(),
 			{ provide: Router, useValue: router },
+			{ provide: SettingRepository, useValue: { upsertOwner: () => Promise.resolve() } },
 		],
 	});
 

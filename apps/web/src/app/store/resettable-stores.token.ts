@@ -1,0 +1,38 @@
+import { InjectionToken, inject } from '@angular/core';
+
+import { Entity } from '@app/definition/entity-policy.constant';
+import { Resettable } from '@app/definition/resettable.interface';
+import { ActivityStore } from '@app/store/activity.store';
+import { AvatarStore } from '@app/store/avatar.store';
+import { BookmarkStore } from '@app/store/bookmark.store';
+import { FriendStore } from '@app/store/friend.store';
+import { NotificationStore } from '@app/store/notification.store';
+import { ProfileStore } from '@app/store/profile.store';
+import { ReceivedShareStore } from '@app/store/received-share.store';
+import { ShareStore } from '@app/store/share.store';
+import { SyncStore } from '@app/store/sync.store';
+import { TrainingStore } from '@app/store/training.store';
+import { UserDirectoryStore } from '@app/store/user-directory.store';
+
+export type ResettableStores = Readonly<Record<Entity, readonly Resettable[]>>;
+
+export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABLE_STORES', {
+	providedIn: 'root',
+	factory: () => ({
+		training: [inject(SyncStore), inject(TrainingStore)],
+		bookmark: [inject(BookmarkStore)],
+		accountSetting: [],
+		owner: [],
+		lastSeenVersion: [],
+		intro: [],
+		match: [],
+		library: [],
+		sentShare: [inject(ShareStore)],
+		receivedShare: [inject(ReceivedShareStore)],
+		friendship: [inject(ProfileStore), inject(FriendStore)],
+		notification: [inject(NotificationStore)],
+		avatar: [inject(AvatarStore), inject(UserDirectoryStore)],
+		activity: [inject(ActivityStore)],
+		catalog: [],
+	}),
+});

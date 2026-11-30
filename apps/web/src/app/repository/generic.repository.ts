@@ -28,8 +28,7 @@ type Hydrate<T extends DBSchema> = <K extends StoreNames<T>>(
 ) => StoreValue<T, K>;
 
 type IndexQuery<T extends DBSchema, K extends StoreNames<T>, I extends IndexNames<T, K>> =
-	| IndexKey<T, K, I>
-	| IDBKeyRange;
+	IndexKey<T, K, I> | IDBKeyRange;
 
 type StoreQuery<T extends DBSchema, K extends StoreNames<T>> = StoreKey<T, K> | IDBKeyRange;
 

@@ -7,9 +7,9 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { NotificationAction } from '@app/definition/service/notification.interface';
 import { SessionStatus } from '@app/definition/session-status.type';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 
 const NOTICE = 'notice-uuid';
@@ -44,7 +44,10 @@ function configure(options: Options) {
 					isAuthenticated: computed(() => 'authenticated' === status()),
 				},
 			},
-			{ provide: LocalOwnerUseCase, useValue: { read: () => Promise.resolve(options.owner) } },
+			{
+				provide: SettingRepository,
+				useValue: { findOwner: () => Promise.resolve(options.owner) },
+			},
 			{ provide: NotificationService, useValue: notifications },
 			{ provide: Router, useValue: router },
 		],

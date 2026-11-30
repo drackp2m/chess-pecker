@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import type { AuthUser } from '@chesspecker/api-definitions';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -16,6 +17,10 @@ import { SettingRepository } from '@app/repository/setting.repository';
 
 const OLD = new Date('2026-08-01T10:00:00.000Z');
 const NEW = new Date('2026-08-03T10:00:00.000Z');
+
+const ada: AuthUser = { uuid: 'uuid-ada', username: 'ada', role: 'registered' };
+
+const bob: AuthUser = { uuid: 'uuid-bob', username: 'bob', role: 'registered' };
 
 function configure(): SettingRepository {
 	Object.assign(globalThis, {
@@ -59,6 +64,31 @@ describe('SettingRepository', () => {
 
 		expect(found).toBeInstanceOf(Setting);
 		expect(found?.syncedAt).toStrictEqual(NEW);
+	});
+
+	describe('the device owner', () => {
+		it('reads nothing on a device nobody has claimed', async () => {
+			expect(await repository.findOwner()).toBeUndefined();
+		});
+
+		it('remembers the account this device belongs to, and nothing else of it', async () => {
+			await repository.upsertOwner(ada);
+
+			expect(await repository.findOwner()).toStrictEqual({ uuid: 'uuid-ada', username: 'ada' });
+		});
+
+		it('rewrites the stamp in place when another account takes the device over', async () => {
+			await repository.upsertOwner(ada);
+
+			const first = await repository.find('setting', 'OWNER');
+
+			await repository.upsertOwner(bob);
+
+			const second = await repository.find('setting', 'OWNER');
+
+			expect(second?.uuid).toBe(first?.uuid);
+			expect(await repository.findOwner()).toStrictEqual({ uuid: 'uuid-bob', username: 'bob' });
+		});
 	});
 
 	describe('inside a transaction', () => {

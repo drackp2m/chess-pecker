@@ -24,31 +24,28 @@ export class PushSyncAttemptUseCase {
 		private readonly applySyncTimestampsUseCase: ApplySyncTimestampsUseCase,
 	) {}
 
-	calibration(
+	execute(
 		context: SyncPushContext,
 		training: Training,
-		round: TrainingCalibrationRound,
+		parent: TrainingCalibrationRound | TrainingCycleItem,
 		node: PushAttemptNodeParsed,
 	): void {
-		this.push(
-			context,
-			node,
-			{ training, kind: PuzzleAttemptKind.Calibration, calibrationRound: round },
-			(attempt) => attempt.calibrationRound?.uuid === round.uuid,
-		);
-	}
+		if (parent instanceof TrainingCalibrationRound) {
+			this.push(
+				context,
+				node,
+				{ training, kind: PuzzleAttemptKind.Calibration, calibrationRound: parent },
+				(attempt) => attempt.calibrationRound?.uuid === parent.uuid,
+			);
 
-	cycle(
-		context: SyncPushContext,
-		training: Training,
-		item: TrainingCycleItem,
-		node: PushAttemptNodeParsed,
-	): void {
+			return;
+		}
+
 		this.push(
 			context,
 			node,
-			{ training, kind: PuzzleAttemptKind.Cycle, cycleItem: item },
-			(attempt) => attempt.cycleItem?.uuid === item.uuid,
+			{ training, kind: PuzzleAttemptKind.Cycle, cycleItem: parent },
+			(attempt) => attempt.cycleItem?.uuid === parent.uuid,
 		);
 	}
 

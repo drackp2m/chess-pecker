@@ -99,8 +99,8 @@ function configure(remoteTree: SyncTrainingTree) {
 	});
 
 	const remote = {
-		getTrainingTree: vi.fn(
-			(_route: string, _request: unknown): Promise<SyncTrainingTree> => Promise.resolve(remoteTree),
+		getTrainingTree: vi.fn((_route: string, _request: unknown): Promise<SyncTrainingTree> =>
+			Promise.resolve(remoteTree),
 		),
 	};
 	const cache = { execute: vi.fn((): Promise<void> => Promise.resolve()) };

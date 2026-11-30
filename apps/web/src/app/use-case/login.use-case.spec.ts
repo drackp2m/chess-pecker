@@ -3,9 +3,10 @@ import type { AuthUser, LoginRequest } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { SessionStore } from '@app/store/session.store';
+import { ConfirmLocalDataDiscardUseCase } from '@app/use-case/confirm-local-data-discard.use-case';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 import { LoginUseCase } from '@app/use-case/login.use-case';
 
 type BeforeAdopting = (user: AuthUser) => Promise<void>;
@@ -29,12 +30,14 @@ interface Options {
 
 function configure(options: Options = {}) {
 	const hooks: BeforeAdopting[] = [];
-	const localOwner = {
-		read: vi.fn(() => Promise.resolve(options.owner)),
-		claim: vi.fn(() => Promise.resolve()),
+	const settings = {
+		findOwner: vi.fn(() => Promise.resolve(options.owner)),
+		upsertOwner: vi.fn(() => Promise.resolve()),
+	};
+	const confirm = {
+		execute: vi.fn(() => Promise.resolve(options.confirmed ?? true)),
 	};
 	const discard = {
-		confirm: vi.fn(() => Promise.resolve(options.confirmed ?? true)),
 		execute: vi.fn(() => Promise.resolve()),
 	};
 	const sessionStore = {
@@ -49,13 +52,14 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: LocalOwnerUseCase, useValue: localOwner },
+			{ provide: SettingRepository, useValue: settings },
+			{ provide: ConfirmLocalDataDiscardUseCase, useValue: confirm },
 			{ provide: DiscardLocalDataUseCase, useValue: discard },
 			{ provide: SessionStore, useValue: sessionStore },
 		],
 	});
 
-	return { localOwner, discard, sessionStore, hooks, login: TestBed.inject(LoginUseCase) };
+	return { settings, confirm, discard, sessionStore, hooks, login: TestBed.inject(LoginUseCase) };
 }
 
 async function adopt(hooks: readonly BeforeAdopting[], user: AuthUser): Promise<void> {
@@ -67,30 +71,6 @@ describe('LoginUseCase', () => {
 		TestBed.resetTestingModule();
 	});
 
-	it('lets the device owner back in without touching what they trained offline', async () => {
-		const { login, discard, localOwner, hooks } = configure({ owner: adaStamp });
-
-		expect(await login.execute(credentials('ada'))).toBe(true);
-
-		await adopt(hooks, ada);
-
-		expect(discard.confirm).not.toHaveBeenCalled();
-		expect(discard.execute).not.toHaveBeenCalled();
-		expect(localOwner.claim).toHaveBeenCalledWith(ada);
-	});
-
-	it('asks before handing the device to a different account', async () => {
-		const { login, discard, localOwner, hooks } = configure({ owner: adaStamp });
-
-		expect(await login.execute(credentials('bob'))).toBe(true);
-		expect(discard.confirm).toHaveBeenCalledTimes(1);
-
-		await adopt(hooks, bob);
-
-		expect(discard.execute).toHaveBeenCalledTimes(1);
-		expect(localOwner.claim).toHaveBeenCalledWith(bob);
-	});
-
 	it('never asks the API for a session the answer said no to', async () => {
 		const { login, sessionStore, discard } = configure({ owner: adaStamp, confirmed: false });
 
@@ -99,38 +79,62 @@ describe('LoginUseCase', () => {
 		expect(discard.execute).not.toHaveBeenCalled();
 	});
 
+	it('lets the device owner back in without touching what they trained offline', async () => {
+		const { login, discard, settings, hooks, confirm } = configure({ owner: adaStamp });
+
+		expect(await login.execute(credentials('ada'))).toBe(true);
+
+		await adopt(hooks, ada);
+
+		expect(confirm.execute).not.toHaveBeenCalled();
+		expect(discard.execute).not.toHaveBeenCalled();
+		expect(settings.upsertOwner).toHaveBeenCalledWith(ada);
+	});
+
+	it('asks before handing the device to a different account', async () => {
+		const { login, discard, settings, hooks, confirm } = configure({ owner: adaStamp });
+
+		expect(await login.execute(credentials('bob'))).toBe(true);
+		expect(confirm.execute).toHaveBeenCalledTimes(1);
+
+		await adopt(hooks, bob);
+
+		expect(discard.execute).toHaveBeenCalledTimes(1);
+		expect(settings.upsertOwner).toHaveBeenCalledWith(bob);
+	});
+
 	it('offers to keep the work by signing up when nobody had claimed the device', async () => {
-		const { login, discard } = configure();
+		const { login, confirm } = configure();
 
 		await login.execute(credentials('ada'));
 
-		expect(discard.confirm).toHaveBeenCalledWith({ action: 'login', owner: undefined });
+		expect(confirm.execute).toHaveBeenCalledWith({ action: 'login', owner: undefined });
 	});
 
 	it('names the account the device belongs to when another one logs in', async () => {
-		const { login, discard } = configure({ owner: adaStamp });
+		const { login, confirm } = configure({ owner: adaStamp });
 
 		await login.execute(credentials('bob'));
 
-		expect(discard.confirm).toHaveBeenCalledWith({ action: 'login', owner: adaStamp });
+		expect(confirm.execute).toHaveBeenCalledWith({ action: 'login', owner: adaStamp });
 	});
 
 	it('clears a device nobody had claimed before adopting it', async () => {
-		const { login, discard, localOwner, hooks } = configure();
+		const { login, discard, settings, hooks } = configure();
 
 		expect(await login.execute(credentials('ada'))).toBe(true);
 
 		await adopt(hooks, ada);
 
 		expect(discard.execute).toHaveBeenCalledTimes(1);
-		expect(localOwner.claim).toHaveBeenCalledWith(ada);
+		expect(settings.upsertOwner).toHaveBeenCalledWith(ada);
 	});
 
 	it('discards without asking when the same name turns out to be another account', async () => {
-		const { login, discard, hooks } = configure({ owner: adaStamp });
+		const { login, discard, hooks, confirm } = configure({ owner: adaStamp });
 
 		expect(await login.execute(credentials('ada'))).toBe(true);
-		expect(discard.confirm).not.toHaveBeenCalled();
+		expect(confirm.execute).not.toHaveBeenCalled();
 
 		await adopt(hooks, adaAgain);
 

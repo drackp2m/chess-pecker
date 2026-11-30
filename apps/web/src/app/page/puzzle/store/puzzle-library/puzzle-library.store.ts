@@ -4,7 +4,8 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { I18n, i18nRef } from '@app/i18n';
-import { PuzzleImportUseCase } from '@app/use-case/puzzle-import.use-case';
+import { GetLastPuzzleSetUseCase } from '@app/use-case/get-last-puzzle-set.use-case';
+import { ImportPuzzleSetUseCase } from '@app/use-case/import-puzzle-set.use-case';
 import { PuzzleCsv } from '@app/util/puzzle-csv';
 
 interface PuzzleLibraryProps {
@@ -38,7 +39,8 @@ export class PuzzleLibraryStore extends signalStore(
 	{ protectedState: false },
 	withState(buildLibraryState),
 ) {
-	private readonly imports = inject(PuzzleImportUseCase);
+	private readonly getLastPuzzleSetUseCase = inject(GetLastPuzzleSetUseCase);
+	private readonly importPuzzleSetUseCase = inject(ImportPuzzleSetUseCase);
 
 	readonly current = computed(() => this.puzzles()[this.index()]);
 	readonly hasPrevious = computed(() => 0 < this.index());
@@ -65,7 +67,7 @@ export class PuzzleLibraryStore extends signalStore(
 	 * here: the page simply comes up asking for an import, which is its empty state.
 	 */
 	async restore(): Promise<readonly Puzzle[]> {
-		const stored = await this.imports.findLast().catch(() => undefined);
+		const stored = await this.getLastPuzzleSetUseCase.execute().catch(() => undefined);
 
 		if (undefined === stored || 0 === stored.puzzles.length) {
 			return [];
@@ -115,7 +117,7 @@ export class PuzzleLibraryStore extends signalStore(
 	 */
 	private async persist(name: string, puzzles: readonly Puzzle[]): Promise<void> {
 		try {
-			const stored = await this.imports.import(name, puzzles);
+			const stored = await this.importPuzzleSetUseCase.execute(name, puzzles);
 
 			patchState(this, { setUuid: stored.uuid, setName: stored.name });
 		} catch {

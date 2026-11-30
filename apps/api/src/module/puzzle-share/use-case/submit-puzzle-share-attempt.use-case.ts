@@ -16,7 +16,7 @@ import { PuzzleShareRepository } from '../puzzle-share.repository';
 import { buildAttempt } from '../util/puzzle-share.util';
 
 import { GetPuzzleShareUseCase } from './get-puzzle-share.use-case';
-import { PresentPuzzleSharesUseCase } from './present-puzzle-shares.use-case';
+import { PresentPuzzleShareUseCase } from './present-puzzle-share.use-case';
 
 @Injectable()
 export class SubmitPuzzleShareAttemptUseCase {
@@ -31,8 +31,8 @@ export class SubmitPuzzleShareAttemptUseCase {
 		private readonly getPuzzleShareUseCase: GetPuzzleShareUseCase,
 		@Inject(CreateNotificationsUseCase)
 		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
-		@Inject(PresentPuzzleSharesUseCase)
-		private readonly presentPuzzleSharesUseCase: PresentPuzzleSharesUseCase,
+		@Inject(PresentPuzzleShareUseCase)
+		private readonly presentPuzzleShareUseCase: PresentPuzzleShareUseCase,
 	) {}
 
 	/**
@@ -65,7 +65,7 @@ export class SubmitPuzzleShareAttemptUseCase {
 
 		await this.notify(share, user);
 
-		return this.presentPuzzleSharesUseCase.executeOne(share);
+		return this.presentPuzzleShareUseCase.execute(share);
 	}
 
 	/**

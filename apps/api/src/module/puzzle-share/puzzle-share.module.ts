@@ -13,7 +13,9 @@ import { PuzzleShareController } from './puzzle-share.controller';
 import { PuzzleShare } from './puzzle-share.entity';
 import { CreatePuzzleShareUseCase } from './use-case/create-puzzle-share.use-case';
 import { GetPuzzleShareUseCase } from './use-case/get-puzzle-share.use-case';
-import { ListPuzzleSharesUseCase } from './use-case/list-puzzle-shares.use-case';
+import { ListReceivedPuzzleSharesUseCase } from './use-case/list-received-puzzle-shares.use-case';
+import { ListSentPuzzleSharesUseCase } from './use-case/list-sent-puzzle-shares.use-case';
+import { PresentPuzzleShareUseCase } from './use-case/present-puzzle-share.use-case';
 import { PresentPuzzleSharesUseCase } from './use-case/present-puzzle-shares.use-case';
 import { SubmitPuzzleShareAttemptUseCase } from './use-case/submit-puzzle-share-attempt.use-case';
 
@@ -32,10 +34,12 @@ import { SubmitPuzzleShareAttemptUseCase } from './use-case/submit-puzzle-share-
 	],
 	providers: [
 		CreatePuzzleShareUseCase,
-		ListPuzzleSharesUseCase,
+		ListReceivedPuzzleSharesUseCase,
+		ListSentPuzzleSharesUseCase,
 		GetPuzzleShareUseCase,
 		SubmitPuzzleShareAttemptUseCase,
 		PresentPuzzleSharesUseCase,
+		PresentPuzzleShareUseCase,
 	],
 	exports: [MikroOrmModule],
 	controllers: [PuzzleShareController],
