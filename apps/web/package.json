@@ -10,7 +10,8 @@
 		"preview:pwa": "sh ../../tools/scripts/preview-pwa.sh",
 		"build": "ng build chesspecker",
 		"test": "ng test unit",
-		"typecheck": "ng build chesspecker --configuration typecheck"
+		"typecheck": "ng build chesspecker --configuration typecheck",
+		"typecheck:spec": "tsc --noEmit -p tsconfig.spec.json"
 	},
 	"dependencies": {
 		"@angular/common": "22.1.4",
