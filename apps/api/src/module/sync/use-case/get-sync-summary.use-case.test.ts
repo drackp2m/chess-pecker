@@ -1,9 +1,9 @@
+import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type { PushTrainingRequestParsed } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
-import { SYNC_SCHEMA_VERSION } from '../../../shared/util/sync-schema-version';
 import { AppModule } from '../../app/app.module';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
 import { TrainingCycle } from '../../training/training-cycle.entity';

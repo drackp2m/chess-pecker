@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type { SyncEntity, SyncEntitySummary, SyncSummary } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
-import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import { SyncCursorRow } from '@app/repository/definition/sync-cursor-schema.interface';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';

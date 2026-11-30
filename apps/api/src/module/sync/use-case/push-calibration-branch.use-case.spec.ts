@@ -1,3 +1,4 @@
+import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type { PushCalibrationRoundNodeParsed } from '@chesspecker/api-definitions';
 import { Test, TestingModule } from '@nestjs/testing';
 import { mock, mockReset } from 'vitest-mock-extended';
@@ -20,6 +21,7 @@ import {
 	roundNode,
 } from '../test/training-tree.fixture';
 import { SyncRowIndex } from '../util/sync-row-index';
+import { SyncSlot, SyncSlotIndex } from '../util/sync-slot-index';
 import { SyncTreeRows } from '../util/sync-tree-rows.util';
 
 import { PushCalibrationBranchUseCase } from './push-calibration-branch.use-case';
@@ -83,6 +85,21 @@ describe('PushCalibrationBranchUseCase', () => {
 		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
 	});
 
+	it('refuses a new round in an index another device took first, and what hangs off it', () => {
+		const harness = pushContext({
+			puzzles: [puzzle],
+			slots: new SyncSlotIndex([SyncSlot.round(node.index)]),
+		});
+
+		useCase.execute(harness.context, training, [node]);
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: refs.round, entity: 'calibrationRound', reason: SYNC_CLASH_REASON },
+		]);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
+		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
+	});
+
 	it('refuses a dealt exercise stored on another round', () => {
 		const other = new TrainingCalibrationRound({ uuid: 'other-round' });
 		const dealt = new TrainingCalibrationPuzzle({
@@ -118,6 +135,37 @@ describe('PushCalibrationBranchUseCase', () => {
 		expect(persisted(harness.entityManager, TrainingCalibrationRound)).toHaveLength(1);
 		expect(persisted(harness.entityManager, TrainingCalibrationPuzzle)).toHaveLength(0);
 		expect(pushSyncAttemptUseCase.execute).toHaveBeenCalledTimes(1);
+	});
+
+	it('refuses a dealt exercise in a position another device filled first', () => {
+		const round = storedRound();
+		const harness = pushContext({
+			rows: { calibrationRound: new SyncRowIndex([round]) },
+			puzzles: [puzzle],
+			slots: new SyncSlotIndex([SyncSlot.dealtPosition(round.uuid, 0)]),
+		});
+
+		useCase.execute(harness.context, training, [node]);
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: refs.dealt, entity: 'calibrationPuzzle', reason: SYNC_CLASH_REASON },
+		]);
+		expect(persisted(harness.entityManager, TrainingCalibrationPuzzle)).toHaveLength(0);
+	});
+
+	it('refuses a dealt exercise the round already dealt out in another position', () => {
+		const round = storedRound();
+		const harness = pushContext({
+			rows: { calibrationRound: new SyncRowIndex([round]) },
+			puzzles: [puzzle],
+			slots: new SyncSlotIndex([SyncSlot.dealtPuzzle(round.uuid, puzzle.uuid)]),
+		});
+
+		useCase.execute(harness.context, training, [node]);
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: refs.dealt, entity: 'calibrationPuzzle', reason: SYNC_CLASH_REASON },
+		]);
 	});
 
 	it('keeps a round already stored, and moves its outcome forward with a fresher node', () => {

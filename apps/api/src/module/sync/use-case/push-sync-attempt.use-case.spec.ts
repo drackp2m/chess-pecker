@@ -1,3 +1,4 @@
+import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
@@ -18,6 +19,7 @@ import {
 	attemptNode,
 } from '../test/training-tree.fixture';
 import { SyncRowIndex } from '../util/sync-row-index';
+import { SyncSlot, SyncSlotIndex } from '../util/sync-slot-index';
 
 import { PushSyncAttemptUseCase } from './push-sync-attempt.use-case';
 
@@ -75,6 +77,34 @@ describe('PushSyncAttemptUseCase', () => {
 
 		expect(rejected(harness)).toStrictEqual([
 			{ clientRef: REF, entity: 'attempt', reason: `unknown puzzle \`${UNKNOWN_PUZZLE}\`` },
+		]);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
+	});
+
+	it('refuses a second attempt on an exercise of the round another device played first', () => {
+		const harness = pushContext({
+			puzzles: [puzzle],
+			slots: new SyncSlotIndex([SyncSlot.roundAttempt(round.uuid, puzzle.uuid)]),
+		});
+
+		useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: REF, entity: 'attempt', reason: SYNC_CLASH_REASON },
+		]);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
+	});
+
+	it('refuses a second attempt on a slot another device played first', () => {
+		const harness = pushContext({
+			puzzles: [puzzle],
+			slots: new SyncSlotIndex([SyncSlot.cycleAttempt(item.uuid)]),
+		});
+
+		useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: REF, entity: 'attempt', reason: SYNC_CLASH_REASON },
 		]);
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});

@@ -1,6 +1,7 @@
 import { EntityManager } from '@mikro-orm/core';
 
 import { Puzzle } from '../../puzzle/puzzle.entity';
+import { SyncSlotIndex } from '../util/sync-slot-index';
 import { SyncTreeRows } from '../util/sync-tree-rows.util';
 
 import { SyncPushOutcome } from './sync-push-outcome';
@@ -15,5 +16,6 @@ export interface SyncPushContext {
 	readonly receivedAt: Date;
 	readonly puzzles: ReadonlyMap<string, Puzzle>;
 	readonly rows: SyncTreeRows;
+	readonly slots: SyncSlotIndex;
 	readonly outcome: SyncPushOutcome;
 }

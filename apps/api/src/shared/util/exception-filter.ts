@@ -1,14 +1,18 @@
+import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { Request, Response } from 'express';
 
 import { BaseException } from '../exception/base.exception';
+import { ConflictException } from '../exception/conflict.exception';
 
-@Catch(HttpException, BaseException)
+@Catch(HttpException, BaseException, UniqueConstraintViolationException)
 export class HttpExceptionFilter implements ExceptionFilter {
-	catch(exception: HttpException, host: ArgumentsHost) {
+	catch(caught: HttpException | UniqueConstraintViolationException, host: ArgumentsHost) {
 		const ctx = host.switchToHttp();
 		const response = ctx.getResponse<Response>();
 		const request = ctx.getRequest<Request>();
+		const exception =
+			caught instanceof UniqueConstraintViolationException ? new ConflictException() : caught;
 		const status = exception.getStatus();
 		const exceptionResponse = exception.getResponse();
 

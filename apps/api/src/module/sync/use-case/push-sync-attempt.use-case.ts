@@ -12,6 +12,13 @@ import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
+import { SyncSlot } from '../util/sync-slot-index';
+
+interface AttemptParent {
+	readonly data: EntityData<PuzzleAttempt>;
+	readonly belongsHere: (attempt: PuzzleAttempt) => boolean;
+	readonly slot: (puzzle: Puzzle) => string;
+}
 
 /**
  * The attempt: the leaf of the tree, and the only table that grows without a ceiling. Its
@@ -31,34 +38,27 @@ export class PushSyncAttemptUseCase {
 		node: PushAttemptNodeParsed,
 	): void {
 		if (parent instanceof TrainingCalibrationRound) {
-			this.push(
-				context,
-				node,
-				{ training, kind: PuzzleAttemptKind.Calibration, calibrationRound: parent },
-				(attempt) => attempt.calibrationRound?.uuid === parent.uuid,
-			);
+			this.push(context, node, {
+				data: { training, kind: PuzzleAttemptKind.Calibration, calibrationRound: parent },
+				belongsHere: (attempt) => attempt.calibrationRound?.uuid === parent.uuid,
+				slot: (puzzle) => SyncSlot.roundAttempt(parent.uuid, puzzle.uuid),
+			});
 
 			return;
 		}
 
-		this.push(
-			context,
-			node,
-			{ training, kind: PuzzleAttemptKind.Cycle, cycleItem: parent },
-			(attempt) => attempt.cycleItem?.uuid === parent.uuid,
-		);
+		this.push(context, node, {
+			data: { training, kind: PuzzleAttemptKind.Cycle, cycleItem: parent },
+			belongsHere: (attempt) => attempt.cycleItem?.uuid === parent.uuid,
+			slot: () => SyncSlot.cycleAttempt(parent.uuid),
+		});
 	}
 
-	private push(
-		context: SyncPushContext,
-		node: PushAttemptNodeParsed,
-		parent: EntityData<PuzzleAttempt>,
-		belongsHere: (attempt: PuzzleAttempt) => boolean,
-	): void {
+	private push(context: SyncPushContext, node: PushAttemptNodeParsed, parent: AttemptParent): void {
 		const existing = context.rows.attempt.find(node, 'attempt');
 
 		if (undefined !== existing) {
-			reuseSyncRow(context, 'attempt', node, existing, belongsHere(existing), OTHER_SLOT);
+			reuseSyncRow(context, 'attempt', node, existing, parent.belongsHere(existing), OTHER_SLOT);
 
 			return;
 		}
@@ -71,7 +71,13 @@ export class PushSyncAttemptUseCase {
 			return;
 		}
 
-		claimSyncRow(context, 'attempt', node, this.build(node, parent, puzzle));
+		if (!context.slots.claim(parent.slot(puzzle))) {
+			context.outcome.clash('attempt', node);
+
+			return;
+		}
+
+		claimSyncRow(context, 'attempt', node, this.build(node, parent.data, puzzle));
 	}
 
 	private build(

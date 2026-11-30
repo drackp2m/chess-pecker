@@ -162,7 +162,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both start a training', () => {
-		it.fails('refuses the second while the first is still active', async () => {
+		it('refuses the second while the first is still active', async () => {
 			const first = uuid();
 			const second = uuid();
 
@@ -176,7 +176,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both close the calibration and build the set', () => {
-		it.fails('refuses the second entry for the same exercise', async () => {
+		it('refuses the second entry for the same exercise', async () => {
 			const training = uuid();
 			const first = uuid();
 			const second = uuid();
@@ -194,7 +194,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both open the next calibration round', () => {
-		it.fails('refuses the second round with the same index', async () => {
+		it('refuses the second round with the same index', async () => {
 			const training = uuid();
 			const opening = uuid();
 			const first = uuid();
@@ -225,7 +225,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both start the first cycle', () => {
-		it.fails('refuses the second cycle with the same index, and its slots with it', async () => {
+		it('refuses the second cycle with the same index, and its slots with it', async () => {
 			const training = uuid();
 			const exercise = uuid();
 			const first = uuid();
@@ -258,7 +258,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when one starts a cycle and the other a later one', () => {
-		it.fails('refuses a new cycle while the server holds another one running', async () => {
+		it('refuses a new cycle while the server holds another one running', async () => {
 			const training = uuid();
 			const exercise = uuid();
 			const closed = uuid();
@@ -300,7 +300,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both fill the slots of a cycle that went up cut', () => {
-		it.fails('refuses the second slot in the same position', async () => {
+		it('refuses the second slot in the same position', async () => {
 			const training = uuid();
 			const exercise = uuid();
 			const spare = uuid();
@@ -337,7 +337,7 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both solve the same slot', () => {
-		it.fails('refuses the second attempt on a cycle slot', async () => {
+		it('refuses the second attempt on a cycle slot', async () => {
 			const training = uuid();
 			const exercise = uuid();
 			const pass = uuid();
@@ -373,7 +373,7 @@ describe('two devices pushing from the same uploaded point', () => {
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
 		});
 
-		it.fails('refuses the second attempt on the same exercise of a calibration round', async () => {
+		it('refuses the second attempt on the same exercise of a calibration round', async () => {
 			const training = uuid();
 			const refine = uuid();
 			const first = uuid();

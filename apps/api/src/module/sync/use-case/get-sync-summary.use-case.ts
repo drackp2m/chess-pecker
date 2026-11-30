@@ -1,3 +1,4 @@
+import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type {
 	SyncEntity,
 	SyncEntitySummary,
@@ -8,7 +9,6 @@ import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
-import { SYNC_SCHEMA_VERSION } from '../../../shared/util/sync-schema-version';
 import { PuzzleRepository } from '../../puzzle/puzzle.repository';
 import { User } from '../../user/user.entity';
 

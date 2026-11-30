@@ -6,6 +6,7 @@ import { Puzzle } from '../../puzzle/puzzle.entity';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
 import { SyncRowIndex } from '../util/sync-row-index';
+import { SyncSlotIndex } from '../util/sync-slot-index';
 import { SyncTreeRows } from '../util/sync-tree-rows.util';
 
 export const RECEIVED = new Date('2026-08-18T10:00:00.000Z');
@@ -13,6 +14,7 @@ export const RECEIVED = new Date('2026-08-18T10:00:00.000Z');
 interface ContextOptions {
 	readonly rows?: Partial<SyncTreeRows>;
 	readonly puzzles?: readonly Puzzle[];
+	readonly slots?: SyncSlotIndex;
 }
 
 export interface PushHarness {
@@ -41,6 +43,7 @@ export function pushContext(options: ContextOptions = {}): PushHarness {
 			receivedAt: RECEIVED,
 			puzzles: new Map((options.puzzles ?? []).map((puzzle) => [puzzle.lichessId, puzzle])),
 			rows,
+			slots: options.slots ?? new SyncSlotIndex(),
 			outcome: new SyncPushOutcome(RECEIVED),
 		},
 	};

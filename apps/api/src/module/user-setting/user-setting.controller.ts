@@ -10,8 +10,10 @@ import {
 	Inject,
 	Param,
 	Put,
+	UseGuards,
 } from '@nestjs/common';
 
+import { SyncSchemaGuard } from '../../shared/guard/sync-schema.guard';
 import { CurrentUser } from '../auth/decorator/current-user.decorator';
 import { User } from '../user/user.entity';
 
@@ -37,6 +39,7 @@ export class UserSettingController {
 	}
 
 	@Put(':key')
+	@UseGuards(SyncSchemaGuard)
 	async upsert(
 		@CurrentUser() user: User,
 		@Param('key') key: string,

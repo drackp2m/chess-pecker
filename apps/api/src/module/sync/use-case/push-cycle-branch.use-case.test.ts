@@ -1,3 +1,4 @@
+import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type { PushCycleNodeParsed, PushTrainingResult } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
@@ -5,6 +6,7 @@ import { TestingModule } from '@nestjs/testing';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
+import { TrainingStatus } from '../../training/definition/training-status.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
@@ -27,6 +29,7 @@ import {
 } from '../test/training-tree.fixture';
 import { loadTreePuzzles } from '../util/sync-node.util';
 import { loadTreeRows } from '../util/sync-tree-rows.util';
+import { loadTreeSlots } from '../util/sync-tree-slots.util';
 
 import { PushCycleBranchUseCase } from './push-cycle-branch.use-case';
 import { PushTrainingTreeUseCase } from './push-training-tree.use-case';
@@ -39,6 +42,10 @@ function finished(node: CycleNode): CycleNode {
 
 function unplayed(node: CycleNode): CycleNode {
 	return { ...node, items: node.items.map((item) => ({ ...item, attempts: [] })) };
+}
+
+function next(node: CycleNode): CycleNode {
+	return { ...node, clientRef: uuid(), index: node.index + 1, items: [] };
 }
 
 function indexSet(entries: readonly TrainingPuzzle[]): Map<string, TrainingPuzzle> {
@@ -63,9 +70,9 @@ describe('PushCycleBranchUseCase', () => {
 	let user: User;
 	let refs: TreeRefs;
 
-	const seedTraining = async (of: TreeRefs): Promise<void> => {
+	const seedTraining = async (of: TreeRefs, status = TrainingStatus.Running): Promise<void> => {
 		await pushTrainingTreeUseCase.execute(user, {
-			training: { ...trainingNode(of), rounds: [], cycles: [] },
+			training: { ...trainingNode(of), status, rounds: [], cycles: [] },
 		});
 	};
 
@@ -77,11 +84,13 @@ describe('PushCycleBranchUseCase', () => {
 		await entityManager.fork().transactional(async (em) => {
 			const training = await em.findOneOrFail(Training, { clientRef: of.training });
 			const set = indexSet(await em.find(TrainingPuzzle, { training }));
+			const rows = await loadTreeRows(em, node);
 			const context: SyncPushContext = {
 				entityManager: em,
 				receivedAt,
 				puzzles: await loadTreePuzzles(em, node),
-				rows: await loadTreeRows(em, node),
+				rows,
+				slots: await loadTreeSlots(em, user, node, rows),
 				outcome,
 			};
 
@@ -121,7 +130,7 @@ describe('PushCycleBranchUseCase', () => {
 	it('refuses a cycle stored under another training, and the slots that hang off it', async () => {
 		const other = buildRefs();
 
-		await seedTraining(other);
+		await seedTraining(other, TrainingStatus.Finished);
 		await pushCycles(other, [cycleNode(other)]);
 
 		const result = await pushCycles(refs, [{ ...cycleNode(refs), clientRef: other.cycle }]);
@@ -132,8 +141,39 @@ describe('PushCycleBranchUseCase', () => {
 		await expect(countItems(refs)).resolves.toStrictEqual(0);
 	});
 
-	it('refuses a slot stored under another cycle', async () => {
+	it('refuses a new cycle in an index already taken, and the slots that hang off it', async () => {
+		await pushCycles(refs, [finished(cycleNode(refs))]);
+
+		const node = cycleNode(refs);
+		const late = {
+			...node,
+			clientRef: uuid(),
+			items: node.items.map((item) => ({ ...item, clientRef: uuid(), attempts: [] })),
+		};
+		const result = await pushCycles(refs, [late]);
+
+		expect(result.rejected).toStrictEqual([
+			{ clientRef: late.clientRef, entity: 'cycle', reason: SYNC_CLASH_REASON },
+		]);
+		await expect(countItems(refs)).resolves.toStrictEqual(1);
+	});
+
+	it('refuses a new cycle while another one is still running up here', async () => {
 		await pushCycles(refs, [cycleNode(refs)]);
+
+		const late = next(cycleNode(refs));
+		const result = await pushCycles(refs, [late]);
+
+		expect(result.rejected).toStrictEqual([
+			{ clientRef: late.clientRef, entity: 'cycle', reason: SYNC_CLASH_REASON },
+		]);
+		await expect(
+			entityManager.fork().count(TrainingCycle, { training: { clientRef: refs.training } }),
+		).resolves.toStrictEqual(1);
+	});
+
+	it('refuses a slot stored under another cycle', async () => {
+		await pushCycles(refs, [finished(cycleNode(refs))]);
 
 		const second = { ...cycleNode(refs), clientRef: uuid(), index: 2 };
 		const result = await pushCycles(refs, [second]);
@@ -160,6 +200,21 @@ describe('PushCycleBranchUseCase', () => {
 		await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toStrictEqual(0);
 	});
 
+	it('refuses a new slot in a position already filled, and what was played in it', async () => {
+		await pushCycles(refs, [unplayed(cycleNode(refs))]);
+
+		const slotRef = uuid();
+		const node = cycleNode(refs);
+		const late = { ...node, items: node.items.map((item) => ({ ...item, clientRef: slotRef })) };
+		const result = await pushCycles(refs, [late]);
+
+		expect(result.rejected).toStrictEqual([
+			{ clientRef: slotRef, entity: 'cycleItem', reason: SYNC_CLASH_REASON },
+		]);
+		await expect(countItems(refs)).resolves.toStrictEqual(1);
+		await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toStrictEqual(0);
+	});
+
 	it('leaves open a cycle closed with a slot never played', async () => {
 		await pushCycles(refs, [finished(unplayed(cycleNode(refs)))]);
 
@@ -180,6 +235,17 @@ describe('PushCycleBranchUseCase', () => {
 		await pushCycles(refs, [finished(unplayed(cycleNode(refs)))]);
 
 		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Running);
+	});
+
+	it('lets the next cycle in when this push closes the running one, even before it adds up', async () => {
+		await pushCycles(refs, [unplayed(cycleNode(refs))]);
+
+		const following = next(cycleNode(refs));
+		const result = await pushCycles(refs, [finished(unplayed(cycleNode(refs))), following]);
+
+		expect(result.rejected).toStrictEqual([]);
+		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Running);
+		expect((await storedCycle(following.clientRef ?? '')).index).toStrictEqual(2);
 	});
 
 	it('writes a new cycle with its slots and what was played in them', async () => {
@@ -221,6 +287,24 @@ describe('PushCycleBranchUseCase', () => {
 		await pushCycles(refs, [finished(cycleNode(refs))]);
 
 		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Finished);
+	});
+
+	it('closes again a cycle it reopened once a staler node brings the slot it lacked', async () => {
+		await pushCycles(refs, [finished(unplayed(cycleNode(refs)))]);
+		await pushCycles(refs, [finished(cycleNode(refs))]);
+
+		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Finished);
+	});
+
+	it('walks the cycles by index, so the one closing lets the next one in', async () => {
+		await pushCycles(refs, [cycleNode(refs)]);
+
+		const following = next(cycleNode(refs));
+		const result = await pushCycles(refs, [following, finished(cycleNode(refs))]);
+
+		expect(result.rejected).toStrictEqual([]);
+		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Finished);
+		expect((await storedCycle(following.clientRef ?? '')).index).toStrictEqual(2);
 	});
 
 	it('does not move a stored cycle back with a staler node, but still widens it', async () => {
