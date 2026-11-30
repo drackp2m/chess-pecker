@@ -14,13 +14,15 @@ import { PuzzleShareRecipient } from '../puzzle-share-recipient.entity';
 import { PuzzleShare } from '../puzzle-share.entity';
 
 export function presentResult(attempt: PuzzleShareAttempt): PuzzleShareResult {
+	const durationMs = attempt.durationMs ?? undefined;
+
 	return {
 		uuid: attempt.uuid,
 		solved: attempt.solved,
 		closure: attempt.closure,
 		hintUsed: attempt.hintUsed,
 		mistakeCount: attempt.mistakeCount,
-		...(undefined === attempt.durationMs ? {} : { durationMs: attempt.durationMs }),
+		...(undefined === durationMs ? {} : { durationMs }),
 		createdAt: toIsoDate(attempt.createdAt),
 	};
 }

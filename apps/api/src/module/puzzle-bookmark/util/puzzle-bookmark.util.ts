@@ -12,11 +12,13 @@ export function presentBookmark(
 	bookmark: PuzzleBookmark,
 	lichessId: string,
 ): PuzzleBookmarkResponse {
+	const attemptUuid = bookmark.attemptUuid ?? undefined;
+
 	return {
 		uuid: bookmark.uuid,
 		lichessId,
 		type: bookmark.type,
-		...(undefined === bookmark.attemptUuid ? {} : { attemptUuid: bookmark.attemptUuid }),
+		...(undefined === attemptUuid ? {} : { attemptUuid }),
 		createdAt: toIsoDate(bookmark.createdAt),
 		updatedAt: toIsoDate(bookmark.updatedAt),
 	};

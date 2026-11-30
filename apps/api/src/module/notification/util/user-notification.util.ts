@@ -9,14 +9,15 @@ import { UserNotification } from '../user-notification.entity';
  * notices, and whoever opens one asks for the challenge itself.
  */
 export function presentNotification(notification: UserNotification): UserNotificationResponse {
-	const actor = notification.actor;
+	const actor = notification.actor ?? undefined;
+	const readAt = notification.readAt ?? undefined;
 
 	return {
 		uuid: notification.uuid,
 		type: notification.type,
 		actor: undefined === actor ? null : presentUserSummary(actor),
 		shareUuid: notification.share?.uuid ?? null,
-		readAt: undefined === notification.readAt ? null : toIsoDate(notification.readAt),
+		readAt: undefined === readAt ? null : toIsoDate(readAt),
 		createdAt: toIsoDate(notification.createdAt),
 	};
 }

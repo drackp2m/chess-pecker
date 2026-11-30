@@ -1,21 +1,24 @@
+import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
 import { NotFoundException } from '../../shared/exception/not-found.exception';
 import { createIntegrationTestingModule } from '../../shared/test/create-integration-testing-module';
 import { AppModule } from '../app/app.module';
 
-import { User } from './user.entity';
+import { Avatar, User } from './user.entity';
 import { UserModule } from './user.module';
 import { UserRepository } from './user.repository';
 
 describe('UserRepository', () => {
 	let module: TestingModule;
 	let userRepository: UserRepository;
+	let entityManager: EntityManager;
 
 	beforeAll(async () => {
 		module = await createIntegrationTestingModule({ imports: [AppModule, UserModule] });
 
 		userRepository = module.get(UserRepository);
+		entityManager = module.get(EntityManager);
 	});
 
 	afterAll(async () => {
@@ -66,6 +69,59 @@ describe('UserRepository', () => {
 
 			expect(list).toHaveLength(1);
 			expect(insertedUser.username).toStrictEqual('drackp2m');
+		});
+	});
+
+	describe('updateAvatar', () => {
+		const stored = async (uuid: string): Promise<Avatar | null | undefined> =>
+			(await entityManager.fork().findOneOrFail(User, { uuid })).avatar;
+
+		it('refuses with a not found when the account is gone', async () => {
+			const update = userRepository.updateAvatar(
+				'missing',
+				new Avatar({ piece: 'pawn', color: 'red', background: 'ink' }),
+			);
+
+			await expect(update).rejects.toThrow(NotFoundException);
+			await expect(update).rejects.toMatchObject({ response: { user: 'not exists' } });
+		});
+
+		it('stores the avatar on the account', async () => {
+			const user = await userRepository.insert(
+				new User({ username: 'drackp2m', password: 'password' }),
+			);
+
+			await userRepository.updateAvatar(
+				user.uuid,
+				new Avatar({ piece: 'knight', color: 'ivory', background: 'ink' }),
+			);
+
+			expect(await stored(user.uuid)).toMatchObject({
+				piece: 'knight',
+				color: 'ivory',
+				background: 'ink',
+			});
+		});
+
+		it('replaces the avatar saved before', async () => {
+			const user = await userRepository.insert(
+				new User({ username: 'drackp2m', password: 'password' }),
+			);
+
+			await userRepository.updateAvatar(
+				user.uuid,
+				new Avatar({ piece: 'pawn', color: 'red', background: 'ink' }),
+			);
+			await userRepository.updateAvatar(
+				user.uuid,
+				new Avatar({ piece: 'king', color: 'blue', background: 'ivory' }),
+			);
+
+			expect(await stored(user.uuid)).toMatchObject({
+				piece: 'king',
+				color: 'blue',
+				background: 'ivory',
+			});
 		});
 	});
 });
