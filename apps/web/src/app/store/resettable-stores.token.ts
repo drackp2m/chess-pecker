@@ -9,6 +9,7 @@ import { FriendStore } from '@app/store/friend.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
+import { SettingStore } from '@app/store/setting.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
@@ -21,7 +22,7 @@ export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABL
 	factory: () => ({
 		training: [inject(SyncStore), inject(TrainingStore)],
 		bookmark: [inject(BookmarkStore)],
-		accountSetting: [],
+		accountSetting: [inject(SettingStore)],
 		owner: [],
 		lastSeenVersion: [],
 		intro: [],

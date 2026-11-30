@@ -92,4 +92,19 @@ export interface CommonI18nParams {
 	'01M8AM75XS1CTJNPREVKPVDMC0': {
 		count: number;
 	};
+	'01M8NTSY0518AYS5QJ152DJ5E1': {
+		count: number;
+	};
+	'01M8NTSYNS88MHTQKBCDCWJQ4E': {
+		count: number;
+	};
+	'01M8NTSZDQGP15HJ970F22GM77': {
+		count: number;
+	};
+	'01M8NTT074V64JG0BB6BFC8HC7': {
+		count: number;
+	};
+	'01M8NTT2ZG9AEFPMA8AQ16NTQD': {
+		rejected: number;
+	};
 }

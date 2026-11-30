@@ -15,6 +15,7 @@ import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { RESETTABLE_STORES } from '@app/store/resettable-stores.token';
+import { SettingStore } from '@app/store/setting.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
@@ -28,6 +29,7 @@ const STORES = [
 	NotificationStore,
 	ProfileStore,
 	ReceivedShareStore,
+	SettingStore,
 	ShareStore,
 	SyncStore,
 	TrainingStore,

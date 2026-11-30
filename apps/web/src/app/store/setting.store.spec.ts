@@ -256,4 +256,57 @@ describe('SettingStore', () => {
 			expect(store.settingEntities()).toStrictEqual([kept]);
 		});
 	});
+
+	describe('reset', () => {
+		const DEVICE_ROWS = [
+			stored('LAST_SEEN_VERSION', '1.0.0', OLD),
+			stored('INTRO', { step: 3, isCompleted: true }, OLD),
+		];
+		const ACCOUNT_ROWS = [
+			stored('THEME', 'dark', OLD),
+			stored('LANGUAGE', 'en-GB', OLD),
+			stored('OWNER', { uuid: 'uuid-ada', username: 'ada' }, OLD),
+		];
+		const loadAll = () => Promise.resolve([...ACCOUNT_ROWS, ...DEVICE_ROWS]);
+
+		it('forgets what logging out wiped and keeps the settings of the device', async () => {
+			const { store } = configure({ load: loadAll });
+
+			await flush();
+			store.reset();
+
+			expect(store.settingEntities()).toStrictEqual(DEVICE_ROWS);
+		});
+
+		it('hands the readers what is left, so each one falls back on its default', async () => {
+			const { store } = configure({ load: loadAll });
+
+			await flush();
+			store.reset();
+
+			expect(store.arrived()).toStrictEqual(DEVICE_ROWS);
+			expect(payloadOf(store.arrived(), 'THEME')).toBeUndefined();
+			expect(payloadOf(store.arrived(), 'LANGUAGE')).toBeUndefined();
+		});
+
+		it('brings the settings of the next account once its session opens', async () => {
+			const theirs = [stored('THEME', 'light', NEW)];
+			const { store, pull, session } = configure({
+				load: () => Promise.resolve(ACCOUNT_ROWS),
+				authenticated: true,
+			});
+
+			await flush();
+			session.set(false);
+			await flush();
+			store.reset();
+
+			pull.execute.mockResolvedValueOnce({ rows: theirs, isChanged: true });
+			session.set(true);
+			await flush();
+
+			expect(pull.execute).toHaveBeenCalledTimes(2);
+			expect(store.arrived()).toStrictEqual(theirs);
+		});
+	});
 });

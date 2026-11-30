@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DiscardLocalDataModalComponent } from '@app/component/discard-local-data-modal/discard-local-data-modal.component';
 import { I18n } from '@app/i18n';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
+import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
+
+const NOTHING_UNSAVED = { training: 0, bookmark: 0, accountSetting: 0, match: 0, library: 0 };
 
 interface Setup {
 	readonly action: 'login' | 'register';
@@ -16,7 +19,14 @@ function createModal({ action, owner }: Setup) {
 	const router = { navigateByUrl: vi.fn((_url: string) => Promise.resolve(true)) };
 
 	TestBed.configureTestingModule({
-		providers: [provideTestingI18n(), { provide: Router, useValue: router }],
+		providers: [
+			provideTestingI18n(),
+			{ provide: Router, useValue: router },
+			{
+				provide: CountUnsavedWorkUseCase,
+				useValue: { execute: () => Promise.resolve(NOTHING_UNSAVED) },
+			},
+		],
 	});
 
 	const fixture = TestBed.createComponent(DiscardLocalDataModalComponent);

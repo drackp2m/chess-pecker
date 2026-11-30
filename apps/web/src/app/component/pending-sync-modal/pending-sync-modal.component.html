@@ -1,13 +1,11 @@
 <div class="flex-col gap-4">
-	@if (0 < pending()) {
-		<p class="fs-sm color-contrast-mid">
-			{{ I18n.common.PENDING_SYNC_MESSAGE | i18n: { pending: pending() } }}
-		</p>
-	}
+	<p class="fs-sm color-contrast-mid">{{ I18n.common.PENDING_LOCAL_MESSAGE | i18n }}</p>
+
+	<app-unsaved-work-list />
 
 	@if (0 < rejected()) {
 		<p class="fs-sm color-contrast-mid">
-			{{ I18n.common.PENDING_SYNC_REJECTED | i18n: { rejected: rejected() } }}
+			{{ I18n.common.PENDING_LOCAL_REJECTED | i18n: { rejected: rejected() } }}
 		</p>
 	}
 

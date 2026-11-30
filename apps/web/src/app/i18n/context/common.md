@@ -112,9 +112,13 @@ Errores de los ajustes guardados en este dispositivo. `SETTINGS_BLOCKED_UPGRADE`
 
 `SERVER_DETAIL` es un contenedor: `{detail}` llega en inglés desde el servidor y no se traduce.
 
-## PENDING_SYNC_*
+## PENDING_LOCAL_*
 
-Diálogo que sale al cerrar sesión con ejercicios sin subir. Es la advertencia más seria de la aplicación: al cerrar sesión se pierden de verdad. `PENDING_SYNC_TITLE` es el título y no lleva número. En `PENDING_SYNC_MESSAGE`, `{pending}` es el número de ejercicios en peligro. `PENDING_SYNC_REJECTED` es el otro caso, que sale junto al anterior o solo: `{rejected}` son los que el servidor ya rechazó y no se reintentan, y que se borran igual.
+Diálogo que sale al cerrar sesión si este dispositivo guarda algo que se va a perder. Es la advertencia más seria de la aplicación: al cerrar sesión se borra de verdad. `PENDING_LOCAL_TITLE` es el título. `PENDING_LOCAL_MESSAGE` acaba en dos puntos porque debajo va la lista de `UNSAVED_WORK_*`. `PENDING_LOCAL_REJECTED` sale debajo de la lista sólo a veces: `{rejected}` son cambios del entrenamiento, ya contados en la lista, que el servidor rechazó y no se reintentan.
+
+## UNSAVED_WORK_*
+
+Las líneas de la lista que sale en `PENDING_LOCAL_*` y en `DISCARD_LOCAL_*`: cada una es una cosa de este dispositivo que se perderá. Son fragmentos sueltos, sin punto final, y sólo sale cada uno si hay algo que contar. `{count}` es cuántos hay. «Sin subir» es que todavía no llegó al servidor. Un conjunto importado es una lista de ejercicios que se trajo de fuera y que nunca sale del dispositivo, igual que la partida a medias.
 
 ## SYNC_*
 
@@ -142,7 +146,7 @@ Compartir un ejercicio ya terminado con un amigo, que aquí es un reto: quien lo
 
 ## DISCARD_LOCAL_*
 
-El aviso que sale al iniciar sesión o crear una cuenta en un dispositivo que guarda progreso sin subir, que se borrará. `DISCARD_LOCAL_MESSAGE` es para el progreso que se entrenó sin cuenta y `DISCARD_LOCAL_KEEP_BY_REGISTERING` lo acompaña: crear una cuenta lo conserva. `DISCARD_LOCAL_OWNED_LOG_IN` y `DISCARD_LOCAL_OWNED_REGISTER` son para el de otra cuenta, cuya sesión caducó sin cerrarla: `{username}` es el nombre de esa cuenta, que puede ser o no la de quien lee, y «ella» es siempre la cuenta, nunca una persona.
+El aviso que sale al iniciar sesión o crear una cuenta en un dispositivo que guarda progreso sin subir, que se borrará. `DISCARD_LOCAL_UNOWNED_MESSAGE` es para el progreso que se entrenó sin cuenta y `DISCARD_LOCAL_KEEP_BY_REGISTERING` lo acompaña: crear una cuenta lo conserva. `DISCARD_LOCAL_OWNED_LOG_IN` y `DISCARD_LOCAL_OWNED_REGISTER` son para el de otra cuenta, cuya sesión caducó sin cerrarla: `{username}` es el nombre de esa cuenta, que puede ser o no la de quien lee, y «ella» es siempre la cuenta, nunca una persona. Debajo de cualquiera de los tres mensajes va la lista de `UNSAVED_WORK_*`; por eso `DISCARD_LOCAL_UNOWNED_MESSAGE` acaba en dos puntos.
 
 ## SESSION_LOST
 
