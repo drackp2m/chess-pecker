@@ -2,6 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Event, NavigationStart, Router } from '@angular/router';
+import { SYNC_SCHEMA_HEADER, SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -111,6 +112,49 @@ describe('ApiSdkService', () => {
 		expect(sdk.isFetching()).toBe(false);
 		expect(sdk.isSaving()).toBe(false);
 		expect(sdk.pendingWrites()).toBe(0);
+	});
+
+	it('tells the server which sync model every write speaks, and leaves reads alone', async () => {
+		const { sdk, http } = configure();
+		const read = sdk.GET.sync('');
+		const write = sdk.POST.notification('/read', { params: { uuids: [] } });
+		const readRequest = http.expectOne((request) => 'GET' === request.method);
+		const writeRequest = http.expectOne((request) => 'POST' === request.method);
+
+		expect(readRequest.request.headers.has(SYNC_SCHEMA_HEADER)).toBe(false);
+		expect(writeRequest.request.headers.get(SYNC_SCHEMA_HEADER)).toBe(
+			SYNC_SCHEMA_VERSION.toString(),
+		);
+
+		readRequest.flush({});
+		writeRequest.flush({});
+		await Promise.all([read, write]);
+	});
+
+	it('says this web is outdated once the server asks for a newer model', async () => {
+		const { sdk, http } = configure();
+		const watched = watch(sdk.POST.notification('/read', { params: { uuids: [] } }));
+
+		expect(sdk.isOutdated()).toBe(false);
+
+		http.expectOne(READ_URL).flush(null, { status: 426, statusText: 'Upgrade Required' });
+
+		await vi.waitFor(() => {
+			expect(watched.failure()).toBeInstanceOf(HttpErrorResponse);
+		});
+		expect(sdk.isOutdated()).toBe(true);
+	});
+
+	it('does not take any other refusal for an outdated web', async () => {
+		const { sdk, http } = configure();
+		const watched = watch(sdk.POST.notification('/read', { params: { uuids: [] } }));
+
+		http.expectOne(READ_URL).flush(null, { status: 409, statusText: 'Conflict' });
+
+		await vi.waitFor(() => {
+			expect(watched.failure()).toBeInstanceOf(HttpErrorResponse);
+		});
+		expect(sdk.isOutdated()).toBe(false);
 	});
 });
 

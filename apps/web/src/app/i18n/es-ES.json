@@ -194,5 +194,6 @@
 	"01M8NTT1J9685W323P3M2KGSZ3": "Hay cosas que sólo guarda este dispositivo",
 	"01M8NTT296BHKBDJTFZ14ZCKZ4": "Al cerrar sesión se borra, y no hay forma de recuperarlo:",
 	"01M8NTT2ZG9AEFPMA8AQ16NTQD": "{rejected, plural, one {El servidor rechazó # de esos cambios y no se va a reintentar.} other {El servidor rechazó # de esos cambios y no se van a reintentar.}}",
-	"01M8NTT3QK1B9JHVGT6CXE5ATG": "Lo que guarda este dispositivo no es de la cuenta con la que entras, así que al entrar se borra y no hay forma de recuperarlo:"
+	"01M8NTT3QK1B9JHVGT6CXE5ATG": "Lo que guarda este dispositivo no es de la cuenta con la que entras, así que al entrar se borra y no hay forma de recuperarlo:",
+	"01M8Q67AVRQPW8986WVY9J6TX5": "Hay que actualizar la app para seguir sincronizando. Lo hecho en este dispositivo se queda guardado y se subirá después."
 }

@@ -15,7 +15,7 @@ import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case
 import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
 import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
-import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
+import { PushAllOutcome, PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
@@ -29,6 +29,7 @@ interface Gate {
 interface Options {
 	readonly authenticated?: boolean;
 	readonly canPush?: boolean;
+	readonly pushed?: PushAllOutcome;
 	readonly summary?: () => Promise<unknown>;
 	readonly sweep?: Gate;
 }
@@ -55,7 +56,7 @@ function syncStatus(canPush: boolean) {
 	return {
 		summary: { catalog: CATALOG, shares: { cursor: null, count: 0 }, partialCycles: [] },
 		canPush,
-		behind: [],
+		behind: ['training'],
 		treeCursor: undefined,
 	};
 }
@@ -69,7 +70,7 @@ function configure(options: Options = {}) {
 		execute: vi.fn(() => {
 			calls.push('push');
 
-			return Promise.resolve(false);
+			return Promise.resolve(options.pushed ?? 'done');
 		}),
 	};
 	const pullTrainings = {
@@ -161,11 +162,22 @@ describe('RunSyncUseCase', () => {
 		expect(logged).toHaveBeenCalled();
 	});
 
-	it('pulls but never pushes to a server on a newer model', async () => {
+	it('neither pushes to nor pulls trees from a server on a newer model', async () => {
 		const { runSync, calls } = configure({ canPush: false });
+		const { reports, report } = collect();
 
-		await expect(runSync.execute(() => undefined)).resolves.toBe('ready');
-		expect(calls).toEqual(['pull']);
+		await expect(runSync.execute(report)).resolves.toBe('ready');
+		expect(calls).toEqual([]);
+		expect(reports).not.toContainEqual(expect.objectContaining({ behind: [] }));
+	});
+
+	it('pulls no trees once the push finds the server on a newer model', async () => {
+		const { runSync, calls } = configure({ pushed: 'outdated' });
+		const { reports, report } = collect();
+
+		await expect(runSync.execute(report)).resolves.toBe('ready');
+		expect(calls).toEqual(['push']);
+		expect(reports).not.toContainEqual(expect.objectContaining({ behind: [] }));
 	});
 
 	it('pushes before it pulls', async () => {

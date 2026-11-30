@@ -224,6 +224,36 @@ describe('PushTrainingsUseCase', () => {
 		});
 	});
 
+	describe('when the server asks for a newer model', () => {
+		it('sends the tree once and marks nothing', async () => {
+			const { push, remote, rekey, confirmPush, rejectPush } = configure({
+				send: () => Promise.reject(answeredWith(426)),
+			});
+
+			await expect(push.execute()).resolves.toMatchObject({
+				confirmed: 0,
+				rejected: 0,
+				interrupted: false,
+			});
+			expect(remote.pushTraining).toHaveBeenCalledTimes(1);
+			expect(rejectPush.execute).not.toHaveBeenCalled();
+			expect(confirmPush.execute).not.toHaveBeenCalled();
+			expect(rekey.execute).not.toHaveBeenCalled();
+		});
+
+		it('leaves the trees behind it for when this web is updated', async () => {
+			const { push, buildPush } = configure({
+				pending: [TRAINING, OTHER_TRAINING],
+				pendingAfter: [TRAINING, OTHER_TRAINING],
+				send: () => Promise.reject(answeredWith(426)),
+			});
+
+			await expect(push.execute()).resolves.toMatchObject({ pendingTrainings: 2 });
+			expect(buildPush.execute).toHaveBeenCalledTimes(1);
+			expect(buildPush.execute).toHaveBeenCalledWith(TRAINING);
+		});
+	});
+
 	describe('when the server refuses the tree', () => {
 		it('marks everything that travelled with the reason it came back with', async () => {
 			const { push, rejectPush, rekey } = configure({

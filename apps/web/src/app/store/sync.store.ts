@@ -9,6 +9,7 @@ import { SyncPhase, isSettledPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { I18n, i18nRef } from '@app/i18n';
 import { NO_PENDING, PendingCount } from '@app/repository/local-data.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
@@ -69,9 +70,12 @@ export class SyncStore
 		TREE_SYNC_ENTITIES.some((entity) => this.behind().includes(entity)),
 	);
 
+	readonly isOutdated = computed(() => !this.canPush() || this.apiSdk.isOutdated());
+
 	private readonly runSyncUseCase = inject(RunSyncUseCase);
 	private readonly pushAllUseCase = inject(PushAllUseCase);
 	private readonly session = inject(SessionStore);
+	private readonly apiSdk = inject(ApiSdkService);
 	private readonly injector = inject(Injector);
 
 	private running: Promise<void> | null = null;
@@ -114,7 +118,7 @@ export class SyncStore
 
 	/** Push only, for just before wiping. A server on a newer model receives nothing. */
 	async flush(): Promise<void> {
-		if (!this.canPush()) {
+		if (this.isOutdated()) {
 			return;
 		}
 

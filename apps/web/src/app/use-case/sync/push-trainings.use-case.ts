@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult } from '@chesspecker/api-definitions';
 
@@ -28,11 +28,13 @@ export interface SyncPushReport {
 type PushAnswer =
 	| { readonly kind: 'answered'; readonly result: PushTrainingResult }
 	| { readonly kind: 'refused'; readonly reason: string }
+	| { readonly kind: 'outdated' }
 	| { readonly kind: 'unreachable' };
 
 interface PushOutcome {
 	readonly settled: SyncConfirmCount;
 	readonly interrupted: boolean;
+	readonly outdated: boolean;
 }
 
 interface PushPass extends PushOutcome {
@@ -80,6 +82,10 @@ export class PushTrainingsUseCase {
 
 				break;
 			}
+
+			if (outcome.outdated) {
+				break;
+			}
 		}
 
 		const pending = await this.repository.listPendingUuids();
@@ -114,24 +120,29 @@ export class PushTrainingsUseCase {
 
 			// With not one row sealed or refused, sending the same again would change nothing.
 			if (pass.interrupted || 0 === pass.settled.confirmed + pass.settled.rejected) {
-				return { settled, interrupted: pass.interrupted };
+				return { settled, interrupted: pass.interrupted, outdated: pass.outdated };
 			}
 		}
 
-		return { settled, interrupted: false };
+		return { settled, interrupted: false, outdated: false };
 	}
 
 	private async pushOnce(push: TrainingTreePush): Promise<PushPass> {
 		const answer = await this.send(push);
 
-		if ('unreachable' === answer.kind) {
-			return { settled: NOTHING_SETTLED, interrupted: true, trainingUuid: undefined };
+		if ('unreachable' === answer.kind || 'outdated' === answer.kind) {
+			return {
+				settled: NOTHING_SETTLED,
+				interrupted: 'unreachable' === answer.kind,
+				outdated: 'outdated' === answer.kind,
+				trainingUuid: undefined,
+			};
 		}
 
 		if ('refused' === answer.kind) {
 			const settled = await this.rejectPushUseCase.execute(push, answer.reason);
 
-			return { settled, interrupted: false, trainingUuid: undefined };
+			return { settled, interrupted: false, outdated: false, trainingUuid: undefined };
 		}
 
 		// Keys before seals: sealing a row that has not moved yet would leave the server on one
@@ -141,6 +152,7 @@ export class PushTrainingsUseCase {
 		return {
 			settled: await this.confirmPushUseCase.execute(push, answer.result),
 			interrupted: false,
+			outdated: false,
 			trainingUuid: answer.result.uuids.training[push.trainingUuid],
 		};
 	}
@@ -152,6 +164,10 @@ export class PushTrainingsUseCase {
 
 				return { kind: 'answered', result };
 			} catch (error) {
+				if (HttpError.hasStatus(error, HttpStatusCode.UpgradeRequired)) {
+					return { kind: 'outdated' };
+				}
+
 				const reason = toRefusal(error);
 
 				if (undefined !== reason) {

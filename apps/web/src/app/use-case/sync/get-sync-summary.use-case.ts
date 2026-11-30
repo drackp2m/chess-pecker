@@ -14,7 +14,7 @@ type StoredCursors = ReadonlyMap<SyncCursorKey, SyncCursorRow>;
 
 export interface SyncStatus {
 	readonly summary: SyncSummary;
-	/** The server runs a newer model than this one: pull, but never push. */
+	/** The server runs a newer model than this one: no trees up or down. */
 	readonly canPush: boolean;
 	/** The tables whose local cursor has fallen behind the server. */
 	readonly behind: readonly SyncEntity[];
