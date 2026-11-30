@@ -1,10 +1,14 @@
+import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { ArgumentsHost, BadRequestException, HttpException, HttpStatus } from '@nestjs/common';
+import { FILTER_CATCH_EXCEPTIONS } from '@nestjs/common/constants';
 
 import { TooManyRequestsException } from '../exception/too-many-requests.exception';
 
 import { HttpExceptionFilter } from './exception-filter';
 
 const IP = '203.0.113.7';
+
+type ExceptionType = abstract new (...args: never[]) => unknown;
 
 function answerTo(exception: HttpException) {
 	const json = vi.fn((_body: unknown) => undefined);
@@ -56,5 +60,21 @@ describe('HttpExceptionFilter', () => {
 			statusCode: HttpStatus.I_AM_A_TEAPOT,
 			ip: IP,
 		});
+	});
+
+	it.fails('answers a unique constraint that escaped the checks with a 409, not a 500', () => {
+		const clash = new UniqueConstraintViolationException(
+			new Error('duplicate key value violates unique constraint'),
+		);
+		const caught = Reflect.getMetadata(
+			FILTER_CATCH_EXCEPTIONS,
+			HttpExceptionFilter,
+		) as ExceptionType[];
+
+		expect(caught.some((type) => clash instanceof type)).toBe(true);
+
+		const { status } = answerTo(clash as unknown as HttpException);
+
+		expect(status).toHaveBeenCalledWith(HttpStatus.CONFLICT);
 	});
 });
