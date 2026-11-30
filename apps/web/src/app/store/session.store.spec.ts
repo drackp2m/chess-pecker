@@ -4,6 +4,7 @@ import type { AuthUser } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { I18n } from '@app/i18n';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
@@ -74,20 +75,33 @@ function toApiSdk(api: AuthApiStub) {
 	};
 }
 
-function injectStore(api: AuthApiStub): SessionStore {
+async function settle(): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function createSettings(writeFails = false) {
+	return {
+		upsertOwner: vi.fn(() =>
+			writeFails ? Promise.reject(new Error('quota exceeded')) : Promise.resolve(),
+		),
+	};
+}
+
+function injectStore(api: AuthApiStub, settings = createSettings()): SessionStore {
 	TestBed.configureTestingModule({
 		providers: [
 			provideTestingI18n(),
 			SessionStore,
 			{ provide: ApiSdkService, useValue: toApiSdk(api) },
+			{ provide: SettingRepository, useValue: settings },
 		],
 	});
 
 	return TestBed.inject(SessionStore);
 }
 
-async function createStore(api: AuthApiStub): Promise<SessionStore> {
-	const store = injectStore(api);
+async function createStore(api: AuthApiStub, settings = createSettings()): Promise<SessionStore> {
+	const store = injectStore(api, settings);
 
 	await store.restore();
 
@@ -359,5 +373,48 @@ describe('SessionStore', () => {
 		expect(await store.logout()).toBe(false);
 		expect(store.isAuthenticated()).toBe(true);
 		expect(store.error()).toEqual({ key: I18n.common.LOG_OUT_FAILED });
+	});
+});
+
+describe('SessionStore, stamping the device with its owner', () => {
+	afterEach(() => {
+		TestBed.resetTestingModule();
+		vi.restoreAllMocks();
+	});
+
+	it('swallows a write that fails so the session still opens', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const store = await createStore(createAuthApi(), createSettings(true));
+
+		TestBed.tick();
+		await settle();
+
+		expect(logged).toHaveBeenCalled();
+		expect(store.isAuthenticated()).toBe(true);
+	});
+
+	it('stamps nothing while nobody is signed in', async () => {
+		const settings = createSettings();
+
+		await createStore(
+			createAuthApi({ getCurrentUser: vi.fn(rejectsWith(401, { message: { jwt: 'invalid' } })) }),
+			settings,
+		);
+
+		TestBed.tick();
+		await settle();
+
+		expect(settings.upsertOwner).not.toHaveBeenCalled();
+	});
+
+	it('stamps the device for whoever the boot probe finds already logged in', async () => {
+		const settings = createSettings();
+
+		await createStore(createAuthApi(), settings);
+
+		TestBed.tick();
+		await settle();
+
+		expect(settings.upsertOwner).toHaveBeenCalledWith(authUser);
 	});
 });

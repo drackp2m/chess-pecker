@@ -3,9 +3,10 @@ import type { AuthUser, RegisterRequest } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { SessionStore } from '@app/store/session.store';
+import { ConfirmLocalDataDiscardUseCase } from '@app/use-case/confirm-local-data-discard.use-case';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 import { RegisterUseCase } from '@app/use-case/register.use-case';
 
 type BeforeAdopting = (user: AuthUser) => Promise<void>;
@@ -21,12 +22,14 @@ interface Options {
 
 function configure(options: Options = {}) {
 	const hooks: BeforeAdopting[] = [];
-	const localOwner = {
-		read: vi.fn(() => Promise.resolve(options.owner)),
-		claim: vi.fn(() => Promise.resolve()),
+	const settings = {
+		findOwner: vi.fn(() => Promise.resolve(options.owner)),
+		upsertOwner: vi.fn(() => Promise.resolve()),
+	};
+	const confirm = {
+		execute: vi.fn(() => Promise.resolve(options.confirmed ?? true)),
 	};
 	const discard = {
-		confirm: vi.fn(() => Promise.resolve(options.confirmed ?? true)),
 		execute: vi.fn(() => Promise.resolve()),
 	};
 	const sessionStore = {
@@ -41,48 +44,26 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: LocalOwnerUseCase, useValue: localOwner },
+			{ provide: SettingRepository, useValue: settings },
+			{ provide: ConfirmLocalDataDiscardUseCase, useValue: confirm },
 			{ provide: DiscardLocalDataUseCase, useValue: discard },
 			{ provide: SessionStore, useValue: sessionStore },
 		],
 	});
 
-	return { localOwner, discard, sessionStore, hooks, register: TestBed.inject(RegisterUseCase) };
+	return {
+		settings,
+		confirm,
+		discard,
+		sessionStore,
+		hooks,
+		register: TestBed.inject(RegisterUseCase),
+	};
 }
 
 describe('RegisterUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
-	});
-
-	it('carries an anonymous training into the account it opens', async () => {
-		const { register, discard, sessionStore, hooks } = configure();
-
-		expect(await register.execute(request)).toBe(true);
-		expect(sessionStore.register).toHaveBeenCalledWith(request);
-		expect(discard.confirm).not.toHaveBeenCalled();
-		expect(discard.execute).not.toHaveBeenCalled();
-		expect(hooks).toHaveLength(0);
-	});
-
-	it('asks before opening an account on a device that belongs to somebody else', async () => {
-		const { register, discard, hooks } = configure({ owner: adaStamp });
-
-		expect(await register.execute(request)).toBe(true);
-		expect(discard.confirm).toHaveBeenCalledTimes(1);
-		expect(discard.execute).not.toHaveBeenCalled();
-
-		await hooks[0]?.({ uuid: 'uuid-new', username: 'ada', role: 'registered' });
-
-		expect(discard.execute).toHaveBeenCalledTimes(1);
-	});
-
-	it('names the account the device belongs to and says the warning comes from signing up', async () => {
-		const { register, discard } = configure({ owner: adaStamp });
-
-		await register.execute(request);
-
-		expect(discard.confirm).toHaveBeenCalledWith({ action: 'register', owner: adaStamp });
 	});
 
 	it('opens no account when the answer is no', async () => {
@@ -91,5 +72,35 @@ describe('RegisterUseCase', () => {
 		expect(await register.execute(request)).toBe(false);
 		expect(sessionStore.register).not.toHaveBeenCalled();
 		expect(discard.execute).not.toHaveBeenCalled();
+	});
+
+	it('carries an anonymous training into the account it opens', async () => {
+		const { register, discard, sessionStore, hooks, confirm } = configure();
+
+		expect(await register.execute(request)).toBe(true);
+		expect(sessionStore.register).toHaveBeenCalledWith(request);
+		expect(confirm.execute).not.toHaveBeenCalled();
+		expect(discard.execute).not.toHaveBeenCalled();
+		expect(hooks).toHaveLength(0);
+	});
+
+	it('asks before opening an account on a device that belongs to somebody else', async () => {
+		const { register, discard, hooks, confirm } = configure({ owner: adaStamp });
+
+		expect(await register.execute(request)).toBe(true);
+		expect(confirm.execute).toHaveBeenCalledTimes(1);
+		expect(discard.execute).not.toHaveBeenCalled();
+
+		await hooks[0]?.({ uuid: 'uuid-new', username: 'ada', role: 'registered' });
+
+		expect(discard.execute).toHaveBeenCalledTimes(1);
+	});
+
+	it('names the account the device belongs to and says the warning comes from signing up', async () => {
+		const { register, confirm } = configure({ owner: adaStamp });
+
+		await register.execute(request);
+
+		expect(confirm.execute).toHaveBeenCalledWith({ action: 'register', owner: adaStamp });
 	});
 });

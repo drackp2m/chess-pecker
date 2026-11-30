@@ -39,14 +39,13 @@ import { ModalStore } from '@app/store/modal.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
+import { RESETTABLE_STORES } from '@app/store/resettable-stores.token';
 import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
-import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
-import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
+import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
 import { LoginUseCase } from '@app/use-case/login.use-case';
 import { LogoutUseCase } from '@app/use-case/logout.use-case';
 import { RegisterUseCase } from '@app/use-case/register.use-case';
@@ -438,9 +437,9 @@ function configure(entity: StoredEntity | null, options: Options = {}) {
 		sessionStore,
 		modalStore,
 		db: TestBed.inject(LocalDataRepository),
-		owner: TestBed.inject(LocalOwnerUseCase),
-		discard: TestBed.inject(DiscardLocalDataUseCase),
-		localWork: TestBed.inject(LocalWorkUseCase),
+		settings: TestBed.inject(SettingRepository),
+		resettable: TestBed.inject(RESETTABLE_STORES),
+		countUnsavedWork: TestBed.inject(CountUnsavedWorkUseCase),
 		context: {
 			login: TestBed.inject(LoginUseCase),
 			logout: TestBed.inject(LogoutUseCase),
@@ -453,7 +452,7 @@ async function prepare(entity: StoredEntity, transition: Transition, options: Op
 	const setup = configure(entity, options);
 
 	if (undefined !== transition.owner) {
-		await setup.owner.claim(account(transition.owner.username));
+		await setup.settings.upsertOwner(account(transition.owner.username));
 	}
 
 	await FIXTURES[entity].write(setup.db);
@@ -509,17 +508,17 @@ describe('ENTITY_POLICY, across session changes', () => {
 	it.each(MEMORY_CASES)(
 		'%s empties the stores holding %s in memory only if its policy clears it',
 		async (_, entity, transition) => {
-			const { discard, owner, context } = configure(null);
+			const { resettable, settings, context } = configure(null);
 
 			if (undefined !== transition.owner) {
-				await owner.claim(account(transition.owner.username));
+				await settings.upsertOwner(account(transition.owner.username));
 			}
 
 			await transition.run(context);
 
 			const isReset = transition.clears && isClearedOnLogout(entity);
 
-			for (const store of discard.resettable[entity]) {
+			for (const store of resettable[entity]) {
 				expect(store.reset).toHaveBeenCalledTimes(isReset ? 1 : 0);
 			}
 		},
@@ -555,11 +554,11 @@ describe('ENTITY_POLICY, on registering on a device nobody owns', () => {
 	it.each(STORED_ENTITIES.filter((entity) => 'adopt' === policyOf(entity).onRegister))(
 		'keeps %s waiting to go up to the new account',
 		async (entity) => {
-			const { localWork, context } = await prepare(entity, REGISTERING_ON_A_FREE_DEVICE);
+			const { countUnsavedWork, context } = await prepare(entity, REGISTERING_ON_A_FREE_DEVICE);
 
 			await REGISTERING_ON_A_FREE_DEVICE.run(context);
 
-			expect((await localWork.countUnsaved())[entity as UnsavedEntity]).toBeGreaterThan(0);
+			expect((await countUnsavedWork.execute())[entity as UnsavedEntity]).toBeGreaterThan(0);
 		},
 	);
 });

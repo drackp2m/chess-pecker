@@ -25,7 +25,8 @@ import {
 	navControls,
 } from '@app/testing/puzzle-store.harness';
 import { provideTestingShares } from '@app/testing/share.harness';
-import { PuzzleImportUseCase } from '@app/use-case/puzzle-import.use-case';
+import { GetLastPuzzleSetUseCase } from '@app/use-case/get-last-puzzle-set.use-case';
+import { ImportPuzzleSetUseCase } from '@app/use-case/import-puzzle-set.use-case';
 
 const PUZZLE: Puzzle = {
 	id: 'JOGv3',
@@ -80,12 +81,17 @@ function createHost() {
 			},
 			{ provide: SoundService, useValue: { play: (): void => undefined } },
 			{
-				provide: PuzzleImportUseCase,
+				provide: ImportPuzzleSetUseCase,
 				useValue: {
-					import: (name: string, puzzles: readonly Puzzle[]) =>
+					execute: (name: string, puzzles: readonly Puzzle[]) =>
 						Promise.resolve({ uuid: name, name, puzzles }),
-					findLast: () => Promise.resolve(undefined),
-				} satisfies Partial<PuzzleImportUseCase>,
+				} satisfies Partial<ImportPuzzleSetUseCase>,
+			},
+			{
+				provide: GetLastPuzzleSetUseCase,
+				useValue: {
+					execute: () => Promise.resolve(undefined),
+				} satisfies Partial<GetLastPuzzleSetUseCase>,
 			},
 		],
 	});

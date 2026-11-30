@@ -9,12 +9,12 @@ import { SettingRepository } from '@app/repository/setting.repository';
 import { isPending as isBookmarkPending } from '@app/util/bookmark-merge';
 import { isPending as isSettingPending } from '@app/util/setting-merge';
 
-export type LocalWorkCount = Readonly<Record<UnsavedEntity, number>>;
+export type UnsavedWorkCount = Readonly<Record<UnsavedEntity, number>>;
 
 @Injectable({
 	providedIn: 'root',
 })
-export class LocalWorkUseCase {
+export class CountUnsavedWorkUseCase {
 	private readonly localDataRepository = inject(LocalDataRepository);
 	private readonly bookmarkRepository = inject(PuzzleBookmarkRepository);
 	private readonly settingRepository = inject(SettingRepository);
@@ -28,24 +28,14 @@ export class LocalWorkUseCase {
 		library: () => this.localDataRepository.count('puzzleSet'),
 	};
 
-	async countUnsaved(): Promise<LocalWorkCount> {
+	async execute(): Promise<UnsavedWorkCount> {
 		const counts = await Promise.all(
 			Object.entries(this.counters).map(
 				async ([entity, count]): Promise<readonly [string, number]> => [entity, await count()],
 			),
 		);
 
-		return Object.fromEntries(counts) as LocalWorkCount;
-	}
-
-	async hasUnsaved(): Promise<boolean> {
-		try {
-			return Object.values(await this.countUnsaved()).some((count) => 0 < count);
-		} catch (error) {
-			console.error('Could not count what this device would lose', error);
-
-			return true;
-		}
+		return Object.fromEntries(counts) as UnsavedWorkCount;
 	}
 
 	private async countTraining(): Promise<number> {

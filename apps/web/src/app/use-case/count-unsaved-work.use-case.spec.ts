@@ -15,7 +15,7 @@ import {
 import { MatchRepository } from '@app/repository/match.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
-import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
+import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
 
 const EARLIER = new Date('2026-11-01T10:00:00.000Z');
 const LATER = new Date('2026-11-02T10:00:00.000Z');
@@ -84,29 +84,30 @@ function configure(options: Options = {}) {
 		],
 	});
 
-	return TestBed.inject(LocalWorkUseCase);
+	return TestBed.inject(CountUnsavedWorkUseCase);
 }
 
-describe('LocalWorkUseCase', () => {
+describe('CountUnsavedWorkUseCase', () => {
 	afterEach(() => {
 		TestBed.resetTestingModule();
 	});
 
-	it('finds nothing to lose on an empty device', async () => {
-		const localWork = configure();
+	it('fails when a table cannot be counted', async () => {
+		await expect(configure({ countFails: true }).execute()).rejects.toThrow('database closed');
+	});
 
-		expect(await localWork.countUnsaved()).toEqual({
+	it('finds nothing to lose on an empty device', async () => {
+		expect(await configure().execute()).toEqual({
 			training: 0,
 			bookmark: 0,
 			accountSetting: 0,
 			match: 0,
 			library: 0,
 		});
-		expect(await localWork.hasUnsaved()).toBe(false);
 	});
 
 	it('counts every training table, pending or refused', async () => {
-		const localWork = configure({
+		const countUnsavedWork = configure({
 			training: {
 				...NOTHING_UNSAVED,
 				training: { pending: 1, rejected: 0 },
@@ -114,51 +115,40 @@ describe('LocalWorkUseCase', () => {
 			},
 		});
 
-		expect((await localWork.countUnsaved()).training).toBe(6);
+		expect((await countUnsavedWork.execute()).training).toBe(6);
 	});
 
 	it('counts only the bookmarks the server has not acknowledged', async () => {
-		const localWork = configure({ bookmarks: [bookmark(), bookmark(LATER), bookmark(EARLIER)] });
+		const countUnsavedWork = configure({
+			bookmarks: [bookmark(), bookmark(LATER), bookmark(EARLIER)],
+		});
 
-		expect((await localWork.countUnsaved()).bookmark).toBe(2);
+		expect((await countUnsavedWork.execute()).bookmark).toBe(2);
 	});
 
 	it('counts the account settings left to push, and not the device ones', async () => {
-		const localWork = configure({
+		const countUnsavedWork = configure({
 			settings: [setting('THEME'), setting('OWNER')],
 		});
 
-		expect((await localWork.countUnsaved()).accountSetting).toBe(1);
+		expect((await countUnsavedWork.execute()).accountSetting).toBe(1);
 	});
 
 	it('leaves out an account setting the server already holds', async () => {
-		const localWork = configure({ settings: [setting('THEME', LATER)] });
+		const countUnsavedWork = configure({ settings: [setting('THEME', LATER)] });
 
-		expect(await localWork.hasUnsaved()).toBe(false);
+		expect((await countUnsavedWork.execute()).accountSetting).toBe(0);
 	});
 
 	it('counts a match still being played', async () => {
-		expect((await configure({ match: 'playing' }).countUnsaved()).match).toBe(1);
+		expect((await configure({ match: 'playing' }).execute()).match).toBe(1);
 	});
 
 	it('leaves out a match that is over', async () => {
-		expect((await configure({ match: 'checkmate' }).countUnsaved()).match).toBe(0);
+		expect((await configure({ match: 'checkmate' }).execute()).match).toBe(0);
 	});
 
 	it('counts an imported library, which never leaves the device', async () => {
-		const localWork = configure({ puzzleSets: 2 });
-
-		expect((await localWork.countUnsaved()).library).toBe(2);
-		expect(await localWork.hasUnsaved()).toBe(true);
-	});
-
-	it('says there is something to lose when it cannot count', async () => {
-		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const localWork = configure({ countFails: true });
-
-		expect(await localWork.hasUnsaved()).toBe(true);
-		expect(logged).toHaveBeenCalled();
-
-		logged.mockRestore();
+		expect((await configure({ puzzleSets: 2 }).execute()).library).toBe(2);
 	});
 });

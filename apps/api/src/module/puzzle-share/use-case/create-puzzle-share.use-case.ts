@@ -19,7 +19,7 @@ import { PuzzleShare } from '../puzzle-share.entity';
 import { PuzzleShareRepository } from '../puzzle-share.repository';
 import { buildAttempt } from '../util/puzzle-share.util';
 
-import { PresentPuzzleSharesUseCase } from './present-puzzle-shares.use-case';
+import { PresentPuzzleShareUseCase } from './present-puzzle-share.use-case';
 
 @Injectable()
 export class CreatePuzzleShareUseCase {
@@ -34,8 +34,8 @@ export class CreatePuzzleShareUseCase {
 		private readonly listFriendsUseCase: ListFriendsUseCase,
 		@Inject(CreateNotificationsUseCase)
 		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
-		@Inject(PresentPuzzleSharesUseCase)
-		private readonly presentPuzzleSharesUseCase: PresentPuzzleSharesUseCase,
+		@Inject(PresentPuzzleShareUseCase)
+		private readonly presentPuzzleShareUseCase: PresentPuzzleShareUseCase,
 	) {}
 
 	/**
@@ -62,7 +62,7 @@ export class CreatePuzzleShareUseCase {
 
 		await this.notify(share, sender, recipients);
 
-		return this.presentPuzzleSharesUseCase.executeOne(share);
+		return this.presentPuzzleShareUseCase.execute(share);
 	}
 
 	/**

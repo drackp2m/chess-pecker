@@ -15,7 +15,8 @@ import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { foldRecord } from '@app/page/puzzle/store/puzzle/replay';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
-import { PuzzleImportUseCase } from '@app/use-case/puzzle-import.use-case';
+import { GetLastPuzzleSetUseCase } from '@app/use-case/get-last-puzzle-set.use-case';
+import { ImportPuzzleSetUseCase } from '@app/use-case/import-puzzle-set.use-case';
 import { ChessFen } from '@app/util/chess/chess-fen';
 import { ChessNotation } from '@app/util/chess/chess-notation';
 
@@ -47,12 +48,13 @@ export const HINT_REMAINING = HINT_TOTAL - REPLAY_TOTAL * 2;
 export const FIVE_PLY = ['f1f8', 'b2b1', 'b3d1', 'b1d1', 'f8f1'];
 
 /** Imports go nowhere here: persistence is the library store's own concern. */
-function createImportStub(): Partial<PuzzleImportUseCase> {
-	return {
-		import: (name, puzzles) => Promise.resolve({ uuid: name, name, puzzles }),
-		findLast: () => Promise.resolve(undefined),
-	};
-}
+const IMPORT_STUB: Pick<ImportPuzzleSetUseCase, 'execute'> = {
+	execute: (name, puzzles) => Promise.resolve({ uuid: name, name, puzzles }),
+};
+
+const LAST_SET_STUB: Pick<GetLastPuzzleSetUseCase, 'execute'> = {
+	execute: () => Promise.resolve(undefined),
+};
 
 /**
  * Every settings-backed service is stubbed whole, so the store is tested against fixed
@@ -64,7 +66,8 @@ export function configure(speed: MoveSpeed = DEFAULT_MOVE_SPEED): PuzzleStore {
 			PuzzleLibraryStore,
 			PuzzleStore,
 			{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(speed) } },
-			{ provide: PuzzleImportUseCase, useValue: createImportStub() },
+			{ provide: ImportPuzzleSetUseCase, useValue: IMPORT_STUB },
+			{ provide: GetLastPuzzleSetUseCase, useValue: LAST_SET_STUB },
 		],
 	});
 

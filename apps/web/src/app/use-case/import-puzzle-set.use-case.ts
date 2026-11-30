@@ -1,27 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 
+import { StoredPuzzleSet } from '@app/definition/puzzle-set.type';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import { PuzzleSetRow } from '@app/repository/definition/puzzle-set-schema.interface';
 import { PuzzleSetRepository } from '@app/repository/puzzle-set.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
-import { PuzzleMapper } from '@app/util/puzzle-mapper';
-
-/** A set as the library reads it back: what it is called, and the rows behind its ids. */
-export interface StoredPuzzleSet {
-	readonly uuid: string;
-	readonly name: string;
-	readonly puzzles: readonly Puzzle[];
-}
 
 @Injectable({
 	providedIn: 'root',
 })
-export class PuzzleImportUseCase {
+export class ImportPuzzleSetUseCase {
 	private readonly puzzles = inject(PuzzleRepository);
 	private readonly sets = inject(PuzzleSetRepository);
 
-	async import(name: string, puzzles: readonly Puzzle[]): Promise<StoredPuzzleSet> {
+	async execute(name: string, puzzles: readonly Puzzle[]): Promise<StoredPuzzleSet> {
 		const now = new Date();
 
 		await this.writePuzzles(puzzles, now);
@@ -37,38 +30,6 @@ export class PuzzleImportUseCase {
 		await this.sets.upsert('puzzleSet', set);
 
 		return { uuid: set.uuid, name: set.name, puzzles };
-	}
-
-	/** The set a reload reopens with: the last one imported. */
-	async findLast(): Promise<StoredPuzzleSet | undefined> {
-		const sets = await this.sets.list('puzzleSet');
-		const last = sets.reduce<PuzzleSetRow | undefined>(
-			(latest, set) =>
-				undefined === latest || latest.createdAt.getTime() < set.createdAt.getTime() ? set : latest,
-			undefined,
-		);
-
-		if (undefined === last) {
-			return undefined;
-		}
-
-		return { uuid: last.uuid, name: last.name, puzzles: await this.readPuzzles(last.lichessIds) };
-	}
-
-	/**
-	 * Reads the rows by id rather than the whole store: the same table holds the
-	 * catalogue replica, which is tens of thousands of exercises.
-	 */
-	private async readPuzzles(lichessIds: readonly string[]): Promise<readonly Puzzle[]> {
-		const rows = await this.puzzles.transaction(['puzzle'], 'readonly', (transaction) => {
-			const table = transaction.table('puzzle');
-
-			return Promise.all(lichessIds.map((lichessId) => table.find(lichessId)));
-		});
-
-		return rows
-			.filter((row): row is PuzzleRow => undefined !== row)
-			.map((row) => PuzzleMapper.toPuzzle(row));
 	}
 
 	/**

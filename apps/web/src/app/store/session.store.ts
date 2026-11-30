@@ -1,11 +1,12 @@
 import { HttpStatusCode } from '@angular/common/http';
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, effect, inject } from '@angular/core';
 import type { AuthUser, Avatar, LoginRequest, RegisterRequest } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ConnectionPhase, SessionStatus } from '@app/definition/session-status.type';
 import { I18n, i18nRef } from '@app/i18n';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ConnectionStore } from '@app/store/connection.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
@@ -51,9 +52,16 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 
 	private readonly apiSdk = inject(ApiSdkService);
 	private readonly connectionStore = inject(ConnectionStore);
+	private readonly settingRepository = inject(SettingRepository);
 	private refreshing: Promise<void> | null = null;
 	private probing: Promise<void> | null = null;
 	private checkedAt = 0;
+
+	constructor() {
+		super();
+
+		this.watchOwner();
+	}
 
 	// Called from the app initializer rather than a constructor, so injecting the store
 	// never kicks off an HTTP request.
@@ -251,6 +259,20 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 			patchState(this, { status: SessionStore.toFailedStatus(error), user: null });
 			this.checkedAt = Date.now();
 		}
+	}
+
+	private watchOwner(): void {
+		effect(() => {
+			const user = this.user();
+
+			if (null === user) {
+				return;
+			}
+
+			void this.settingRepository.upsertOwner(user).catch((error: unknown) => {
+				console.error('Could not record who this device belongs to', error);
+			});
+		});
 	}
 
 	private async renewSession(): Promise<void> {

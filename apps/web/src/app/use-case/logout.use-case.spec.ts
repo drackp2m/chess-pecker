@@ -6,7 +6,7 @@ import { ModalStore } from '@app/store/modal.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
+import { HasUnsavedWorkUseCase } from '@app/use-case/has-unsaved-work.use-case';
 import { LogoutUseCase } from '@app/use-case/logout.use-case';
 
 interface Options {
@@ -20,8 +20,8 @@ const NEVER_ANSWERS_MS = 10 * 60 * 1000;
 
 function configure(options: Options = {}) {
 	const order: string[] = [];
-	const localWork = {
-		hasUnsaved: vi.fn(() => Promise.resolve(options.hasUnsaved ?? false)),
+	const hasUnsavedWork = {
+		execute: vi.fn(() => Promise.resolve(options.hasUnsaved ?? false)),
 	};
 	const modalStore = {
 		open: vi.fn(() => Promise.resolve({ instance: { onClose$: of(options.answer ?? false) } })),
@@ -50,7 +50,7 @@ function configure(options: Options = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: LocalWorkUseCase, useValue: localWork },
+			{ provide: HasUnsavedWorkUseCase, useValue: hasUnsavedWork },
 			{ provide: ModalStore, useValue: modalStore },
 			{ provide: SessionStore, useValue: sessionStore },
 			{ provide: SyncStore, useValue: syncStore },
@@ -59,7 +59,7 @@ function configure(options: Options = {}) {
 	});
 
 	return {
-		localWork,
+		hasUnsavedWork,
 		modalStore,
 		sessionStore,
 		syncStore,
@@ -146,7 +146,7 @@ describe('LogoutUseCase, when the last push never comes back', () => {
 	});
 
 	it('still warns about what was left behind after giving up on the push', async () => {
-		const { logout, localWork, modalStore } = configure({
+		const { logout, hasUnsavedWork, modalStore } = configure({
 			flushHangs: true,
 			hasUnsaved: true,
 			answer: true,
@@ -158,6 +158,6 @@ describe('LogoutUseCase, when the last push never comes back', () => {
 		await vi.waitFor(() => {
 			expect(modalStore.open).toHaveBeenCalledTimes(1);
 		});
-		expect(localWork.hasUnsaved).toHaveBeenCalledTimes(1);
+		expect(hasUnsavedWork.execute).toHaveBeenCalledTimes(1);
 	});
 });

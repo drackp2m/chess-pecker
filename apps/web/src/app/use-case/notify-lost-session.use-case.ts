@@ -2,18 +2,18 @@ import { Injectable, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { I18n, i18nRef } from '@app/i18n';
+import { SettingRepository } from '@app/repository/setting.repository';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
-import { LocalOwnerUseCase } from '@app/use-case/local-owner.use-case';
 
 @Injectable({
 	providedIn: 'root',
 })
 export class NotifyLostSessionUseCase {
-	private readonly localOwnerUseCase = inject(LocalOwnerUseCase);
 	private readonly notificationService = inject(NotificationService);
 	private readonly router = inject(Router);
 	private readonly sessionStore = inject(SessionStore);
+	private readonly settingRepository = inject(SettingRepository);
 
 	private noticeUuid: string | null = null;
 
@@ -27,7 +27,7 @@ export class NotifyLostSessionUseCase {
 		}
 
 		try {
-			const owner = await this.localOwnerUseCase.read();
+			const owner = await this.settingRepository.findOwner();
 
 			if (undefined !== owner) {
 				this.notify(owner.username);

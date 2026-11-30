@@ -7,7 +7,7 @@ import { ModalStore } from '@app/store/modal.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
-import { LocalWorkUseCase } from '@app/use-case/local-work.use-case';
+import { HasUnsavedWorkUseCase } from '@app/use-case/has-unsaved-work.use-case';
 import { Async } from '@app/util/async';
 
 /**
@@ -18,7 +18,7 @@ import { Async } from '@app/util/async';
 	providedIn: 'root',
 })
 export class LogoutUseCase {
-	private readonly localWorkUseCase = inject(LocalWorkUseCase);
+	private readonly hasUnsavedWorkUseCase = inject(HasUnsavedWorkUseCase);
 	private readonly modalStore = inject(ModalStore);
 	private readonly sessionStore = inject(SessionStore);
 
@@ -47,7 +47,7 @@ export class LogoutUseCase {
 	private async confirmPending(): Promise<boolean> {
 		await Async.within(this.syncStore.flush(), SyncPolicy.flushTimeoutMs);
 
-		if (!(await this.localWorkUseCase.hasUnsaved())) {
+		if (!(await this.hasUnsavedWorkUseCase.execute())) {
 			return true;
 		}
 

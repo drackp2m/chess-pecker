@@ -50,10 +50,4 @@ export class PresentPuzzleSharesUseCase {
 			),
 		);
 	}
-
-	async executeOne(share: PuzzleShare): Promise<PuzzleShareResponse> {
-		const [presented] = await this.execute([share]);
-
-		return presented ?? presentShare(share, [], []);
-	}
 }

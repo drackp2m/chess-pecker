@@ -142,7 +142,7 @@ export class PushCycleBranchUseCase {
 		}
 
 		for (const attempt of node.attempts) {
-			this.pushSyncAttemptUseCase.cycle(context, training, item, attempt);
+			this.pushSyncAttemptUseCase.execute(context, training, item, attempt);
 		}
 	}
 

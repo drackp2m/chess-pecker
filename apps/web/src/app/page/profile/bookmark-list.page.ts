@@ -5,9 +5,9 @@ import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzz
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { I18n, provideI18nScope } from '@app/i18n';
-import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
+import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BookmarkStore } from '@app/store/bookmark.store';
 import { PageLoadStore } from '@app/store/page-load.store';
