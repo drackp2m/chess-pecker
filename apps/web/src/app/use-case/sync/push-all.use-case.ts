@@ -2,9 +2,12 @@ import { Injectable, inject } from '@angular/core';
 
 import { SyncReport } from '@app/definition/sync-progress.type';
 import { LocalDataRepository, sumPending } from '@app/repository/local-data.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
 import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
+
+export type PushAllOutcome = 'cut' | 'done' | 'outdated';
 
 /**
  * Everything this device holds and the account does not, uploaded: trainings, bookmarks and
@@ -18,14 +21,17 @@ export class PushAllUseCase {
 	private readonly pushBookmarksUseCase = inject(PushBookmarksUseCase);
 	private readonly pushSettingsUseCase = inject(PushSettingsUseCase);
 	private readonly localData = inject(LocalDataRepository);
+	private readonly apiSdk = inject(ApiSdkService);
 
-	/** `true` when something transient cut the push short and work is left for the next pass. */
-	async execute(report: SyncReport): Promise<boolean> {
+	async execute(report: SyncReport): Promise<PushAllOutcome> {
+		if (this.apiSdk.isOutdated()) {
+			return 'outdated';
+		}
+
 		report({ phase: 'pushing' });
 
 		const pushed = await this.pushTrainingsUseCase.execute();
-		await this.pushBookmarks();
-		await this.pushSettings();
+		await this.pushRest();
 
 		const pendingByEntity = await this.localData.countPendingByEntity();
 
@@ -36,7 +42,21 @@ export class PushAllUseCase {
 			pending: sumPending(pendingByEntity),
 		});
 
-		return pushed.interrupted;
+		if (this.apiSdk.isOutdated()) {
+			return 'outdated';
+		}
+
+		return pushed.interrupted ? 'cut' : 'done';
+	}
+
+	private async pushRest(): Promise<void> {
+		if (!this.apiSdk.isOutdated()) {
+			await this.pushBookmarks();
+		}
+
+		if (!this.apiSdk.isOutdated()) {
+			await this.pushSettings();
+		}
 	}
 
 	private async pushBookmarks(): Promise<void> {

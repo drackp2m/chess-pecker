@@ -15,7 +15,7 @@ export interface SyncProgress {
 	readonly downloaded: number;
 	/** The tables the summary left behind the server. */
 	readonly behind: readonly SyncEntity[];
-	/** The server runs a newer model: pull, but never push. */
+	/** The server runs a newer model: no trees up or down. */
 	readonly canPush: boolean;
 	/**
 	 * Nothing left to pull, catalogue included. The only thing boot waits on, because it is

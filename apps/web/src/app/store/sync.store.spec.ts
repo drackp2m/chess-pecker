@@ -1,3 +1,4 @@
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,6 +6,7 @@ import { SyncPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { SyncReport } from '@app/definition/sync-progress.type';
 import { I18n } from '@app/i18n';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
@@ -16,10 +18,14 @@ function never<T>(): Promise<T> {
 	return new Promise<T>(() => undefined);
 }
 
-function configure(execute: CycleRun): SyncStore {
+function configure(
+	execute: CycleRun,
+	isOutdated: WritableSignal<boolean> = signal(false),
+): SyncStore {
 	TestBed.configureTestingModule({
 		providers: [
 			SyncStore,
+			{ provide: ApiSdkService, useValue: { isOutdated } },
 			{ provide: RunSyncUseCase, useValue: { execute: vi.fn(execute) } },
 			{ provide: PushAllUseCase, useValue: { execute: vi.fn() } },
 			{
@@ -130,5 +136,37 @@ describe('SyncStore', () => {
 		expect(store.uploaded()).toBe(0);
 		expect(store.lastSyncedAt()).toBeNull();
 		await expect(store.whenReady()).resolves.toBeUndefined();
+	});
+
+	it('is outdated when the summary finds the server on a newer model', async () => {
+		const store = configure((report) => {
+			report({ canPush: false });
+
+			return Promise.resolve('ready');
+		});
+
+		expect(store.isOutdated()).toBe(false);
+
+		await store.start();
+
+		expect(store.isOutdated()).toBe(true);
+	});
+
+	it('is outdated once any write meets a server on a newer model', () => {
+		const isOutdated = signal(false);
+		const store = configure(() => Promise.resolve('ready'), isOutdated);
+
+		isOutdated.set(true);
+
+		expect(store.isOutdated()).toBe(true);
+	});
+
+	it('uploads nothing before a wipe once it is outdated', async () => {
+		const store = configure(() => Promise.resolve('ready'), signal(true));
+		const push = vi.spyOn(TestBed.inject(PushAllUseCase), 'execute');
+
+		await store.flush();
+
+		expect(push).not.toHaveBeenCalled();
 	});
 });

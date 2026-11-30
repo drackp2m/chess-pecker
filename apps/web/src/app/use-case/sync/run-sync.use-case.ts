@@ -13,7 +13,7 @@ import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
 import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
 import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
-import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
+import { PullTrainingsUseCase, SyncPullReport } from '@app/use-case/sync/pull-trainings.use-case';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 import { isCatalogSynced } from '@app/util/sync/catalog-sync';
@@ -23,6 +23,8 @@ interface CatalogSweep {
 	readonly summary: SyncCatalogSummary | undefined;
 	readonly isTreeComplete: boolean;
 }
+
+const SKIPPED_PULL: SyncPullReport = { trainings: 0, rows: 0, interrupted: false };
 
 interface LockedPass {
 	readonly phase: SyncPhase;
@@ -102,24 +104,32 @@ export class RunSyncUseCase {
 	}
 
 	private async transfer(status: SyncStatus, report: SyncReport): Promise<LockedPass> {
-		let cut = status.canPush ? await this.pushAllUseCase.execute(report) : false;
+		const pushed = status.canPush ? await this.pushAllUseCase.execute(report) : 'outdated';
+		const isCurrent = 'outdated' !== pushed;
+		let cut = 'cut' === pushed;
 
 		report({ phase: 'pulling' });
 
-		const pulled = await this.puller.execute(status);
+		const pulled = isCurrent ? await this.puller.execute(status) : SKIPPED_PULL;
 		await this.pullBookmarks();
 
-		report({ downloaded: pulled.rows, ...(pulled.interrupted ? {} : { behind: [] }) });
+		report({
+			downloaded: pulled.rows,
+			...(pulled.interrupted || !isCurrent ? {} : { behind: [] }),
+		});
 
-		if ((await this.heal()) && status.canPush) {
-			cut = (await this.pushAllUseCase.execute(report)) || cut;
+		if ((await this.heal()) && isCurrent) {
+			cut = 'cut' === (await this.pushAllUseCase.execute(report)) || cut;
 		}
 
 		await this.pullShares(status);
 
 		return {
 			phase: cut || pulled.interrupted ? 'offline' : 'ready',
-			sweep: { summary: status.summary.catalog, isTreeComplete: !pulled.interrupted },
+			sweep: {
+				summary: status.summary.catalog,
+				isTreeComplete: isCurrent && !pulled.interrupted,
+			},
 		};
 	}
 

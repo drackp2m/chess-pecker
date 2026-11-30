@@ -2,11 +2,13 @@ import { ApplicationRef, Injectable, effect, inject } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { concat, filter, from, interval } from 'rxjs';
 
+import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { Setting } from '@app/model/setting.model';
 import { version } from '@app/package';
 import { NotificationService } from '@app/service/notification.service';
 import { SettingStore } from '@app/store/setting.store';
+import { SyncStore } from '@app/store/sync.store';
 
 const UPDATE_CHECK_INTERVAL = 30 * 60 * 1000;
 const SILENT_SYNC_RELOAD_DELAY = 2500;
@@ -19,11 +21,14 @@ export class UpdateService {
 	private readonly swUpdate = inject(SwUpdate);
 	private readonly notificationService = inject(NotificationService);
 	private readonly settingStore = inject(SettingStore);
+	private readonly syncStore = inject(SyncStore);
 
 	private updateNotificationUuid: string | null = null;
+	private isUpdateRequired = false;
 
 	constructor() {
 		this.notifyVersionChangeOnStartup();
+		this.offerUpdateWhenOutdated();
 
 		if (!this.swUpdate.isEnabled) {
 			return;
@@ -70,6 +75,20 @@ export class UpdateService {
 		this.notificationService.notify(i18nRef(I18n.common.APP_UPDATED, { version }));
 	}
 
+	private offerUpdateWhenOutdated(): void {
+		const waitForOutdated = effect(() => {
+			if (!this.syncStore.isOutdated()) {
+				return;
+			}
+
+			this.isUpdateRequired = true;
+			void this.checkForUpdate().then(() => {
+				this.offerUpdate(i18nRef(I18n.common.UPDATE_REQUIRED));
+			});
+			waitForOutdated.destroy();
+		});
+	}
+
 	private watchForNewVersions(): void {
 		this.swUpdate.versionUpdates
 			.pipe(filter((event): event is VersionReadyEvent => 'VERSION_READY' === event.type))
@@ -100,14 +119,21 @@ export class UpdateService {
 	}
 
 	private notifyUpdateAvailable(newVersion: string | null): void {
+		if (this.isUpdateRequired) {
+			return;
+		}
+
+		this.offerUpdate(
+			null === newVersion
+				? i18nRef(I18n.common.UPDATE_AVAILABLE)
+				: i18nRef(I18n.common.UPDATE_AVAILABLE_VERSION, { version: newVersion }),
+		);
+	}
+
+	private offerUpdate(message: TranslationRef): void {
 		if (null !== this.updateNotificationUuid) {
 			this.notificationService.dismiss(this.updateNotificationUuid);
 		}
-
-		const message =
-			null === newVersion
-				? i18nRef(I18n.common.UPDATE_AVAILABLE)
-				: i18nRef(I18n.common.UPDATE_AVAILABLE_VERSION, { version: newVersion });
 
 		this.updateNotificationUuid = this.notificationService.notify(message, {
 			timeout: null,

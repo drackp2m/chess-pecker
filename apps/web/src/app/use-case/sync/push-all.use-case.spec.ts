@@ -1,8 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncProgress } from '@app/definition/sync-progress.type';
 import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repository';
+import { ApiSdkService } from '@app/service/api-sdk.service';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
 import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
@@ -23,7 +25,14 @@ function configure(pushed: SyncPushReport = PUSHED) {
 
 			return Promise.resolve({ settled: [], isChanged: false });
 		});
-	const trainings = { execute: vi.fn(() => Promise.resolve(pushed)) };
+	const isOutdated = signal(false);
+	const trainings = {
+		execute: vi.fn(() => {
+			calls.push('trainings');
+
+			return Promise.resolve(pushed);
+		}),
+	};
 	const bookmarks = { execute: record('bookmarks') };
 	const settings = { execute: record('settings') };
 
@@ -32,6 +41,7 @@ function configure(pushed: SyncPushReport = PUSHED) {
 			{ provide: PushTrainingsUseCase, useValue: trainings },
 			{ provide: PushBookmarksUseCase, useValue: bookmarks },
 			{ provide: PushSettingsUseCase, useValue: settings },
+			{ provide: ApiSdkService, useValue: { isOutdated } },
 			{
 				provide: LocalDataRepository,
 				useValue: { countPendingByEntity: () => Promise.resolve(NO_PENDING) },
@@ -39,7 +49,14 @@ function configure(pushed: SyncPushReport = PUSHED) {
 		],
 	});
 
-	return { calls, bookmarks, settings, pushAll: TestBed.inject(PushAllUseCase) };
+	return {
+		calls,
+		isOutdated,
+		trainings,
+		bookmarks,
+		settings,
+		pushAll: TestBed.inject(PushAllUseCase),
+	};
 }
 
 describe('PushAllUseCase', () => {
@@ -48,14 +65,57 @@ describe('PushAllUseCase', () => {
 		TestBed.resetTestingModule();
 	});
 
+	it('sends nothing once the server has asked this web for a newer model', async () => {
+		const { pushAll, isOutdated, calls } = configure();
+		const reports: Partial<SyncProgress>[] = [];
+
+		isOutdated.set(true);
+
+		await expect(
+			pushAll.execute((progress) => {
+				reports.push(progress);
+			}),
+		).resolves.toBe('outdated');
+		expect(calls).toEqual([]);
+		expect(reports).toEqual([]);
+	});
+
+	it('stops after the trainings when the server asks for a newer model', async () => {
+		const { pushAll, isOutdated, trainings, calls } = configure();
+
+		trainings.execute.mockImplementationOnce(() => {
+			calls.push('trainings');
+			isOutdated.set(true);
+
+			return Promise.resolve(PUSHED);
+		});
+
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('outdated');
+		expect(calls).toEqual(['trainings']);
+	});
+
+	it('does not upload the settings when the bookmarks met a newer model', async () => {
+		const { pushAll, isOutdated, bookmarks, calls } = configure();
+
+		bookmarks.execute.mockImplementationOnce(() => {
+			calls.push('bookmarks');
+			isOutdated.set(true);
+
+			return Promise.resolve({ settled: [], isChanged: false });
+		});
+
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('outdated');
+		expect(calls).toEqual(['trainings', 'bookmarks']);
+	});
+
 	it('still uploads the settings when the bookmarks could not go up', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const { pushAll, bookmarks, calls } = configure();
 
 		bookmarks.execute.mockRejectedValueOnce(new Error('offline'));
 
-		await expect(pushAll.execute(() => undefined)).resolves.toBe(false);
-		expect(calls).toEqual(['settings']);
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('done');
+		expect(calls).toEqual(['trainings', 'settings']);
 		expect(logged).toHaveBeenCalled();
 	});
 
@@ -76,7 +136,7 @@ describe('PushAllUseCase', () => {
 	it('says the push was cut when the trainings could not all go up', async () => {
 		const { pushAll } = configure({ ...PUSHED, interrupted: true });
 
-		await expect(pushAll.execute(() => undefined)).resolves.toBe(true);
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('cut');
 	});
 
 	it('uploads all three and reports what went up and what is still left', async () => {
@@ -87,9 +147,9 @@ describe('PushAllUseCase', () => {
 			pushAll.execute((progress) => {
 				reports.push(progress);
 			}),
-		).resolves.toBe(false);
+		).resolves.toBe('done');
 
-		expect(calls).toEqual(['bookmarks', 'settings']);
+		expect(calls).toEqual(['trainings', 'bookmarks', 'settings']);
 		expect(reports).toEqual([
 			{ phase: 'pushing' },
 			{ uploaded: 3, rejected: 1, pendingByEntity: NO_PENDING, pending: 0 },
