@@ -8,8 +8,10 @@
 			}
 		</p>
 	} @else {
-		<p class="fs-sm color-contrast-mid">{{ I18n.common.DISCARD_LOCAL_MESSAGE | i18n }}</p>
+		<p class="fs-sm color-contrast-mid">{{ I18n.common.DISCARD_LOCAL_UNOWNED_MESSAGE | i18n }}</p>
 	}
+
+	<app-unsaved-work-list />
 
 	@if (offersRegister()) {
 		<div class="flex-col gap-2">

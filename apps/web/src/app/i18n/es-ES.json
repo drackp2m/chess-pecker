@@ -185,5 +185,14 @@
 	"01M8HD71A7YWHRW0ERFK54M2XS": "Amigos",
 	"01M8HD71Y3GC6D76AC37DF6T74": "Avatar",
 	"01M8HD72KTQQN522WAG00F7SDJ": "Cuenta",
-	"01M8HD73AR1EWHH8DS113YZBEN": "Tablero"
+	"01M8HD73AR1EWHH8DS113YZBEN": "Tablero",
+	"01M8NTSY0518AYS5QJ152DJ5E1": "{count, plural, one {# cambio del entrenamiento sin subir} other {# cambios del entrenamiento sin subir}}",
+	"01M8NTSYNS88MHTQKBCDCWJQ4E": "{count, plural, one {# marcador sin subir} other {# marcadores sin subir}}",
+	"01M8NTSZDQGP15HJ970F22GM77": "{count, plural, one {# ajuste sin subir} other {# ajustes sin subir}}",
+	"01M8NTT074V64JG0BB6BFC8HC7": "{count, plural, one {# conjunto importado} other {# conjuntos importados}}",
+	"01M8NTT0WPFTMAYBP9CX8E96Z6": "La partida que tienes a medias",
+	"01M8NTT1J9685W323P3M2KGSZ3": "Hay cosas que sólo guarda este dispositivo",
+	"01M8NTT296BHKBDJTFZ14ZCKZ4": "Al cerrar sesión se borra, y no hay forma de recuperarlo:",
+	"01M8NTT2ZG9AEFPMA8AQ16NTQD": "{rejected, plural, one {El servidor rechazó # de esos cambios y no se va a reintentar.} other {El servidor rechazó # de esos cambios y no se van a reintentar.}}",
+	"01M8NTT3QK1B9JHVGT6CXE5ATG": "Lo que guarda este dispositivo no es de la cuenta con la que entras, así que al entrar se borra y no hay forma de recuperarlo:"
 }

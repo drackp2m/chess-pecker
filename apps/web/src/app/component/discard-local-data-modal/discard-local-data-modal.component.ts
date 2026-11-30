@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { UnsavedWorkListComponent } from '@app/component/unsaved-work-list/unsaved-work-list.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
 import { Modal } from '@app/model/modal.model';
@@ -12,7 +13,7 @@ export type DiscardAction = 'login' | 'register';
 @Component({
 	selector: 'app-discard-local-data-modal',
 	templateUrl: './discard-local-data-modal.component.html',
-	imports: [ButtonDirective, I18nPipe],
+	imports: [ButtonDirective, I18nPipe, UnsavedWorkListComponent],
 })
 export class DiscardLocalDataModalComponent extends Modal<boolean> {
 	protected readonly I18n = I18n;

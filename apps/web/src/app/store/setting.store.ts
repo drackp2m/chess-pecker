@@ -8,7 +8,9 @@ import {
 	withEntities,
 } from '@ngrx/signals/entities';
 
+import { SETTING_ENTITY, isClearedOnLogout } from '@app/definition/entity-policy.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
+import { Resettable } from '@app/definition/resettable.interface';
 import { I18n, i18nRef } from '@app/i18n';
 import { Setting } from '@app/model/setting.model';
 import { SettingRepository } from '@app/repository/setting.repository';
@@ -42,11 +44,14 @@ const settingConfig = entityConfig({
 @Injectable({
 	providedIn: 'root',
 })
-export class SettingStore extends signalStore(
-	{ protectedState: false },
-	withState(initialState),
-	withEntities(settingConfig),
-) {
+export class SettingStore
+	extends signalStore(
+		{ protectedState: false },
+		withState(initialState),
+		withEntities(settingConfig),
+	)
+	implements Resettable
+{
 	private readonly settingRepository = inject(SettingRepository);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
@@ -81,6 +86,14 @@ export class SettingStore extends signalStore(
 				this.notificationService.notify(SAVE_ERROR_MESSAGE);
 				patchState(this, { error: SAVE_ERROR_MESSAGE });
 			});
+	}
+
+	reset(): void {
+		const kept = this.settingEntities().filter(
+			(setting) => !isClearedOnLogout(SETTING_ENTITY[setting.type]),
+		);
+
+		patchState(this, setAllEntities(kept, settingConfig), { error: null, arrived: kept });
 	}
 
 	private async push(setting: Setting): Promise<void> {
