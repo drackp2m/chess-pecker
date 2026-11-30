@@ -14,12 +14,16 @@ export class ListPuzzleBookmarkHistoryUseCase {
 	async execute(user: User): Promise<PuzzleBookmarkHistoryEntry[]> {
 		const history = await this.puzzleBookmarkRepository.getHistory(user.uuid);
 
-		return history.map((entry) => ({
-			uuid: entry.uuid,
-			lichessId: entry.puzzle.lichessId,
-			type: entry.type ?? null,
-			createdAt: entry.createdAt.toISOString(),
-			...(undefined === entry.attemptUuid ? {} : { attemptUuid: entry.attemptUuid }),
-		}));
+		return history.map((entry) => {
+			const attemptUuid = entry.attemptUuid ?? undefined;
+
+			return {
+				uuid: entry.uuid,
+				lichessId: entry.puzzle.lichessId,
+				type: entry.type ?? null,
+				createdAt: entry.createdAt.toISOString(),
+				...(undefined === attemptUuid ? {} : { attemptUuid }),
+			};
+		});
 	}
 }

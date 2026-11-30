@@ -4,159 +4,30 @@ import type {
 	PushTrainingResult,
 	SyncNode,
 } from '@chesspecker/api-definitions';
-import {
-	IDBCursor,
-	IDBDatabase,
-	IDBFactory,
-	IDBIndex,
-	IDBKeyRange,
-	IDBObjectStore,
-	IDBRequest,
-	IDBTransaction,
-} from 'fake-indexeddb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import {
-	CalibrationPuzzleRow,
-	CalibrationRoundRow,
-	CycleItemRow,
-	TrainingCycleRow,
-	TrainingGoalRow,
-	TrainingPuzzleRow,
-	TrainingRow,
-} from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import {
+	ROUND,
+	TRAINING,
+	UPDATED,
+	attempt,
+	dealt,
+	draft,
+	goal,
+	installIndexedDb,
+	round,
+	seedCycle,
+	seedRound,
+	server,
+	training,
+	upstream,
+} from '@app/testing/orphan-repair.harness';
 import { PushTrainingsUseCase } from '@app/use-case/sync/push-trainings.use-case';
-import { SyncableRow, born, confirmed } from '@app/util/sync/local-record';
-
-const TRAINING = 'training-1';
-
-const ROUND = 'round-1';
-
-const CYCLE = 'cycle-1';
-
-const CREATED = new Date('2026-08-01T09:00:00.000Z');
-
-const UPDATED = new Date('2026-08-18T09:00:00.000Z');
-
-const SYNCED = new Date('2026-08-18T09:30:00.000Z');
+import { born } from '@app/util/sync/local-record';
 
 const RECEIVED_AT = '2026-08-18T10:00:00.000Z';
-
-function server(uuid: string): string {
-	return `server-${uuid}`;
-}
-
-function upstream<T extends SyncableRow>(row: T): T {
-	return confirmed<T>({ ...row, uuid: server(row.uuid), clientRef: row.uuid }, SYNCED);
-}
-
-function training(): TrainingRow {
-	return upstream<TrainingRow>({
-		uuid: TRAINING,
-		status: 'running',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	});
-}
-
-function goal(uuid: string, trainingUuid: string): TrainingGoalRow {
-	return { uuid, trainingUuid, puzzlesPerDay: 10, createdAt: CREATED, updatedAt: UPDATED };
-}
-
-function round(uuid: string, trainingUuid: string): CalibrationRoundRow {
-	return {
-		uuid,
-		trainingUuid,
-		index: 5,
-		kind: 'refine',
-		rating: 1500,
-		outcome: 'pending',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-function dealt(uuid: string, roundUuid: string): CalibrationPuzzleRow {
-	return { uuid, roundUuid, lichessId: 'L1', position: 0, createdAt: CREATED, updatedAt: UPDATED };
-}
-
-function exercise(uuid: string, trainingUuid: string): TrainingPuzzleRow {
-	return {
-		uuid,
-		trainingUuid,
-		lichessId: 'L1',
-		rating: 1500,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-function pass(uuid: string, trainingUuid: string): TrainingCycleRow {
-	return {
-		uuid,
-		trainingUuid,
-		index: 1,
-		status: 'running',
-		expectedItems: 1,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-function slot(uuid: string, cycleUuid: string, trainingPuzzleUuid: string): CycleItemRow {
-	return {
-		uuid,
-		cycleUuid,
-		trainingPuzzleUuid,
-		lichessId: 'L1',
-		position: 0,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
-	return {
-		uuid,
-		trainingUuid: server(TRAINING),
-		kind: 'cycle',
-		puzzleUuid: 'puzzle-L1',
-		lichessId: 'L1',
-		durationMs: 4000,
-		record: ['d1d8'],
-		freePlayRuns: [],
-		solved: true,
-		closure: 'found',
-		hintUsed: false,
-		mistakeCount: 0,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
-
-function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): AttemptDraftRow {
-	return {
-		slotId,
-		uuid: 'draft-attempt',
-		trainingUuid: server(TRAINING),
-		kind: 'cycle',
-		puzzleUuid: 'puzzle-L1',
-		lichessId: 'L1',
-		durationMs: 1200,
-		record: ['d1d8'],
-		freePlayRuns: [],
-		hintUsed: false,
-		mistakeCount: 0,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
 
 function answer(): PushTrainingResult {
 	return {
@@ -196,30 +67,8 @@ function sentRounds(sent: readonly PushTrainingRequest[]): string[] {
 	return sent.flatMap(({ training: tree }) => tree.rounds.map((node) => refOf(node)));
 }
 
-async function seedRound(repository: LocalDataRepository): Promise<void> {
-	await repository.upsert('training', training());
-	await repository.upsert('calibrationRound', upstream(round(ROUND, server(TRAINING))));
-	await repository.upsert('calibrationPuzzle', upstream(dealt('dealt-1', server(ROUND))));
-}
-
-async function seedCycle(repository: LocalDataRepository): Promise<void> {
-	await repository.upsert('training', training());
-	await repository.upsert('trainingPuzzle', upstream(exercise('set-1', server(TRAINING))));
-	await repository.upsert('cycle', upstream(pass(CYCLE, server(TRAINING))));
-	await repository.upsert('cycleItem', upstream(slot('item-1', server(CYCLE), server('set-1'))));
-}
-
 function configure() {
-	Object.assign(globalThis, {
-		indexedDB: new IDBFactory(),
-		IDBCursor,
-		IDBDatabase,
-		IDBIndex,
-		IDBKeyRange,
-		IDBObjectStore,
-		IDBRequest,
-		IDBTransaction,
-	});
+	installIndexedDb();
 
 	const sent: PushTrainingRequest[] = [];
 	const remote = {
