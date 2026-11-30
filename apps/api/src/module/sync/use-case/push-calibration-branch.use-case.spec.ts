@@ -100,6 +100,21 @@ describe('PushCalibrationBranchUseCase', () => {
 		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
 	});
 
+	it('refuses a round decided otherwise up here, and what hangs off it', () => {
+		const round = storedRound({ outcome: CalibrationRoundOutcome.Raise });
+		const harness = harnessWith({ calibrationRound: new SyncRowIndex([round]) });
+
+		useCase.execute(harness.context, training, [node]);
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: refs.round, entity: 'calibrationRound', reason: SYNC_CLASH_REASON },
+		]);
+		expect(kept(harness, 'calibrationRound')).toStrictEqual({});
+		expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Raise);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
+		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
+	});
+
 	it('refuses a dealt exercise stored on another round', () => {
 		const other = new TrainingCalibrationRound({ uuid: 'other-round' });
 		const dealt = new TrainingCalibrationPuzzle({
@@ -168,8 +183,8 @@ describe('PushCalibrationBranchUseCase', () => {
 		]);
 	});
 
-	it('keeps a round already stored, and moves its outcome forward with a fresher node', () => {
-		const round = storedRound();
+	it('keeps a round already stored, and moves its outcome forward whatever its dates', () => {
+		const round = storedRound({ updatedAt: RECEIVED });
 		const harness = harnessWith({ calibrationRound: new SyncRowIndex([round]) });
 
 		useCase.execute(harness.context, training, [node]);
@@ -180,13 +195,16 @@ describe('PushCalibrationBranchUseCase', () => {
 		expect(persisted(harness.entityManager, TrainingCalibrationRound)).toHaveLength(0);
 	});
 
-	it('leaves a stored round as it is when the node is not fresher', () => {
-		const round = storedRound({ updatedAt: CLOSED });
+	it('leaves a decided round as it is when the node is still pending, however late', () => {
+		const round = storedRound({ outcome: CalibrationRoundOutcome.Accept, updatedAt: CLOSED });
 		const harness = harnessWith({ calibrationRound: new SyncRowIndex([round]) });
+		const pending = { ...node, outcome: CalibrationRoundOutcome.Pending, updatedAt: RECEIVED };
 
-		useCase.execute(harness.context, training, [node]);
+		useCase.execute(harness.context, training, [pending]);
 
-		expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Pending);
+		expect(kept(harness, 'calibrationRound')).toStrictEqual({ [refs.round]: 'stored-round' });
+		expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Accept);
+		expect(round.updatedAt).toStrictEqual(CLOSED);
 	});
 
 	it('writes a new round as the device opened it', () => {

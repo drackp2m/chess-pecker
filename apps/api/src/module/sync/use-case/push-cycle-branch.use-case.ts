@@ -9,8 +9,9 @@ import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
-import { claimSyncRow, isFresherNode, reuseSyncRow } from '../util/sync-node.util';
+import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
+import { CYCLE_STEPS, SyncTransition, syncTransition } from '../util/sync-transition.util';
 
 import { PushSyncAttemptUseCase } from './push-sync-attempt.use-case';
 
@@ -105,6 +106,18 @@ export class PushCycleBranchUseCase {
 		setSize: number,
 	): PushedCycle | undefined {
 		const belongsHere = existing.training.uuid === training.uuid;
+		const transition = syncTransition(
+			CYCLE_STEPS,
+			existing.status,
+			node.status as TrainingCycleStatus,
+		);
+
+		if (belongsHere && 'clash' === transition) {
+			context.outcome.clash('cycle', node);
+
+			return undefined;
+		}
+
 		const reused = reuseSyncRow(context, 'cycle', node, existing, belongsHere, OTHER_TREE);
 
 		if (undefined === reused) {
@@ -115,35 +128,30 @@ export class PushCycleBranchUseCase {
 			context.slots.stopCycle(reused.uuid);
 		}
 
-		return { row: reused, closedHere: this.refreshCycle(reused, node, setSize) };
+		return { row: reused, closedHere: this.refreshCycle(reused, node, setSize, transition) };
 	}
 
 	/**
 	 * A cycle uploads open and closes when the device says so. Returns whether this push is
 	 * the one that finished it, which is the only claim the server checks afterwards.
 	 */
-	private refreshCycle(row: TrainingCycle, node: PushCycleNodeParsed, setSize: number): boolean {
+	private refreshCycle(
+		row: TrainingCycle,
+		node: PushCycleNodeParsed,
+		setSize: number,
+		transition: SyncTransition,
+	): boolean {
 		row.itemCount = Math.max(row.itemCount, node.itemCount, setSize);
 
-		if (!isFresherNode(node, row)) {
-			return this.closeAgain(row, node);
+		if ('forward' !== transition) {
+			return false;
 		}
 
 		row.status = node.status as TrainingCycleStatus;
 
 		this.applySyncTimestampsUseCase.execute(row, node);
 
-		return 'finished' === node.status;
-	}
-
-	private closeAgain(row: TrainingCycle, node: PushCycleNodeParsed): boolean {
-		if ('finished' !== node.status || TrainingCycleStatus.Running !== row.status) {
-			return false;
-		}
-
-		row.status = TrainingCycleStatus.Finished;
-
-		return true;
+		return TrainingCycleStatus.Finished === row.status;
 	}
 
 	/**

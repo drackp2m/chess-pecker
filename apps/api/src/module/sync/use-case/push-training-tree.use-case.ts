@@ -23,8 +23,10 @@ import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-t
 import { User } from '../../user/user.entity';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
-import { claimSyncRow, isFresherNode, loadTreePuzzles, reuseSyncRow } from '../util/sync-node.util';
+import { claimSyncRow, loadTreePuzzles, reuseSyncRow } from '../util/sync-node.util';
+import { lockUserPushes } from '../util/sync-push-lock.util';
 import { SyncSlot } from '../util/sync-slot-index';
+import { TRAINING_STEPS, syncTransition } from '../util/sync-transition.util';
 import { loadTreeRows } from '../util/sync-tree-rows.util';
 import { loadTreeSlots } from '../util/sync-tree-slots.util';
 
@@ -54,6 +56,8 @@ export class PushTrainingTreeUseCase {
 		const outcome = new SyncPushOutcome(receivedAt);
 
 		await this.entityManager.transactional(async (entityManager) => {
+			await lockUserPushes(entityManager, user);
+
 			const puzzles = await loadTreePuzzles(entityManager, node);
 			const rows = await loadTreeRows(entityManager, node);
 			const slots = await loadTreeSlots(entityManager, user, node, rows);
@@ -88,10 +92,7 @@ export class PushTrainingTreeUseCase {
 				throw new ForbiddenException('not allowed', 'training');
 			}
 
-			this.refreshTraining(existing, node);
-			context.outcome.keep('training', node, existing.uuid);
-
-			return existing;
+			return this.refreshTraining(context, existing, node);
 		}
 
 		const active = ACTIVE_TRAINING_STATUSES.includes(node.status as TrainingStatus);
@@ -106,11 +107,29 @@ export class PushTrainingTreeUseCase {
 	}
 
 	/** Finishing or cancelling a training happens long after its tree went up. */
-	private refreshTraining(row: Training, node: PushTrainingNodeParsed): void {
-		if (!isFresherNode(node, row)) {
-			return;
+	private refreshTraining(
+		context: SyncPushContext,
+		row: Training,
+		node: PushTrainingNodeParsed,
+	): Training | undefined {
+		const transition = syncTransition(TRAINING_STEPS, row.status, node.status as TrainingStatus);
+
+		if ('clash' === transition) {
+			context.outcome.clash('training', node);
+
+			return undefined;
 		}
 
+		context.outcome.keep('training', node, row.uuid);
+
+		if ('forward' === transition) {
+			this.moveTraining(row, node);
+		}
+
+		return row;
+	}
+
+	private moveTraining(row: Training, node: PushTrainingNodeParsed): void {
 		row.status = node.status as TrainingStatus;
 
 		if (undefined !== node.finishedReason) {

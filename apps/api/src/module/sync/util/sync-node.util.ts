@@ -31,16 +31,6 @@ export function syncKey(node: SyncNodeParsed, entity: SyncEntity): SyncKey {
 }
 
 /**
- * Whether what arrives is newer than what is stored. Three rows change state after birth,
- * so local wins — but only forwards: a late push never rewinds what is already there.
- */
-export function isFresherNode(node: SyncNodeParsed, row: { updatedAt: Date }): boolean {
-	const updatedAt = node.updatedAt ?? undefined;
-
-	return undefined !== updatedAt && updatedAt.getTime() > row.updatedAt.getTime();
-}
-
-/**
  * A row that was already there, returned untouched — unless it hangs off another parent,
  * which is two devices colliding: the first keeps the slot and the second is refused.
  */
