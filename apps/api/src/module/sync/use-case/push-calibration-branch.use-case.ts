@@ -4,6 +4,7 @@ import type {
 } from '@chesspecker/api-definitions';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { Puzzle } from '../../puzzle/puzzle.entity';
 import { CalibrationRoundKind } from '../../training/definition/calibration-round-kind.enum';
 import { CalibrationRoundOutcome } from '../../training/definition/calibration-round-outcome.enum';
 import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
@@ -12,6 +13,7 @@ import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, isFresherNode, reuseSyncRow } from '../util/sync-node.util';
+import { SyncSlot } from '../util/sync-slot-index';
 
 import { PushSyncAttemptUseCase } from './push-sync-attempt.use-case';
 
@@ -55,24 +57,39 @@ export class PushCalibrationBranchUseCase {
 		const existing = context.rows.calibrationRound.find(node, 'calibrationRound');
 
 		if (undefined !== existing) {
-			const belongsHere = existing.training.uuid === training.uuid;
-			const reused = reuseSyncRow(
-				context,
-				'calibrationRound',
-				node,
-				existing,
-				belongsHere,
-				OTHER_TREE,
-			);
+			return this.reuseRound(context, training, node, existing);
+		}
 
-			if (undefined !== reused) {
-				this.refreshRound(reused, node);
-			}
+		if (!context.slots.claim(SyncSlot.round(node.index))) {
+			context.outcome.clash('calibrationRound', node);
 
-			return reused;
+			return undefined;
 		}
 
 		return claimSyncRow(context, 'calibrationRound', node, this.buildRound(training, node));
+	}
+
+	private reuseRound(
+		context: SyncPushContext,
+		training: Training,
+		node: PushCalibrationRoundNodeParsed,
+		existing: TrainingCalibrationRound,
+	): TrainingCalibrationRound | undefined {
+		const belongsHere = existing.training.uuid === training.uuid;
+		const reused = reuseSyncRow(
+			context,
+			'calibrationRound',
+			node,
+			existing,
+			belongsHere,
+			OTHER_TREE,
+		);
+
+		if (undefined !== reused) {
+			this.refreshRound(reused, node);
+		}
+
+		return reused;
 	}
 
 	/** A round uploads open and decides afterwards: raise, lower, or accept the band. */
@@ -122,6 +139,23 @@ export class PushCalibrationBranchUseCase {
 
 		if (undefined === puzzle) {
 			context.outcome.reject('calibrationPuzzle', node, `unknown puzzle \`${node.lichessId}\``);
+
+			return;
+		}
+
+		this.claimDealt(context, round, node, puzzle);
+	}
+
+	private claimDealt(
+		context: SyncPushContext,
+		round: TrainingCalibrationRound,
+		node: PushCalibrationPuzzleNodeParsed,
+		puzzle: Puzzle,
+	): void {
+		const position = SyncSlot.dealtPosition(round.uuid, node.position);
+
+		if (!context.slots.claim(position, SyncSlot.dealtPuzzle(round.uuid, puzzle.uuid))) {
+			context.outcome.clash('calibrationPuzzle', node);
 
 			return;
 		}

@@ -188,7 +188,7 @@ export class BuildTrainingPushUseCase {
 		const refs = setRefs(set);
 		const nodes: PushCycleNode[] = [];
 
-		for (const row of rows) {
+		for (const row of [...rows].sort((first, second) => first.index - second.index)) {
 			if (isRejected(row) || !manifest.add('cycle', row)) {
 				continue;
 			}

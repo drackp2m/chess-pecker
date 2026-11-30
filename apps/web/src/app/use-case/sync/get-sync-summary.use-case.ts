@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type { SyncEntity, SyncEntitySummary, SyncSummary } from '@chesspecker/api-definitions';
 
 import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
-import { SYNC_SCHEMA_VERSION } from '@app/definition/sync-schema.constant';
 import {
 	SyncCursorKey,
 	SyncCursorRow,

@@ -19,8 +19,10 @@ import {
 	Param,
 	Put,
 	Query,
+	UseGuards,
 } from '@nestjs/common';
 
+import { SyncSchemaGuard } from '../../shared/guard/sync-schema.guard';
 import { CurrentUser } from '../auth/decorator/current-user.decorator';
 import { User } from '../user/user.entity';
 
@@ -53,6 +55,7 @@ export class PuzzleBookmarkController {
 	}
 
 	@Put(':lichessId')
+	@UseGuards(SyncSchemaGuard)
 	async upsert(
 		@CurrentUser() user: User,
 		@Param('lichessId') lichessId: string,
@@ -63,6 +66,7 @@ export class PuzzleBookmarkController {
 	}
 
 	@Delete(':lichessId')
+	@UseGuards(SyncSchemaGuard)
 	@HttpCode(HttpStatus.NO_CONTENT)
 	async delete(
 		@CurrentUser() user: User,

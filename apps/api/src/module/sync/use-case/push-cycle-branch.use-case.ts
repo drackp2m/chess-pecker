@@ -10,6 +10,7 @@ import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, isFresherNode, reuseSyncRow } from '../util/sync-node.util';
+import { SyncSlot } from '../util/sync-slot-index';
 
 import { PushSyncAttemptUseCase } from './push-sync-attempt.use-case';
 
@@ -30,8 +31,9 @@ export class PushCycleBranchUseCase {
 		set: ReadonlyMap<string, TrainingPuzzle>,
 	): Promise<void> {
 		const setSize = new Set(set.values()).size;
+		const ordered = [...nodes].sort((first, second) => first.index - second.index);
 
-		for (const node of nodes) {
+		for (const node of ordered) {
 			const pushed = this.pushCycle(context, training, node, setSize);
 
 			if (undefined === pushed) {
@@ -57,16 +59,24 @@ export class PushCycleBranchUseCase {
 		const existing = context.rows.cycle.find(node, 'cycle');
 
 		if (undefined !== existing) {
-			const belongsHere = existing.training.uuid === training.uuid;
-			const reused = reuseSyncRow(context, 'cycle', node, existing, belongsHere, OTHER_TREE);
-
-			if (undefined === reused) {
-				return undefined;
-			}
-
-			return { row: reused, closedHere: this.refreshCycle(reused, node, setSize) };
+			return this.reuseCycle(context, training, node, existing, setSize);
 		}
 
+		if (context.slots.hasRunningCycle() || !context.slots.claim(SyncSlot.cycle(node.index))) {
+			context.outcome.clash('cycle', node);
+
+			return undefined;
+		}
+
+		return this.claimCycle(context, training, node, setSize);
+	}
+
+	private claimCycle(
+		context: SyncPushContext,
+		training: Training,
+		node: PushCycleNodeParsed,
+		setSize: number,
+	): PushedCycle {
 		const cycle = this.applySyncTimestampsUseCase.execute(
 			new TrainingCycle({
 				training,
@@ -77,10 +87,35 @@ export class PushCycleBranchUseCase {
 			node,
 		);
 
+		if ('running' === node.status) {
+			context.slots.startCycle(cycle.uuid);
+		}
+
 		return {
 			row: claimSyncRow(context, 'cycle', node, cycle),
 			closedHere: 'finished' === node.status,
 		};
+	}
+
+	private reuseCycle(
+		context: SyncPushContext,
+		training: Training,
+		node: PushCycleNodeParsed,
+		existing: TrainingCycle,
+		setSize: number,
+	): PushedCycle | undefined {
+		const belongsHere = existing.training.uuid === training.uuid;
+		const reused = reuseSyncRow(context, 'cycle', node, existing, belongsHere, OTHER_TREE);
+
+		if (undefined === reused) {
+			return undefined;
+		}
+
+		if ('running' !== node.status) {
+			context.slots.stopCycle(reused.uuid);
+		}
+
+		return { row: reused, closedHere: this.refreshCycle(reused, node, setSize) };
 	}
 
 	/**
@@ -91,7 +126,7 @@ export class PushCycleBranchUseCase {
 		row.itemCount = Math.max(row.itemCount, node.itemCount, setSize);
 
 		if (!isFresherNode(node, row)) {
-			return false;
+			return this.closeAgain(row, node);
 		}
 
 		row.status = node.status as TrainingCycleStatus;
@@ -99,6 +134,16 @@ export class PushCycleBranchUseCase {
 		this.applySyncTimestampsUseCase.execute(row, node);
 
 		return 'finished' === node.status;
+	}
+
+	private closeAgain(row: TrainingCycle, node: PushCycleNodeParsed): boolean {
+		if ('finished' !== node.status || TrainingCycleStatus.Running !== row.status) {
+			return false;
+		}
+
+		row.status = TrainingCycleStatus.Finished;
+
+		return true;
 	}
 
 	/**
@@ -168,6 +213,23 @@ export class PushCycleBranchUseCase {
 
 		if (undefined === trainingPuzzle) {
 			context.outcome.reject('cycleItem', node, `unknown set entry \`${node.trainingPuzzleRef}\``);
+
+			return undefined;
+		}
+
+		return this.claimItem(context, cycle, node, trainingPuzzle);
+	}
+
+	private claimItem(
+		context: SyncPushContext,
+		cycle: TrainingCycle,
+		node: PushCycleItemNodeParsed,
+		trainingPuzzle: TrainingPuzzle,
+	): TrainingCycleItem | undefined {
+		const position = SyncSlot.itemPosition(cycle.uuid, node.position);
+
+		if (!context.slots.claim(position, SyncSlot.itemExercise(cycle.uuid, trainingPuzzle.uuid))) {
+			context.outcome.clash('cycleItem', node);
 
 			return undefined;
 		}

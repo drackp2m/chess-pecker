@@ -277,6 +277,19 @@ describe('BuildTrainingPushUseCase', () => {
 		});
 	});
 
+	it('sends the cycles by index, so a cycle closes up there before the next one starts', async () => {
+		await repository.upsert('training', sealed(training(TRAINING)));
+		await repository.upsert('cycle', born(pass('cycle-a', { index: 2 })));
+		await repository.upsert('cycle', born(pass('cycle-b', { index: 1, status: 'finished' })));
+
+		const push = await build.execute(TRAINING);
+
+		expect(push?.request.training.cycles.map((cycle) => cycle.clientRef)).toEqual([
+			'cycle-b',
+			'cycle-a',
+		]);
+	});
+
 	it('names a slot after the exercise of the set it points at', async () => {
 		await repository.upsert('training', sealed(training(TRAINING)));
 		await repository.upsert('trainingPuzzle', born(exercise('set-1')));

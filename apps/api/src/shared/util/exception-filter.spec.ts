@@ -62,7 +62,7 @@ describe('HttpExceptionFilter', () => {
 		});
 	});
 
-	it.fails('answers a unique constraint that escaped the checks with a 409, not a 500', () => {
+	it('answers a unique constraint that escaped the checks with a 409, not a 500', () => {
 		const clash = new UniqueConstraintViolationException(
 			new Error('duplicate key value violates unique constraint'),
 		);

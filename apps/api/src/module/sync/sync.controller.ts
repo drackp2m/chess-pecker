@@ -8,8 +8,9 @@ import type {
 	PushTrainingResult,
 	SyncSummary,
 } from '@chesspecker/api-definitions';
-import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
 
+import { SyncSchemaGuard } from '../../shared/guard/sync-schema.guard';
 import { CurrentUser } from '../auth/decorator/current-user.decorator';
 import { GetOwnedTrainingUseCase } from '../training/use-case/get-owned-training.use-case';
 import { User } from '../user/user.entity';
@@ -54,6 +55,7 @@ export class SyncController {
 	}
 
 	@Post('training')
+	@UseGuards(SyncSchemaGuard)
 	async pushTraining(
 		@CurrentUser() user: User,
 		@Body({ schema: pushTrainingRequestSchema }) pushRequest: PushTrainingRequestParsed,

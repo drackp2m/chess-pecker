@@ -12,7 +12,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { TrainingFinishedReason } from '../../training/definition/training-finished-reason.enum';
-import { TrainingStatus } from '../../training/definition/training-status.enum';
+import {
+	ACTIVE_TRAINING_STATUSES,
+	TrainingStatus,
+} from '../../training/definition/training-status.enum';
 import { TrainingGoal } from '../../training/training-goal.entity';
 import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
@@ -21,7 +24,9 @@ import { User } from '../../user/user.entity';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
 import { claimSyncRow, isFresherNode, loadTreePuzzles, reuseSyncRow } from '../util/sync-node.util';
+import { SyncSlot } from '../util/sync-slot-index';
 import { loadTreeRows } from '../util/sync-tree-rows.util';
+import { loadTreeSlots } from '../util/sync-tree-slots.util';
 
 import { PushCalibrationBranchUseCase } from './push-calibration-branch.use-case';
 import { PushCycleBranchUseCase } from './push-cycle-branch.use-case';
@@ -51,8 +56,13 @@ export class PushTrainingTreeUseCase {
 		await this.entityManager.transactional(async (entityManager) => {
 			const puzzles = await loadTreePuzzles(entityManager, node);
 			const rows = await loadTreeRows(entityManager, node);
-			const context: SyncPushContext = { entityManager, receivedAt, puzzles, rows, outcome };
+			const slots = await loadTreeSlots(entityManager, user, node, rows);
+			const context: SyncPushContext = { entityManager, receivedAt, puzzles, rows, slots, outcome };
 			const training = this.pushTraining(context, user, node);
+
+			if (undefined === training) {
+				return;
+			}
 
 			this.pushGoals(context, training, node.goals);
 
@@ -65,12 +75,12 @@ export class PushTrainingTreeUseCase {
 		return outcome.toResult();
 	}
 
-	/** The gate: the tree belongs to whoever pushes it, and that is all that is checked. */
+	/** The gate: the tree belongs to whoever pushes it. */
 	private pushTraining(
 		context: SyncPushContext,
 		user: User,
 		node: PushTrainingNodeParsed,
-	): Training {
+	): Training | undefined {
 		const existing = context.rows.training.find(node, 'training');
 
 		if (undefined !== existing) {
@@ -82,6 +92,14 @@ export class PushTrainingTreeUseCase {
 			context.outcome.keep('training', node, existing.uuid);
 
 			return existing;
+		}
+
+		const active = ACTIVE_TRAINING_STATUSES.includes(node.status as TrainingStatus);
+
+		if (active && !context.slots.claim(SyncSlot.activeTraining)) {
+			context.outcome.clash('training', node);
+
+			return undefined;
 		}
 
 		return claimSyncRow(context, 'training', node, this.buildTraining(user, node));
@@ -211,6 +229,12 @@ export class PushTrainingTreeUseCase {
 
 		if (undefined === puzzle) {
 			context.outcome.reject('trainingPuzzle', node, `unknown puzzle \`${node.lichessId}\``);
+
+			return undefined;
+		}
+
+		if (!context.slots.claim(SyncSlot.setEntry(puzzle.uuid))) {
+			context.outcome.clash('trainingPuzzle', node);
 
 			return undefined;
 		}

@@ -6,3 +6,9 @@ export enum TrainingStatus {
 	Finished = 'finished',
 	Cancelled = 'cancelled',
 }
+
+export const ACTIVE_TRAINING_STATUSES: readonly TrainingStatus[] = [
+	TrainingStatus.Calibrating,
+	TrainingStatus.Planning,
+	TrainingStatus.Running,
+];

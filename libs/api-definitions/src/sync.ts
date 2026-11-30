@@ -327,6 +327,10 @@ export interface SyncRejection {
 
 export const SYNC_CLASH_REASON = 'another device uploaded first';
 
+export const SYNC_SCHEMA_VERSION = 1;
+
+export const SYNC_SCHEMA_HEADER = 'X-Sync-Schema';
+
 export interface PushTrainingResult {
 	/**
 	 * The server clock everything in this push came in under. The client moves its cursor to
