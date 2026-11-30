@@ -325,6 +325,8 @@ export interface SyncRejection {
 	readonly reason: string;
 }
 
+export const SYNC_CLASH_REASON = 'another device uploaded first';
+
 export interface PushTrainingResult {
 	/**
 	 * The server clock everything in this push came in under. The client moves its cursor to
