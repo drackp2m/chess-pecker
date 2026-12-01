@@ -313,6 +313,15 @@ describe('PushTrainingsUseCase', () => {
 
 			await expect(push.execute()).resolves.toMatchObject({ interrupted: true });
 		});
+
+		it('goes on when only part of the history came down, which the pull finishes', async () => {
+			const { push } = configure({
+				send: () => Promise.reject(answeredWith(409, { clash })),
+				adopted: 'partial',
+			});
+
+			await expect(push.execute()).resolves.toMatchObject({ interrupted: false });
+		});
 	});
 
 	describe('when the server refuses the tree', () => {

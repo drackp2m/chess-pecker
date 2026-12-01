@@ -59,6 +59,7 @@ function toHistoryEntry(attempt: PuzzleAttempt): TrainingAttempt {
 	const roundUuid = attempt.calibrationRound?.uuid;
 	const cycleItemUuid = attempt.cycleItem?.uuid;
 	const position = attempt.cycleItem?.position;
+	const clientRef = attempt.clientRef ?? undefined;
 
 	return {
 		uuid: attempt.uuid,
@@ -76,5 +77,6 @@ function toHistoryEntry(attempt: PuzzleAttempt): TrainingAttempt {
 		...(undefined === roundUuid ? {} : { roundUuid }),
 		...(undefined === cycleItemUuid ? {} : { cycleItemUuid }),
 		...(undefined === position ? {} : { position }),
+		...(undefined === clientRef ? {} : { clientRef }),
 	};
 }

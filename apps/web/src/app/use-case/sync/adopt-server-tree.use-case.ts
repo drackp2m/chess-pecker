@@ -9,7 +9,12 @@ import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.u
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 import { DISCARD_STORES, dropTree } from '@app/util/sync/discard-pending';
 
-export type AdoptOutcome = 'adopted' | 'unreachable';
+export type AdoptOutcome = 'adopted' | 'partial' | 'unreachable';
+
+interface Adopted {
+	readonly discarded: readonly SyncDiscard[];
+	readonly outcome: AdoptOutcome;
+}
 
 @Injectable({
 	providedIn: 'root',
@@ -27,14 +32,14 @@ export class AdoptServerTreeUseCase {
 			return 'adopted';
 		}
 
-		const discarded =
+		const adopted =
 			undefined === training.syncedAt ? await this.drop(training) : await this.pull(trainingUuid);
 
-		if (undefined === discarded) {
+		if (undefined === adopted) {
 			return 'unreachable';
 		}
 
-		for (const discard of discarded) {
+		for (const discard of adopted.discarded) {
 			this.clashes.report(
 				undefined !== clash && trainingUuid === discard.trainingUuid
 					? { ...discard, clash }
@@ -42,18 +47,21 @@ export class AdoptServerTreeUseCase {
 			);
 		}
 
-		return 'adopted';
+		return adopted.outcome;
 	}
 
-	private async drop(training: TrainingRow): Promise<readonly SyncDiscard[]> {
+	private async drop(training: TrainingRow): Promise<Adopted> {
 		await this.repository.transaction(DISCARD_STORES, 'readwrite', (transaction) =>
 			dropTree(transaction, training.uuid),
 		);
 
-		return [{ trainingUuid: training.uuid, startedAt: training.createdAt }];
+		return {
+			discarded: [{ trainingUuid: training.uuid, startedAt: training.createdAt }],
+			outcome: 'adopted',
+		};
 	}
 
-	private async pull(trainingUuid: string): Promise<readonly SyncDiscard[] | undefined> {
+	private async pull(trainingUuid: string): Promise<Adopted | undefined> {
 		let discarded: readonly SyncDiscard[];
 
 		try {
@@ -64,8 +72,8 @@ export class AdoptServerTreeUseCase {
 			return undefined;
 		}
 
-		await this.restore.execute(trainingUuid);
+		const restored = await this.restore.execute(trainingUuid);
 
-		return discarded;
+		return { discarded, outcome: 'whole' === restored.state ? 'adopted' : 'partial' };
 	}
 }

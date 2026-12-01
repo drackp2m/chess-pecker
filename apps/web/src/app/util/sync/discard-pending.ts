@@ -54,7 +54,6 @@ export async function discardPendingTree(
 	await settleRounds(transaction, trainingUuid, dropped);
 	await settleCycles(transaction, trainingUuid, dropped);
 	await settleAttempts(transaction, trainingUuid, dropped);
-	await transaction.table('attemptCursor').delete(trainingUuid);
 }
 
 export async function dropTree(

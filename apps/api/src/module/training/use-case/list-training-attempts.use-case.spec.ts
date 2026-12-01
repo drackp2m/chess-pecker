@@ -110,6 +110,28 @@ describe('ListTrainingAttemptsUseCase', () => {
 			expect(attempts[0]?.roundUuid).toBeUndefined();
 		});
 
+		it('hands back the uuid the device gave the attempt, so it can tell its own', async () => {
+			const attempt = cycleAttempt();
+
+			attempt.clientRef = 'device-uuid';
+			puzzleAttemptRepository.getPageByTraining.mockResolvedValueOnce([attempt]);
+
+			const { attempts } = await useCase.execute(training, {});
+
+			expect(attempts[0]?.clientRef).toStrictEqual('device-uuid');
+		});
+
+		it('leaves the device uuid out when the attempt was never pushed with one', async () => {
+			const attempt = cycleAttempt();
+
+			Object.assign(attempt, { clientRef: null });
+			puzzleAttemptRepository.getPageByTraining.mockResolvedValueOnce([attempt]);
+
+			const { attempts } = await useCase.execute(training, {});
+
+			expect(attempts[0]).not.toHaveProperty('clientRef');
+		});
+
 		it('names the round of a calibration attempt instead of the cycle item', async () => {
 			puzzleAttemptRepository.getPageByTraining.mockResolvedValueOnce([calibrationAttempt()]);
 

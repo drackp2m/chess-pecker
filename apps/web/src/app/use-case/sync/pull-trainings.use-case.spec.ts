@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
-import type { SyncEntity, SyncPartialCycle, SyncSummary } from '@chesspecker/api-definitions';
+import type {
+	SyncClash,
+	SyncEntity,
+	SyncPartialCycle,
+	SyncSummary,
+} from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncDiscard } from '@app/definition/sync-discard.type';
@@ -8,11 +13,15 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SyncClashStore } from '@app/store/sync-clash.store';
+import {
+	AdoptOutcome,
+	AdoptServerTreeUseCase,
+} from '@app/use-case/sync/adopt-server-tree.use-case';
 import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
-import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
+import { TrainingRestore, TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 const NOTHING = { cursor: null, count: 0 };
 
@@ -22,6 +31,8 @@ const DISCARD: SyncDiscard = {
 	trainingUuid: 'training-1',
 	startedAt: new Date('2026-08-20T09:00:00.000Z'),
 };
+
+const CLASH: SyncClash = { entity: 'attempt', clientRef: 'local-attempt' };
 
 const PARTIAL: SyncPartialCycle = {
 	uuid: 'cycle-2',
@@ -63,7 +74,14 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 		list: vi.fn((_route: string, _options: unknown) => Promise.resolve([{ uuid: 'training-1' }])),
 	};
 	const trees = { execute: vi.fn(() => Promise.resolve(PULLED)) };
-	const restore = { execute: vi.fn(() => Promise.resolve(true)) };
+	const restore = {
+		execute: vi.fn((): Promise<TrainingRestore> => Promise.resolve({ state: 'whole' })),
+	};
+	const adopt = {
+		execute: vi.fn((_uuid: string, _clash?: SyncClash): Promise<AdoptOutcome> =>
+			Promise.resolve('adopted'),
+		),
+	};
 	const cursors = { upsertCursor: vi.fn(() => Promise.resolve()) };
 	const clashes = { report: vi.fn((_discard: SyncDiscard) => undefined) };
 
@@ -73,6 +91,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 			{ provide: ApiSdkService, useValue: { GET: { training: trainings.list } } },
 			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
+			{ provide: AdoptServerTreeUseCase, useValue: adopt },
 			{ provide: SyncCursorRepository, useValue: cursors },
 			{ provide: SyncClashStore, useValue: clashes },
 		],
@@ -83,6 +102,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 		trainings,
 		trees,
 		restore,
+		adopt,
 		cursors,
 		clashes,
 		pull: TestBed.inject(PullTrainingsUseCase),
@@ -172,6 +192,64 @@ describe('PullTrainingsUseCase', () => {
 
 			expect(clashes.report).toHaveBeenCalledWith(rival);
 			expect(restore.execute).not.toHaveBeenCalled();
+		});
+	});
+
+	it('leaves the pass cut when the history did not come down whole', async () => {
+		const { pull, restore, adopt } = configure();
+
+		restore.execute.mockResolvedValueOnce({ state: 'partial' });
+
+		await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+			interrupted: true,
+		});
+		expect(adopt.execute).not.toHaveBeenCalled();
+	});
+
+	describe('when the history coming down took a slot this device still had pending', () => {
+		it('stops the pass when the tree of the server could not come down', async () => {
+			const { pull, restore, adopt } = configure();
+
+			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
+			adopt.execute.mockResolvedValueOnce('unreachable');
+
+			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+				trainings: 0,
+				interrupted: true,
+			});
+		});
+
+		it('leaves the pass cut when the history did not come down whole after adopting', async () => {
+			const { pull, restore, adopt } = configure();
+
+			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
+			adopt.execute.mockResolvedValueOnce('partial');
+
+			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+				trainings: 1,
+				interrupted: true,
+			});
+		});
+
+		it('adopts what the server holds, naming the attempt that clashed', async () => {
+			const { pull, restore, adopt } = configure();
+
+			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
+
+			await pull.execute(status(['attempt'], []));
+
+			expect(adopt.execute).toHaveBeenCalledWith('training-1', CLASH);
+		});
+
+		it('finishes the pass once it has adopted it', async () => {
+			const { pull, restore } = configure();
+
+			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
+
+			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+				trainings: 1,
+				interrupted: false,
+			});
 		});
 	});
 });

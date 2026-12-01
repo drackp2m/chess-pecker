@@ -157,6 +157,7 @@ export interface TrainingAttemptHistory {
  */
 export interface TrainingAttempt extends PuzzleAttemptRecord {
 	readonly uuid: string;
+	readonly clientRef?: string;
 	readonly kind: PuzzleAttemptKind;
 	readonly puzzle: ApiPuzzle;
 	readonly roundUuid?: string;
