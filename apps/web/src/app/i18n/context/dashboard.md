@@ -14,10 +14,6 @@ Recuentos de ejercicios resueltos a la primera sobre el total, en distintas etap
 
 Fragmento que se pega detrás de otro con el separador « · ». `{rating}` es un ELO.
 
-## TRAINING_REFINE, TRAINING_CONTINUE, CYCLE_CONTINUE
-
-Los botones del bloque del entrenamiento: afinar la calibración, seguir con el entrenamiento donde se quedó o continuar el ciclo en marcha. Imperativos, sin punto.
-
 ## PRACTICE
 
 Encabezado del bloque de práctica suelta, la que no cuenta para el entrenamiento.

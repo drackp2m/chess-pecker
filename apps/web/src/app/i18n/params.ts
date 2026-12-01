@@ -39,12 +39,6 @@ export interface CommonI18nParams {
 	'01KZJA7B2XY37MYRC4SMK9RXEA': {
 		piece: string;
 	};
-	'01KZS8AGRW2GFXT6E5GZ6HHZPQ': {
-		pending: number;
-	};
-	'01M0WDEDFAJ2PMX8BFXKKQFD0A': {
-		rejected: number;
-	};
 	'01M5MJ0EPA5E3862JD06CN4GKX': {
 		username: string;
 	};
