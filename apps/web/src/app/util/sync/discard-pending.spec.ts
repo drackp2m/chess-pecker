@@ -298,7 +298,7 @@ describe('discard-pending', () => {
 			await expect(context.repository.find('attempt', 'attempt')).resolves.toBeDefined();
 		});
 
-		it('forgets how far the history of the training came down', async () => {
+		it('keeps how far the history of the training came down', async () => {
 			await context.repository.upsert('training', training());
 			await context.repository.upsert('attemptCursor', {
 				trainingUuid: TRAINING,
@@ -308,7 +308,9 @@ describe('discard-pending', () => {
 
 			await discard();
 
-			await expect(context.repository.find('attemptCursor', TRAINING)).resolves.toBeUndefined();
+			await expect(context.repository.find('attemptCursor', TRAINING)).resolves.toMatchObject({
+				cursor: 'last-attempt',
+			});
 		});
 	});
 

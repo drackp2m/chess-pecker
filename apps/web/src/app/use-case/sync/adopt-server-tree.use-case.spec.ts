@@ -25,7 +25,7 @@ import {
 	TreeDiscard,
 	TreePull,
 } from '@app/use-case/sync/pull-training-tree.use-case';
-import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
+import { TrainingRestore, TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 import { born } from '@app/util/sync/local-record';
 
 const TRAINING = 'server-training';
@@ -67,7 +67,11 @@ function configure(pulled: TreePull = { rows: 3, discarded: [DISCARD] }) {
 			Promise.resolve(pulled),
 		),
 	};
-	const restore = { execute: vi.fn((_uuid: string) => Promise.resolve(true)) };
+	const restore = {
+		execute: vi.fn((_uuid: string): Promise<TrainingRestore> =>
+			Promise.resolve({ state: 'whole' }),
+		),
+	};
 	const clashes = { report: vi.fn((_discard: SyncDiscard) => undefined) };
 
 	TestBed.configureTestingModule({
@@ -176,6 +180,25 @@ describe('AdoptServerTreeUseCase', () => {
 			await adopt.execute(TRAINING, CLASH);
 
 			expect(restore.execute).toHaveBeenCalledWith(TRAINING);
+		});
+
+		it('says so when its history did not come down whole', async () => {
+			const { adopt, repository, restore } = configure();
+
+			await repository.upsert('training', uploaded());
+			restore.execute.mockResolvedValueOnce({ state: 'partial' });
+
+			await expect(adopt.execute(TRAINING, CLASH)).resolves.toBe('partial');
+		});
+
+		it('leaves for the next pass a history that ran into another clash', async () => {
+			const { adopt, repository, restore } = configure();
+
+			await repository.upsert('training', uploaded());
+			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
+
+			await expect(adopt.execute(TRAINING, CLASH)).resolves.toBe('partial');
+			expect(restore.execute).toHaveBeenCalledTimes(1);
 		});
 
 		it('tells what it discarded, naming the clash only on the training that had it', async () => {

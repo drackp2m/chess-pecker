@@ -1,5 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import type { TrainingAttempt } from '@chesspecker/api-definitions';
+import type {
+	SyncClash,
+	TrainingAttempt,
+	TrainingAttemptHistory,
+} from '@chesspecker/api-definitions';
 
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { TrainingRepository } from '@app/repository/training.repository';
@@ -9,9 +13,16 @@ import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 /** Pages per visit: an empty device finishes filling up on the next one. */
 const MAX_PAGES = 20;
 
+export type TrainingRestore =
+	{ readonly state: 'whole' | 'partial' } | { readonly state: 'clash'; readonly clash: SyncClash };
+
+const WHOLE: TrainingRestore = { state: 'whole' };
+
+const PARTIAL: TrainingRestore = { state: 'partial' };
+
 /**
- * Pulls back the history this device lacks, filling gaps only, since local always wins. An
- * attempt is recognised by the plan slot it fills: matching on uuid would duplicate.
+ * Pulls back the history this device lacks, filling gaps only. An attempt is recognised by
+ * the plan slot it fills: matching on uuid would duplicate.
  */
 @Injectable({
 	providedIn: 'root',
@@ -23,24 +34,23 @@ export class TrainingRestoreUseCase {
 
 	/**
 	 * Silent on purpose: a failed restore must not bring the sync cycle down. Returns whether
-	 * the history came out whole, which is what lets the global `attempt` cut move forward.
+	 * the history came out whole, which is what lets the global `attempt` cut move forward, or
+	 * the clash that stopped it.
 	 */
-	async execute(trainingUuid: string): Promise<boolean> {
-		return this.download(trainingUuid).catch(() => false);
+	async execute(trainingUuid: string): Promise<TrainingRestore> {
+		return this.download(trainingUuid).catch(() => PARTIAL);
 	}
 
-	private async download(trainingUuid: string): Promise<boolean> {
+	private async download(trainingUuid: string): Promise<TrainingRestore> {
 		let since = (await this.repository.find('attemptCursor', trainingUuid))?.cursor;
 
 		for (let page = 0; page < MAX_PAGES; page += 1) {
-			const history = await this.apiSdk.GET.training('/:uuid/attempt', {
-				path: { uuid: trainingUuid },
-				query: undefined === since ? {} : { since },
-				cancellable: false,
-			});
+			const history = await this.fetch(trainingUuid, since);
+			const clash = await this.absorb(trainingUuid, history.attempts);
 
-			await this.cachePuzzlesUseCase.execute(history.attempts.map((attempt) => attempt.puzzle));
-			await this.absorb(trainingUuid, history.attempts);
+			if (undefined !== clash) {
+				return { state: 'clash', clash };
+			}
 
 			since = history.cursor;
 
@@ -51,29 +61,68 @@ export class TrainingRestoreUseCase {
 			});
 
 			if (!history.hasMore) {
-				return true;
+				return WHOLE;
 			}
 		}
 
-		return false;
+		return PARTIAL;
 	}
 
-	private async absorb(trainingUuid: string, attempts: readonly TrainingAttempt[]): Promise<void> {
+	private async fetch(
+		trainingUuid: string,
+		since: string | undefined,
+	): Promise<TrainingAttemptHistory> {
+		const history = await this.apiSdk.GET.training('/:uuid/attempt', {
+			path: { uuid: trainingUuid },
+			query: undefined === since ? {} : { since },
+			cancellable: false,
+		});
+
+		await this.cachePuzzlesUseCase.execute(history.attempts.map((attempt) => attempt.puzzle));
+
+		return history;
+	}
+
+	private async absorb(
+		trainingUuid: string,
+		attempts: readonly TrainingAttempt[],
+	): Promise<SyncClash | undefined> {
 		for (const attempt of attempts) {
 			const row = this.toRow(trainingUuid, attempt);
 			const stored = await this.findBySlot(row);
 
-			if (undefined === stored) {
-				await this.repository.upsert('attempt', row);
-
-				continue;
+			if (undefined !== stored && isRival(stored, attempt)) {
+				return { entity: 'attempt', clientRef: stored.uuid };
 			}
 
-			// Nothing here is overwritten, but a gap is filled: a row written before the server
-			// sent the position never knew it.
-			if (undefined === stored.position && undefined !== row.position) {
-				await this.repository.upsert('attempt', { ...stored, position: row.position });
-			}
+			await this.fill(stored, row, attempt);
+		}
+
+		return undefined;
+	}
+
+	private async fill(
+		stored: AttemptRow | undefined,
+		row: AttemptRow,
+		attempt: TrainingAttempt,
+	): Promise<void> {
+		if (undefined === stored) {
+			await this.repository.upsert('attempt', row);
+
+			return;
+		}
+
+		if (stored.uuid === attempt.clientRef) {
+			await this.repository.delete('attempt', stored.uuid);
+			await this.repository.upsert('attempt', row);
+
+			return;
+		}
+
+		// Nothing here is overwritten, but a gap is filled: a row written before the server
+		// sent the position never knew it.
+		if (undefined === stored.position && undefined !== row.position) {
+			await this.repository.upsert('attempt', { ...stored, position: row.position });
 		}
 	}
 
@@ -119,4 +168,12 @@ export class TrainingRestoreUseCase {
 			syncedAt: new Date(),
 		};
 	}
+}
+
+function isRival(stored: AttemptRow, attempt: TrainingAttempt): boolean {
+	return (
+		undefined !== stored.pendingSince &&
+		stored.uuid !== attempt.uuid &&
+		stored.uuid !== attempt.clientRef
+	);
 }

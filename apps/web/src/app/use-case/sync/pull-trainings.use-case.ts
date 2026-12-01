@@ -5,6 +5,7 @@ import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.c
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SyncClashStore } from '@app/store/sync-clash.store';
+import { AdoptServerTreeUseCase } from '@app/use-case/sync/adopt-server-tree.use-case';
 import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
@@ -43,6 +44,7 @@ export class PullTrainingsUseCase {
 	private readonly cursors = inject(SyncCursorRepository);
 	private readonly declarePartialCyclesUseCase = inject(DeclarePartialCyclesUseCase);
 	private readonly clashes = inject(SyncClashStore);
+	private readonly adoptServerTreeUseCase = inject(AdoptServerTreeUseCase);
 
 	async execute(status: SyncStatus): Promise<SyncPullReport> {
 		const wanted = toWanted(status);
@@ -127,11 +129,23 @@ export class PullTrainingsUseCase {
 
 		const isDiscarded = pulled.discarded.some((discard) => uuid === discard.trainingUuid);
 
-		if ((wanted.attempts || isDiscarded) && !(await this.restore.execute(uuid))) {
-			return { rows: pulled.rows, state: 'partial' };
+		if (!wanted.attempts && !isDiscarded) {
+			return { rows: pulled.rows, state: 'done' };
 		}
 
-		return { rows: pulled.rows, state: 'done' };
+		return { rows: pulled.rows, state: await this.restoreAttempts(uuid) };
+	}
+
+	private async restoreAttempts(uuid: string): Promise<PullState> {
+		const restored = await this.restore.execute(uuid);
+
+		if ('clash' !== restored.state) {
+			return 'whole' === restored.state ? 'done' : 'partial';
+		}
+
+		const adopted = await this.adoptServerTreeUseCase.execute(uuid, restored.clash);
+
+		return 'adopted' === adopted ? 'done' : adopted;
 	}
 
 	private async advanceCursors(summary: SyncSummary): Promise<void> {

@@ -13,6 +13,7 @@ export interface TrainingAttemptHistory {
 
 export interface TrainingAttempt {
 	uuid: string;
+	clientRef?: string;
 	kind: PuzzleAttemptKind;
 	puzzle: Puzzle;
 	roundUuid?: string;

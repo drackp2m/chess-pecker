@@ -14,6 +14,8 @@ import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case'
 
 const TRAINING = 'training-1';
 
+const PENDING = new Date('2026-08-11T10:01:00.000Z');
+
 interface AttemptPageRequest {
 	readonly path: { readonly uuid: string };
 	readonly query: { readonly since?: string };
@@ -80,6 +82,7 @@ function configure(options: { stored?: AttemptRow; cursor?: string } = {}) {
 					: { trainingUuid: TRAINING, cursor: options.cursor, updatedAt: new Date() },
 			),
 		findBy: vi.fn().mockResolvedValue(options.stored),
+		delete: vi.fn().mockResolvedValue(undefined),
 		upsert: vi.fn((store: string, row: unknown) => {
 			inserted.push({ store, row });
 
@@ -154,6 +157,66 @@ describe('TrainingRestoreUseCase', () => {
 		]);
 	});
 
+	describe('when the slot is held by an attempt this device has not uploaded yet', () => {
+		const pending = (uuid: string): AttemptRow =>
+			({ uuid, cycleItemUuid: 'item-1', position: 6, pendingSince: PENDING }) as AttemptRow;
+
+		it('stops at the attempt of another device, naming the one it clashed with', async () => {
+			const { useCase, listAttempts } = configure({ stored: pending('local-attempt-1') });
+
+			listAttempts.mockResolvedValue(page());
+
+			await expect(useCase.execute(TRAINING)).resolves.toStrictEqual({
+				state: 'clash',
+				clash: { entity: 'attempt', clientRef: 'local-attempt-1' },
+			});
+		});
+
+		it('writes nothing of that page, nor moves the cursor past it', async () => {
+			const { useCase, listAttempts, rows, cursors, repository } = configure({
+				stored: pending('local-attempt-1'),
+			});
+
+			listAttempts.mockResolvedValue(page({ hasMore: true }));
+
+			await useCase.execute(TRAINING);
+
+			expect(listAttempts).toHaveBeenCalledTimes(1);
+			expect(rows()).toStrictEqual([]);
+			expect(cursors()).toStrictEqual([]);
+			expect(repository.delete).not.toHaveBeenCalled();
+		});
+
+		it('takes the copy of the server of its own attempt whose answer got lost', async () => {
+			const { useCase, listAttempts, rows, repository } = configure({
+				stored: pending('local-attempt-1'),
+			});
+
+			listAttempts.mockResolvedValue(
+				page({ attempts: [attempt({ clientRef: 'local-attempt-1' })] }),
+			);
+
+			await expect(useCase.execute(TRAINING)).resolves.toStrictEqual({ state: 'whole' });
+			expect(repository.delete).toHaveBeenCalledWith('attempt', 'local-attempt-1');
+			expect(rows()).toStrictEqual([
+				expect.objectContaining({ uuid: 'server-attempt-1', syncedAt: expect.any(Date) }),
+			]);
+			expect((rows()[0] as AttemptRow).pendingSince).toBeUndefined();
+		});
+
+		it('leaves alone the one that already carries the uuid of the server', async () => {
+			const { useCase, listAttempts, rows, repository } = configure({
+				stored: pending('server-attempt-1'),
+			});
+
+			listAttempts.mockResolvedValue(page());
+
+			await expect(useCase.execute(TRAINING)).resolves.toStrictEqual({ state: 'whole' });
+			expect(rows()).toStrictEqual([]);
+			expect(repository.delete).not.toHaveBeenCalled();
+		});
+	});
+
 	it('leaves alone the slot this device already has', async () => {
 		const { useCase, listAttempts, rows } = configure({
 			stored: { uuid: 'local-attempt-1', cycleItemUuid: 'item-1', position: 6 } as AttemptRow,
@@ -216,7 +279,7 @@ describe('TrainingRestoreUseCase', () => {
 
 		listAttempts.mockRejectedValue(new Error('offline'));
 
-		await expect(useCase.execute(TRAINING)).resolves.toBe(false);
+		await expect(useCase.execute(TRAINING)).resolves.toStrictEqual({ state: 'partial' });
 		expect(rows()).toStrictEqual([]);
 	});
 
@@ -225,6 +288,6 @@ describe('TrainingRestoreUseCase', () => {
 
 		listAttempts.mockResolvedValue(page());
 
-		await expect(useCase.execute(TRAINING)).resolves.toBe(true);
+		await expect(useCase.execute(TRAINING)).resolves.toStrictEqual({ state: 'whole' });
 	});
 });
