@@ -29,7 +29,6 @@ export function pushContext(options: ContextOptions = {}): PushHarness {
 		training: new SyncRowIndex([]),
 		trainingGoal: new SyncRowIndex([]),
 		calibrationRound: new SyncRowIndex([]),
-		calibrationPuzzle: new SyncRowIndex([]),
 		cycle: new SyncRowIndex([]),
 		attempt: new SyncRowIndex([]),
 		...options.rows,
@@ -68,6 +67,20 @@ export function rejected(harness: PushHarness): readonly SyncRejection[] {
 export function thrownClash(run: () => unknown): SyncClash | undefined {
 	try {
 		run();
+	} catch (error) {
+		if (error instanceof SyncClashException) {
+			return error.clash;
+		}
+
+		throw error;
+	}
+
+	return undefined;
+}
+
+export async function rejectedClash(run: () => Promise<unknown>): Promise<SyncClash | undefined> {
+	try {
+		await run();
 	} catch (error) {
 		if (error instanceof SyncClashException) {
 			return error.clash;

@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrainingPolicy } from '@app/definition/training-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -51,18 +50,9 @@ function round(index: number, over: Partial<CalibrationRoundRow> = {}): Calibrat
 		kind: 'refine',
 		rating: 1500,
 		outcome: 'pending',
+		dealt: [],
 		...stamps(index),
 		...over,
-	};
-}
-
-function dealt(roundUuid: string, position: number): CalibrationPuzzleRow {
-	return {
-		uuid: `${roundUuid}-dealt-${position.toString()}`,
-		roundUuid,
-		lichessId: `${roundUuid}-P${position.toString()}`,
-		position,
-		...stamps(),
 	};
 }
 
@@ -177,11 +167,13 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('counts each calibration round over what it dealt and what was played of it', async () => {
-		await repository.upsert('calibrationRound', round(1, { outcome: 'raise', rating: 1200 }));
-		await repository.upsertMany('calibrationPuzzle', [dealt('round-1', 0), dealt('round-1', 1)]);
+		await repository.upsert(
+			'calibrationRound',
+			round(1, { outcome: 'raise', rating: 1200, dealt: ['round-1-P0', 'round-1-P1'] }),
+		);
 		await repository.upsert(
 			'attempt',
-			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', durationMs: 3000 }),
+			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', position: 0, durationMs: 3000 }),
 		);
 
 		const { calibration } = await useCase.execute(TRAINING);

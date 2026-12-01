@@ -16,7 +16,6 @@ import { TrainingCycleStatus } from '../../training/definition/training-cycle-st
 import { TrainingFinishedReason } from '../../training/definition/training-finished-reason.enum';
 import { TrainingStatus } from '../../training/definition/training-status.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
-import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { TrainingGoal } from '../../training/training-goal.entity';
@@ -37,9 +36,9 @@ import {
 	attemptNode,
 	buildRefs,
 	buildTree,
-	cycleAttemptNode,
 	cycleNode,
 	resetTrainingFixtures,
+	roundNode,
 	trainingNode,
 	uuid,
 } from '../test/training-tree.fixture';
@@ -50,7 +49,6 @@ interface TreeCounts {
 	training: number;
 	goal: number;
 	round: number;
-	dealt: number;
 	cycle: number;
 	attempt: number;
 }
@@ -78,7 +76,6 @@ describe('PushTrainingTreeUseCase', () => {
 			training: await em.count(Training, {}),
 			goal: await em.count(TrainingGoal, {}),
 			round: await em.count(TrainingCalibrationRound, {}),
-			dealt: await em.count(TrainingCalibrationPuzzle, {}),
 			cycle: await em.count(TrainingCycle, {}),
 			attempt: await em.count(PuzzleAttempt, {}),
 		};
@@ -117,7 +114,6 @@ describe('PushTrainingTreeUseCase', () => {
 				training: 1,
 				goal: 1,
 				round: 1,
-				dealt: 1,
 				cycle: 1,
 				attempt: 2,
 			});
@@ -160,15 +156,7 @@ describe('PushTrainingTreeUseCase', () => {
 							kind: CalibrationRoundKind.Exploration,
 							rating: 1200,
 							outcome: CalibrationRoundOutcome.Raise,
-							puzzles: [
-								{
-									clientRef: refs.dealt,
-									createdAt: BORN,
-									updatedAt: BORN,
-									lichessId: CALIBRATION_PUZZLE,
-									position: 0,
-								},
-							],
+							dealt: [CALIBRATION_PUZZLE],
 							attempts: [attemptNode(refs.calibrationAttempt, CALIBRATION_PUZZLE)],
 						},
 					],
@@ -188,21 +176,17 @@ describe('PushTrainingTreeUseCase', () => {
 			expect(round.kind).toStrictEqual(CalibrationRoundKind.Exploration);
 			expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Raise);
 			expect(round.rating).toStrictEqual(1200);
+			expect(round.dealt).toStrictEqual([CALIBRATION_PUZZLE]);
 			expect(played.kind).toStrictEqual(PuzzleAttemptKind.Calibration);
 			expect(played.calibrationRound?.uuid).toStrictEqual(round.uuid);
+			expect(played.position).toStrictEqual(0);
 			expect(training.set ?? undefined).toBeUndefined();
-			await expect(countTree()).resolves.toMatchObject({
-				round: 1,
-				dealt: 1,
-				cycle: 0,
-				attempt: 1,
-			});
+			await expect(countTree()).resolves.toMatchObject({ round: 1, cycle: 0, attempt: 1 });
 		});
 
 		it('goes up in the middle of a refine round, with the scan rounds behind it', async () => {
 			const refs = buildRefs();
 			const refine = uuid();
-			const dealtRefs = [uuid(), uuid(), uuid()];
 			const playedRefs = [uuid(), uuid()];
 			const lichessIds = [CALIBRATION_PUZZLE, SET_PUZZLE, SPARE_PUZZLE];
 
@@ -219,15 +203,7 @@ describe('PushTrainingTreeUseCase', () => {
 							kind: CalibrationRoundKind.Exploration,
 							rating: 1200,
 							outcome: CalibrationRoundOutcome.Accept,
-							puzzles: [
-								{
-									clientRef: refs.dealt,
-									createdAt: BORN,
-									updatedAt: BORN,
-									lichessId: EXTRA_PUZZLE,
-									position: 0,
-								},
-							],
+							dealt: [EXTRA_PUZZLE],
 							attempts: [attemptNode(refs.calibrationAttempt, EXTRA_PUZZLE)],
 						},
 						{
@@ -238,15 +214,9 @@ describe('PushTrainingTreeUseCase', () => {
 							kind: CalibrationRoundKind.Refine,
 							rating: 1200,
 							outcome: CalibrationRoundOutcome.Pending,
-							puzzles: dealtRefs.map((clientRef, position) => ({
-								clientRef,
-								createdAt: BORN,
-								updatedAt: BORN,
-								lichessId: lichessIds[position] ?? CALIBRATION_PUZZLE,
-								position,
-							})),
-							attempts: playedRefs.map((clientRef, index) =>
-								attemptNode(clientRef, lichessIds[index] ?? CALIBRATION_PUZZLE),
+							dealt: lichessIds,
+							attempts: playedRefs.map((clientRef, position) =>
+								attemptNode(clientRef, lichessIds[position] ?? CALIBRATION_PUZZLE, position),
 							),
 						},
 					],
@@ -260,11 +230,28 @@ describe('PushTrainingTreeUseCase', () => {
 			expect(result.rejected).toStrictEqual([]);
 			expect(round.kind).toStrictEqual(CalibrationRoundKind.Refine);
 			expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Pending);
-			await expect(
-				em.count(TrainingCalibrationPuzzle, { calibrationRound: round }),
-			).resolves.toStrictEqual(3);
+			expect(round.dealt).toStrictEqual(lichessIds);
 			await expect(em.count(PuzzleAttempt, { calibrationRound: round })).resolves.toStrictEqual(2);
-			await expect(countTree()).resolves.toMatchObject({ round: 2, dealt: 4, attempt: 3 });
+			await expect(countTree()).resolves.toMatchObject({ round: 2, attempt: 3 });
+		});
+	});
+
+	describe('a round decided up here', () => {
+		it('is refused whole when an exercise it dealt was never played', async () => {
+			const refs = buildRefs();
+			const round = roundNode(refs);
+			const pushed = useCase.execute(
+				user,
+				tree(refs, {
+					status: TrainingStatus.Calibrating,
+					set: undefined,
+					rounds: [{ ...round, dealt: [CALIBRATION_PUZZLE, SPARE_PUZZLE] }],
+					cycles: [],
+				}),
+			);
+
+			await expect(pushed).rejects.toBeInstanceOf(BadRequestException);
+			await expect(countTree()).resolves.toMatchObject({ training: 0, round: 0, attempt: 0 });
 		});
 	});
 
@@ -355,7 +342,7 @@ describe('PushTrainingTreeUseCase', () => {
 						{
 							...cycleNode(refs),
 							order: [SPARE_PUZZLE, SET_PUZZLE],
-							attempts: [cycleAttemptNode(refs.cycleAttempt, SPARE_PUZZLE, 0)],
+							attempts: [attemptNode(refs.cycleAttempt, SPARE_PUZZLE, 0)],
 						},
 					],
 				}),
@@ -491,71 +478,19 @@ describe('PushTrainingTreeUseCase', () => {
 	});
 
 	describe('when a `lichessId` is not in the catalog', () => {
-		it('rejects what the round dealt and what was played on it, but not the round', async () => {
+		it('refuses a round that deals it out, and keeps nothing', async () => {
 			const refs = buildRefs();
-			const stray = uuid();
-			const strayAttempt = uuid();
-
-			const result = await useCase.execute(
+			const round = roundNode(refs);
+			const pushed = useCase.execute(
 				user,
-				tree(refs, {
-					rounds: [
-						{
-							clientRef: refs.round,
-							createdAt: BORN,
-							updatedAt: CLOSED,
-							index: 1,
-							kind: CalibrationRoundKind.Refine,
-							rating: 1500,
-							outcome: CalibrationRoundOutcome.Accept,
-							puzzles: [
-								{
-									clientRef: refs.dealt,
-									createdAt: BORN,
-									updatedAt: BORN,
-									lichessId: CALIBRATION_PUZZLE,
-									position: 0,
-								},
-								{
-									clientRef: stray,
-									createdAt: BORN,
-									updatedAt: BORN,
-									lichessId: UNKNOWN_PUZZLE,
-									position: 1,
-								},
-							],
-							attempts: [
-								attemptNode(refs.calibrationAttempt, CALIBRATION_PUZZLE),
-								attemptNode(strayAttempt, UNKNOWN_PUZZLE),
-							],
-						},
-					],
-				}),
+				tree(refs, { rounds: [{ ...round, dealt: [CALIBRATION_PUZZLE, UNKNOWN_PUZZLE] }] }),
 			);
-			const em = entityManager.fork();
-			const round = await em.findOneOrFail(TrainingCalibrationRound, { clientRef: refs.round });
 
-			expect(result.rejected).toStrictEqual([
-				{
-					clientRef: stray,
-					entity: 'calibrationPuzzle',
-					reason: `unknown puzzle \`${UNKNOWN_PUZZLE}\``,
-				},
-				{
-					clientRef: strayAttempt,
-					entity: 'attempt',
-					reason: `unknown puzzle \`${UNKNOWN_PUZZLE}\``,
-				},
-			]);
-			expect(result.uuids.calibrationRound[refs.round]).toStrictEqual(round.uuid);
-			await expect(countTree()).resolves.toStrictEqual({
-				training: 1,
-				goal: 1,
-				round: 1,
-				dealt: 1,
-				cycle: 1,
-				attempt: 2,
+			await expect(pushed).rejects.toBeInstanceOf(BadRequestException);
+			await expect(pushed).rejects.toMatchObject({
+				response: { dealt: `unknown puzzle \`${UNKNOWN_PUZZLE}\`` },
 			});
+			await expect(countTree()).resolves.toMatchObject({ training: 0, round: 0, attempt: 0 });
 		});
 	});
 });

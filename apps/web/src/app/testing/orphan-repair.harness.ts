@@ -12,7 +12,6 @@ import {
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -63,13 +62,10 @@ export function round(uuid: string, trainingUuid: string): CalibrationRoundRow {
 		kind: 'refine',
 		rating: 1500,
 		outcome: 'pending',
+		dealt: ['L1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	};
-}
-
-export function dealt(uuid: string, roundUuid: string): CalibrationPuzzleRow {
-	return { uuid, roundUuid, lichessId: 'L1', position: 0, createdAt: CREATED, updatedAt: UPDATED };
 }
 
 export function pass(uuid: string, trainingUuid: string): TrainingCycleRow {
@@ -86,6 +82,10 @@ export function pass(uuid: string, trainingUuid: string): TrainingCycleRow {
 
 export function inCycle(cycleUuid: string): Pick<AttemptRow, 'cycleUuid' | 'position'> {
 	return { cycleUuid, position: 0 };
+}
+
+export function inRound(roundUuid: string): Pick<AttemptRow, 'kind' | 'roundUuid' | 'position'> {
+	return { kind: 'calibration', roundUuid, position: 0 };
 }
 
 export function slotOf(cycleUuid: string): string {
@@ -134,7 +134,6 @@ export function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): Atte
 export async function seedRound(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training());
 	await repository.upsert('calibrationRound', upstream(round(ROUND, server(TRAINING))));
-	await repository.upsert('calibrationPuzzle', upstream(dealt('dealt-1', server(ROUND))));
 }
 
 export async function seedCycle(repository: LocalDataRepository): Promise<void> {

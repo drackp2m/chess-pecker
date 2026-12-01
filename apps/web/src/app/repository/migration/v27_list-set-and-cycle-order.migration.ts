@@ -1,6 +1,6 @@
 import { IDBPObjectStore, IDBPTransaction, StoreNames } from 'idb';
 
-import { AppSchema, AppSchemaV26 } from '@app/repository/definition/app-schema.interface';
+import { AppSchemaV26, AppSchemaV27 } from '@app/repository/definition/app-schema.interface';
 import {
 	AttemptDraftRow,
 	AttemptDraftRowV26,
@@ -17,9 +17,9 @@ import {
 
 type VersionChange = IDBPTransaction<AppSchemaV26, StoreNames<AppSchemaV26>[], 'versionchange'>;
 
-type NextStore<K extends StoreNames<AppSchema>> = IDBPObjectStore<
-	AppSchema,
-	StoreNames<AppSchema>[],
+type NextStore<K extends StoreNames<AppSchemaV27>> = IDBPObjectStore<
+	AppSchemaV27,
+	StoreNames<AppSchemaV27>[],
 	K,
 	'versionchange'
 >;

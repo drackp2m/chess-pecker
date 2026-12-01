@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -63,11 +62,8 @@ function round(uuid: string): Stamped<CalibrationRoundRow> {
 		kind: 'refine',
 		rating: 1500,
 		outcome: 'pending',
+		dealt: ['AAA11'],
 	};
-}
-
-function dealt(uuid: string, roundUuid: string): Stamped<CalibrationPuzzleRow> {
-	return { uuid, roundUuid, lichessId: 'AAA11', position: 0 };
 }
 
 function cycle(uuid: string): Stamped<TrainingCycleRow> {
@@ -99,10 +95,7 @@ function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
 function draft(
 	slot: Pick<AttemptDraftRow, 'roundUuid' | 'cycleUuid' | 'position'>,
 ): AttemptDraftRow {
-	const slotId =
-		undefined === slot.cycleUuid
-			? `${TRAINING}/${slot.roundUuid ?? ''}/puzzle-AAA11`
-			: `${slot.cycleUuid}/${String(slot.position)}`;
+	const slotId = `${slot.cycleUuid ?? slot.roundUuid ?? ''}/${String(slot.position)}`;
 
 	return {
 		slotId,
@@ -221,19 +214,15 @@ describe('discard-pending', () => {
 			await expect(context.repository.find('trainingGoal', 'local-goal')).resolves.toBeUndefined();
 		});
 
-		it('drops a round never uploaded, with what it dealt and what was played in it', async () => {
+		it('drops a round never uploaded, with what was played in it', async () => {
 			await context.repository.upsert('training', training());
 			await context.repository.upsert(
 				'calibrationRound',
 				bornHere<CalibrationRoundRow>(round('local-round')),
 			);
 			await context.repository.upsert(
-				'calibrationPuzzle',
-				uploaded<CalibrationPuzzleRow>(dealt('dealt', 'local-round')),
-			);
-			await context.repository.upsert(
 				'attempt',
-				uploaded<AttemptRow>(attempt('played', { roundUuid: 'local-round' })),
+				uploaded<AttemptRow>(attempt('played', { roundUuid: 'local-round', position: 0 })),
 			);
 
 			await discard();
@@ -241,7 +230,6 @@ describe('discard-pending', () => {
 			await expect(
 				context.repository.find('calibrationRound', 'local-round'),
 			).resolves.toBeUndefined();
-			await expect(context.repository.find('calibrationPuzzle', 'dealt')).resolves.toBeUndefined();
 			await expect(context.repository.find('attempt', 'played')).resolves.toBeUndefined();
 		});
 
@@ -352,7 +340,7 @@ describe('discard-pending', () => {
 	describe('dropOrphanDrafts', () => {
 		it('drops the drafts whose slot is gone and keeps the rest', async () => {
 			const kept = draft({ cycleUuid: 'cycle', position: 0 });
-			const roundKept = draft({ roundUuid: 'round' });
+			const roundKept = draft({ roundUuid: 'round', position: 0 });
 
 			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
 			await context.repository.upsert(
@@ -366,7 +354,11 @@ describe('discard-pending', () => {
 				draft({ cycleUuid: 'gone-cycle', position: 0 }),
 			);
 			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', position: 1 }));
-			await context.repository.upsert('attemptDraft', draft({ roundUuid: 'gone-round' }));
+			await context.repository.upsert('attemptDraft', draft({ roundUuid: 'round', position: 1 }));
+			await context.repository.upsert(
+				'attemptDraft',
+				draft({ roundUuid: 'gone-round', position: 0 }),
+			);
 
 			await context.run((transaction) => dropOrphanDrafts(transaction, TRAINING));
 

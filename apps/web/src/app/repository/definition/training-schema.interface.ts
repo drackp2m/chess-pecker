@@ -31,9 +31,12 @@ export interface CalibrationRoundRow extends LocalRecord {
 	readonly kind: CalibrationRoundKind;
 	readonly rating: number;
 	readonly outcome: CalibrationRoundOutcome;
+	readonly dealt: readonly string[];
 }
 
-export interface CalibrationPuzzleRow extends LocalRecord {
+export type CalibrationRoundRowV27 = Omit<CalibrationRoundRow, 'dealt'>;
+
+export interface CalibrationPuzzleRowV27 extends LocalRecord {
 	readonly uuid: string;
 	readonly roundUuid: string;
 	readonly lichessId: string;
@@ -87,9 +90,32 @@ export interface TrainingSchema extends DBSchema {
 		value: CalibrationRoundRow;
 		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
+	cycle: {
+		key: string;
+		value: TrainingCycleRow;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+}
+
+export interface TrainingSchemaV27 extends DBSchema {
+	training: {
+		key: string;
+		value: TrainingRow;
+		indexes: { status: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	trainingGoal: {
+		key: string;
+		value: TrainingGoalRow;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	calibrationRound: {
+		key: string;
+		value: CalibrationRoundRowV27;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
 	calibrationPuzzle: {
 		key: string;
-		value: CalibrationPuzzleRow;
+		value: CalibrationPuzzleRowV27;
 		indexes: { roundUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
 	cycle: {
@@ -112,12 +138,12 @@ export interface TrainingSchemaV26 extends DBSchema {
 	};
 	calibrationRound: {
 		key: string;
-		value: CalibrationRoundRow;
+		value: CalibrationRoundRowV27;
 		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
 	calibrationPuzzle: {
 		key: string;
-		value: CalibrationPuzzleRow;
+		value: CalibrationPuzzleRowV27;
 		indexes: { roundUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
 	trainingPuzzle: {

@@ -33,7 +33,6 @@ import {
 	SET_PUZZLE,
 	SPARE_PUZZLE,
 	attemptNode,
-	cycleAttemptNode,
 	resetTrainingFixtures,
 	uuid,
 } from '../test/training-tree.fixture';
@@ -99,7 +98,7 @@ function round(name: NodeName, index: number, over: Partial<RoundNode> = {}): Ro
 		kind: CalibrationRoundKind.Exploration,
 		rating: 1500,
 		outcome: CalibrationRoundOutcome.Pending,
-		puzzles: [],
+		dealt: [CALIBRATION_PUZZLE],
 		attempts: [],
 		...over,
 	};
@@ -246,7 +245,12 @@ describe('two devices pushing from the same uploaded point', () => {
 			const second = uuid();
 			const base = await push(
 				newTraining(training, {
-					rounds: [round(born(opening, CLOSED), 1, { outcome: CalibrationRoundOutcome.Raise })],
+					rounds: [
+						round(born(opening, CLOSED), 1, {
+							outcome: CalibrationRoundOutcome.Raise,
+							attempts: [attemptNode(uuid(), CALIBRATION_PUZZLE)],
+						}),
+					],
 				}),
 			);
 
@@ -284,7 +288,7 @@ describe('two devices pushing from the same uploaded point', () => {
 				onTraining(base, training, {
 					cycles: [
 						cycle(born(second), 1, {
-							attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 0)],
+							attempts: [attemptNode(uuid(), SET_PUZZLE, 0)],
 						}),
 					],
 				}),
@@ -312,7 +316,7 @@ describe('two devices pushing from the same uploaded point', () => {
 					cycles: [
 						cycle(born(closed, CLOSED), 1, {
 							status: TrainingCycleStatus.Finished,
-							attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 0)],
+							attempts: [attemptNode(uuid(), SET_PUZZLE, 0)],
 						}),
 					],
 				}),
@@ -344,7 +348,7 @@ describe('two devices pushing from the same uploaded point', () => {
 					cycles: [
 						cycle(uploaded(base, 'cycle', pass), 1, {
 							order: undefined,
-							attempts: [cycleAttemptNode(clientRef, SET_PUZZLE, 0)],
+							attempts: [attemptNode(clientRef, SET_PUZZLE, 0)],
 						}),
 					],
 				});
@@ -374,7 +378,7 @@ describe('two devices pushing from the same uploaded point', () => {
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
 		});
 
-		it('refuses the second attempt on the same exercise of a calibration round', async () => {
+		it('refuses the second attempt on the same position of a calibration round', async () => {
 			const training = uuid();
 			const refine = uuid();
 			const first = uuid();
@@ -384,7 +388,6 @@ describe('two devices pushing from the same uploaded point', () => {
 					rounds: [
 						round(born(refine), 1, {
 							kind: CalibrationRoundKind.Refine,
-							puzzles: [{ ...born(uuid()), lichessId: CALIBRATION_PUZZLE, position: 0 }],
 						}),
 					],
 				}),

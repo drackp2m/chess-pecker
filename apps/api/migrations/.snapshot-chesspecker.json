@@ -400,7 +400,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "unique": false,
+          "unique": true,
           "length": 255,
           "precision": null,
           "scale": null,
@@ -575,7 +575,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": true,
+          "nullable": false,
           "unique": false,
           "length": null,
           "precision": null,
@@ -709,6 +709,17 @@
       "indexes": [
         {
           "columnNames": [
+            "calibration_round_uuid",
+            "position"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "puzzle_attempt_calibration_round_uuid_position_unique",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
             "client_ref"
           ],
           "composite": false,
@@ -788,8 +799,8 @@
         },
         {
           "name": "puzzle_attempt_kind_parent_check",
-          "expression": "(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null)",
-          "definition": "check ((kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null))"
+          "expression": "(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and calibration_round_uuid is null)",
+          "definition": "check ((kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and calibration_round_uuid is null))"
         }
       ],
       "triggers": [],
@@ -2052,222 +2063,6 @@
       "comment": null
     },
     {
-      "name": "training_calibration_puzzle",
-      "schema": "public",
-      "columns": {
-        "calibration_round_uuid": {
-          "name": "calibration_round_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "client_ref": {
-          "name": "client_ref",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "position": {
-          "name": "position",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "puzzle_uuid": {
-          "name": "puzzle_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "uuid": {
-          "name": "uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "calibration_round_uuid",
-            "position"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "training_calibration_puzzle_calibration_round_uui_e9549_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "calibration_round_uuid",
-            "puzzle_uuid"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "training_calibration_puzzle_calibration_round_uui_ec26c_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "client_ref"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_calibration_puzzle_client_ref_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "uuid"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_calibration_puzzle_pkey",
-          "primary": true,
-          "unique": true
-        }
-      ],
-      "checks": [],
-      "triggers": [],
-      "foreignKeys": {
-        "training_calibration_puzzle_calibration_round_uuid_foreign": {
-          "columnNames": [
-            "calibration_round_uuid"
-          ],
-          "constraintName": "training_calibration_puzzle_calibration_round_uuid_foreign",
-          "localTableName": "public.training_calibration_puzzle",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.training_calibration_round",
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        },
-        "training_calibration_puzzle_puzzle_uuid_foreign": {
-          "columnNames": [
-            "puzzle_uuid"
-          ],
-          "constraintName": "training_calibration_puzzle_puzzle_uuid_foreign",
-          "localTableName": "public.training_calibration_puzzle",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.puzzle",
-          "updateRule": "cascade"
-        }
-      },
-      "comment": null
-    },
-    {
       "name": "training_calibration_round",
       "schema": "public",
       "columns": {
@@ -2304,6 +2099,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
+        },
+        "dealt": {
+          "name": "dealt",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "array"
         },
         "index": {
           "name": "index",

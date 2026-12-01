@@ -16,7 +16,6 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -97,22 +96,7 @@ function round(uuid: string, over: Partial<CalibrationRoundRow> = {}): Calibrati
 		kind: 'exploration',
 		rating: 1500,
 		outcome: 'raise',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
-
-function dealt(
-	uuid: string,
-	roundUuid: string,
-	over: Partial<CalibrationPuzzleRow> = {},
-): CalibrationPuzzleRow {
-	return {
-		uuid,
-		roundUuid,
-		lichessId: `L-${uuid}`,
-		position: 0,
+		dealt: ['L-0'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 		...over,
@@ -171,7 +155,13 @@ function longRecord(): string {
 }
 
 function played(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
-	return attempt(uuid, { kind: 'calibration', roundUuid: 'round-1', ...over });
+	return attempt(uuid, {
+		kind: 'calibration',
+		roundUuid: 'round-1',
+		position: 0,
+		lichessId: 'L-0',
+		...over,
+	});
 }
 
 async function fillBudget(repository: LocalDataRepository, room = 0): Promise<void> {
@@ -234,7 +224,6 @@ describe('BuildTrainingPushUseCase', () => {
 		await repository.upsert('training', born(training(TRAINING, { set: ORDER })));
 		await repository.upsert('trainingGoal', born(goal('goal-1')));
 		await repository.upsert('calibrationRound', born(round('round-1')));
-		await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 		await repository.upsert('cycle', born(pass('cycle-1')));
 		await repository.upsert('attempt', born(played('attempt-1')));
 		await repository.upsert('attempt', born(at('cycle-1', 0)));
@@ -249,8 +238,8 @@ describe('BuildTrainingPushUseCase', () => {
 			rounds: [
 				{
 					clientRef: 'round-1',
-					puzzles: [{ clientRef: 'dealt-1' }],
-					attempts: [{ clientRef: 'attempt-1' }],
+					dealt: ['L-0'],
+					attempts: [{ clientRef: 'attempt-1', position: 0, lichessId: 'L-0' }],
 				},
 			],
 			cycles: [
@@ -265,7 +254,6 @@ describe('BuildTrainingPushUseCase', () => {
 			training: [TRAINING],
 			trainingGoal: ['goal-1'],
 			calibrationRound: ['round-1'],
-			calibrationPuzzle: ['dealt-1'],
 			cycle: ['cycle-1'],
 			attempt: ['attempt-1', 'cycle-1-attempt-0'],
 		});
@@ -332,7 +320,29 @@ describe('BuildTrainingPushUseCase', () => {
 			expect(push?.request.training.rounds).toMatchObject([
 				{ uuid: 'round-1', attempts: [{ clientRef: 'attempt-1' }] },
 			]);
+			expect(push?.request.training.rounds[0]).not.toHaveProperty('dealt');
 			expect(promised(push)?.calibrationRound).toEqual([]);
+		});
+
+		it('carries what it dealt out while it waits to go up', async () => {
+			await repository.upsert('training', sealed(training(TRAINING)));
+			await repository.upsert(
+				'calibrationRound',
+				waitingUp(round('round-1', { outcome: 'pending', dealt: ORDER })),
+			);
+
+			const push = await build.execute(TRAINING);
+
+			expect(push?.request.training.rounds).toMatchObject([{ uuid: 'round-1', dealt: ORDER }]);
+		});
+
+		it('leaves out what it dealt while it has dealt nothing here', async () => {
+			await repository.upsert('training', sealed(training(TRAINING)));
+			await repository.upsert('calibrationRound', born(round('round-1', { dealt: [] })));
+
+			const push = await build.execute(TRAINING);
+
+			expect(push?.request.training.rounds[0]).not.toHaveProperty('dealt');
 		});
 
 		it('says what it decided once everything under it travels too', async () => {
@@ -344,6 +354,38 @@ describe('BuildTrainingPushUseCase', () => {
 
 			expect(push?.request.training.rounds[0]?.outcome).toBe('accept');
 			expect(push?.manifest.calibrationRound.get('round-1')).toBe(UPDATED.getTime());
+		});
+
+		it('travels undecided while an exercise it dealt has no attempt here', async () => {
+			await repository.upsert('training', sealed(training(TRAINING)));
+			await repository.upsert(
+				'calibrationRound',
+				born(round('round-1', { outcome: 'accept', dealt: ['L-0', 'L-1'] })),
+			);
+			await repository.upsert('attempt', born(played('attempt-1')));
+			await repository.upsert('attempt', refused(played('attempt-2', { position: 1 })));
+
+			const push = await build.execute(TRAINING);
+
+			expect(push?.request.training.rounds).toMatchObject([
+				{ clientRef: 'round-1', outcome: 'pending', attempts: [{ clientRef: 'attempt-1' }] },
+			]);
+			expect(push?.manifest.calibrationRound.get('round-1')).toBe(SENT_OPEN);
+		});
+
+		it('stays here once up, decided short of an exercise and with nothing new', async () => {
+			await repository.upsert('training', sealed(training(TRAINING)));
+			await repository.upsert('trainingGoal', born(goal('goal-1')));
+			await repository.upsert(
+				'calibrationRound',
+				waitingUp(round('round-1', { outcome: 'accept', dealt: ['L-0', 'L-1'] })),
+			);
+			await repository.upsert('attempt', sealed(played('attempt-1')));
+
+			const push = await build.execute(TRAINING);
+
+			expect(push?.request.training.rounds).toEqual([]);
+			expect(promised(push)?.calibrationRound).toEqual([]);
 		});
 
 		it('travels undecided, and stays waiting, while what hangs off it does not fit', async () => {
@@ -585,32 +627,32 @@ describe('BuildTrainingPushUseCase', () => {
 			await repository.upsert('training', born(training(TRAINING)));
 			await fillBudget(repository);
 			await repository.upsert('calibrationRound', born(round('round-1')));
-			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert('attempt', born(played('attempt-1')));
 
 			const push = await build.execute(TRAINING);
 
 			expect(push?.request.training.rounds).toEqual([]);
 			expect(promised(push)?.calibrationRound).toEqual([]);
-			expect(promised(push)?.calibrationPuzzle).toEqual([]);
+			expect(promised(push)?.attempt).toEqual([]);
 		});
 
 		it('drops a parent that is already up once nothing under it fits either', async () => {
 			await repository.upsert('training', born(training(TRAINING)));
 			await fillBudget(repository);
 			await repository.upsert('calibrationRound', sealed(round('round-1')));
-			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert('attempt', born(played('attempt-1')));
 
 			const push = await build.execute(TRAINING);
 
 			expect(push?.request.training.rounds).toEqual([]);
-			expect(promised(push)?.calibrationPuzzle).toEqual([]);
+			expect(promised(push)?.attempt).toEqual([]);
 		});
 
 		it('counts the bytes an attempt carries, not just the row', async () => {
 			await repository.upsert('training', sealed(training(TRAINING)));
 			await repository.upsert('calibrationRound', sealed(round('round-1')));
 			await repository.upsert('attempt', born(played('attempt-1', { record: [longRecord()] })));
-			await repository.upsert('attempt', born(played('attempt-2')));
+			await repository.upsert('attempt', born(played('attempt-2', { position: 1 })));
 
 			const push = await build.execute(TRAINING);
 
@@ -621,7 +663,10 @@ describe('BuildTrainingPushUseCase', () => {
 			await repository.upsert('training', sealed(training(TRAINING)));
 			await repository.upsert('calibrationRound', sealed(round('round-1')));
 			await repository.upsert('attempt', born(played('attempt-1', { record: [longRecord()] })));
-			await repository.upsert('attempt', born(played('attempt-2', { record: [longRecord()] })));
+			await repository.upsert(
+				'attempt',
+				born(played('attempt-2', { position: 1, record: [longRecord()] })),
+			);
 			await repository.upsert('cycle', born(pass('cycle-1')));
 
 			const push = await build.execute(TRAINING);

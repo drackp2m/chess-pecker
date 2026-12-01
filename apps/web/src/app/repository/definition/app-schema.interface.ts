@@ -11,6 +11,7 @@ import {
 	AttemptSchema,
 	AttemptSchemaV14,
 	AttemptSchemaV26,
+	AttemptSchemaV27,
 	AttemptSchemaV3,
 	AttemptSchemaV4,
 	AttemptSchemaV5,
@@ -30,6 +31,7 @@ import {
 import {
 	TrainingSchema,
 	TrainingSchemaV26,
+	TrainingSchemaV27,
 } from '@app/repository/definition/training-schema.interface';
 
 export interface AppSchema
@@ -45,6 +47,20 @@ export interface AppSchema
 		ShareSchema,
 		SyncCursorSchema,
 		TrainingSchema {}
+
+export interface AppSchemaV27
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchema,
+		AttemptSchemaV27,
+		BookmarkSchema,
+		MatchSchema,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchemaV27 {}
 
 export interface AppSchemaV26
 	extends

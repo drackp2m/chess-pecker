@@ -28,9 +28,10 @@ import { Training } from './training.entity';
 @Index({ properties: ['puzzle', 'training'] })
 @Index({ properties: ['training', 'receivedAt', 'uuid'] })
 @Unique({ properties: ['cycle', 'position'] })
+@Unique({ properties: ['calibrationRound', 'position'] })
 @Check({
 	name: 'puzzle_attempt_kind_parent_check',
-	expression: `(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null)`,
+	expression: `(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and calibration_round_uuid is null)`,
 })
 export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	/** Denormalized on purpose: it saves a join on every progress query. */
@@ -46,8 +47,8 @@ export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	@ManyToOne(() => TrainingCycle, { deleteRule: 'cascade', nullable: true })
 	cycle?: TrainingCycle;
 
-	@Property({ type: 'number', nullable: true })
-	position?: number;
+	@Property({ type: 'number' })
+	position!: number;
 
 	@ManyToOne(() => Puzzle)
 	puzzle!: Puzzle;

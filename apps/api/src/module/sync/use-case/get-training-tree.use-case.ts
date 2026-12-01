@@ -3,8 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Puzzle } from '../../puzzle/puzzle.entity';
 import { PuzzleRepository } from '../../puzzle/puzzle.repository';
-import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
-import { TrainingCalibrationPuzzleRepository } from '../../training/training-calibration-puzzle.repository';
+import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { TrainingCalibrationRoundRepository } from '../../training/training-calibration-round.repository';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { TrainingCycleRepository } from '../../training/training-cycle.repository';
@@ -13,7 +12,6 @@ import { Training } from '../../training/training.entity';
 import {
 	SyncTrainingTree,
 	SyncTreeCycleNode,
-	SyncTreeDealtNode,
 	SyncTreeGoalNode,
 	SyncTreeRoundNode,
 	SyncTreeRow,
@@ -35,8 +33,6 @@ export class GetTrainingTreeUseCase {
 		private readonly trainingGoalRepository: TrainingGoalRepository,
 		@Inject(TrainingCalibrationRoundRepository)
 		private readonly calibrationRoundRepository: TrainingCalibrationRoundRepository,
-		@Inject(TrainingCalibrationPuzzleRepository)
-		private readonly calibrationPuzzleRepository: TrainingCalibrationPuzzleRepository,
 		@Inject(TrainingCycleRepository)
 		private readonly trainingCycleRepository: TrainingCycleRepository,
 		@Inject(PuzzleRepository)
@@ -46,15 +42,19 @@ export class GetTrainingTreeUseCase {
 	async execute(training: Training, since?: Date): Promise<SyncTrainingTree> {
 		const uuid = training.uuid;
 		const set = movedSince(training, since) ? (training.set ?? undefined) : undefined;
-		const dealt = await this.calibrationPuzzleRepository.getManyByTraining(uuid, since);
+		const rounds = await this.calibrationRoundRepository.getManyByTraining(uuid);
 		const cycles = await this.trainingCycleRepository.getManyByTraining(uuid);
+		const roundNodes = rounds.map((round) => toRoundNode(round, since));
 
 		return {
 			training: toTrainingNode(training, set),
 			goals: await this.goalNodes(uuid),
-			rounds: await this.roundNodes(uuid, dealt),
+			rounds: roundNodes,
 			cycles: cycles.map((cycle) => toCycleNode(cycle, since)),
-			puzzles: await this.collectPuzzles(set ?? [], dealt),
+			puzzles: await this.collectPuzzles([
+				...(set ?? []),
+				...roundNodes.flatMap((round) => round.dealt ?? []),
+			]),
 		};
 	}
 
@@ -73,38 +73,8 @@ export class GetTrainingTreeUseCase {
 		});
 	}
 
-	private async roundNodes(
-		trainingUuid: string,
-		dealt: TrainingCalibrationPuzzle[],
-	): Promise<SyncTreeRoundNode[]> {
-		const rounds = await this.calibrationRoundRepository.getManyByTraining(trainingUuid);
-		const byRound = groupBy(dealt, (row) => row.calibrationRound.uuid);
-
-		return rounds.map((round) => ({
-			...toRow(round),
-			index: round.index,
-			kind: round.kind,
-			rating: round.rating,
-			outcome: round.outcome,
-			puzzles: (byRound.get(round.uuid) ?? []).map((row) => toDealtNode(row)),
-		}));
-	}
-
-	private async collectPuzzles(
-		set: readonly string[],
-		dealt: TrainingCalibrationPuzzle[],
-	): Promise<Puzzle[]> {
-		const puzzles = new Map<string, Puzzle>();
-
-		for (const puzzle of await this.puzzleRepository.getManyByLichessIds(set)) {
-			puzzles.set(puzzle.lichessId, puzzle);
-		}
-
-		for (const row of dealt) {
-			puzzles.set(row.puzzle.lichessId, row.puzzle);
-		}
-
-		return [...puzzles.values()];
+	private async collectPuzzles(lichessIds: readonly string[]): Promise<Puzzle[]> {
+		return this.puzzleRepository.getManyByLichessIds([...new Set(lichessIds)]);
 	}
 }
 
@@ -137,6 +107,17 @@ function toTrainingNode(training: Training, set?: string[]): SyncTreeTrainingNod
 	};
 }
 
+function toRoundNode(round: TrainingCalibrationRound, since?: Date): SyncTreeRoundNode {
+	return {
+		...toRow(round),
+		index: round.index,
+		kind: round.kind,
+		rating: round.rating,
+		outcome: round.outcome,
+		...(movedSince(round, since) ? { dealt: round.dealt } : {}),
+	};
+}
+
 function toCycleNode(cycle: TrainingCycle, since?: Date): SyncTreeCycleNode {
 	return {
 		...toRow(cycle),
@@ -146,26 +127,6 @@ function toCycleNode(cycle: TrainingCycle, since?: Date): SyncTreeCycleNode {
 	};
 }
 
-function toDealtNode(row: TrainingCalibrationPuzzle): SyncTreeDealtNode {
-	return { ...toRow(row), lichessId: row.puzzle.lichessId, position: row.position };
-}
-
 function toDateString(endDate: Date | string): string {
 	return toIsoDate(endDate).slice(0, 10);
-}
-
-function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
-	const groups = new Map<string, T[]>();
-
-	for (const row of rows) {
-		const group = groups.get(key(row));
-
-		if (undefined === group) {
-			groups.set(key(row), [row]);
-		} else {
-			group.push(row);
-		}
-	}
-
-	return groups;
 }

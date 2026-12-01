@@ -155,7 +155,7 @@ export class PullTrainingTreeUseCase {
 			'trainingGoal',
 			tree.goals.map((node) => TrainingTreeMapper.toGoalRow(uuid, node)),
 		);
-		written += await this.absorbRounds(transaction, tree);
+		written += await this.absorbRounds(transaction, tree, isWhole);
 		written += await this.absorbCycles(transaction, tree, isWhole);
 
 		return written;
@@ -164,19 +164,18 @@ export class PullTrainingTreeUseCase {
 	private async absorbRounds(
 		transaction: PullTransaction,
 		tree: SyncTrainingTree,
+		isWhole: boolean,
 	): Promise<number> {
+		const rounds = transaction.table('calibrationRound');
 		let written = 0;
 
 		for (const node of tree.rounds) {
+			const stored = isWhole ? undefined : await rounds.find(node.uuid);
+
 			written += await absorbRow(
 				transaction,
 				'calibrationRound',
-				TrainingTreeMapper.toRoundRow(tree.training.uuid, node),
-			);
-			written += await absorbRows(
-				transaction,
-				'calibrationPuzzle',
-				node.puzzles.map((dealt) => TrainingTreeMapper.toDealtRow(node.uuid, dealt)),
+				TrainingTreeMapper.toRoundRow(tree.training.uuid, node, stored?.dealt),
 			);
 		}
 
@@ -218,7 +217,6 @@ function toRemap(tree: SyncTrainingTree): Remap {
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
-		calibrationPuzzle: {},
 		cycle: {},
 		attempt: {},
 	};
@@ -227,10 +225,6 @@ function toRemap(tree: SyncTrainingTree): Remap {
 	claim(remap, 'trainingGoal', tree.goals);
 	claim(remap, 'calibrationRound', tree.rounds);
 	claim(remap, 'cycle', tree.cycles);
-
-	for (const round of tree.rounds) {
-		claim(remap, 'calibrationPuzzle', round.puzzles);
-	}
 
 	return remap;
 }

@@ -3,12 +3,12 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
-import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
+import { assertPlayedWhole } from '../util/sync-closure.util';
 import { sameMembers, sameOrder } from '../util/sync-list.util';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -43,7 +43,7 @@ export class PushCycleBranchUseCase {
 			this.pushAttempts(context, training, pushed.row, node);
 
 			if (pushed.closedHere) {
-				await this.assertWhole(context, pushed.row);
+				await assertPlayedWhole(context, { cycle: pushed.row }, pushed.row.order.length, 'cycle');
 			}
 		}
 	}
@@ -169,32 +169,11 @@ export class PushCycleBranchUseCase {
 		node: PushCycleNodeParsed,
 	): void {
 		for (const attempt of node.attempts) {
-			if (cycle.order[attempt.position] !== attempt.lichessId) {
-				throw new BadRequestException(
-					`is not the exercise in position ${attempt.position.toString()}`,
-					'attempt',
-				);
-			}
-
 			this.pushSyncAttemptUseCase.execute(
 				context,
 				training,
 				{ cycle, position: attempt.position },
 				attempt,
-			);
-		}
-	}
-
-	private async assertWhole(context: SyncPushContext, row: TrainingCycle): Promise<void> {
-		await context.entityManager.flush();
-
-		const size = row.order.length;
-		const played = await context.entityManager.count(PuzzleAttempt, { cycle: row });
-
-		if (played < size) {
-			throw new BadRequestException(
-				`closes with ${played.toString()} of ${size.toString()} exercises played`,
-				'cycle',
 			);
 		}
 	}

@@ -14,10 +14,10 @@ import {
 	TRAINING,
 	UPDATED,
 	attempt,
-	dealt,
 	draft,
 	goal,
 	inCycle,
+	inRound,
 	installIndexedDb,
 	round,
 	seedCycle,
@@ -39,7 +39,6 @@ function answer(): PushTrainingResult {
 			training: {},
 			trainingGoal: {},
 			calibrationRound: {},
-			calibrationPuzzle: {},
 			cycle: {},
 			attempt: {},
 		},
@@ -103,10 +102,7 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 
 	it('reattaches an attempt whose round is now known by its clientRef', async () => {
 		await seedRound(repository);
-		await repository.upsert(
-			'attempt',
-			born(attempt('attempt-2', { kind: 'calibration', roundUuid: ROUND })),
-		);
+		await repository.upsert('attempt', born(attempt('attempt-2', inRound(ROUND))));
 
 		await push.execute();
 
@@ -132,7 +128,6 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 		await repository.upsert('training', training());
 		await repository.upsert('trainingGoal', born(goal('goal-9', TRAINING)));
 		await repository.upsert('calibrationRound', born(round('round-9', TRAINING)));
-		await repository.upsert('calibrationPuzzle', born(dealt('dealt-9', 'round-9')));
 
 		await push.execute();
 
@@ -178,10 +173,7 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 
 	it('leaves alone a row whose parent nobody holds', async () => {
 		await seedRound(repository);
-		await repository.upsert(
-			'attempt',
-			born(attempt('attempt-2', { kind: 'calibration', roundUuid: 'nobody' })),
-		);
+		await repository.upsert('attempt', born(attempt('attempt-2', inRound('nobody'))));
 
 		await push.execute();
 

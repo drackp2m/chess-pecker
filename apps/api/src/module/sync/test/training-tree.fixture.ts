@@ -1,7 +1,6 @@
 import type {
 	PushAttemptNodeParsed,
 	PushCalibrationRoundNodeParsed,
-	PushCycleAttemptNodeParsed,
 	PushCycleNodeParsed,
 	PushTrainingNodeParsed,
 	PushTrainingRequestParsed,
@@ -40,7 +39,6 @@ export interface TreeRefs {
 	training: string;
 	goal: string;
 	round: string;
-	dealt: string;
 	cycle: string;
 	calibrationAttempt: string;
 	cycleAttempt: string;
@@ -55,7 +53,6 @@ export function buildRefs(): TreeRefs {
 		training: uuid(),
 		goal: uuid(),
 		round: uuid(),
-		dealt: uuid(),
 		cycle: uuid(),
 		calibrationAttempt: uuid(),
 		cycleAttempt: uuid(),
@@ -65,12 +62,14 @@ export function buildRefs(): TreeRefs {
 export function attemptNode(
 	clientRef: string,
 	lichessId: string,
+	position = 0,
 ): PlainNode<PushAttemptNodeParsed> {
 	return {
 		clientRef,
 		createdAt: BORN,
 		updatedAt: CLOSED,
 		lichessId,
+		position,
 		durationMs: 12_000,
 		solved: true,
 		closure: PuzzleAttemptClosure.Found,
@@ -79,14 +78,6 @@ export function attemptNode(
 		record: [],
 		freePlayRuns: [],
 	};
-}
-
-export function cycleAttemptNode(
-	clientRef: string,
-	lichessId: string,
-	position: number,
-): PlainNode<PushCycleAttemptNodeParsed> {
-	return { ...attemptNode(clientRef, lichessId), position };
 }
 
 export function roundNode(refs: TreeRefs): PlainNode<PushCalibrationRoundNodeParsed> {
@@ -98,15 +89,7 @@ export function roundNode(refs: TreeRefs): PlainNode<PushCalibrationRoundNodePar
 		kind: CalibrationRoundKind.Exploration,
 		rating: 1500,
 		outcome: CalibrationRoundOutcome.Accept,
-		puzzles: [
-			{
-				clientRef: refs.dealt,
-				createdAt: BORN,
-				updatedAt: BORN,
-				lichessId: CALIBRATION_PUZZLE,
-				position: 0,
-			},
-		],
+		dealt: [CALIBRATION_PUZZLE],
 		attempts: [attemptNode(refs.calibrationAttempt, CALIBRATION_PUZZLE)],
 	};
 }
@@ -119,13 +102,13 @@ export function cycleNode(refs: TreeRefs): PlainNode<PushCycleNodeParsed> {
 		index: 1,
 		status: TrainingCycleStatus.Running,
 		order: [SET_PUZZLE],
-		attempts: [cycleAttemptNode(refs.cycleAttempt, SET_PUZZLE, 0)],
+		attempts: [attemptNode(refs.cycleAttempt, SET_PUZZLE, 0)],
 	};
 }
 
 /**
  * A tree with one row per table, which is what makes a count mean anything: a push that
- * duplicated would duplicate in one of the six.
+ * duplicated would duplicate in one of the five.
  */
 export function trainingNode(refs: TreeRefs): PlainNode<PushTrainingNodeParsed> {
 	return {

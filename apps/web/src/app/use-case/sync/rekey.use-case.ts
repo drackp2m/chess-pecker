@@ -60,7 +60,6 @@ function toRemap(uuids: PushTrainingResult['uuids']): Remap {
 		training: new Map(),
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
-		calibrationPuzzle: new Map(),
 		cycle: new Map(),
 		attempt: new Map(),
 	};
@@ -88,7 +87,7 @@ async function rewriteReferences(
 	const trainingRef = remap.training.get(trainingUuid) ?? trainingUuid;
 
 	await rewriteGoals(transaction, trainingUuid, trainingRef);
-	await rewriteRounds(transaction, trainingUuid, trainingRef, remap);
+	await rewriteRounds(transaction, trainingUuid, trainingRef);
 	await rewriteCycles(transaction, trainingUuid, trainingRef);
 	await rewriteAttempts(transaction, trainingUuid, trainingRef, remap);
 	await rewriteDrafts(transaction, trainingUuid, trainingRef, remap);
@@ -110,30 +109,11 @@ async function rewriteRounds(
 	transaction: RekeyTransaction,
 	trainingUuid: string,
 	trainingRef: string,
-	remap: Remap,
 ): Promise<void> {
 	const table = transaction.table('calibrationRound');
 
 	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
 		await table.upsert({ ...row, trainingUuid: trainingRef });
-		await rewriteDealt(transaction, row.uuid, remap.calibrationRound.get(row.uuid) ?? row.uuid);
-	}
-}
-
-/** What the round dealt out names it by its key, so it follows it. */
-async function rewriteDealt(
-	transaction: RekeyTransaction,
-	roundUuid: string,
-	roundRef: string,
-): Promise<void> {
-	if (roundRef === roundUuid) {
-		return;
-	}
-
-	const table = transaction.table('calibrationPuzzle');
-
-	for (const row of await table.listBy('roundUuid', roundUuid)) {
-		await table.upsert({ ...row, roundUuid: roundRef });
 	}
 }
 
@@ -229,7 +209,7 @@ async function rekeyRows(transaction: RekeyTransaction, remap: Remap): Promise<v
 
 /**
  * Rekeying needs nothing of a row but its uuid. `table` is generic and a union of
- * generic signatures cannot be called, so a structural view writes this once instead of six.
+ * generic signatures cannot be called, so a structural view writes this once instead of five.
  */
 async function rekeyStore(
 	transaction: RekeyTransaction,

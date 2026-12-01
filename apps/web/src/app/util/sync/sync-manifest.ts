@@ -22,7 +22,6 @@ export class SyncManifestBuilder {
 		training: new Map(),
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
-		calibrationPuzzle: new Map(),
 		cycle: new Map(),
 		attempt: new Map(),
 	};

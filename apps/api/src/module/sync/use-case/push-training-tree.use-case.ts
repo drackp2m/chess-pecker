@@ -67,7 +67,7 @@ export class PushTrainingTreeUseCase {
 
 			this.pushSet(context, training, node);
 			this.pushGoals(context, training, node.goals);
-			this.pushCalibrationBranchUseCase.execute(context, training, node.rounds);
+			await this.pushCalibrationBranchUseCase.execute(context, training, node.rounds);
 			await this.pushCycleBranchUseCase.execute(context, training, node.cycles);
 		});
 

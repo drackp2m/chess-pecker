@@ -58,12 +58,17 @@ describe('CreateCalibrationRoundUseCase', () => {
 
 		const { round: opened, puzzles } = await useCase.execute(TRAINING);
 
-		expect(opened).toMatchObject({ index: 1, kind: 'exploration', rating: START });
+		expect(opened).toMatchObject({
+			index: 1,
+			kind: 'exploration',
+			rating: START,
+			dealt: ['START'],
+		});
 		expect(opened.pendingSince).toBeInstanceOf(Date);
 		expect(puzzles.map((dealt) => dealt.lichessId)).toEqual(['START']);
-		await expect(repository.listDealt(opened.uuid)).resolves.toMatchObject([
-			{ lichessId: 'START', position: 0 },
-		]);
+		await expect(repository.find('calibrationRound', opened.uuid)).resolves.toMatchObject({
+			dealt: ['START'],
+		});
 	});
 
 	it('numbers the next round after the closed ones and moves the band as they said', async () => {

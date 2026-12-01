@@ -10,7 +10,6 @@ import type { RepositoryTable, TransactionMode } from '@app/repository/generic.r
 export interface PendingRow extends LocalRecord {
 	readonly uuid: string;
 	readonly trainingUuid?: string;
-	readonly roundUuid?: string;
 }
 
 export interface PendingSchema extends DBSchema {
@@ -23,7 +22,7 @@ export interface PendingSchema extends DBSchema {
 
 /**
  * `objectStore` is generic and a union of generic signatures cannot be called, so this
- * structural view is what walks the six tables with one piece of code instead of six.
+ * structural view is what walks the five tables with one piece of code instead of five.
  */
 export type PendingStore<M extends IDBTransactionMode> = IDBPObjectStore<
 	PendingSchema,

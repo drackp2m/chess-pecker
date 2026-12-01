@@ -2,7 +2,6 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 
 import { PuzzleAttempt } from './puzzle-attempt.entity';
-import { TrainingCalibrationPuzzle } from './training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from './training-calibration-round.entity';
 import { TrainingCycle } from './training-cycle.entity';
 import { TrainingGoal } from './training-goal.entity';
@@ -19,7 +18,6 @@ import { ListTrainingsUseCase } from './use-case/list-trainings.use-case';
 			Training,
 			TrainingGoal,
 			TrainingCalibrationRound,
-			TrainingCalibrationPuzzle,
 			TrainingCycle,
 			PuzzleAttempt,
 		]),

@@ -59,11 +59,13 @@ export const initialState: TrainingRunProps = {
 	notice: null,
 };
 
-export function toSlot(puzzle: PuzzleRow): TrainingRunSlot {
+export function toSlot(round: CalibrationRoundRow, puzzle: PuzzleRow): TrainingRunSlot {
+	const position = round.dealt.indexOf(puzzle.lichessId);
+
 	return {
 		puzzle,
 		cycleUuid: null,
-		position: null,
+		position: 0 > position ? null : position,
 	};
 }
 

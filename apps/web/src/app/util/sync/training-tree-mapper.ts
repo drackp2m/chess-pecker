@@ -1,6 +1,5 @@
 import type {
 	SyncTreeCycleNode,
-	SyncTreeDealtNode,
 	SyncTreeGoalNode,
 	SyncTreeRoundNode,
 	SyncTreeRow,
@@ -9,7 +8,6 @@ import type {
 
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -45,7 +43,11 @@ export abstract class TrainingTreeMapper {
 		};
 	}
 
-	static toRoundRow(trainingUuid: string, node: SyncTreeRoundNode): CalibrationRoundRow {
+	static toRoundRow(
+		trainingUuid: string,
+		node: SyncTreeRoundNode,
+		kept: readonly string[] = [],
+	): CalibrationRoundRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,
@@ -54,16 +56,7 @@ export abstract class TrainingTreeMapper {
 			kind: node.kind,
 			rating: node.rating,
 			outcome: node.outcome,
-		};
-	}
-
-	static toDealtRow(roundUuid: string, node: SyncTreeDealtNode): CalibrationPuzzleRow {
-		return {
-			...marks(node),
-			uuid: node.uuid,
-			roundUuid,
-			lichessId: node.lichessId,
-			position: node.position,
+			dealt: [...(node.dealt ?? kept)],
 		};
 	}
 

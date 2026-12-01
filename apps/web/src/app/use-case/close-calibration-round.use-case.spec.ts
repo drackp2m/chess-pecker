@@ -7,22 +7,23 @@ import {
 	TrainingTree,
 	attempt,
 	configureTrainingDatabase,
-	dealt,
 	round,
 	seedTraining,
 	training,
+	trainingSet,
 } from '@app/testing/training.harness';
 import { CloseCalibrationRoundUseCase } from '@app/use-case/close-calibration-round.use-case';
 
-const EXPLORATION = round(1, { kind: 'exploration', rating: 1200 });
+const EXPLORATION = round(1, { kind: 'exploration', rating: 1200, dealt: trainingSet(1) });
 
-const REFINE = round(5, { rating: 1500 });
+const REFINE = round(5, { rating: 1500, dealt: trainingSet(5) });
 
 function playedIn(roundUuid: string, solved: readonly boolean[]): AttemptRow[] {
 	return solved.map((isSolved, position) =>
 		attempt(`${roundUuid}-attempt-${position.toString()}`, {
 			kind: 'calibration',
 			roundUuid,
+			position,
 			lichessId: `L${position.toString()}`,
 			solved: isSolved,
 		}),
@@ -35,7 +36,6 @@ async function configure(tree: TrainingTree) {
 	await seedTraining(repository, {
 		trainings: [training('calibrating')],
 		rounds: [EXPLORATION],
-		dealt: [dealt(EXPLORATION.uuid, 0)],
 		...tree,
 	});
 
@@ -85,7 +85,6 @@ describe('CloseCalibrationRoundUseCase', () => {
 	it('moves the training on to planning once a round accepts its band', async () => {
 		const { repository, useCase } = await configure({
 			rounds: [{ ...EXPLORATION, outcome: 'raise' }, REFINE],
-			dealt: [0, 1, 2, 3, 4].map((position) => dealt(REFINE.uuid, position)),
 			attempts: playedIn(REFINE.uuid, [true, true, true, true, false]),
 		});
 

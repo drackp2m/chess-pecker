@@ -1,7 +1,6 @@
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -11,7 +10,6 @@ import { RepositoryTransaction, TransactionMode } from '@app/repository/generic.
 
 export interface LocalRound {
 	readonly row: CalibrationRoundRow;
-	readonly dealt: readonly CalibrationPuzzleRow[];
 	readonly attempts: readonly AttemptRow[];
 }
 
@@ -54,7 +52,10 @@ export async function readLocalTree<M extends TransactionMode>(
 	return {
 		training,
 		goals: goals.toSorted((left, right) => left.createdAt.getTime() - right.createdAt.getTime()),
-		rounds: await readRounds(transaction, rounds.toSorted(byIndex), placed.byRound),
+		rounds: rounds.toSorted(byIndex).map((row) => ({
+			row,
+			attempts: (placed.byRound.get(row.uuid) ?? []).toSorted(byPosition),
+		})),
 		cycles: cycles.toSorted(byIndex).map((row) => ({
 			row,
 			attempts: (placed.byCycle.get(row.uuid) ?? []).toSorted(byPosition),
@@ -62,36 +63,18 @@ export async function readLocalTree<M extends TransactionMode>(
 	};
 }
 
-async function readRounds<M extends TransactionMode>(
-	transaction: TreeTransaction<M>,
-	rounds: readonly CalibrationRoundRow[],
-	byRound: ReadonlyMap<string, AttemptRow[]>,
-): Promise<LocalRound[]> {
-	const local: LocalRound[] = [];
-
-	for (const row of rounds) {
-		const dealt = await transaction.table('calibrationPuzzle').listBy('roundUuid', row.uuid);
-		const positions = new Map(dealt.map((entry) => [entry.lichessId, entry.position]));
-		const attempts = byRound.get(row.uuid) ?? [];
-
-		local.push({
-			row,
-			dealt: dealt.toSorted(byPosition),
-			attempts: attempts.toSorted(byDealtPosition(positions)),
-		});
-	}
-
-	return local;
-}
-
 function placeAttempts(attempts: readonly AttemptRow[]): PlacedAttempts {
 	const byRound = new Map<string, AttemptRow[]>();
 	const byCycle = new Map<string, AttemptRow[]>();
 
 	for (const row of attempts) {
+		if (undefined === row.position) {
+			continue;
+		}
+
 		if (undefined !== row.roundUuid) {
 			collect(byRound, row.roundUuid, row);
-		} else if (undefined !== row.cycleUuid && undefined !== row.position) {
+		} else if (undefined !== row.cycleUuid) {
 			collect(byCycle, row.cycleUuid, row);
 		}
 	}
@@ -107,18 +90,6 @@ function collect(groups: Map<string, AttemptRow[]>, key: string, row: AttemptRow
 	} else {
 		group.push(row);
 	}
-}
-
-function byDealtPosition(
-	positions: ReadonlyMap<string, number>,
-): (left: AttemptRow, right: AttemptRow) => number {
-	const placeOf = (row: AttemptRow): number => positions.get(row.lichessId) ?? positions.size;
-
-	return (left, right) => {
-		const byPlace = placeOf(left) - placeOf(right);
-
-		return 0 !== byPlace ? byPlace : left.createdAt.getTime() - right.createdAt.getTime();
-	};
 }
 
 function byIndex(left: { index: number }, right: { index: number }): number {

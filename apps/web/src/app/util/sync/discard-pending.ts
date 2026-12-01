@@ -5,7 +5,6 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { PendingRow } from '@app/repository/definition/pending-schema.interface';
-import { CalibrationRoundRow } from '@app/repository/definition/training-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { pendingTable } from '@app/repository/local-data.repository';
 import { withdrawn } from '@app/util/sync/local-record';
@@ -83,10 +82,6 @@ async function dropBranches(transaction: DiscardTransaction, trainingUuid: strin
 	const rounds = await transaction.table('calibrationRound').listBy('trainingUuid', trainingUuid);
 	const cycles = await transaction.table('cycle').listBy('trainingUuid', trainingUuid);
 
-	for (const round of rounds) {
-		await dropRows(transaction, 'calibrationPuzzle', await listDealt(transaction, round));
-	}
-
 	await dropRows(transaction, 'calibrationRound', rounds);
 	await dropRows(transaction, 'cycle', cycles);
 }
@@ -99,13 +94,8 @@ async function settleRounds(
 	const rounds = await transaction.table('calibrationRound').listBy('trainingUuid', trainingUuid);
 
 	for (const round of rounds) {
-		const dealt = await listDealt(transaction, round);
-
 		if ('drop' === (await settle(transaction, 'calibrationRound', round))) {
 			dropped.rounds.add(round.uuid);
-			await dropRows(transaction, 'calibrationPuzzle', dealt);
-		} else {
-			await settleRows(transaction, 'calibrationPuzzle', dealt);
 		}
 	}
 }
@@ -206,15 +196,10 @@ async function hasSlot(transaction: DiscardTransaction, draft: AttemptDraftRow):
 	}
 
 	if (undefined !== draft.roundUuid) {
-		return undefined !== (await transaction.table('calibrationRound').find(draft.roundUuid));
+		const round = await transaction.table('calibrationRound').find(draft.roundUuid);
+
+		return undefined !== round && (draft.position ?? 0) < round.dealt.length;
 	}
 
 	return true;
-}
-
-async function listDealt(
-	transaction: DiscardTransaction,
-	round: CalibrationRoundRow,
-): Promise<PendingRow[]> {
-	return transaction.table('calibrationPuzzle').listBy('roundUuid', round.uuid);
 }

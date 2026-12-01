@@ -52,7 +52,6 @@ describe('GetSyncSummaryUseCase', () => {
 				training: { cursor: result.receivedAt, count: 1 },
 				trainingGoal: { cursor: result.receivedAt, count: 1 },
 				calibrationRound: { cursor: result.receivedAt, count: 1 },
-				calibrationPuzzle: { cursor: result.receivedAt, count: 1 },
 				cycle: { cursor: result.receivedAt, count: 1 },
 				attempt: { cursor: result.receivedAt, count: 2 },
 			});
@@ -96,7 +95,6 @@ describe('GetSyncSummaryUseCase', () => {
 				training: NOTHING,
 				trainingGoal: NOTHING,
 				calibrationRound: NOTHING,
-				calibrationPuzzle: NOTHING,
 				cycle: NOTHING,
 				attempt: NOTHING,
 			});

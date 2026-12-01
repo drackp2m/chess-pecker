@@ -34,6 +34,22 @@ export interface AttemptSchema extends DBSchema {
 		indexes: {
 			trainingUuid: string;
 			'cycleUuid-position': [string, number];
+			'roundUuid-position': [string, number];
+			updatedAt: Date;
+			clientRef: string;
+			pendingSince: Date;
+			rejectedAt: Date;
+		};
+	};
+}
+
+export interface AttemptSchemaV27 extends DBSchema {
+	attempt: {
+		key: string;
+		value: AttemptRow;
+		indexes: {
+			trainingUuid: string;
+			'cycleUuid-position': [string, number];
 			'roundUuid-puzzleUuid': [string, string];
 			updatedAt: Date;
 			clientRef: string;

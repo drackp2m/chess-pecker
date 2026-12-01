@@ -9,10 +9,10 @@ import {
 	TRAINING,
 	UPDATED,
 	attempt,
-	dealt,
 	draft,
 	goal,
 	inCycle,
+	inRound,
 	installIndexedDb,
 	round,
 	seedCycle,
@@ -75,7 +75,6 @@ describe('OrphanRepairUseCase', () => {
 			await repository.upsert('training', training());
 			await repository.upsert('trainingGoal', born(goal('goal-9', TRAINING)));
 			await repository.upsert('calibrationRound', born(round('round-9', TRAINING)));
-			await repository.upsert('calibrationPuzzle', born(dealt('dealt-9', 'round-9')));
 
 			expect(await orphanRepair.execute()).toBe(2);
 			await expect(repository.find('trainingGoal', 'goal-9')).resolves.toMatchObject({
@@ -84,19 +83,13 @@ describe('OrphanRepairUseCase', () => {
 			await expect(repository.find('calibrationRound', 'round-9')).resolves.toMatchObject({
 				trainingUuid: server(TRAINING),
 			});
-			await expect(repository.find('calibrationPuzzle', 'dealt-9')).resolves.toMatchObject({
-				roundUuid: 'round-9',
-			});
 		});
 	});
 
 	describe('on the attempts', () => {
 		it('leaves alone a pending attempt whose parent nobody holds', async () => {
 			await seedRound(repository);
-			await repository.upsert(
-				'attempt',
-				born(attempt('attempt-2', { kind: 'calibration', roundUuid: 'nobody' })),
-			);
+			await repository.upsert('attempt', born(attempt('attempt-2', inRound('nobody'))));
 
 			expect(await orphanRepair.execute()).toBe(0);
 
@@ -123,16 +116,10 @@ describe('OrphanRepairUseCase', () => {
 			expect(orphan?.pendingSince).toBeUndefined();
 		});
 
-		it('refuses an orphan whose exercise was played again in the same round', async () => {
+		it('refuses an orphan whose position was played again in the same round', async () => {
 			await seedRound(repository);
-			await repository.upsert(
-				'attempt',
-				upstream(attempt('attempt-3', { kind: 'calibration', roundUuid: server(ROUND) })),
-			);
-			await repository.upsert(
-				'attempt',
-				born(attempt('attempt-2', { kind: 'calibration', roundUuid: ROUND })),
-			);
+			await repository.upsert('attempt', upstream(attempt('attempt-3', inRound(server(ROUND)))));
+			await repository.upsert('attempt', born(attempt('attempt-2', inRound(ROUND))));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
@@ -158,10 +145,7 @@ describe('OrphanRepairUseCase', () => {
 
 		it('reattaches an attempt whose round is now known by its clientRef', async () => {
 			await seedRound(repository);
-			await repository.upsert(
-				'attempt',
-				born(attempt('attempt-2', { kind: 'calibration', roundUuid: ROUND })),
-			);
+			await repository.upsert('attempt', born(attempt('attempt-2', inRound(ROUND))));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({

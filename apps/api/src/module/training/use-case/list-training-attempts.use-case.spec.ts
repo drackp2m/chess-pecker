@@ -62,7 +62,7 @@ describe('ListTrainingAttemptsUseCase', () => {
 			freePlayRuns: [{ at: 0, events: ['e2e4'] }],
 		});
 
-		Object.assign(attempt, { cycle: null, position: null });
+		Object.assign(attempt, { cycle: null, position: 2 });
 
 		return attempt;
 	};
@@ -133,14 +133,14 @@ describe('ListTrainingAttemptsUseCase', () => {
 			expect(attempts[0]).not.toHaveProperty('clientRef');
 		});
 
-		it('names the round of a calibration attempt instead of the cycle', async () => {
+		it('names the round and the position of a calibration attempt, not the cycle', async () => {
 			puzzleAttemptRepository.getPageByTraining.mockResolvedValueOnce([calibrationAttempt()]);
 
 			const { attempts } = await useCase.execute(training, {});
 
 			expect(attempts[0]?.roundUuid).toStrictEqual('round-uuid');
 			expect(attempts[0]).not.toHaveProperty('cycleUuid');
-			expect(attempts[0]).not.toHaveProperty('position');
+			expect(attempts[0]?.position).toStrictEqual(2);
 			expect(attempts[0]?.freePlayRuns).toStrictEqual([{ at: 0, events: ['e2e4'] }]);
 		});
 

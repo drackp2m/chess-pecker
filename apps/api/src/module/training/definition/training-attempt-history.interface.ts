@@ -18,7 +18,7 @@ export interface TrainingAttempt {
 	puzzle: Puzzle;
 	roundUuid?: string;
 	cycleUuid?: string;
-	position?: number;
+	position: number;
 	durationMs: number;
 	solved: boolean;
 	closure: PuzzleAttemptClosure;

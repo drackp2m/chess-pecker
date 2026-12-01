@@ -85,7 +85,7 @@ export class LocalDataRepository extends GenericRepository<AppSchema> {
 
 	/**
 	 * What is left to push, table by table: the breakdown the splash shows while pushing.
-	 * Six counts over an index cost the same as their sum.
+	 * Five counts over an index cost the same as their sum.
 	 */
 	async countPendingByEntity(): Promise<PendingCount> {
 		return this.transaction(SYNC_STORES, 'readonly', async (transaction) => {

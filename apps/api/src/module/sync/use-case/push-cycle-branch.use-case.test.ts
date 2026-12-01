@@ -28,8 +28,8 @@ import {
 	SET_PUZZLE,
 	SPARE_PUZZLE,
 	TreeRefs,
+	attemptNode,
 	buildRefs,
-	cycleAttemptNode,
 	cycleNode,
 	resetTrainingFixtures,
 	trainingNode,
@@ -113,7 +113,7 @@ describe('PushCycleBranchUseCase', () => {
 	const play = (node: CycleNode, ...positions: number[]): CycleNode => ({
 		...node,
 		attempts: positions.map((position) =>
-			cycleAttemptNode(
+			attemptNode(
 				attemptRefs[position] ?? uuid(),
 				(node.order ?? SET)[position] ?? SET_PUZZLE,
 				position,
@@ -227,7 +227,7 @@ describe('PushCycleBranchUseCase', () => {
 
 		const late = walk(refs, {
 			clientRef: uuid(),
-			attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 0)],
+			attempts: [attemptNode(uuid(), SET_PUZZLE, 0)],
 		});
 
 		await expect(pushCycles(refs, [late])).rejects.toHaveProperty(
@@ -238,7 +238,7 @@ describe('PushCycleBranchUseCase', () => {
 	});
 
 	it('refuses an attempt on another exercise than the one in its position', async () => {
-		const swapped = walk(refs, { attempts: [cycleAttemptNode(uuid(), SPARE_PUZZLE, 0)] });
+		const swapped = walk(refs, { attempts: [attemptNode(uuid(), SPARE_PUZZLE, 0)] });
 
 		await expectRefusal(pushCycles(refs, [swapped]), {
 			attempt: 'is not the exercise in position 0',
@@ -247,7 +247,7 @@ describe('PushCycleBranchUseCase', () => {
 	});
 
 	it('refuses an attempt in a position past the end of the order', async () => {
-		const beyond = walk(refs, { attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 2)] });
+		const beyond = walk(refs, { attempts: [attemptNode(uuid(), SET_PUZZLE, 2)] });
 
 		await expectRefusal(pushCycles(refs, [beyond]), {
 			attempt: 'is not the exercise in position 2',

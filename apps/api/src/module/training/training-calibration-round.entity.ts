@@ -36,4 +36,7 @@ export class TrainingCalibrationRound extends SyncableBaseEntity<TrainingCalibra
 	/** Anything but `pending` says the round is closed, so there is no `finishedAt`. */
 	@Enum({ items: () => CalibrationRoundOutcome, default: CalibrationRoundOutcome.Pending })
 	outcome!: CalibrationRoundOutcome;
+
+	@Property({ type: 'string[]' })
+	dealt!: string[];
 }

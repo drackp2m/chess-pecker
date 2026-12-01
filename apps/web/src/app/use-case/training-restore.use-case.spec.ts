@@ -34,21 +34,17 @@ function apiPuzzle(lichessId: string): ApiPuzzle {
 }
 
 function attempt(
-	over: Omit<Partial<TrainingAttempt>, 'cycleUuid' | 'position'> & {
-		cycleUuid?: string | undefined;
-		position?: number | undefined;
-	} = {},
+	over: Omit<Partial<TrainingAttempt>, 'cycleUuid'> & { cycleUuid?: string | undefined } = {},
 ): TrainingAttempt {
 	const cycleUuid = 'cycleUuid' in over ? over.cycleUuid : 'cycle-1';
-	const position = 'position' in over ? over.position : 6;
-	const { cycleUuid: _cycle, position: _position, ...rest } = over;
+	const { cycleUuid: _cycle, ...rest } = over;
 
 	return {
 		uuid: 'server-attempt-1',
 		kind: 'cycle',
 		puzzle: apiPuzzle('AAA11'),
 		...(undefined === cycleUuid ? {} : { cycleUuid }),
-		...(undefined === position ? {} : { position }),
+		position: 6,
 		durationMs: 4200,
 		solved: true,
 		closure: 'found',
@@ -140,28 +136,20 @@ describe('TrainingRestoreUseCase', () => {
 		expect((rows()[0] as AttemptRow).syncedAt).toBeInstanceOf(Date);
 	});
 
-	it('looks a calibration attempt up by its round and its exercise', async () => {
+	it('looks a calibration attempt up by its round and its position', async () => {
 		const { useCase, listAttempts, repository } = configure();
 
 		listAttempts.mockResolvedValue(
 			page({
 				attempts: [
-					attempt({
-						kind: 'calibration',
-						roundUuid: 'round-1',
-						cycleUuid: undefined,
-						position: undefined,
-					}),
+					attempt({ kind: 'calibration', roundUuid: 'round-1', cycleUuid: undefined, position: 2 }),
 				],
 			}),
 		);
 
 		await useCase.execute(TRAINING);
 
-		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'roundUuid-puzzleUuid', [
-			'round-1',
-			'puzzle-AAA11',
-		]);
+		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'roundUuid-position', ['round-1', 2]);
 	});
 
 	describe('when the slot is held by an attempt this device has not uploaded yet', () => {

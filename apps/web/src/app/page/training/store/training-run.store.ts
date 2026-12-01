@@ -187,7 +187,7 @@ export class TrainingRunStore extends signalStore(
 			round,
 			roundPosition: undefined === first ? null : dealt.attempted + 1,
 			roundTotal: dealt.total,
-			current: undefined === first ? null : toSlot(first),
+			current: undefined === first ? null : toSlot(round, first),
 			queue: rest,
 			notice: undefined === first ? i18nRef(I18n.training.EMPTY_BAND) : null,
 		});
@@ -212,7 +212,7 @@ export class TrainingRunStore extends signalStore(
 		const [next, ...rest] = this.queue();
 
 		patchState(this, {
-			pending: undefined === next ? null : toSlot(next),
+			pending: undefined === next ? null : toSlot(round, next),
 			queue: rest,
 			notice: undefined === next ? i18nRef(I18n.training.ROUND_OUT_OF_EXERCISES) : null,
 		});
