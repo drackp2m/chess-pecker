@@ -47,6 +47,12 @@ export function rejected<T extends LocalRecord>(
 	return { ...kept, rejectedAt, rejectedReason } as unknown as T;
 }
 
+export function withdrawn<T extends LocalRecord>(row: T): T {
+	const { pendingSince: _pending, ...kept } = row;
+
+	return kept as unknown as T;
+}
+
 export function requeued<T extends LocalRecord>(row: T, pendingSince = new Date()): T {
 	const { rejectedAt: _at, rejectedReason: _reason, ...kept } = row;
 

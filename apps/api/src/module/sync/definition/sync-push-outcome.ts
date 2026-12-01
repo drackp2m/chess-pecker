@@ -1,4 +1,3 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type {
 	PushTrainingResult,
 	SyncEntity,
@@ -36,10 +35,6 @@ export class SyncPushOutcome {
 		if (undefined !== node.clientRef) {
 			this.rejected.push({ clientRef: node.clientRef, entity, reason });
 		}
-	}
-
-	clash(entity: SyncEntity, node: SyncNodeParsed): void {
-		this.reject(entity, node, SYNC_CLASH_REASON);
 	}
 
 	toResult(): PushTrainingResult {

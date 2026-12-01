@@ -35,6 +35,7 @@ export interface TrainingRunProps {
 	pending: TrainingRunSlot | null;
 	queue: readonly PuzzleRow[];
 	lastResult: TrainingRunResult | null;
+	isSolvedElsewhere: boolean;
 	isDone: boolean;
 	isLoading: boolean;
 	isSubmitting: boolean;
@@ -53,6 +54,7 @@ export const initialState: TrainingRunProps = {
 	pending: null,
 	queue: [],
 	lastResult: null,
+	isSolvedElsewhere: false,
 	isDone: false,
 	isLoading: false,
 	isSubmitting: false,

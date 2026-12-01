@@ -3,16 +3,25 @@ import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type { SyncEntity, SyncPartialCycle, SyncSummary } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SyncDiscard } from '@app/definition/sync-discard.type';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { SyncClashStore } from '@app/store/sync-clash.store';
 import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
-import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
+import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 const NOTHING = { cursor: null, count: 0 };
+
+const PULLED: TreePull = { rows: 7, discarded: [] };
+
+const DISCARD: SyncDiscard = {
+	trainingUuid: 'training-1',
+	startedAt: new Date('2026-08-20T09:00:00.000Z'),
+};
 
 const PARTIAL: SyncPartialCycle = {
 	uuid: 'cycle-2',
@@ -53,9 +62,10 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 	const trainings = {
 		list: vi.fn((_route: string, _options: unknown) => Promise.resolve([{ uuid: 'training-1' }])),
 	};
-	const trees = { execute: vi.fn(() => Promise.resolve(7)) };
+	const trees = { execute: vi.fn(() => Promise.resolve(PULLED)) };
 	const restore = { execute: vi.fn(() => Promise.resolve(true)) };
 	const cursors = { upsertCursor: vi.fn(() => Promise.resolve()) };
+	const clashes = { report: vi.fn((_discard: SyncDiscard) => undefined) };
 
 	TestBed.configureTestingModule({
 		providers: [
@@ -64,6 +74,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
 			{ provide: SyncCursorRepository, useValue: cursors },
+			{ provide: SyncClashStore, useValue: clashes },
 		],
 	});
 
@@ -73,6 +84,7 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 		trees,
 		restore,
 		cursors,
+		clashes,
 		pull: TestBed.inject(PullTrainingsUseCase),
 	};
 }
@@ -113,7 +125,7 @@ describe('PullTrainingsUseCase', () => {
 		trees.execute.mockImplementationOnce(() => {
 			order.push('tree');
 
-			return Promise.resolve(7);
+			return Promise.resolve(PULLED);
 		});
 
 		await pull.execute(status(['cycle'], [PARTIAL]));
@@ -127,5 +139,39 @@ describe('PullTrainingsUseCase', () => {
 		await pull.execute(status(['cycle'], []));
 
 		expect(trainings.list).toHaveBeenCalledWith('', { cancellable: false });
+	});
+
+	describe('when a tree coming down took a slot this device still had pending', () => {
+		it('tells what it discarded', async () => {
+			const { pull, trees, clashes } = configure();
+
+			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [DISCARD] });
+
+			await pull.execute(status(['cycle'], []));
+
+			expect(clashes.report).toHaveBeenCalledWith(DISCARD);
+		});
+
+		it('brings the history of that training down again, though no attempt was behind', async () => {
+			const { pull, trees, restore } = configure();
+
+			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [DISCARD] });
+
+			await pull.execute(status(['cycle'], []));
+
+			expect(restore.execute).toHaveBeenCalledWith('training-1');
+		});
+
+		it('leaves the history alone when what it discarded was another training', async () => {
+			const { pull, trees, restore, clashes } = configure();
+			const rival: SyncDiscard = { ...DISCARD, trainingUuid: 'local-training' };
+
+			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [rival] });
+
+			await pull.execute(status(['cycle'], []));
+
+			expect(clashes.report).toHaveBeenCalledWith(rival);
+			expect(restore.execute).not.toHaveBeenCalled();
+		});
 	});
 });

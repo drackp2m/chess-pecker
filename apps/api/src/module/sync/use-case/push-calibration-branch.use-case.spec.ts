@@ -1,4 +1,3 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type { PushCalibrationRoundNodeParsed } from '@chesspecker/api-definitions';
 import { Test, TestingModule } from '@nestjs/testing';
 import { mock, mockReset } from 'vitest-mock-extended';
@@ -10,7 +9,14 @@ import { TrainingCalibrationPuzzle } from '../../training/training-calibration-p
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
-import { RECEIVED, kept, persisted, pushContext, rejected } from '../test/push-context.fixture';
+import {
+	RECEIVED,
+	kept,
+	persisted,
+	pushContext,
+	rejected,
+	thrownClash,
+} from '../test/push-context.fixture';
 import {
 	BORN,
 	CALIBRATION_PUZZLE,
@@ -91,11 +97,11 @@ describe('PushCalibrationBranchUseCase', () => {
 			slots: new SyncSlotIndex([SyncSlot.round(node.index)]),
 		});
 
-		useCase.execute(harness.context, training, [node]);
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, [node]);
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: refs.round, entity: 'calibrationRound', reason: SYNC_CLASH_REASON },
-		]);
+		expect(clash).toStrictEqual({ entity: 'calibrationRound', clientRef: refs.round });
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
 	});
@@ -104,12 +110,11 @@ describe('PushCalibrationBranchUseCase', () => {
 		const round = storedRound({ outcome: CalibrationRoundOutcome.Raise });
 		const harness = harnessWith({ calibrationRound: new SyncRowIndex([round]) });
 
-		useCase.execute(harness.context, training, [node]);
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, [node]);
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: refs.round, entity: 'calibrationRound', reason: SYNC_CLASH_REASON },
-		]);
-		expect(kept(harness, 'calibrationRound')).toStrictEqual({});
+		expect(clash).toStrictEqual({ entity: 'calibrationRound', clientRef: refs.round });
 		expect(round.outcome).toStrictEqual(CalibrationRoundOutcome.Raise);
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 		expect(pushSyncAttemptUseCase.execute).not.toHaveBeenCalled();
@@ -160,11 +165,11 @@ describe('PushCalibrationBranchUseCase', () => {
 			slots: new SyncSlotIndex([SyncSlot.dealtPosition(round.uuid, 0)]),
 		});
 
-		useCase.execute(harness.context, training, [node]);
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, [node]);
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: refs.dealt, entity: 'calibrationPuzzle', reason: SYNC_CLASH_REASON },
-		]);
+		expect(clash).toStrictEqual({ entity: 'calibrationPuzzle', clientRef: refs.dealt });
 		expect(persisted(harness.entityManager, TrainingCalibrationPuzzle)).toHaveLength(0);
 	});
 
@@ -176,11 +181,11 @@ describe('PushCalibrationBranchUseCase', () => {
 			slots: new SyncSlotIndex([SyncSlot.dealtPuzzle(round.uuid, puzzle.uuid)]),
 		});
 
-		useCase.execute(harness.context, training, [node]);
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, [node]);
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: refs.dealt, entity: 'calibrationPuzzle', reason: SYNC_CLASH_REASON },
-		]);
+		expect(clash).toStrictEqual({ entity: 'calibrationPuzzle', clientRef: refs.dealt });
 	});
 
 	it('keeps a round already stored, and moves its outcome forward whatever its dates', () => {

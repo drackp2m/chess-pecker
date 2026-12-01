@@ -4,9 +4,10 @@ import type { SyncSummary } from '@chesspecker/api-definitions';
 import { SYNC_ENTITIES, TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { SyncClashStore } from '@app/store/sync-clash.store';
 import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
-import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
+import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
 
 export interface SyncPullReport {
@@ -30,6 +31,8 @@ interface PullOutcome {
 
 const NOTHING_PULLED: SyncPullReport = { trainings: 0, rows: 0, interrupted: false };
 
+const NO_TREE: TreePull = { rows: 0, discarded: [] };
+
 @Injectable({
 	providedIn: 'root',
 })
@@ -39,6 +42,7 @@ export class PullTrainingsUseCase {
 	private readonly restore = inject(TrainingRestoreUseCase);
 	private readonly cursors = inject(SyncCursorRepository);
 	private readonly declarePartialCyclesUseCase = inject(DeclarePartialCyclesUseCase);
+	private readonly clashes = inject(SyncClashStore);
 
 	async execute(status: SyncStatus): Promise<SyncPullReport> {
 		const wanted = toWanted(status);
@@ -107,21 +111,27 @@ export class PullTrainingsUseCase {
 	}
 
 	private async pullOne(uuid: string, wanted: Wanted): Promise<PullOutcome> {
-		let rows = 0;
+		let pulled = NO_TREE;
 
 		if (wanted.tree) {
 			try {
-				rows = await this.trees.execute(uuid, wanted.since);
+				pulled = await this.trees.execute(uuid, wanted.since);
 			} catch {
 				return { rows: 0, state: 'unreachable' };
 			}
 		}
 
-		if (wanted.attempts && !(await this.restore.execute(uuid))) {
-			return { rows, state: 'partial' };
+		for (const discard of pulled.discarded) {
+			this.clashes.report(discard);
 		}
 
-		return { rows, state: 'done' };
+		const isDiscarded = pulled.discarded.some((discard) => uuid === discard.trainingUuid);
+
+		if ((wanted.attempts || isDiscarded) && !(await this.restore.execute(uuid))) {
+			return { rows: pulled.rows, state: 'partial' };
+		}
+
+		return { rows: pulled.rows, state: 'done' };
 	}
 
 	private async advanceCursors(summary: SyncSummary): Promise<void> {

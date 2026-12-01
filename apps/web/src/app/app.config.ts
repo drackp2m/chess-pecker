@@ -17,6 +17,7 @@ import { SyncStore } from '@app/store/sync.store';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
+import { NotifySyncClashUseCase } from '@app/use-case/notify-sync-clash.use-case';
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
 			// Polls the account for as long as a session is open, and nothing while there is
 			// none: it starts itself off the session, so injecting it is all it needs.
 			const _notificationStore = inject(NotificationStore);
+			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 
 			// The session restore is a background refresh and not a boot gate, so it is fired
 			// without awaiting; the sync cycle behind it is the gate.

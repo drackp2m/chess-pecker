@@ -1,8 +1,9 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type {
 	ApiPuzzle,
-	PushTrainingResult,
+	SyncClashResponse,
 	SyncTrainingTree,
 	SyncTreeRow,
 } from '@chesspecker/api-definitions';
@@ -100,21 +101,14 @@ function otherDeviceTree(): SyncTrainingTree {
 	};
 }
 
-function clashAnswer(): PushTrainingResult {
-	return {
-		receivedAt: RECEIVED,
-		uuids: {
-			training: {},
-			trainingGoal: {},
-			calibrationRound: {},
-			calibrationPuzzle: {},
-			trainingPuzzle: {},
-			cycle: {},
-			cycleItem: {},
-			attempt: {},
-		},
-		rejected: [{ clientRef: LOCAL_CYCLE, entity: 'cycle', reason: SYNC_CLASH_REASON }],
+function clashAnswer(): HttpErrorResponse {
+	const body: SyncClashResponse = {
+		message: SYNC_CLASH_REASON,
+		statusCode: 409,
+		clash: { entity: 'cycle', clientRef: LOCAL_CYCLE },
 	};
+
+	return new HttpErrorResponse({ status: 409, statusText: 'Conflict', error: body });
 }
 
 async function seedLocalCycle(repository: LocalDataRepository): Promise<void> {
@@ -194,7 +188,7 @@ function configure() {
 	});
 
 	const remote = {
-		push: vi.fn((_route: string, _request: unknown) => Promise.resolve(clashAnswer())),
+		push: vi.fn((_route: string, _request: unknown) => Promise.reject(clashAnswer())),
 		pull: vi.fn((_route: string, _request: unknown) => Promise.resolve(otherDeviceTree())),
 	};
 
@@ -231,7 +225,7 @@ describe('two devices that started the same cycle from the same uploaded point',
 	});
 
 	describe('when the push of the second one is refused for the clash', () => {
-		it.fails('drops the refused branch, so no later pass sends it again', async () => {
+		it('drops the refused branch, so no later pass sends it again', async () => {
 			await context.push.execute();
 			await context.push.execute();
 
@@ -242,10 +236,28 @@ describe('two devices that started the same cycle from the same uploaded point',
 			).resolves.toEqual([]);
 			await expect(context.repository.find('attempt', LOCAL_ATTEMPT)).resolves.toBeUndefined();
 		});
+
+		it('keeps what the server holds in its place', async () => {
+			await context.push.execute();
+
+			const cycles = await context.repository.listBy('cycle', 'trainingUuid', TRAINING);
+
+			expect(cycles.map((cycle) => cycle.uuid)).toEqual([OTHER_CYCLE]);
+			await expect(context.repository.find('cycleItem', 'other-item')).resolves.toBeDefined();
+		});
+
+		it('leaves nothing for the log-out warning to count', async () => {
+			await context.push.execute();
+
+			await expect(context.repository.countUnsavedSync()).resolves.toEqual({
+				pending: 0,
+				rejected: 0,
+			});
+		});
 	});
 
 	describe('when the tree of the first one comes down', () => {
-		it.fails('keeps one cycle per index, the one the server holds', async () => {
+		it('keeps one cycle per index, the one the server holds', async () => {
 			await context.pull.execute(TRAINING);
 
 			const cycles = await context.repository.listBy('cycle', 'trainingUuid', TRAINING);

@@ -107,4 +107,7 @@ export interface CommonI18nParams {
 	'01M8NTT2ZG9AEFPMA8AQ16NTQD': {
 		rejected: number;
 	};
+	'01M8QDYTYJJ112ZYBSMWKXJ8MK': {
+		date: string;
+	};
 }

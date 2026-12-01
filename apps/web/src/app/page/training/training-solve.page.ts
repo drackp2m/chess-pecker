@@ -37,6 +37,10 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	readonly headline = computed(() => this.describe());
 
 	readonly nextLabel = computed(() => {
+		if (this.run.isSolvedElsewhere()) {
+			return I18n.training.NEXT_EXERCISE;
+		}
+
 		if (this.review.isReviewing()) {
 			return this.review.hasNext() ? I18n.training.NEXT_EXERCISE : I18n.training.RESUME_EXERCISE;
 		}
@@ -49,6 +53,7 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	readonly isNextDisabled = computed(
 		() =>
 			!this.review.isReviewing() &&
+			!this.run.isSolvedElsewhere() &&
 			(this.run.isBusy() || (!this.run.hasNext() && !this.run.hasNextRound())),
 	);
 
@@ -119,7 +124,7 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	}
 
 	ngOnDestroy(): void {
-		this.session.pause();
+		this.session.close();
 	}
 
 	previous(): void {
@@ -131,6 +136,12 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	}
 
 	next(): void {
+		if (this.run.isSolvedElsewhere()) {
+			void this.session.restart();
+
+			return;
+		}
+
 		if (this.review.isReviewing()) {
 			const entry = this.review.forward();
 
