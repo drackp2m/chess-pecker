@@ -4,6 +4,7 @@ import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { CalibrationRoundOutcome } from '../../training/definition/calibration-round-outcome.enum';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
 import { TrainingFinishedReason } from '../../training/definition/training-finished-reason.enum';
 import { TrainingStatus } from '../../training/definition/training-status.enum';
@@ -50,17 +51,6 @@ describe('GetTrainingTreeUseCase', () => {
 
 		return useCase.execute(training, since);
 	};
-
-	const dealtNode = (
-		lichessId: string,
-		position: number,
-	): TrainingNode['rounds'][number]['puzzles'][number] => ({
-		clientRef: uuid(),
-		createdAt: BORN,
-		updatedAt: BORN,
-		lichessId,
-		position,
-	});
 
 	beforeAll(async () => {
 		module = await createIntegrationTestingModule({ imports: [AppModule, SyncModule] });
@@ -134,26 +124,26 @@ describe('GetTrainingTreeUseCase', () => {
 		expect(untilDate).not.toHaveProperty('puzzlesPerDay');
 	});
 
-	it('hangs each dealt exercise off its own round', async () => {
+	it('brings each round back with what it dealt out', async () => {
 		const first = roundNode(refs);
 		const second = {
 			...first,
 			clientRef: uuid(),
 			index: 2,
-			puzzles: [dealtNode(SPARE_PUZZLE, 0)],
+			outcome: CalibrationRoundOutcome.Pending,
+			dealt: [SPARE_PUZZLE],
 			attempts: [],
 		};
 
 		await push({ rounds: [first, second] });
 
 		const { rounds } = await pull();
-		const lichessIdsOf = (clientRef: string): string[] =>
-			rounds
-				.find((round) => round.clientRef === clientRef)
-				?.puzzles.map((puzzle) => puzzle.lichessId) ?? [];
+		const dealtOf = (clientRef: string): readonly string[] | undefined =>
+			rounds.find((round) => round.clientRef === clientRef)?.dealt;
 
-		expect(lichessIdsOf(first.clientRef ?? '')).toStrictEqual([CALIBRATION_PUZZLE]);
-		expect(lichessIdsOf(second.clientRef)).toStrictEqual([SPARE_PUZZLE]);
+		expect(dealtOf(first.clientRef ?? '')).toStrictEqual([CALIBRATION_PUZZLE]);
+		expect(dealtOf(second.clientRef)).toStrictEqual([SPARE_PUZZLE]);
+		expect(rounds[0]).not.toHaveProperty('puzzles');
 	});
 
 	it('brings the set back as a list on the training', async () => {
@@ -172,9 +162,9 @@ describe('GetTrainingTreeUseCase', () => {
 	});
 
 	it('lists each exercise of the set and the rounds once', async () => {
-		const round = roundNode(refs);
+		const round = { ...roundNode(refs), outcome: CalibrationRoundOutcome.Pending };
 
-		await push({ rounds: [{ ...round, puzzles: [...round.puzzles, dealtNode(SET_PUZZLE, 1)] }] });
+		await push({ rounds: [{ ...round, dealt: [CALIBRATION_PUZZLE, SET_PUZZLE] }] });
 
 		const lichessIds = (await pull()).puzzles.map((puzzle) => puzzle.lichessId);
 
@@ -191,7 +181,7 @@ describe('GetTrainingTreeUseCase', () => {
 		expect(tree.training).not.toHaveProperty('set');
 		expect(tree.puzzles).toStrictEqual([]);
 		expect(tree.rounds).toHaveLength(1);
-		expect(tree.rounds[0]?.puzzles).toStrictEqual([]);
+		expect(tree.rounds[0]).not.toHaveProperty('dealt');
 		expect(tree.cycles).toHaveLength(1);
 		expect(tree.cycles[0]).not.toHaveProperty('order');
 		expect(tree.goals).toHaveLength(1);
@@ -206,6 +196,21 @@ describe('GetTrainingTreeUseCase', () => {
 
 		expect(tree.training.set).toStrictEqual([SET_PUZZLE]);
 		expect(tree.puzzles.map((puzzle) => puzzle.lichessId)).toStrictEqual([SET_PUZZLE]);
+	});
+
+	it('brings what a round dealt back when the round moved after the stamp', async () => {
+		const pending = { ...roundNode(refs), outcome: CalibrationRoundOutcome.Pending, attempts: [] };
+		const first = await push({ rounds: [pending], cycles: [] });
+
+		await push({ rounds: [roundNode(refs)], cycles: [] });
+
+		const tree = await pull(new Date(first.receivedAt));
+
+		expect(tree.rounds[0]).toMatchObject({
+			outcome: CalibrationRoundOutcome.Accept,
+			dealt: [CALIBRATION_PUZZLE],
+		});
+		expect(tree.puzzles.map((puzzle) => puzzle.lichessId)).toContain(CALIBRATION_PUZZLE);
 	});
 
 	it('brings the order of a cycle back when the cycle moved after the stamp', async () => {

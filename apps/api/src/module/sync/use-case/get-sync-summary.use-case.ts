@@ -8,8 +8,8 @@ import { PuzzleRepository } from '../../puzzle/puzzle.repository';
 import { User } from '../../user/user.entity';
 
 /**
- * The user's tree is cut once and the six branches hang off it: without the `with`, each
- * would repeat the user filter and its parameter six times over.
+ * The user's tree is cut once and the five branches hang off it: without the `with`, each
+ * would repeat the user filter and its parameter five times over.
  */
 const ENTITY_SUMMARY = `with owned as (select uuid from training where user_uuid = ?)
  select 'training' as entity, max(t.received_at) as cursor, count(*)::int as count
@@ -20,11 +20,6 @@ const ENTITY_SUMMARY = `with owned as (select uuid from training where user_uuid
  union all
  select 'calibrationRound', max(r.received_at), count(*)::int
    from training_calibration_round r join owned o on o.uuid = r.training_uuid
- union all
- select 'calibrationPuzzle', max(cp.received_at), count(*)::int
-   from training_calibration_puzzle cp
-   join training_calibration_round r on r.uuid = cp.calibration_round_uuid
-   join owned o on o.uuid = r.training_uuid
  union all
  select 'cycle', max(c.received_at), count(*)::int
    from training_cycle c join owned o on o.uuid = c.training_uuid
@@ -94,7 +89,6 @@ function toEntities(rows: EntitySummaryRow[]): Record<SyncEntity, SyncEntitySumm
 		training: NOTHING,
 		trainingGoal: NOTHING,
 		calibrationRound: NOTHING,
-		calibrationPuzzle: NOTHING,
 		cycle: NOTHING,
 		attempt: NOTHING,
 	};

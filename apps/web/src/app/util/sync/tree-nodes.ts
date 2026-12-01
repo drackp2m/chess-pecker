@@ -1,8 +1,6 @@
 import type {
 	PushAttemptNode,
-	PushCalibrationPuzzleNode,
 	PushCalibrationRoundNode,
-	PushCycleAttemptNode,
 	PushCycleNode,
 	PushGoalNode,
 	PushTrainingNode,
@@ -12,7 +10,7 @@ import type {
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
+	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
 	TrainingRow,
@@ -27,6 +25,7 @@ import {
 	syncNode,
 	travels,
 } from '@app/util/sync/sync-manifest';
+import { listUnplayedDealt } from '@app/util/training/calibration-round';
 import { isCyclePlayed } from '@app/util/training/cycle-play';
 
 interface CyclePush {
@@ -133,55 +132,60 @@ function roundNodes(
 
 function roundNode(
 	manifest: SyncManifestBuilder,
-	{ row, dealt, attempts }: LocalRound,
+	round: LocalRound,
 ): PushCalibrationRoundNode | undefined {
-	if (isRejected(row) || !manifest.add('calibrationRound', row)) {
+	const { row, attempts } = round;
+	const canDecide = canDecideUp(round);
+	const hasWaiting = attempts.some((attempt) => isWaiting(attempt));
+	const isStuck = !canDecide && undefined !== row.syncedAt && !hasWaiting;
+	const dealt = isWaiting(row) && 0 < row.dealt.length ? row.dealt : undefined;
+	const weight = undefined === dealt ? SyncPolicy.rowBytes : listWeight(dealt);
+
+	if (isRejected(row) || isStuck || !manifest.add('calibrationRound', row, weight)) {
 		return undefined;
 	}
 
-	const puzzles = dealtNodes(manifest, dealt);
 	const played = attemptNodes(manifest, attempts);
 
-	if (!travels(row, puzzles, played)) {
+	if (!travels(row, played)) {
 		return undefined;
 	}
 
-	const isOpen = manifest.isCut && isWaiting(row) && 'pending' !== row.outcome;
+	const isOpen = isWaiting(row) && 'pending' !== row.outcome && (manifest.isCut || !canDecide);
 
 	if (isOpen) {
 		manifest.reopen('calibrationRound', row);
 	}
 
+	return toRoundNode(row, isOpen, dealt, played);
+}
+
+function toRoundNode(
+	row: CalibrationRoundRow,
+	isOpen: boolean,
+	dealt: readonly string[] | undefined,
+	attempts: PushAttemptNode[],
+): PushCalibrationRoundNode {
 	return {
 		...syncNode(row),
 		index: row.index,
 		kind: row.kind,
 		rating: row.rating,
 		outcome: isOpen ? 'pending' : row.outcome,
-		puzzles,
-		attempts: played,
+		...(undefined === dealt ? {} : { dealt: [...dealt] }),
+		attempts,
 	};
 }
 
-function dealtNodes(
-	manifest: SyncManifestBuilder,
-	rows: readonly CalibrationPuzzleRow[],
-): PushCalibrationPuzzleNode[] {
-	const nodes: PushCalibrationPuzzleNode[] = [];
-
-	for (const row of rows) {
-		if (!isWaiting(row)) {
-			continue;
-		}
-
-		if (!manifest.add('calibrationPuzzle', row)) {
-			break;
-		}
-
-		nodes.push({ ...syncNode(row), lichessId: row.lichessId, position: row.position });
-	}
-
-	return nodes;
+function canDecideUp({ row, attempts }: LocalRound): boolean {
+	return (
+		'pending' === row.outcome ||
+		0 ===
+			listUnplayedDealt(
+				row,
+				attempts.filter((attempt) => !isRejected(attempt)),
+			).length
+	);
 }
 
 function cycleNodes(manifest: SyncManifestBuilder, cycles: readonly LocalCycle[]): PushCycleNode[] {
@@ -225,7 +229,7 @@ function cycleNode(manifest: SyncManifestBuilder, cycle: LocalCycle): CyclePush 
 		return { holds: true };
 	}
 
-	const attempts = cycleAttemptNodes(manifest, cycle.attempts);
+	const attempts = attemptNodes(manifest, cycle.attempts);
 	const isOpen = isWaiting(row) && 'running' !== row.status && (manifest.isCut || !canClose);
 
 	if (isOpen) {
@@ -239,7 +243,7 @@ function toCycleNode(
 	row: TrainingCycleRow,
 	isOpen: boolean,
 	order: readonly string[] | undefined,
-	attempts: PushCycleAttemptNode[],
+	attempts: PushAttemptNode[],
 ): PushCycleNode {
 	return {
 		...syncNode(row),
@@ -260,11 +264,11 @@ function canCloseUp({ row, attempts }: LocalCycle): boolean {
 	);
 }
 
-function cycleAttemptNodes(
+function attemptNodes(
 	manifest: SyncManifestBuilder,
 	attempts: readonly AttemptRow[],
-): PushCycleAttemptNode[] {
-	const nodes: PushCycleAttemptNode[] = [];
+): PushAttemptNode[] {
+	const nodes: PushAttemptNode[] = [];
 
 	for (const row of attempts) {
 		if (undefined === row.position || !isWaiting(row)) {
@@ -275,37 +279,17 @@ function cycleAttemptNodes(
 			break;
 		}
 
-		nodes.push({ ...toAttemptNode(row), position: row.position });
+		nodes.push(toAttemptNode(row, row.position));
 	}
 
 	return nodes;
 }
 
-function attemptNodes(
-	manifest: SyncManifestBuilder,
-	attempts: readonly AttemptRow[],
-): PushAttemptNode[] {
-	const nodes: PushAttemptNode[] = [];
-
-	for (const row of attempts) {
-		if (!isWaiting(row)) {
-			continue;
-		}
-
-		if (!manifest.add('attempt', row, attemptWeight(row))) {
-			break;
-		}
-
-		nodes.push(toAttemptNode(row));
-	}
-
-	return nodes;
-}
-
-function toAttemptNode(row: AttemptRow): PushAttemptNode {
+function toAttemptNode(row: AttemptRow, position: number): PushAttemptNode {
 	return {
 		...syncNode(row),
 		lichessId: row.lichessId,
+		position,
 		durationMs: row.durationMs,
 		solved: row.solved,
 		closure: row.closure,

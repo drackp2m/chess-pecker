@@ -5,7 +5,6 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -26,9 +25,6 @@ const byCreatedAtDesc = (left: { createdAt: Date }, right: { createdAt: Date }):
 
 const byIndex = (left: { index: number }, right: { index: number }): number =>
 	left.index - right.index;
-
-const byPosition = (left: { position: number }, right: { position: number }): number =>
-	left.position - right.position;
 
 @Injectable({
 	providedIn: 'root',
@@ -121,12 +117,6 @@ export class TrainingRepository extends GenericRepository<AppSchema> {
 
 	async findAcceptedRound(trainingUuid: string): Promise<CalibrationRoundRow | undefined> {
 		return (await this.listRounds(trainingUuid)).find((round) => 'accept' === round.outcome);
-	}
-
-	async listDealt(roundUuid: string): Promise<readonly CalibrationPuzzleRow[]> {
-		const rows = await this.listBy('calibrationPuzzle', 'roundUuid', roundUuid);
-
-		return rows.sort(byPosition);
 	}
 
 	async listSet(trainingUuid: string): Promise<readonly string[]> {

@@ -24,6 +24,10 @@ export function cycleRange(cycleUuid: string): IDBKeyRange {
 	return IDBKeyRange.bound([cycleUuid, 0], [cycleUuid, Number.POSITIVE_INFINITY]);
 }
 
+export function roundRange(roundUuid: string): IDBKeyRange {
+	return IDBKeyRange.bound([roundUuid, 0], [roundUuid, Number.POSITIVE_INFINITY]);
+}
+
 async function currentIdentity<M extends TransactionMode>(
 	transaction: RepositoryTransaction<AppSchema, M>,
 	identity: AttemptIdentity,
@@ -74,9 +78,7 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 	}
 
 	async listRoundAttempts(round: CalibrationRoundRow): Promise<readonly AttemptRow[]> {
-		const rows = await this.listBy('attempt', 'trainingUuid', round.trainingUuid);
-
-		return rows.filter((row) => round.uuid === row.roundUuid);
+		return this.listBy('attempt', 'roundUuid-position', roundRange(round.uuid));
 	}
 
 	findDraft(identity: AttemptIdentity): Promise<AttemptDraftRow | undefined> {
@@ -103,13 +105,17 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 				const current = await currentIdentity(transaction, identity);
 				const attempts = transaction.table('attempt');
 
-				if (undefined !== current.cycleUuid && undefined !== current.position) {
+				if (undefined === current.position) {
+					return undefined;
+				}
+
+				if (undefined !== current.cycleUuid) {
 					return attempts.findBy('cycleUuid-position', [current.cycleUuid, current.position]);
 				}
 
 				return undefined === current.roundUuid
 					? undefined
-					: attempts.findBy('roundUuid-puzzleUuid', [current.roundUuid, current.puzzleUuid]);
+					: attempts.findBy('roundUuid-position', [current.roundUuid, current.position]);
 			},
 		);
 	}

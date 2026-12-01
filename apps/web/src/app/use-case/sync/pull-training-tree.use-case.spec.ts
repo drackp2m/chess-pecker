@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import type { ApiPuzzle, SyncTrainingTree, SyncTreeRow } from '@chesspecker/api-definitions';
+import type {
+	ApiPuzzle,
+	SyncTrainingTree,
+	SyncTreeRoundNode,
+	SyncTreeRow,
+} from '@chesspecker/api-definitions';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -14,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import {
+	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
 	TrainingRow,
@@ -35,7 +41,6 @@ const NO_REMAP = {
 	training: {},
 	trainingGoal: {},
 	calibrationRound: {},
-	calibrationPuzzle: {},
 	cycle: {},
 	attempt: {},
 };
@@ -61,20 +66,23 @@ function apiPuzzle(lichessId: string): ApiPuzzle {
 	};
 }
 
+function roundNode(over: Partial<SyncTreeRoundNode> = {}): SyncTreeRoundNode {
+	return {
+		...node('round-1'),
+		index: 1,
+		kind: 'refine',
+		rating: 1500,
+		outcome: 'accept',
+		dealt: ['AAA11'],
+		...over,
+	};
+}
+
 function tree(over: Partial<SyncTrainingTree> = {}): SyncTrainingTree {
 	return {
 		training: { ...node('server-training'), status: 'running', set: ['AAA11', 'BBB22'] },
 		goals: [{ ...node('goal-1'), puzzlesPerDay: 10 }],
-		rounds: [
-			{
-				...node('round-1'),
-				index: 1,
-				kind: 'refine',
-				rating: 1500,
-				outcome: 'accept',
-				puzzles: [{ ...node('dealt-1'), lichessId: 'AAA11', position: 0 }],
-			},
-		],
+		rounds: [roundNode()],
 		cycles: [{ ...node('cycle-1'), index: 1, status: 'running', order: ['BBB22', 'AAA11'] }],
 		puzzles: [apiPuzzle('AAA11')],
 		...over,
@@ -90,6 +98,21 @@ function uploadedTraining(over: Partial<TrainingRow> = {}): TrainingRow {
 		syncedAt: SYNCED,
 		...over,
 	};
+}
+
+function localRound(over: Partial<CalibrationRoundRow> = {}): CalibrationRoundRow {
+	return born<CalibrationRoundRow>({
+		uuid: 'round-1',
+		trainingUuid: 'server-training',
+		index: 1,
+		kind: 'refine',
+		rating: 1500,
+		outcome: 'pending',
+		dealt: ['AAA11'],
+		createdAt: LOCAL,
+		updatedAt: LOCAL,
+		...over,
+	});
 }
 
 function localCycle(over: Partial<TrainingCycleRow> = {}): TrainingCycleRow {
@@ -248,7 +271,7 @@ describe('PullTrainingTreeUseCase', () => {
 			const { repository, useCase } = configure(tree());
 
 			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
-				rows: 5,
+				rows: 4,
 				discarded: [],
 			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toMatchObject({
@@ -258,13 +281,17 @@ describe('PullTrainingTreeUseCase', () => {
 			});
 		});
 
-		it('writes the set on the training and the order on each cycle', async () => {
+		it('writes the set, what each round dealt and the order of each cycle', async () => {
 			const { repository, useCase } = configure(tree());
 
 			await useCase.execute('server-training');
 
 			await expect(repository.find('training', 'server-training')).resolves.toMatchObject({
 				set: ['AAA11', 'BBB22'],
+			});
+			await expect(repository.find('calibrationRound', 'round-1')).resolves.toMatchObject({
+				trainingUuid: 'server-training',
+				dealt: ['AAA11'],
 			});
 			await expect(repository.find('cycle', 'cycle-1')).resolves.toMatchObject({
 				trainingUuid: 'server-training',
@@ -274,13 +301,16 @@ describe('PullTrainingTreeUseCase', () => {
 
 		it('keeps the lists this device has when a partial tree leaves them out', async () => {
 			const partial = tree();
+			const { dealt: _dealt, ...undealt } = roundNode();
 			const { repository, useCase } = configure({
 				...partial,
 				training: { ...node('server-training'), status: 'finished' },
+				rounds: [undealt],
 				cycles: [{ ...node('cycle-1'), index: 1, status: 'finished' }],
 			});
 
 			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+			await repository.upsert('calibrationRound', confirmed(localRound(), SYNCED));
 			await repository.upsert(
 				'cycle',
 				confirmed(localCycle({ uuid: 'cycle-1', order: ['BBB22', 'AAA11'] }), SYNCED),
@@ -291,6 +321,10 @@ describe('PullTrainingTreeUseCase', () => {
 			await expect(repository.find('training', 'server-training')).resolves.toMatchObject({
 				status: 'finished',
 				set: ['AAA11', 'BBB22'],
+			});
+			await expect(repository.find('calibrationRound', 'round-1')).resolves.toMatchObject({
+				outcome: 'accept',
+				dealt: ['AAA11'],
 			});
 			await expect(repository.find('cycle', 'cycle-1')).resolves.toMatchObject({
 				status: 'finished',
@@ -327,7 +361,7 @@ describe('PullTrainingTreeUseCase', () => {
 			await repository.upsert('trainingGoal', pending);
 
 			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
-				rows: 4,
+				rows: 3,
 				discarded: [],
 			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toEqual(pending);
@@ -335,6 +369,18 @@ describe('PullTrainingTreeUseCase', () => {
 	});
 
 	describe('when a partial tree leaves out a list this device does not have', () => {
+		it('asks again for the whole tree for what a round it never saw dealt out', async () => {
+			const { dealt: _dealt, ...undealt } = roundNode();
+			const { remote, repository, useCase } = configure(tree({ rounds: [undealt] }));
+
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+			await repository.upsert('cycle', confirmed(localCycle({ uuid: 'cycle-1' }), SYNCED));
+
+			await useCase.execute('server-training', RECEIVED);
+
+			expect(remote.getTrainingTree).toHaveBeenCalledTimes(2);
+		});
+
 		it('asks again for the whole tree for the order of a cycle it never saw', async () => {
 			const { remote, repository, useCase } = configure(
 				tree({ cycles: [{ ...node('cycle-1'), index: 1, status: 'running' }] }),
@@ -474,6 +520,34 @@ describe('PullTrainingTreeUseCase', () => {
 				'training',
 				uploadedTraining({ set: ['BBB22', 'AAA11'], pendingSince: LOCAL }),
 			);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({ discarded: [] });
+		});
+	});
+
+	describe('when the tree brings another dealt for a round this device has pending', () => {
+		it('discards what is pending', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await repository.upsert('training', uploadedTraining());
+			await repository.upsert('calibrationRound', {
+				...localRound({ dealt: ['BBB22'] }),
+				syncedAt: SYNCED,
+			});
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'server-training' }],
+			});
+			await expect(repository.find('calibrationRound', 'round-1')).resolves.toMatchObject({
+				dealt: ['AAA11'],
+			});
+		});
+
+		it('discards nothing when the pending round dealt the same exercises', async () => {
+			const { repository, useCase } = configure(tree({ cycles: [] }));
+
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+			await repository.upsert('calibrationRound', { ...localRound(), syncedAt: SYNCED });
 
 			await expect(useCase.execute('server-training')).resolves.toMatchObject({ discarded: [] });
 		});

@@ -28,13 +28,12 @@ export class GetCalibrationRoundPuzzlesUseCase {
 			throw new Error('Unknown calibration round');
 		}
 
-		const dealt = await this.repository.listDealt(roundUuid);
-		const pending = listUnplayedDealt(dealt, await this.attempts.listRoundAttempts(round));
+		const pending = listUnplayedDealt(round, await this.attempts.listRoundAttempts(round));
 
 		return {
-			total: dealt.length,
-			attempted: dealt.length - pending.length,
-			puzzles: await this.repository.listPuzzles(pending.map((row) => row.lichessId)),
+			total: round.dealt.length,
+			attempted: round.dealt.length - pending.length,
+			puzzles: await this.repository.listPuzzles(pending),
 		};
 	}
 }

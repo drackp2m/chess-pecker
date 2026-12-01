@@ -97,8 +97,8 @@ function collectLichessIds(node: PushTrainingNodeParsed): Set<string> {
 	const lichessIds = new Set(node.set);
 
 	for (const round of node.rounds) {
-		for (const dealt of round.puzzles) {
-			lichessIds.add(dealt.lichessId);
+		for (const lichessId of round.dealt ?? []) {
+			lichessIds.add(lichessId);
 		}
 
 		for (const attempt of round.attempts) {

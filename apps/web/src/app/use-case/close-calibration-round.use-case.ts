@@ -29,10 +29,9 @@ export class CloseCalibrationRoundUseCase {
 			return round.outcome;
 		}
 
-		const dealt = await this.repository.listDealt(roundUuid);
 		const attempts = await this.attempts.listRoundAttempts(round);
 
-		if (attempts.length < dealt.length) {
+		if (attempts.length < round.dealt.length) {
 			return 'pending';
 		}
 

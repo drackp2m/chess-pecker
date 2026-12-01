@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -37,7 +36,6 @@ const SERVER = {
 	training: 'server-training',
 	goal: 'server-goal',
 	round: 'server-round',
-	dealt: 'server-dealt',
 	cycle: 'server-cycle',
 	calibrationAttempt: 'server-attempt-1',
 	cycleAttempt: 'server-attempt-2',
@@ -47,7 +45,7 @@ const LOCAL_KEYS = new Set([
 	TRAINING,
 	'goal-1',
 	'round-1',
-	'dealt-1',
+	'round-1/0',
 	'cycle-1',
 	'cycle-1/0',
 	'attempt-1',
@@ -76,17 +74,7 @@ function round(uuid: string, trainingUuid = TRAINING): CalibrationRoundRow {
 		kind: 'exploration',
 		rating: 1500,
 		outcome: 'raise',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-function dealt(uuid: string, roundUuid: string): CalibrationPuzzleRow {
-	return {
-		uuid,
-		roundUuid,
-		lichessId: `L-${uuid}`,
-		position: 0,
+		dealt: ['L-1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	};
@@ -150,7 +138,6 @@ function assigned(
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
-		calibrationPuzzle: {},
 		cycle: {},
 		attempt: {},
 		...over,
@@ -162,7 +149,6 @@ function wholeTree(): PushTrainingResult['uuids'] {
 		training: { [TRAINING]: SERVER.training },
 		trainingGoal: { 'goal-1': SERVER.goal },
 		calibrationRound: { 'round-1': SERVER.round },
-		calibrationPuzzle: { 'dealt-1': SERVER.dealt },
 		cycle: { 'cycle-1': SERVER.cycle },
 		attempt: { 'attempt-1': SERVER.calibrationAttempt, 'attempt-2': SERVER.cycleAttempt },
 	});
@@ -172,11 +158,10 @@ async function seedTree(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', born(training(TRAINING, { set: ['L-1'] })));
 	await repository.upsert('trainingGoal', born(goal('goal-1')));
 	await repository.upsert('calibrationRound', born(round('round-1')));
-	await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
 	await repository.upsert('cycle', born(pass('cycle-1')));
 	await repository.upsert(
 		'attempt',
-		born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1' })),
+		born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
 	);
 	await repository.upsert(
 		'attempt',
@@ -189,7 +174,6 @@ async function keys(repository: LocalDataRepository): Promise<string[]> {
 		repository.list('training'),
 		repository.list('trainingGoal'),
 		repository.list('calibrationRound'),
-		repository.list('calibrationPuzzle'),
 		repository.list('cycle'),
 		repository.list('attempt'),
 	]);
@@ -198,10 +182,9 @@ async function keys(repository: LocalDataRepository): Promise<string[]> {
 }
 
 async function references(repository: LocalDataRepository): Promise<string[]> {
-	const [goals, rounds, puzzles, cycles, attempts, drafts] = await Promise.all([
+	const [goals, rounds, cycles, attempts, drafts] = await Promise.all([
 		repository.list('trainingGoal'),
 		repository.list('calibrationRound'),
-		repository.list('calibrationPuzzle'),
 		repository.list('cycle'),
 		repository.list('attempt'),
 		repository.list('attemptDraft'),
@@ -210,7 +193,6 @@ async function references(repository: LocalDataRepository): Promise<string[]> {
 	return [
 		...goals.map((row) => row.trainingUuid),
 		...rounds.map((row) => row.trainingUuid),
-		...puzzles.map((row) => row.roundUuid),
 		...cycles.map((row) => row.trainingUuid),
 		...attempts.flatMap((row) => [row.trainingUuid, row.roundUuid, row.cycleUuid]),
 		...drafts.flatMap((row) => [row.slotId, row.trainingUuid, row.roundUuid, row.cycleUuid]),
@@ -280,7 +262,6 @@ describe('RekeyUseCase', () => {
 				SERVER.training,
 				SERVER.goal,
 				SERVER.round,
-				SERVER.dealt,
 				SERVER.cycle,
 				SERVER.calibrationAttempt,
 				SERVER.cycleAttempt,
@@ -293,8 +274,9 @@ describe('RekeyUseCase', () => {
 			await expect(repository.find('trainingGoal', SERVER.goal)).resolves.toMatchObject({
 				trainingUuid: SERVER.training,
 			});
-			await expect(repository.find('calibrationPuzzle', SERVER.dealt)).resolves.toMatchObject({
-				roundUuid: SERVER.round,
+			await expect(repository.find('calibrationRound', SERVER.round)).resolves.toMatchObject({
+				trainingUuid: SERVER.training,
+				dealt: ['L-1'],
 			});
 			await expect(repository.find('cycle', SERVER.cycle)).resolves.toMatchObject({
 				trainingUuid: SERVER.training,
@@ -311,14 +293,14 @@ describe('RekeyUseCase', () => {
 			});
 		});
 
-		it('leaves no reference to an old key in any of the six tables nor in the draft', async () => {
+		it('leaves no reference to an old key in any of the five tables nor in the draft', async () => {
 			await repository.upsert(
 				'attemptDraft',
 				draft('cycle-1/0', { cycleUuid: 'cycle-1', position: 0 }),
 			);
 			await repository.upsert(
 				'attemptDraft',
-				draft(`${TRAINING}/round-1/${PUZZLE}`, { kind: 'calibration', roundUuid: 'round-1' }),
+				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', position: 0 }),
 			);
 
 			await rekey.execute(TRAINING, wholeTree());
@@ -354,14 +336,18 @@ describe('RekeyUseCase', () => {
 	});
 
 	describe('when only a branch moved', () => {
-		it('follows the round from the puzzles it dealt', async () => {
+		it('follows the round from the attempts played in it', async () => {
 			await repository.upsert('calibrationRound', born(round('round-1')));
-			await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+			await repository.upsert(
+				'attempt',
+				born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
+			);
 
 			await rekey.execute(TRAINING, assigned({ calibrationRound: { 'round-1': SERVER.round } }));
 
-			await expect(repository.find('calibrationPuzzle', 'dealt-1')).resolves.toMatchObject({
+			await expect(repository.find('attempt', 'attempt-1')).resolves.toMatchObject({
 				roundUuid: SERVER.round,
+				position: 0,
 			});
 		});
 
@@ -389,7 +375,6 @@ describe('RekeyUseCase', () => {
 				TRAINING,
 				'goal-1',
 				'round-1',
-				'dealt-1',
 				'cycle-1',
 				'attempt-1',
 				'attempt-2',
@@ -434,11 +419,11 @@ describe('RekeyUseCase', () => {
 			});
 		});
 
-		it('moves with the round and the training it hangs from', async () => {
+		it('moves to the slot of its position in the round under its new key', async () => {
 			await repository.upsert('calibrationRound', born(round('round-1')));
 			await repository.upsert(
 				'attemptDraft',
-				draft(`${TRAINING}/round-1/${PUZZLE}`, { kind: 'calibration', roundUuid: 'round-1' }),
+				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', position: 0 }),
 			);
 
 			await rekey.execute(
@@ -449,12 +434,12 @@ describe('RekeyUseCase', () => {
 				}),
 			);
 
-			await expect(
-				repository.find('attemptDraft', `${TRAINING}/round-1/${PUZZLE}`),
-			).resolves.toBeUndefined();
-			await expect(
-				repository.find('attemptDraft', `${SERVER.training}/${SERVER.round}/${PUZZLE}`),
-			).resolves.toMatchObject({ trainingUuid: SERVER.training, roundUuid: SERVER.round });
+			await expect(repository.find('attemptDraft', 'round-1/0')).resolves.toBeUndefined();
+			await expect(repository.find('attemptDraft', `${SERVER.round}/0`)).resolves.toMatchObject({
+				trainingUuid: SERVER.training,
+				roundUuid: SERVER.round,
+				position: 0,
+			});
 		});
 
 		it('stays where it is when only the training moved', async () => {
@@ -499,7 +484,6 @@ describe('RekeyUseCase', () => {
 				TRAINING,
 				'goal-1',
 				'round-1',
-				'dealt-1',
 				'cycle-1',
 				'attempt-1',
 				'attempt-2',

@@ -26,7 +26,6 @@ interface Reference {
 }
 
 interface Slot {
-	readonly puzzleUuid: string;
 	readonly roundUuid?: string;
 	readonly cycleUuid?: string;
 	readonly position?: number;
@@ -42,7 +41,6 @@ const REFERENCES: Readonly<Record<SyncEntity, readonly Reference[]>> = {
 	training: [],
 	trainingGoal: [TRAINING],
 	calibrationRound: [TRAINING],
-	calibrationPuzzle: [ROUND],
 	cycle: [TRAINING],
 	attempt: [TRAINING, ROUND, CYCLE],
 };
@@ -183,7 +181,11 @@ async function slotHolder(
 	attempts: RepairTable<'attempt'>,
 	slot: Slot,
 ): Promise<string | undefined> {
-	if (undefined !== slot.cycleUuid && undefined !== slot.position) {
+	if (undefined === slot.position) {
+		return undefined;
+	}
+
+	if (undefined !== slot.cycleUuid) {
 		return (await attempts.findBy('cycleUuid-position', [slot.cycleUuid, slot.position]))?.uuid;
 	}
 
@@ -191,5 +193,5 @@ async function slotHolder(
 		return undefined;
 	}
 
-	return (await attempts.findBy('roundUuid-puzzleUuid', [slot.roundUuid, slot.puzzleUuid]))?.uuid;
+	return (await attempts.findBy('roundUuid-position', [slot.roundUuid, slot.position]))?.uuid;
 }

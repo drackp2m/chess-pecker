@@ -8,7 +8,6 @@ import { EntityManager } from '@mikro-orm/core';
 import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
 import { ACTIVE_TRAINING_STATUSES } from '../../training/definition/training-status.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
-import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { Training } from '../../training/training.entity';
@@ -54,7 +53,6 @@ async function storedTreeSlots(
 	return new SyncSlotIndex(
 		[
 			...(await roundSlots(entityManager, training, node, rows)),
-			...(await dealtSlots(entityManager, node, rows)),
 			...(await roundAttemptSlots(entityManager, node, rows)),
 			...cycles.map((cycle) => SyncSlot.cycle(cycle.index)),
 			...(await cycleAttemptSlots(entityManager, node, rows)),
@@ -78,31 +76,6 @@ async function roundSlots(
 	return rounds.map((round) => SyncSlot.round(round.index));
 }
 
-async function dealtSlots(
-	entityManager: EntityManager,
-	node: PushTrainingNodeParsed,
-	rows: SyncTreeRows,
-): Promise<string[]> {
-	const rounds = storedWithNew(rows.calibrationRound, 'calibrationRound', node.rounds, (round) =>
-		anyNew(rows.calibrationPuzzle, 'calibrationPuzzle', round.puzzles),
-	);
-
-	if (0 === rounds.length) {
-		return [];
-	}
-
-	const dealt = await entityManager.find(
-		TrainingCalibrationPuzzle,
-		{ calibrationRound: { $in: rounds } },
-		{ fields: ['calibrationRound', 'position', 'puzzle'] },
-	);
-
-	return dealt.flatMap((row) => [
-		SyncSlot.dealtPosition(row.calibrationRound.uuid, row.position),
-		SyncSlot.dealtPuzzle(row.calibrationRound.uuid, row.puzzle.uuid),
-	]);
-}
-
 async function roundAttemptSlots(
 	entityManager: EntityManager,
 	node: PushTrainingNodeParsed,
@@ -119,14 +92,14 @@ async function roundAttemptSlots(
 	const attempts = await entityManager.find(
 		PuzzleAttempt,
 		{ calibrationRound: { $in: rounds } },
-		{ fields: ['calibrationRound', 'puzzle'] },
+		{ fields: ['calibrationRound', 'position'] },
 	);
 
-	return attempts.flatMap((row) =>
-		undefined === row.calibrationRound
-			? []
-			: [SyncSlot.roundAttempt(row.calibrationRound.uuid, row.puzzle.uuid)],
-	);
+	return attempts.flatMap((row) => {
+		const round = row.calibrationRound?.uuid;
+
+		return undefined === round ? [] : [SyncSlot.roundAttempt(round, row.position)];
+	});
 }
 
 async function cycleRows(
@@ -163,11 +136,8 @@ async function cycleAttemptSlots(
 
 	return attempts.flatMap((row) => {
 		const cycle = row.cycle?.uuid;
-		const position = row.position ?? undefined;
 
-		return undefined === cycle || undefined === position
-			? []
-			: [SyncSlot.cycleAttempt(cycle, position)];
+		return undefined === cycle ? [] : [SyncSlot.cycleAttempt(cycle, row.position)];
 	});
 }
 

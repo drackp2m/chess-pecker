@@ -43,6 +43,7 @@ function roundIdentity(): AttemptIdentity {
 		puzzleUuid: 'puzzle-L0',
 		lichessId: 'L0',
 		roundUuid: ROUND.uuid,
+		position: 0,
 	};
 }
 
@@ -120,6 +121,7 @@ describe('SealAttemptUseCase', () => {
 		await expect(attempts.findClosed(roundIdentity())).resolves.toMatchObject({
 			uuid: 'attempt-1',
 			roundUuid: ROUND.uuid,
+			position: 0,
 		});
 	});
 });

@@ -50,6 +50,7 @@ export function round(uuid: string): CalibrationRoundRow {
 		kind: 'exploration',
 		rating: 1500,
 		outcome: 'raise',
+		dealt: ['L-1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	};
@@ -79,7 +80,6 @@ function emptyManifest(): SyncManifest {
 		training: new Map(),
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
-		calibrationPuzzle: new Map(),
 		cycle: new Map(),
 		attempt: new Map(),
 	};
@@ -131,7 +131,6 @@ export function assigned(
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
-		calibrationPuzzle: {},
 		cycle: {},
 		attempt: {},
 		...over,

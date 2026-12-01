@@ -10,8 +10,10 @@ import { born } from '@app/util/sync/local-record';
 
 export abstract class AttemptDraftMapper {
 	static toSlotId(identity: AttemptIdentity): string {
-		if (undefined !== identity.cycleUuid && undefined !== identity.position) {
-			return `${identity.cycleUuid}/${identity.position.toString()}`;
+		const parent = identity.cycleUuid ?? identity.roundUuid;
+
+		if (undefined !== parent && undefined !== identity.position) {
+			return `${parent}/${identity.position.toString()}`;
 		}
 
 		return `${identity.trainingUuid}/${identity.roundUuid ?? ''}/${identity.puzzleUuid}`;

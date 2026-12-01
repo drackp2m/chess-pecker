@@ -3,10 +3,7 @@ import type { CalibrationRoundKind } from '@chesspecker/api-definitions';
 
 import { I18n, i18nRef } from '@app/i18n';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import {
-	CalibrationPuzzleRow,
-	CalibrationRoundRow,
-} from '@app/repository/definition/training-schema.interface';
+import { CalibrationRoundRow } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { LocalFailureError } from '@app/util/local-failure-error';
@@ -37,10 +34,8 @@ export class CreateCalibrationRoundUseCase {
 		const puzzles = await this.dealPuzzles(kind, rating);
 		const round = await this.repository.upsert(
 			'calibrationRound',
-			this.toRoundRow(trainingUuid, rounds.length + 1, kind, rating),
+			this.toRoundRow(trainingUuid, rounds.length + 1, kind, rating, puzzles),
 		);
-
-		await this.repository.upsertMany('calibrationPuzzle', this.toDealtRows(round, puzzles));
 
 		return { round, puzzles };
 	}
@@ -71,6 +66,7 @@ export class CreateCalibrationRoundUseCase {
 		index: number,
 		kind: CalibrationRoundKind,
 		rating: number,
+		puzzles: readonly PuzzleRow[],
 	): CalibrationRoundRow {
 		const now = new Date();
 
@@ -81,26 +77,9 @@ export class CreateCalibrationRoundUseCase {
 			kind,
 			rating,
 			outcome: 'pending',
+			dealt: puzzles.map((puzzle) => puzzle.lichessId),
 			createdAt: now,
 			updatedAt: now,
 		});
-	}
-
-	private toDealtRows(
-		round: CalibrationRoundRow,
-		puzzles: readonly PuzzleRow[],
-	): CalibrationPuzzleRow[] {
-		const now = new Date();
-
-		return puzzles.map((puzzle, position) =>
-			born<CalibrationPuzzleRow>({
-				uuid: crypto.randomUUID(),
-				roundUuid: round.uuid,
-				lichessId: puzzle.lichessId,
-				position,
-				createdAt: now,
-				updatedAt: now,
-			}),
-		);
 	}
 }

@@ -115,7 +115,7 @@ describe('the migrations that open the database', () => {
 		expect(chain(failure)[1]).toContain('IndexedDB migration v15 failed');
 	});
 
-	it('indexes clientRef in the six sync stores', async () => {
+	it('indexes clientRef in the five sync stores', async () => {
 		const lookups = await repository.transaction([...SYNC_ENTITIES], 'readonly', (transaction) =>
 			Promise.allSettled(
 				SYNC_ENTITIES.map((entity) => pendingTable(transaction, entity).findBy('clientRef', 'x')),

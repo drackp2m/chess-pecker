@@ -84,13 +84,16 @@ export class ListTrainingHistoryUseCase {
 			return undefined;
 		}
 
-		const dealt = await this.local.listBy('calibrationPuzzle', 'roundUuid', roundUuid);
-		const positions = new Map(dealt.map((row) => [row.lichessId, row.position]));
+		const round = await this.local.find('calibrationRound', roundUuid);
+
+		if (undefined === round) {
+			return undefined;
+		}
 
 		return {
-			total: dealt.length,
+			total: round.dealt.length,
 			keeps: (row) => roundUuid === row.roundUuid,
-			place: (row) => toPlace(positions.get(row.lichessId)) ?? toPlace(row.position),
+			place: (row) => toPlace(row.position),
 		};
 	}
 

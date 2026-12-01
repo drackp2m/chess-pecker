@@ -2,15 +2,15 @@ import type { PushAttemptNodeParsed } from '@chesspecker/api-definitions';
 import { EntityData } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { Puzzle } from '../../puzzle/puzzle.entity';
 import { PuzzleAttemptClosure } from '../../training/definition/puzzle-attempt-closure.enum';
 import { PuzzleAttemptKind } from '../../training/definition/puzzle-attempt-kind.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
-import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
+import { SyncAttemptSlot } from '../definition/sync-attempt-slot.interface';
 import { SyncClashException } from '../definition/sync-clash.exception';
-import { SyncCycleSlot } from '../definition/sync-cycle-slot.interface';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -18,7 +18,7 @@ import { SyncSlot } from '../util/sync-slot-index';
 interface AttemptParent {
 	readonly data: EntityData<PuzzleAttempt>;
 	readonly belongsHere: (attempt: PuzzleAttempt) => boolean;
-	readonly slot: (puzzle: Puzzle) => string;
+	readonly slot: string;
 }
 
 /**
@@ -35,25 +35,32 @@ export class PushSyncAttemptUseCase {
 	execute(
 		context: SyncPushContext,
 		training: Training,
-		parent: TrainingCalibrationRound | SyncCycleSlot,
+		slot: SyncAttemptSlot,
 		node: PushAttemptNodeParsed,
 	): void {
-		if (parent instanceof TrainingCalibrationRound) {
+		const { position } = slot;
+
+		if ('round' in slot) {
+			const { round } = slot;
+
+			assertPlaced(round.dealt, node);
 			this.push(context, node, {
-				data: { training, kind: PuzzleAttemptKind.Calibration, calibrationRound: parent },
-				belongsHere: (attempt) => attempt.calibrationRound?.uuid === parent.uuid,
-				slot: (puzzle) => SyncSlot.roundAttempt(parent.uuid, puzzle.uuid),
+				data: { training, kind: PuzzleAttemptKind.Calibration, calibrationRound: round, position },
+				belongsHere: (attempt) =>
+					attempt.calibrationRound?.uuid === round.uuid && attempt.position === position,
+				slot: SyncSlot.roundAttempt(round.uuid, position),
 			});
 
 			return;
 		}
 
-		const { cycle, position } = parent;
+		const { cycle } = slot;
 
+		assertPlaced(cycle.order, node);
 		this.push(context, node, {
 			data: { training, kind: PuzzleAttemptKind.Cycle, cycle, position },
 			belongsHere: (attempt) => attempt.cycle?.uuid === cycle.uuid && attempt.position === position,
-			slot: () => SyncSlot.cycleAttempt(cycle.uuid, position),
+			slot: SyncSlot.cycleAttempt(cycle.uuid, position),
 		});
 	}
 
@@ -74,7 +81,7 @@ export class PushSyncAttemptUseCase {
 			return;
 		}
 
-		if (!context.slots.claim(parent.slot(puzzle))) {
+		if (!context.slots.claim(parent.slot)) {
 			throw new SyncClashException('attempt', node);
 		}
 
@@ -99,6 +106,15 @@ export class PushSyncAttemptUseCase {
 				freePlayRuns: node.freePlayRuns,
 			}),
 			node,
+		);
+	}
+}
+
+function assertPlaced(lichessIds: readonly string[], node: PushAttemptNodeParsed): void {
+	if (lichessIds[node.position] !== node.lichessId) {
+		throw new BadRequestException(
+			`is not the exercise in position ${node.position.toString()}`,
+			'attempt',
 		);
 	}
 }

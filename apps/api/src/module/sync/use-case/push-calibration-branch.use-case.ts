@@ -1,18 +1,16 @@
-import type {
-	PushCalibrationPuzzleNodeParsed,
-	PushCalibrationRoundNodeParsed,
-} from '@chesspecker/api-definitions';
+import type { PushCalibrationRoundNodeParsed } from '@chesspecker/api-definitions';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { Puzzle } from '../../puzzle/puzzle.entity';
+import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { CalibrationRoundKind } from '../../training/definition/calibration-round-kind.enum';
 import { CalibrationRoundOutcome } from '../../training/definition/calibration-round-outcome.enum';
-import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
+import { assertPlayedWhole } from '../util/sync-closure.util';
+import { hasRepeats, sameOrder } from '../util/sync-list.util';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
 import { ROUND_STEPS, SyncTransition, syncTransition } from '../util/sync-transition.util';
@@ -29,24 +27,27 @@ export class PushCalibrationBranchUseCase {
 		private readonly applySyncTimestampsUseCase: ApplySyncTimestampsUseCase,
 	) {}
 
-	execute(
+	async execute(
 		context: SyncPushContext,
 		training: Training,
 		nodes: PushCalibrationRoundNodeParsed[],
-	): void {
+	): Promise<void> {
 		for (const node of nodes) {
-			const round = this.pushRound(context, training, node);
+			const pushed = this.pushRound(context, training, node);
 
-			if (undefined === round) {
+			if (undefined === pushed) {
 				continue;
 			}
 
-			for (const dealt of node.puzzles) {
-				this.pushDealt(context, round, dealt);
-			}
+			this.pushAttempts(context, training, pushed.row, node);
 
-			for (const attempt of node.attempts) {
-				this.pushSyncAttemptUseCase.execute(context, training, round, attempt);
+			if (pushed.closedHere) {
+				await assertPlayedWhole(
+					context,
+					{ calibrationRound: pushed.row },
+					pushed.row.dealt.length,
+					'calibrationRound',
+				);
 			}
 		}
 	}
@@ -55,18 +56,41 @@ export class PushCalibrationBranchUseCase {
 		context: SyncPushContext,
 		training: Training,
 		node: PushCalibrationRoundNodeParsed,
-	): TrainingCalibrationRound | undefined {
+	): PushedRound | undefined {
 		const existing = context.rows.calibrationRound.find(node, 'calibrationRound');
 
 		if (undefined !== existing) {
 			return this.reuseRound(context, training, node, existing);
 		}
 
+		const dealt = this.newDealt(context, node);
+
 		if (!context.slots.claim(SyncSlot.round(node.index))) {
 			throw new SyncClashException('calibrationRound', node);
 		}
 
-		return claimSyncRow(context, 'calibrationRound', node, this.buildRound(training, node));
+		return {
+			row: claimSyncRow(context, 'calibrationRound', node, this.buildRound(training, node, dealt)),
+			closedHere: CalibrationRoundOutcome.Pending !== (node.outcome as CalibrationRoundOutcome),
+		};
+	}
+
+	private newDealt(context: SyncPushContext, node: PushCalibrationRoundNodeParsed): string[] {
+		if (undefined === node.dealt) {
+			throw new BadRequestException('is required on a new round', 'dealt');
+		}
+
+		if (hasRepeats(node.dealt)) {
+			throw new BadRequestException('lists an exercise twice', 'dealt');
+		}
+
+		const unknown = node.dealt.find((lichessId) => !context.puzzles.has(lichessId));
+
+		if (undefined !== unknown) {
+			throw new BadRequestException(`unknown puzzle \`${unknown}\``, 'dealt');
+		}
+
+		return node.dealt;
 	}
 
 	private reuseRound(
@@ -74,12 +98,12 @@ export class PushCalibrationBranchUseCase {
 		training: Training,
 		node: PushCalibrationRoundNodeParsed,
 		existing: TrainingCalibrationRound,
-	): TrainingCalibrationRound | undefined {
+	): PushedRound | undefined {
 		const belongsHere = existing.training.uuid === training.uuid;
 		const outcome = node.outcome as CalibrationRoundOutcome;
 		const transition = syncTransition(ROUND_STEPS, existing.outcome, outcome);
 
-		if (belongsHere && 'clash' === transition) {
+		if (belongsHere && ('clash' === transition || !keepsDealt(existing, node))) {
 			throw new SyncClashException('calibrationRound', node);
 		}
 
@@ -92,31 +116,53 @@ export class PushCalibrationBranchUseCase {
 			OTHER_TREE,
 		);
 
-		if (undefined !== reused) {
-			this.refreshRound(reused, node, transition);
+		if (undefined === reused) {
+			return undefined;
 		}
 
-		return reused;
+		return { row: reused, closedHere: this.refreshRound(reused, node, transition) };
 	}
 
-	/** A round uploads open and decides afterwards: raise, lower, or accept the band. */
+	/**
+	 * A round uploads open and decides afterwards: raise, lower, or accept the band. Returns
+	 * whether this push is the one that decided it, which the server checks afterwards.
+	 */
 	private refreshRound(
 		row: TrainingCalibrationRound,
 		node: PushCalibrationRoundNodeParsed,
 		transition: SyncTransition,
-	): void {
+	): boolean {
 		if ('forward' !== transition) {
-			return;
+			return false;
 		}
 
 		row.outcome = node.outcome as CalibrationRoundOutcome;
 
 		this.applySyncTimestampsUseCase.execute(row, node);
+
+		return CalibrationRoundOutcome.Pending !== row.outcome;
+	}
+
+	private pushAttempts(
+		context: SyncPushContext,
+		training: Training,
+		round: TrainingCalibrationRound,
+		node: PushCalibrationRoundNodeParsed,
+	): void {
+		for (const attempt of node.attempts) {
+			this.pushSyncAttemptUseCase.execute(
+				context,
+				training,
+				{ round, position: attempt.position },
+				attempt,
+			);
+		}
 	}
 
 	private buildRound(
 		training: Training,
 		node: PushCalibrationRoundNodeParsed,
+		dealt: string[],
 	): TrainingCalibrationRound {
 		return this.applySyncTimestampsUseCase.execute(
 			new TrainingCalibrationRound({
@@ -125,58 +171,20 @@ export class PushCalibrationBranchUseCase {
 				kind: node.kind as CalibrationRoundKind,
 				rating: node.rating,
 				outcome: node.outcome as CalibrationRoundOutcome,
+				dealt,
 			}),
 			node,
 		);
 	}
+}
 
-	/** Which exercises the round dealt out, which is what makes it reconstructible. */
-	private pushDealt(
-		context: SyncPushContext,
-		round: TrainingCalibrationRound,
-		node: PushCalibrationPuzzleNodeParsed,
-	): void {
-		const existing = context.rows.calibrationPuzzle.find(node, 'calibrationPuzzle');
+interface PushedRound {
+	readonly row: TrainingCalibrationRound;
+	readonly closedHere: boolean;
+}
 
-		if (undefined !== existing) {
-			const belongsHere = existing.calibrationRound.uuid === round.uuid;
-
-			reuseSyncRow(context, 'calibrationPuzzle', node, existing, belongsHere, OTHER_ROUND);
-
-			return;
-		}
-
-		const puzzle = context.puzzles.get(node.lichessId);
-
-		if (undefined === puzzle) {
-			context.outcome.reject('calibrationPuzzle', node, `unknown puzzle \`${node.lichessId}\``);
-
-			return;
-		}
-
-		this.claimDealt(context, round, node, puzzle);
-	}
-
-	private claimDealt(
-		context: SyncPushContext,
-		round: TrainingCalibrationRound,
-		node: PushCalibrationPuzzleNodeParsed,
-		puzzle: Puzzle,
-	): void {
-		const position = SyncSlot.dealtPosition(round.uuid, node.position);
-
-		if (!context.slots.claim(position, SyncSlot.dealtPuzzle(round.uuid, puzzle.uuid))) {
-			throw new SyncClashException('calibrationPuzzle', node);
-		}
-
-		const dealt = this.applySyncTimestampsUseCase.execute(
-			new TrainingCalibrationPuzzle({ calibrationRound: round, puzzle, position: node.position }),
-			node,
-		);
-
-		claimSyncRow(context, 'calibrationPuzzle', node, dealt);
-	}
+function keepsDealt(row: TrainingCalibrationRound, node: PushCalibrationRoundNodeParsed): boolean {
+	return undefined === node.dealt || sameOrder(row.dealt, node.dealt);
 }
 
 const OTHER_TREE = 'belongs to another training';
-const OTHER_ROUND = 'belongs to another round';

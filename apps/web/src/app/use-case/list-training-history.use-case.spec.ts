@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
-	CalibrationPuzzleRow,
+	CalibrationRoundRow,
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
@@ -73,22 +73,22 @@ function puzzleRow(lichessId: string): PuzzleRow {
 	};
 }
 
-function dealt(lichessId: string, position: number, roundUuid: string): CalibrationPuzzleRow {
-	return { lichessId, position, roundUuid } as CalibrationPuzzleRow;
+function round(uuid: string, dealt: readonly string[]): CalibrationRoundRow {
+	return { uuid, dealt } as CalibrationRoundRow;
 }
 
 function configure(
 	rows: readonly AttemptRow[],
 	options: {
 		cycles?: readonly TrainingCycleRow[];
-		dealt?: readonly CalibrationPuzzleRow[];
+		round?: CalibrationRoundRow;
 	} = {},
 ) {
 	const puzzles = new Map(
 		rows.map((stored) => [stored.lichessId, puzzleRow(stored.lichessId)] as const),
 	);
 	const local = {
-		listBy: vi.fn().mockResolvedValue(options.dealt ?? []),
+		find: vi.fn().mockResolvedValue(options.round),
 		listCycles: vi.fn().mockResolvedValue(options.cycles ?? [CYCLE]),
 	};
 
@@ -188,13 +188,27 @@ describe('ListTrainingHistoryUseCase', () => {
 		expect(entry?.position).toBe(2);
 	});
 
+	it('has nothing to show for a round this device does not hold', async () => {
+		const { history } = configure([
+			row({ kind: 'calibration', lichessId: 'AAA11', roundUuid: 'round-1' }),
+		]);
+
+		const entries = await history.execute({
+			trainingUuid: TRAINING,
+			kind: 'calibration',
+			roundUuid: 'round-1',
+		});
+
+		expect(entries).toEqual([]);
+	});
+
 	it('keeps a calibration inside its own round', async () => {
 		const { history } = configure(
 			[
 				row({ kind: 'calibration', lichessId: 'AAA11', roundUuid: 'round-1' }),
 				row({ kind: 'calibration', lichessId: 'BBB22', roundUuid: 'round-2' }),
 			],
-			{ dealt: [dealt('BBB22', 0, 'round-2')] },
+			{ round: round('round-2', ['BBB22']) },
 		);
 
 		const entries = await history.execute({

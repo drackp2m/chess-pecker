@@ -125,7 +125,7 @@ function createAttemptStorage() {
 		[...rows.values()].find((row) =>
 			'cycleUuid-position' === name
 				? row.cycleUuid === key[0] && row.position === key[1]
-				: row.roundUuid === key[0] && row.puzzleUuid === key[1],
+				: row.roundUuid === key[0] && row.position === key[1],
 		);
 
 	const table = (storeName: StoreName): FakeTable => ({

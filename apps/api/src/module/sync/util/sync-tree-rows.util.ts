@@ -2,7 +2,6 @@ import type { PushTrainingNodeParsed } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
-import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { TrainingGoal } from '../../training/training-goal.entity';
@@ -14,7 +13,6 @@ export interface SyncTreeRows {
 	readonly training: SyncRowIndex<Training>;
 	readonly trainingGoal: SyncRowIndex<TrainingGoal>;
 	readonly calibrationRound: SyncRowIndex<TrainingCalibrationRound>;
-	readonly calibrationPuzzle: SyncRowIndex<TrainingCalibrationPuzzle>;
 	readonly cycle: SyncRowIndex<TrainingCycle>;
 	readonly attempt: SyncRowIndex<PuzzleAttempt>;
 }
@@ -23,7 +21,6 @@ interface TreeKeys {
 	readonly training: SyncKeys;
 	readonly trainingGoal: SyncKeys;
 	readonly calibrationRound: SyncKeys;
-	readonly calibrationPuzzle: SyncKeys;
 	readonly cycle: SyncKeys;
 	readonly attempt: SyncKeys;
 }
@@ -42,11 +39,6 @@ export async function loadTreeRows(
 			TrainingCalibrationRound,
 			keys.calibrationRound,
 		),
-		calibrationPuzzle: await loadRowIndex(
-			entityManager,
-			TrainingCalibrationPuzzle,
-			keys.calibrationPuzzle,
-		),
 		cycle: await loadRowIndex(entityManager, TrainingCycle, keys.cycle),
 		attempt: await loadRowIndex(entityManager, PuzzleAttempt, keys.attempt),
 	};
@@ -57,7 +49,6 @@ function collectTreeKeys(node: PushTrainingNodeParsed): TreeKeys {
 		training: noKeys(),
 		trainingGoal: noKeys(),
 		calibrationRound: noKeys(),
-		calibrationPuzzle: noKeys(),
 		cycle: noKeys(),
 		attempt: noKeys(),
 	};
@@ -77,10 +68,6 @@ function collectTreeKeys(node: PushTrainingNodeParsed): TreeKeys {
 function collectRoundKeys(keys: TreeKeys, node: PushTrainingNodeParsed): void {
 	for (const round of node.rounds) {
 		collectKey(keys.calibrationRound, round);
-
-		for (const dealt of round.puzzles) {
-			collectKey(keys.calibrationPuzzle, dealt);
-		}
 
 		for (const attempt of round.attempts) {
 			collectKey(keys.attempt, attempt);

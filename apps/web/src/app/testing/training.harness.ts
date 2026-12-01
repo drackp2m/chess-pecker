@@ -15,7 +15,6 @@ import {
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -39,7 +38,6 @@ export interface TrainingTree {
 	readonly trainings?: readonly TrainingRow[];
 	readonly goals?: readonly TrainingGoalRow[];
 	readonly rounds?: readonly CalibrationRoundRow[];
-	readonly dealt?: readonly CalibrationPuzzleRow[];
 	readonly cycles?: readonly TrainingCycleRow[];
 	readonly attempts?: readonly AttemptRow[];
 	readonly puzzles?: readonly PuzzleRow[];
@@ -70,7 +68,6 @@ export async function seedTraining(
 	await repository.upsertMany('training', tree.trainings ?? []);
 	await repository.upsertMany('trainingGoal', tree.goals ?? []);
 	await repository.upsertMany('calibrationRound', tree.rounds ?? []);
-	await repository.upsertMany('calibrationPuzzle', tree.dealt ?? []);
 	await repository.upsertMany('cycle', tree.cycles ?? []);
 	await repository.upsertMany('attempt', tree.attempts ?? []);
 	await repository.upsertMany('puzzle', tree.puzzles ?? []);
@@ -102,20 +99,10 @@ export function round(index: number, over: Partial<CalibrationRoundRow> = {}): C
 		kind: 'refine',
 		rating: 1500,
 		outcome: 'pending',
+		dealt: [],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 		...over,
-	};
-}
-
-export function dealt(roundUuid: string, position: number): CalibrationPuzzleRow {
-	return {
-		uuid: `${roundUuid}-dealt-${position.toString()}`,
-		roundUuid,
-		lichessId: `L${position.toString()}`,
-		position,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
 	};
 }
 

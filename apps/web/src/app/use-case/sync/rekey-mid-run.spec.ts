@@ -20,7 +20,6 @@ import {
 } from '@app/definition/attempt-draft.type';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -110,17 +109,7 @@ function refineRound(): CalibrationRoundRow {
 		kind: 'refine',
 		rating: 1500,
 		outcome: 'pending',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	});
-}
-
-function dealt(position: number): CalibrationPuzzleRow {
-	return born<CalibrationPuzzleRow>({
-		uuid: `dealt-${ordinal(position)}`,
-		roundUuid: ROUND,
-		lichessId: lichessId(position),
-		position,
+		dealt: trainingSet(),
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
@@ -145,6 +134,7 @@ function refineIdentity(position: number): AttemptIdentity {
 		puzzleUuid: `puzzle-${lichessId(position)}`,
 		lichessId: lichessId(position),
 		roundUuid: ROUND,
+		position,
 	};
 }
 
@@ -187,7 +177,6 @@ function assigned(over: Partial<PushTrainingResult['uuids']>): PushTrainingResul
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
-		calibrationPuzzle: {},
 		cycle: {},
 		attempt: {},
 		...over,
@@ -198,7 +187,6 @@ function refinePush(): PushTrainingResult['uuids'] {
 	return assigned({
 		training: upstream([TRAINING]),
 		calibrationRound: upstream([ROUND]),
-		calibrationPuzzle: upstream(POSITIONS.map((position) => `dealt-${ordinal(position)}`)),
 		attempt: upstream(['attempt-1']),
 	});
 }
@@ -213,10 +201,6 @@ function cyclePush(): PushTrainingResult['uuids'] {
 async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training('calibrating'));
 	await repository.upsert('calibrationRound', refineRound());
-	await repository.upsertMany(
-		'calibrationPuzzle',
-		POSITIONS.map((position) => dealt(position)),
-	);
 	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),

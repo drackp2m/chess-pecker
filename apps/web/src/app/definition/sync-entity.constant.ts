@@ -3,14 +3,13 @@ import type { SyncEntity } from '@chesspecker/api-definitions';
 import { I18n } from '@app/i18n';
 
 /**
- * The six training tables, named the same here as on the server, in the topological order
+ * The five training tables, named the same here as on the server, in the topological order
  * they upload in: a child needs its parent's final uuid.
  */
 export const SYNC_ENTITIES: readonly SyncEntity[] = [
 	'training',
 	'trainingGoal',
 	'calibrationRound',
-	'calibrationPuzzle',
 	'cycle',
 	'attempt',
 ];
@@ -23,7 +22,6 @@ export const SYNC_ENTITY_LABEL = {
 	training: I18n.setting.SYNC_ENTITY_TRAINING,
 	trainingGoal: I18n.setting.SYNC_ENTITY_GOAL,
 	calibrationRound: I18n.setting.SYNC_ENTITY_CALIBRATION_ROUND,
-	calibrationPuzzle: I18n.setting.SYNC_ENTITY_CALIBRATION_PUZZLE,
 	cycle: I18n.setting.SYNC_ENTITY_CYCLE,
 	attempt: I18n.setting.SYNC_ENTITY_ATTEMPT,
 } as const satisfies Record<SyncEntity, string>;

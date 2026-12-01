@@ -47,7 +47,6 @@ function emptyManifest(): SyncManifest {
 		training: new Map(),
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
-		calibrationPuzzle: new Map(),
 		cycle: new Map(),
 		attempt: new Map(),
 	};
@@ -58,7 +57,6 @@ function emptyUuids(): Record<SyncEntity, Record<string, string>> {
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
-		calibrationPuzzle: {},
 		cycle: {},
 		attempt: {},
 	};

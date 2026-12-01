@@ -38,12 +38,7 @@ export interface SyncTreeRoundNode extends SyncTreeRow {
 	kind: CalibrationRoundKind;
 	rating: number;
 	outcome: CalibrationRoundOutcome;
-	puzzles: SyncTreeDealtNode[];
-}
-
-export interface SyncTreeDealtNode extends SyncTreeRow {
-	lichessId: string;
-	position: number;
+	dealt?: string[];
 }
 
 export interface SyncTreeCycleNode extends SyncTreeRow {

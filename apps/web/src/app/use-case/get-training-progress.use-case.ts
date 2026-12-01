@@ -50,11 +50,7 @@ export class GetTrainingProgressUseCase {
 		attempts: readonly AttemptRow[],
 	): Promise<TrainingProgress['calibration']> {
 		const rounds = await this.repository.listRounds(trainingUuid);
-		const progress: CalibrationRoundProgress[] = [];
-
-		for (const round of rounds) {
-			progress.push(await this.buildRound(round, attempts));
-		}
+		const progress = rounds.map((round) => toRoundProgress(round, attempts));
 
 		const accepted = progress.find((round) => 'accept' === round.outcome);
 
@@ -62,26 +58,6 @@ export class GetTrainingProgressUseCase {
 			rating: accepted?.rating ?? null,
 			averageDurationMs: accepted?.averageDurationMs ?? null,
 			rounds: progress,
-		};
-	}
-
-	private async buildRound(
-		round: CalibrationRoundRow,
-		attempts: readonly AttemptRow[],
-	): Promise<CalibrationRoundProgress> {
-		const dealt = await this.repository.listBy('calibrationPuzzle', 'roundUuid', round.uuid);
-		const played = attempts.filter((attempt) => round.uuid === attempt.roundUuid);
-
-		return {
-			uuid: round.uuid,
-			index: round.index,
-			kind: round.kind,
-			rating: round.rating,
-			outcome: round.outcome,
-			attempted: played.length,
-			total: dealt.length,
-			solved: countSolved(played),
-			averageDurationMs: averageDuration(played),
 		};
 	}
 
@@ -107,6 +83,25 @@ export class GetTrainingProgressUseCase {
 		return progress;
 	}
 }
+
+const toRoundProgress = (
+	round: CalibrationRoundRow,
+	attempts: readonly AttemptRow[],
+): CalibrationRoundProgress => {
+	const played = attempts.filter((attempt) => round.uuid === attempt.roundUuid);
+
+	return {
+		uuid: round.uuid,
+		index: round.index,
+		kind: round.kind,
+		rating: round.rating,
+		outcome: round.outcome,
+		attempted: played.length,
+		total: round.dealt.length,
+		solved: countSolved(played),
+		averageDurationMs: averageDuration(played),
+	};
+};
 
 const toCycleProgress = (
 	cycle: TrainingCycleRow,

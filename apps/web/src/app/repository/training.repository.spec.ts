@@ -13,7 +13,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
@@ -57,22 +56,7 @@ function round(uuid: string, over: Partial<CalibrationRoundRow> = {}): Calibrati
 		kind: 'exploration',
 		rating: 1500,
 		outcome: 'raise',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
-
-function dealt(
-	uuid: string,
-	roundUuid: string,
-	over: Partial<CalibrationPuzzleRow> = {},
-): CalibrationPuzzleRow {
-	return {
-		uuid,
-		roundUuid,
-		lichessId: `L-${uuid}`,
-		position: 0,
+		dealt: ['L-1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 		...over,
@@ -152,9 +136,12 @@ describe('TrainingRepository.listPendingUuids', () => {
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
 	});
 
-	it('reaches the training through the round a dealt puzzle hangs from', async () => {
+	it('names the training of a waiting attempt in a round already up', async () => {
 		await repository.upsert('calibrationRound', sealed(round('round-1')));
-		await repository.upsert('calibrationPuzzle', born(dealt('dealt-1', 'round-1')));
+		await repository.upsert(
+			'attempt',
+			born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
+		);
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
 	});

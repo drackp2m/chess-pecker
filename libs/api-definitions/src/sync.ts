@@ -36,9 +36,8 @@ const syncNodeSchema = syncTimestampsSchema.extend({
 
 export type SyncNodeParsed = z.output<typeof syncNodeSchema>;
 
-/** The six tables that sync, under the name they carry on both sides. */
-export type SyncEntity =
-	'training' | 'trainingGoal' | 'calibrationRound' | 'calibrationPuzzle' | 'cycle' | 'attempt';
+/** The five tables that sync, under the name they carry on both sides. */
+export type SyncEntity = 'training' | 'trainingGoal' | 'calibrationRound' | 'cycle' | 'attempt';
 
 /**
  * How a row is named in a push. `clientRef` is the uuid it was born with and the retry key;
@@ -79,30 +78,18 @@ const lichessIdListSchema = z.array(lichessIdSchema).min(1);
 
 const pushAttemptNodeSchema = syncNodeSchema.extend({
 	lichessId: lichessIdSchema,
+	position: z.number().int().nonnegative(),
 	...puzzleAttemptRecordSchema.shape,
 });
 
 export type PushAttemptNodeParsed = z.output<typeof pushAttemptNodeSchema>;
-
-const pushCycleAttemptNodeSchema = pushAttemptNodeSchema.extend({
-	position: z.number().int().nonnegative(),
-});
-
-export type PushCycleAttemptNodeParsed = z.output<typeof pushCycleAttemptNodeSchema>;
-
-const pushCalibrationPuzzleNodeSchema = syncNodeSchema.extend({
-	lichessId: lichessIdSchema,
-	position: z.number().int().nonnegative(),
-});
-
-export type PushCalibrationPuzzleNodeParsed = z.output<typeof pushCalibrationPuzzleNodeSchema>;
 
 const pushCalibrationRoundNodeSchema = syncNodeSchema.extend({
 	index: z.number().int().min(1),
 	kind: z.enum(['exploration', 'refine']),
 	rating: z.number().int().nonnegative(),
 	outcome: z.enum(['pending', 'raise', 'lower', 'accept']),
-	puzzles: z.array(pushCalibrationPuzzleNodeSchema),
+	dealt: lichessIdListSchema.optional(),
 	attempts: z.array(pushAttemptNodeSchema),
 });
 
@@ -112,7 +99,7 @@ const pushCycleNodeSchema = syncNodeSchema.extend({
 	index: z.number().int().min(1),
 	status: z.enum(['running', 'finished', 'cancelled']),
 	order: lichessIdListSchema.optional(),
-	attempts: z.array(pushCycleAttemptNodeSchema),
+	attempts: z.array(pushAttemptNodeSchema),
 });
 
 export type PushCycleNodeParsed = z.output<typeof pushCycleNodeSchema>;
@@ -148,20 +135,15 @@ export interface PushCalibrationRoundNode<TDate = string> extends SyncNode<TDate
 	kind: CalibrationRoundKind;
 	rating: number;
 	outcome: CalibrationRoundOutcome;
-	puzzles: PushCalibrationPuzzleNode<TDate>[];
+	dealt?: string[];
 	attempts: PushAttemptNode<TDate>[];
-}
-
-export interface PushCalibrationPuzzleNode<TDate = string> extends SyncNode<TDate> {
-	lichessId: string;
-	position: number;
 }
 
 export interface PushCycleNode<TDate = string> extends SyncNode<TDate> {
 	index: number;
 	status: TrainingCycleStatus;
 	order?: string[];
-	attempts: PushCycleAttemptNode<TDate>[];
+	attempts: PushAttemptNode<TDate>[];
 }
 
 /**
@@ -170,6 +152,7 @@ export interface PushCycleNode<TDate = string> extends SyncNode<TDate> {
  */
 export interface PushAttemptNode<TDate = string> extends SyncNode<TDate> {
 	lichessId: string;
+	position: number;
 	durationMs: number;
 	solved: boolean;
 	closure: PuzzleAttemptClosure;
@@ -177,10 +160,6 @@ export interface PushAttemptNode<TDate = string> extends SyncNode<TDate> {
 	mistakeCount: number;
 	record: PuzzleEvent[];
 	freePlayRuns: FreePlayRun[];
-}
-
-export interface PushCycleAttemptNode<TDate = string> extends PushAttemptNode<TDate> {
-	position: number;
 }
 
 export interface GetSyncTrainingTreeRequest<TDate = string> {
@@ -227,12 +206,7 @@ export interface SyncTreeRoundNode<TDate = string> extends SyncTreeRow<TDate> {
 	readonly kind: CalibrationRoundKind;
 	readonly rating: number;
 	readonly outcome: CalibrationRoundOutcome;
-	readonly puzzles: readonly SyncTreeDealtNode<TDate>[];
-}
-
-export interface SyncTreeDealtNode<TDate = string> extends SyncTreeRow<TDate> {
-	readonly lichessId: string;
-	readonly position: number;
+	readonly dealt?: readonly string[];
 }
 
 export interface SyncTreeCycleNode<TDate = string> extends SyncTreeRow<TDate> {

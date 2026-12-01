@@ -35,8 +35,13 @@ describe('PushSyncAttemptUseCase', () => {
 	let useCase: PushSyncAttemptUseCase;
 
 	const training = new Training({ uuid: 'training-uuid' });
-	const round = new TrainingCalibrationRound({ uuid: 'round-uuid', training });
-	const cycle = new TrainingCycle({ uuid: 'cycle-uuid', training });
+	const round = new TrainingCalibrationRound({
+		uuid: 'round-uuid',
+		training,
+		dealt: [SET_PUZZLE],
+	});
+	const cycle = new TrainingCycle({ uuid: 'cycle-uuid', training, order: [SET_PUZZLE] });
+	const dealtSlot = { round, position: 0 };
 	const slot = { cycle, position: 0 };
 	const puzzle = new Puzzle({ uuid: 'puzzle-uuid', lichessId: SET_PUZZLE });
 
@@ -54,16 +59,48 @@ describe('PushSyncAttemptUseCase', () => {
 		useCase = module.get(PushSyncAttemptUseCase);
 	});
 
+	it('refuses a whole push whose calibration attempt is not the exercise in its position', () => {
+		const harness = pushContext({ puzzles: [puzzle] });
+		const beyond = { round, position: 1 };
+
+		expect(() => {
+			useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, UNKNOWN_PUZZLE));
+		}).toThrow(BadRequestException);
+		expect(() => {
+			useCase.execute(harness.context, training, beyond, attemptNode(REF, SET_PUZZLE, 1));
+		}).toThrow(BadRequestException);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
+	});
+
 	it('refuses an attempt already stored on another round', () => {
 		const other = new TrainingCalibrationRound({ uuid: 'other-round' });
-		const harness = withStored(stored({ calibrationRound: other }));
+		const harness = withStored(stored({ calibrationRound: other, position: 0 }));
 
-		useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
 		expect(rejected(harness)).toStrictEqual([
 			{ clientRef: REF, entity: 'attempt', reason: 'belongs to another slot' },
 		]);
 		expect(kept(harness, 'attempt')).toStrictEqual({});
+	});
+
+	it('refuses an attempt already stored on another position of the same round', () => {
+		const harness = withStored(stored({ calibrationRound: round, position: 1 }));
+
+		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: REF, entity: 'attempt', reason: 'belongs to another slot' },
+		]);
+	});
+
+	it('refuses a whole push whose cycle attempt is not the exercise in its position', () => {
+		const harness = pushContext({ puzzles: [puzzle] });
+
+		expect(() => {
+			useCase.execute(harness.context, training, slot, attemptNode(REF, UNKNOWN_PUZZLE));
+		}).toThrow(BadRequestException);
+		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
 	it('refuses an attempt already stored on another cycle', () => {
@@ -89,8 +126,14 @@ describe('PushSyncAttemptUseCase', () => {
 
 	it('refuses an attempt on an exercise outside the catalogue, and writes nothing', () => {
 		const harness = pushContext({ puzzles: [puzzle] });
+		const gone = new TrainingCycle({ uuid: 'gone-cycle', training, order: [UNKNOWN_PUZZLE] });
 
-		useCase.execute(harness.context, training, slot, attemptNode(REF, UNKNOWN_PUZZLE));
+		useCase.execute(
+			harness.context,
+			training,
+			{ cycle: gone, position: 0 },
+			attemptNode(REF, UNKNOWN_PUZZLE),
+		);
 
 		expect(rejected(harness)).toStrictEqual([
 			{ clientRef: REF, entity: 'attempt', reason: `unknown puzzle \`${UNKNOWN_PUZZLE}\`` },
@@ -98,14 +141,14 @@ describe('PushSyncAttemptUseCase', () => {
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
-	it('refuses a second attempt on an exercise of the round another device played first', () => {
+	it('refuses a second attempt on a position of the round another device played first', () => {
 		const harness = pushContext({
 			puzzles: [puzzle],
-			slots: new SyncSlotIndex([SyncSlot.roundAttempt(round.uuid, puzzle.uuid)]),
+			slots: new SyncSlotIndex([SyncSlot.roundAttempt(round.uuid, 0)]),
 		});
 
 		const clash = thrownClash(() => {
-			useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+			useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 		});
 
 		expect(clash).toStrictEqual({ entity: 'attempt', clientRef: REF });
@@ -135,10 +178,10 @@ describe('PushSyncAttemptUseCase', () => {
 		}).toThrow(BadRequestException);
 	});
 
-	it('keeps an attempt already stored on this round without writing it again', () => {
-		const harness = withStored(stored({ calibrationRound: round }));
+	it('keeps an attempt already stored in its place of the round, writing nothing', () => {
+		const harness = withStored(stored({ calibrationRound: round, position: 0 }));
 
-		useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
 		expect(kept(harness, 'attempt')).toStrictEqual({ [REF]: 'stored-uuid' });
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
@@ -153,10 +196,10 @@ describe('PushSyncAttemptUseCase', () => {
 		expect(rejected(harness)).toStrictEqual([]);
 	});
 
-	it('writes a calibration attempt on its round, as the device played it', () => {
+	it('writes a calibration attempt on its round, in its position, as the device played it', () => {
 		const harness = pushContext({ puzzles: [puzzle] });
 
-		useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
 		const [attempt] = persisted(harness.entityManager, PuzzleAttempt);
 
@@ -164,6 +207,7 @@ describe('PushSyncAttemptUseCase', () => {
 			training,
 			kind: PuzzleAttemptKind.Calibration,
 			calibrationRound: round,
+			position: 0,
 			puzzle,
 			durationMs: 12_000,
 			solved: true,
@@ -178,7 +222,6 @@ describe('PushSyncAttemptUseCase', () => {
 			updatedAt: CLOSED,
 		});
 		expect(attempt?.cycle).toBeUndefined();
-		expect(attempt?.position).toBeUndefined();
 		expect(kept(harness, 'attempt')).toStrictEqual({ [REF]: attempt?.uuid });
 	});
 

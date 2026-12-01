@@ -1,6 +1,5 @@
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CalibrationPuzzleRow,
 	CalibrationRoundRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
@@ -19,10 +18,10 @@ export function assertCanOpenRound(
 }
 
 export function listUnplayedDealt(
-	dealt: readonly CalibrationPuzzleRow[],
+	round: CalibrationRoundRow,
 	attempts: readonly AttemptRow[],
-): readonly CalibrationPuzzleRow[] {
-	const played = new Set(attempts.map((attempt) => attempt.lichessId));
+): readonly string[] {
+	const played = new Set(attempts.map((attempt) => attempt.position));
 
-	return dealt.filter((row) => !played.has(row.lichessId));
+	return round.dealt.filter((_lichessId, position) => !played.has(position));
 }

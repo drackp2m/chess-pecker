@@ -5,20 +5,23 @@ import {
 	TrainingTree,
 	attempt,
 	configureTrainingDatabase,
-	dealt,
 	puzzles,
 	round,
 	seedTraining,
 	training,
+	trainingSet,
 } from '@app/testing/training.harness';
 import { GetCalibrationRoundPuzzlesUseCase } from '@app/use-case/get-calibration-round-puzzles.use-case';
 
-const ROUND = round(1);
+const ROUND = round(1, { dealt: trainingSet(3) });
 
-const DEALT = [0, 1, 2].map((position) => dealt(ROUND.uuid, position));
-
-function playedInRound(lichessId: string) {
-	return attempt(`attempt-${lichessId}`, { kind: 'calibration', roundUuid: ROUND.uuid, lichessId });
+function playedInRound(position: number) {
+	return attempt(`attempt-${position.toString()}`, {
+		kind: 'calibration',
+		roundUuid: ROUND.uuid,
+		position,
+		lichessId: ROUND.dealt[position] ?? '',
+	});
 }
 
 async function configure(tree: TrainingTree) {
@@ -27,7 +30,6 @@ async function configure(tree: TrainingTree) {
 	await seedTraining(repository, {
 		trainings: [training('calibrating')],
 		rounds: [ROUND],
-		dealt: DEALT,
 		puzzles: puzzles(3),
 		...tree,
 	});
@@ -62,7 +64,7 @@ describe('GetCalibrationRoundPuzzlesUseCase', () => {
 	});
 
 	it('deals what is left of a round in its order, and says how far in it is', async () => {
-		const useCase = await configure({ attempts: [playedInRound('L1')] });
+		const useCase = await configure({ attempts: [playedInRound(1)] });
 
 		const { total, attempted, puzzles: left } = await useCase.execute(ROUND.uuid);
 
