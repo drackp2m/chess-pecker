@@ -21,6 +21,7 @@ import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
 import { claimSyncRow, loadTreePuzzles, reuseSyncRow } from '../util/sync-node.util';
@@ -64,10 +65,6 @@ export class PushTrainingTreeUseCase {
 			const context: SyncPushContext = { entityManager, receivedAt, puzzles, rows, slots, outcome };
 			const training = this.pushTraining(context, user, node);
 
-			if (undefined === training) {
-				return;
-			}
-
 			this.pushGoals(context, training, node.goals);
 
 			const set = await this.pushSet(context, training, node.puzzles);
@@ -84,7 +81,7 @@ export class PushTrainingTreeUseCase {
 		context: SyncPushContext,
 		user: User,
 		node: PushTrainingNodeParsed,
-	): Training | undefined {
+	): Training {
 		const existing = context.rows.training.find(node, 'training');
 
 		if (undefined !== existing) {
@@ -98,9 +95,7 @@ export class PushTrainingTreeUseCase {
 		const active = ACTIVE_TRAINING_STATUSES.includes(node.status as TrainingStatus);
 
 		if (active && !context.slots.claim(SyncSlot.activeTraining)) {
-			context.outcome.clash('training', node);
-
-			return undefined;
+			throw new SyncClashException('training', node);
 		}
 
 		return claimSyncRow(context, 'training', node, this.buildTraining(user, node));
@@ -111,13 +106,11 @@ export class PushTrainingTreeUseCase {
 		context: SyncPushContext,
 		row: Training,
 		node: PushTrainingNodeParsed,
-	): Training | undefined {
+	): Training {
 		const transition = syncTransition(TRAINING_STEPS, row.status, node.status as TrainingStatus);
 
 		if ('clash' === transition) {
-			context.outcome.clash('training', node);
-
-			return undefined;
+			throw new SyncClashException('training', node);
 		}
 
 		context.outcome.keep('training', node, row.uuid);
@@ -253,9 +246,7 @@ export class PushTrainingTreeUseCase {
 		}
 
 		if (!context.slots.claim(SyncSlot.setEntry(puzzle.uuid))) {
-			context.outcome.clash('trainingPuzzle', node);
-
-			return undefined;
+			throw new SyncClashException('trainingPuzzle', node);
 		}
 
 		const entry = this.applySyncTimestampsUseCase.execute(

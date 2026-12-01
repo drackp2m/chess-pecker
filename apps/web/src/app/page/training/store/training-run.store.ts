@@ -129,6 +129,17 @@ export class TrainingRunStore extends signalStore(
 		patchState(this, initialState);
 	}
 
+	markSolvedElsewhere(): void {
+		patchState(this, {
+			isSolvedElsewhere: true,
+			isDone: true,
+			pending: null,
+			queue: [],
+			roundOutcome: null,
+			notice: i18nRef(I18n.training.SOLVED_ELSEWHERE),
+		});
+	}
+
 	/** Moves on to the exercise fetched while the graded one was still on screen. */
 	advance(): void {
 		const pending = this.pending();

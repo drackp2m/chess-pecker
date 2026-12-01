@@ -10,6 +10,7 @@ import { TrainingCalibrationRound } from '../../training/training-calibration-ro
 import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -72,9 +73,7 @@ export class PushSyncAttemptUseCase {
 		}
 
 		if (!context.slots.claim(parent.slot(puzzle))) {
-			context.outcome.clash('attempt', node);
-
-			return;
+			throw new SyncClashException('attempt', node);
 		}
 
 		claimSyncRow(context, 'attempt', node, this.build(node, parent.data, puzzle));

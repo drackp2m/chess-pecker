@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { HINT_DELAY_MS } from '@app/definition/puzzle.type';
+import { SyncDiscard } from '@app/definition/sync-discard.type';
+import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
@@ -16,6 +18,7 @@ import { CycleItemRow, TrainingRow } from '@app/repository/definition/training-s
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { ActivityStore } from '@app/store/activity.store';
+import { SyncClashStore } from '@app/store/sync-clash.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { CloseCycleUseCase } from '@app/use-case/close-cycle.use-case';
@@ -155,7 +158,11 @@ function attemptRepository(attempts: ReturnType<typeof createAttemptStorage>) {
 	return Object.assign(new PuzzleAttemptRepository(), { transaction: attempts.transaction });
 }
 
+const DISCARD: SyncDiscard = { trainingUuid: 'training-1', startedAt: TRAINING.createdAt };
+
 function configure(cycle: ReturnType<typeof createCycle>, attempts = createAttemptStorage()) {
+	const training = { active: signal(TRAINING), load: vi.fn(() => Promise.resolve()) };
+
 	TestBed.configureTestingModule({
 		providers: [
 			PuzzleLibraryStore,
@@ -167,17 +174,25 @@ function configure(cycle: ReturnType<typeof createCycle>, attempts = createAttem
 			{ provide: CloseCycleUseCase, useValue: { execute: cycle.close } },
 			{ provide: ActivityStore, useValue: { refresh: vi.fn() } },
 			{ provide: SyncStore, useValue: { isTreeBehind: () => false, push: vi.fn() } },
-			{ provide: TrainingStore, useValue: { active: signal(TRAINING), load: vi.fn() } },
+			{ provide: TrainingStore, useValue: training },
 			{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
 		],
 	});
 
 	return {
 		attempts,
+		training,
 		session: TestBed.inject(TrainingSolveSession),
 		run: TestBed.inject(TrainingRunStore),
 		board: TestBed.inject(PuzzleStore),
+		clashes: TestBed.inject(SyncClashStore),
 	};
+}
+
+async function discarded(clashes: SyncClashStore, discard: SyncDiscard): Promise<void> {
+	clashes.report(discard);
+	TestBed.tick();
+	await vi.advanceTimersByTimeAsync(0);
 }
 
 /** Enters the page: opens the run, lets the effects land and the opponent reply. */
@@ -529,6 +544,112 @@ describe('TrainingSolveSession', () => {
 			solved: true,
 			closure: 'found',
 			clientRef: onlyRow(attempts)?.uuid,
+		});
+	});
+
+	describe('when another device uploaded first', () => {
+		it('tells which attempt the exercise on screen sealed', async () => {
+			const { session, board, attempts, clashes } = configure(createCycle());
+
+			await enter(session);
+			await settleSolved(board);
+			await vi.advanceTimersByTimeAsync(0);
+
+			expect(clashes.onScreen()).toBe(onlyRow(attempts)?.uuid);
+		});
+
+		it('stops naming it once the next exercise is on the board', async () => {
+			const { session, board, run, clashes } = configure(createCycle());
+
+			await enter(session);
+			await settleSolved(board);
+			await vi.advanceTimersByTimeAsync(0);
+			run.advance();
+			TestBed.tick();
+
+			expect(clashes.onScreen()).toBeNull();
+		});
+
+		it('stops naming it once the page is left', async () => {
+			const { session, board, clashes } = configure(createCycle());
+
+			await enter(session);
+			await settleSolved(board);
+			await vi.advanceTimersByTimeAsync(0);
+			session.close();
+
+			expect(clashes.onScreen()).toBeNull();
+		});
+
+		it('says on the board that the exercise on screen was solved elsewhere', async () => {
+			const { session, board, run, attempts, clashes } = configure(createCycle());
+
+			await enter(session);
+			await settleSolved(board);
+			await vi.advanceTimersByTimeAsync(0);
+			await discarded(clashes, {
+				...DISCARD,
+				clash: { entity: 'attempt', clientRef: onlyRow(attempts)?.uuid ?? '' },
+			});
+
+			expect(run.isSolvedElsewhere()).toBe(true);
+			expect(run.pending()).toBeNull();
+			expect(run.notice()).toEqual({ key: I18n.training.SOLVED_ELSEWHERE });
+		});
+
+		it('looks the next exercise up again from what is left when asked for it', async () => {
+			const cycle = createCycle();
+			const { session, board, run, attempts, clashes, training } = configure(cycle);
+
+			await enter(session);
+			await settleSolved(board);
+			await vi.advanceTimersByTimeAsync(0);
+			await discarded(clashes, {
+				...DISCARD,
+				clash: { entity: 'attempt', clientRef: onlyRow(attempts)?.uuid ?? '' },
+			});
+			await session.restart();
+
+			expect(training.load).toHaveBeenCalled();
+			expect(cycle.nextItem).toHaveBeenCalledTimes(3);
+			expect(run.isSolvedElsewhere()).toBe(false);
+		});
+
+		it('starts the run again at once when it hit something else on screen', async () => {
+			const cycle = createCycle();
+			const { session, clashes, training } = configure(cycle);
+
+			await enter(session);
+			await discarded(clashes, { ...DISCARD, clash: { entity: 'cycle', clientRef: 'cycle-1' } });
+
+			expect(training.load).toHaveBeenCalled();
+			expect(cycle.nextItem).toHaveBeenCalledTimes(2);
+		});
+
+		it('keeps the exercise half played when the run starts again', async () => {
+			const { session, attempts, clashes } = configure(createCycle());
+
+			await enter(session);
+			vi.advanceTimersByTime(2000);
+			await discarded(clashes, DISCARD);
+
+			expect(attempts.drafts.get('item-1')).toMatchObject({ durationMs: OPENING + 2000 });
+		});
+
+		it('starts afresh on the next visit when the clash came while away', async () => {
+			const cycle = createCycle();
+			const { session, run, clashes, training } = configure(cycle);
+
+			await enter(session);
+			session.close();
+			await discarded(clashes, DISCARD);
+
+			expect(training.load).not.toHaveBeenCalled();
+			expect(run.current()).toBeNull();
+
+			await enter(session);
+
+			expect(cycle.nextItem).toHaveBeenCalledTimes(2);
 		});
 	});
 });

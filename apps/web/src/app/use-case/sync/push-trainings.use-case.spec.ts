@@ -1,11 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import type { PushTrainingResult, SyncEntity } from '@chesspecker/api-definitions';
+import type { PushTrainingResult, SyncClash, SyncEntity } from '@chesspecker/api-definitions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import {
+	AdoptOutcome,
+	AdoptServerTreeUseCase,
+} from '@app/use-case/sync/adopt-server-tree.use-case';
 import {
 	BuildTrainingPushUseCase,
 	TrainingTreePush,
@@ -35,6 +39,7 @@ interface Options {
 	readonly send?: () => Promise<PushTrainingResult>;
 	readonly settled?: SyncConfirmCount;
 	readonly refused?: SyncConfirmCount;
+	readonly adopted?: AdoptOutcome;
 }
 
 function emptyManifest(): SyncManifest {
@@ -135,6 +140,13 @@ function configure(options: Options = {}) {
 			return Promise.resolve(options.refused ?? { confirmed: 0, rejected: 1 });
 		}),
 	};
+	const adopt = {
+		execute: vi.fn((_trainingUuid: string, _clash?: SyncClash) => {
+			calls.push('adopt');
+
+			return Promise.resolve(options.adopted ?? 'adopted');
+		}),
+	};
 
 	TestBed.configureTestingModule({
 		providers: [
@@ -145,6 +157,7 @@ function configure(options: Options = {}) {
 			{ provide: ConfirmPushUseCase, useValue: confirmPush },
 			{ provide: RejectPushUseCase, useValue: rejectPush },
 			{ provide: OrphanRepairUseCase, useValue: { execute: vi.fn(() => Promise.resolve(0)) } },
+			{ provide: AdoptServerTreeUseCase, useValue: adopt },
 		],
 	});
 
@@ -156,6 +169,7 @@ function configure(options: Options = {}) {
 		rekey,
 		confirmPush,
 		rejectPush,
+		adopt,
 		push: TestBed.inject(PushTrainingsUseCase),
 	};
 }
@@ -254,6 +268,53 @@ describe('PushTrainingsUseCase', () => {
 		});
 	});
 
+	describe('when another device uploaded first', () => {
+		const clash: SyncClash = { entity: 'cycle', clientRef: 'local-cycle' };
+
+		it('adopts what the server holds, naming the row that clashed', async () => {
+			const { push, adopt, rejectPush, confirmPush, rekey } = configure({
+				send: () => Promise.reject(answeredWith(409, { clash })),
+			});
+
+			await expect(push.execute()).resolves.toMatchObject({
+				confirmed: 0,
+				rejected: 0,
+				interrupted: false,
+			});
+			expect(adopt.execute).toHaveBeenCalledWith(TRAINING, clash);
+			expect(rejectPush.execute).not.toHaveBeenCalled();
+			expect(confirmPush.execute).not.toHaveBeenCalled();
+			expect(rekey.execute).not.toHaveBeenCalled();
+		});
+
+		it('adopts it too when the safety net answers without naming the row', async () => {
+			const { push, adopt } = configure({ send: () => Promise.reject(answeredWith(409)) });
+
+			await push.execute();
+
+			expect(adopt.execute).toHaveBeenCalledWith(TRAINING, undefined);
+		});
+
+		it('does not try the same request again', async () => {
+			const { push, remote } = configure({
+				send: () => Promise.reject(answeredWith(409, { clash })),
+			});
+
+			await push.execute();
+
+			expect(remote.pushTraining).toHaveBeenCalledTimes(1);
+		});
+
+		it('leaves the pass cut when the tree up there could not come down', async () => {
+			const { push } = configure({
+				send: () => Promise.reject(answeredWith(409, { clash })),
+				adopted: 'unreachable',
+			});
+
+			await expect(push.execute()).resolves.toMatchObject({ interrupted: true });
+		});
+	});
+
 	describe('when the server refuses the tree', () => {
 		it('marks everything that travelled with the reason it came back with', async () => {
 			const { push, rejectPush, rekey } = configure({
@@ -272,11 +333,11 @@ describe('PushTrainingsUseCase', () => {
 		});
 
 		it('falls back to the status when the answer carries no reason', async () => {
-			const { push, rejectPush } = configure({ send: () => Promise.reject(answeredWith(409)) });
+			const { push, rejectPush } = configure({ send: () => Promise.reject(answeredWith(413)) });
 
 			await push.execute();
 
-			expect(rejectPush.execute).toHaveBeenCalledWith(expect.anything(), 'HTTP 409');
+			expect(rejectPush.execute).toHaveBeenCalledWith(expect.anything(), 'HTTP 413');
 		});
 
 		it('does not try the same request again', async () => {

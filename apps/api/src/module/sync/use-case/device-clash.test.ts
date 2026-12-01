@@ -1,13 +1,13 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import type {
 	PushCalibrationRoundNodeParsed,
 	PushCycleItemNodeParsed,
 	PushCycleNodeParsed,
+	PushGoalNodeParsed,
 	PushTrainingNodeParsed,
 	PushTrainingPuzzleNodeParsed,
 	PushTrainingResult,
+	SyncClash,
 	SyncEntity,
-	SyncRejection,
 } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
@@ -23,9 +23,11 @@ import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
+import { TrainingGoal } from '../../training/training-goal.entity';
 import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { User } from '../../user/user.entity';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncModule } from '../sync.module';
 import {
 	BORN,
@@ -134,8 +136,28 @@ function slot(
 	return { ...name, trainingPuzzleRef, position, attempts: [], ...over };
 }
 
-function clash(entity: SyncEntity, clientRef: string): SyncRejection {
-	return { clientRef, entity, reason: SYNC_CLASH_REASON };
+function goal(clientRef: string): PlainNode<PushGoalNodeParsed> {
+	return { ...born(clientRef), puzzlesPerDay: 20 };
+}
+
+function clash(entity: SyncEntity, clientRef: string): SyncClash {
+	return { entity, clientRef };
+}
+
+async function expectClash(
+	pushed: Promise<PushTrainingResult>,
+	expected: SyncClash,
+): Promise<void> {
+	await expect(pushed).rejects.toBeInstanceOf(SyncClashException);
+	await expect(pushed).rejects.toHaveProperty('clash', expected);
+}
+
+function refusedClashes(results: readonly PromiseSettledResult<PushTrainingResult>[]): SyncClash[] {
+	return results.flatMap((result) =>
+		'rejected' === result.status && result.reason instanceof SyncClashException
+			? [result.reason.clash]
+			: [],
+	);
 }
 
 describe('two devices pushing from the same uploaded point', () => {
@@ -169,9 +191,7 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			await push(newTraining(first));
 
-			const result = await push(newTraining(second));
-
-			expect(result.rejected).toStrictEqual([clash('training', second)]);
+			await expectClash(push(newTraining(second)), clash('training', second));
 			await expect(entityManager.fork().count(Training, {})).resolves.toBe(1);
 		});
 
@@ -179,8 +199,11 @@ describe('two devices pushing from the same uploaded point', () => {
 			const first = uuid();
 			const second = uuid();
 
-			const results = await Promise.all([push(newTraining(first)), push(newTraining(second))]);
-			const refused = results.flatMap((result) => result.rejected);
+			const results = await Promise.allSettled([
+				push(newTraining(first)),
+				push(newTraining(second)),
+			]);
+			const refused = refusedClashes(results);
 
 			expect(refused).toHaveLength(1);
 			expect([clash('training', first), clash('training', second)]).toContainEqual(refused[0]);
@@ -201,16 +224,18 @@ describe('two devices pushing from the same uploaded point', () => {
 				}),
 			);
 
-			const result = await push(
+			const refused = push(
 				onTraining(base, training, {
 					status: TrainingStatus.Cancelled,
 					finishedReason: TrainingFinishedReason.Cancelled,
 					finishedAt: CLOSED,
 				}),
 			);
+
+			await expectClash(refused, clash('training', training));
+
 			const stored = await entityManager.fork().findOneOrFail(Training, { clientRef: training });
 
-			expect(result.rejected).toStrictEqual([clash('training', training)]);
 			expect(stored.status).toStrictEqual(TrainingStatus.Finished);
 			expect(stored.finishedReason).toStrictEqual(TrainingFinishedReason.Completed);
 		});
@@ -225,11 +250,9 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			await push(onTraining(base, training, { puzzles: [setEntry(first, SET_PUZZLE)] }));
 
-			const result = await push(
-				onTraining(base, training, { puzzles: [setEntry(second, SET_PUZZLE)] }),
-			);
+			const refused = push(onTraining(base, training, { puzzles: [setEntry(second, SET_PUZZLE)] }));
 
-			expect(result.rejected).toStrictEqual([clash('trainingPuzzle', second)]);
+			await expectClash(refused, clash('trainingPuzzle', second));
 			await expect(entityManager.fork().count(TrainingPuzzle, {})).resolves.toBe(1);
 		});
 	});
@@ -253,14 +276,14 @@ describe('two devices pushing from the same uploaded point', () => {
 				}),
 			);
 
-			const result = await push(
+			const refused = push(
 				onTraining(base, training, {
 					status: TrainingStatus.Calibrating,
 					rounds: [round(born(second), 2, { rating: 1600 })],
 				}),
 			);
 
-			expect(result.rejected).toStrictEqual([clash('calibrationRound', second)]);
+			await expectClash(refused, clash('calibrationRound', second));
 			await expect(entityManager.fork().count(TrainingCalibrationRound, {})).resolves.toBe(2);
 		});
 	});
@@ -285,14 +308,16 @@ describe('two devices pushing from the same uploaded point', () => {
 				}),
 			);
 
-			const result = await push(
+			const refused = push(
 				onTraining(base, training, {
 					cycles: [cycle(born(second), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
 				}),
 			);
+
+			await expectClash(refused, clash('cycle', second));
+
 			const em = entityManager.fork();
 
-			expect(result.rejected).toStrictEqual([clash('cycle', second)]);
 			await expect(em.count(TrainingCycle, {})).resolves.toBe(1);
 			await expect(em.count(TrainingCycleItem, {})).resolves.toBe(1);
 		});
@@ -329,13 +354,13 @@ describe('two devices pushing from the same uploaded point', () => {
 				}),
 			);
 
-			const result = await push(
+			const refused = push(
 				onTraining(base, training, {
 					cycles: [cycle(born(second), 3, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
 				}),
 			);
 
-			expect(result.rejected).toStrictEqual([clash('cycle', second)]);
+			await expectClash(refused, clash('cycle', second));
 			await expect(entityManager.fork().count(TrainingCycle, {})).resolves.toBe(2);
 		});
 	});
@@ -370,9 +395,7 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			await push(resumed(first));
 
-			const result = await push(resumed(second));
-
-			expect(result.rejected).toStrictEqual([clash('cycleItem', second)]);
+			await expectClash(push(resumed(second)), clash('cycleItem', second));
 			await expect(entityManager.fork().count(TrainingCycleItem, {})).resolves.toBe(2);
 		});
 	});
@@ -413,9 +436,7 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			await push(solved(first));
 
-			const result = await push(solved(second));
-
-			expect(result.rejected).toStrictEqual([clash('attempt', second)]);
+			await expectClash(push(solved(second)), clash('attempt', second));
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
 		});
 
@@ -424,8 +445,8 @@ describe('two devices pushing from the same uploaded point', () => {
 			const second = uuid();
 			const solved = await solvingCycleSlot();
 
-			const results = await Promise.all([push(solved(first)), push(solved(second))]);
-			const refused = results.flatMap((result) => result.rejected);
+			const results = await Promise.allSettled([push(solved(first)), push(solved(second))]);
+			const refused = refusedClashes(results);
 
 			expect(refused).toHaveLength(1);
 			expect([clash('attempt', first), clash('attempt', second)]).toContainEqual(refused[0]);
@@ -460,10 +481,46 @@ describe('two devices pushing from the same uploaded point', () => {
 
 			await push(solved(first));
 
-			const result = await push(solved(second));
-
-			expect(result.rejected).toStrictEqual([clash('attempt', second)]);
+			await expectClash(push(solved(second)), clash('attempt', second));
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
+		});
+	});
+
+	describe('when the refused request carried more than what clashed', () => {
+		it('keeps nothing of it', async () => {
+			const training = uuid();
+			const exercise = uuid();
+			const first = uuid();
+			const second = uuid();
+			const base = await push(
+				newTraining(training, {
+					status: TrainingStatus.Running,
+					puzzles: [setEntry(exercise, SET_PUZZLE)],
+				}),
+			);
+			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
+
+			await push(
+				onTraining(base, training, {
+					cycles: [cycle(born(first), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
+				}),
+			);
+
+			const refused = push(
+				onTraining(base, training, {
+					goals: [goal(uuid())],
+					puzzles: [setEntry(uuid(), SPARE_PUZZLE)],
+					cycles: [cycle(born(second), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
+				}),
+			);
+
+			await expectClash(refused, clash('cycle', second));
+
+			const em = entityManager.fork();
+
+			await expect(em.count(TrainingGoal, {})).resolves.toBe(0);
+			await expect(em.count(TrainingPuzzle, {})).resolves.toBe(1);
+			await expect(em.count(TrainingCycle, {})).resolves.toBe(1);
 		});
 	});
 });

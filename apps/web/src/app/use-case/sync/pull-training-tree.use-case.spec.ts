@@ -12,16 +12,25 @@ import {
 } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TrainingGoalRow } from '@app/repository/definition/training-schema.interface';
+import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
+import {
+	CycleItemRow,
+	TrainingCycleRow,
+	TrainingGoalRow,
+	TrainingRow,
+} from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
+import { born } from '@app/util/sync/local-record';
 
 const RECEIVED = '2026-11-20T10:00:00.000Z';
 
 const LOCAL = new Date('2026-11-19T10:00:00.000Z');
+
+const SYNCED = new Date('2026-11-19T11:00:00.000Z');
 
 const NO_REMAP = {
 	training: {},
@@ -83,6 +92,59 @@ function tree(over: Partial<SyncTrainingTree> = {}): SyncTrainingTree {
 		],
 		puzzles: [apiPuzzle('AAA11')],
 		...over,
+	};
+}
+
+function uploadedTraining(over: Partial<TrainingRow> = {}): TrainingRow {
+	return {
+		uuid: 'server-training',
+		status: 'running',
+		createdAt: LOCAL,
+		updatedAt: LOCAL,
+		syncedAt: SYNCED,
+		...over,
+	};
+}
+
+function localCycle(): TrainingCycleRow {
+	return born<TrainingCycleRow>({
+		uuid: 'local-cycle',
+		trainingUuid: 'server-training',
+		index: 1,
+		status: 'running',
+		createdAt: LOCAL,
+		updatedAt: LOCAL,
+	});
+}
+
+function localItem(): CycleItemRow {
+	return born<CycleItemRow>({
+		uuid: 'local-item',
+		cycleUuid: 'local-cycle',
+		trainingPuzzleUuid: 'set-1',
+		lichessId: 'AAA11',
+		position: 0,
+		createdAt: LOCAL,
+		updatedAt: LOCAL,
+	});
+}
+
+function draftOn(cycleItemUuid: string): AttemptDraftRow {
+	return {
+		slotId: cycleItemUuid,
+		uuid: `draft-${cycleItemUuid}`,
+		trainingUuid: 'server-training',
+		kind: 'cycle',
+		cycleItemUuid,
+		puzzleUuid: 'puzzle-AAA11',
+		lichessId: 'AAA11',
+		durationMs: 3000,
+		record: [],
+		freePlayRuns: [],
+		hintUsed: false,
+		mistakeCount: 0,
+		createdAt: LOCAL,
+		updatedAt: LOCAL,
 	};
 }
 
@@ -208,7 +270,10 @@ describe('PullTrainingTreeUseCase', () => {
 		it('writes every node of the tree and answers how many rows it wrote', async () => {
 			const { repository, useCase } = configure(tree());
 
-			await expect(useCase.execute('server-training')).resolves.toBe(7);
+			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
+				rows: 7,
+				discarded: [],
+			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toMatchObject({
 				trainingUuid: 'server-training',
 				puzzlesPerDay: 10,
@@ -223,7 +288,7 @@ describe('PullTrainingTreeUseCase', () => {
 		it('skips a set entry whose puzzle did not come with the tree', async () => {
 			const { repository, useCase } = configure(tree({ puzzles: [] }));
 
-			await expect(useCase.execute('server-training')).resolves.toBe(6);
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({ rows: 6 });
 			await expect(repository.find('trainingPuzzle', 'set-1')).resolves.toBeUndefined();
 		});
 
@@ -240,8 +305,151 @@ describe('PullTrainingTreeUseCase', () => {
 
 			await repository.upsert('trainingGoal', pending);
 
-			await expect(useCase.execute('server-training')).resolves.toBe(6);
+			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
+				rows: 6,
+				discarded: [],
+			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toEqual(pending);
+		});
+	});
+
+	describe('when a partial tree takes a slot this device still has pending', () => {
+		it('asks again for the whole tree before writing anything', async () => {
+			const { remote, repository, useCase } = configure(tree());
+
+			await repository.upsert('training', uploadedTraining());
+			await repository.upsert('cycle', localCycle());
+
+			await useCase.execute('server-training', RECEIVED);
+
+			expect(remote.getTrainingTree).toHaveBeenCalledTimes(2);
+			expect(remote.getTrainingTree).toHaveBeenLastCalledWith('/training/:uuid', {
+				path: { uuid: 'server-training' },
+				query: {},
+				cancellable: false,
+			});
+		});
+	});
+
+	describe('when the tree takes a slot this device still has pending', () => {
+		let context: ReturnType<typeof configure>;
+
+		beforeEach(async () => {
+			context = configure(tree());
+
+			await context.repository.upsert('training', uploadedTraining());
+			await context.repository.upsert('cycle', localCycle());
+			await context.repository.upsert('cycleItem', localItem());
+		});
+
+		it('keeps one row per slot, the one the server holds', async () => {
+			await context.useCase.execute('server-training');
+
+			const cycles = await context.repository.listBy('cycle', 'trainingUuid', 'server-training');
+
+			expect(cycles.map((cycle) => cycle.uuid)).toEqual(['cycle-1']);
+			await expect(context.repository.find('cycleItem', 'local-item')).resolves.toBeUndefined();
+		});
+
+		it('says which training lost what it had pending', async () => {
+			await expect(context.useCase.execute('server-training')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'server-training', startedAt: new Date(RECEIVED) }],
+			});
+		});
+
+		it('lets the copy up there win over a row this device had uploaded and changed', async () => {
+			await context.repository.upsert(
+				'training',
+				uploadedTraining({ status: 'finished', pendingSince: LOCAL }),
+			);
+
+			await context.useCase.execute('server-training');
+
+			const training = await context.repository.find('training', 'server-training');
+
+			expect(training?.status).toBe('running');
+			expect(training?.pendingSince).toBeUndefined();
+		});
+
+		it('drops the draft of a slot that went away and keeps the rest', async () => {
+			await context.repository.upsert('attemptDraft', draftOn('local-item'));
+			await context.repository.upsert('attemptDraft', draftOn('item-1'));
+
+			await context.useCase.execute('server-training');
+
+			await expect(context.repository.find('attemptDraft', 'local-item')).resolves.toBeUndefined();
+			await expect(context.repository.find('attemptDraft', 'item-1')).resolves.toBeDefined();
+		});
+	});
+
+	describe('when it is told to discard whatever is pending', () => {
+		it('discards it though no slot was taken', async () => {
+			const { repository, useCase } = configure(tree({ cycles: [] }));
+
+			await repository.upsert('training', uploadedTraining());
+			await repository.upsert('cycle', localCycle());
+
+			await expect(useCase.execute('server-training', undefined, 'always')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'server-training' }],
+			});
+			await expect(repository.find('cycle', 'local-cycle')).resolves.toBeUndefined();
+		});
+	});
+
+	describe('when an active training comes down', () => {
+		it('drops another active one never uploaded from here, and says so', async () => {
+			const { repository, useCase } = configure(tree());
+			const rival = born<TrainingRow>({
+				uuid: 'local-training',
+				status: 'calibrating',
+				createdAt: LOCAL,
+				updatedAt: LOCAL,
+			});
+
+			await repository.upsert('training', rival);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'local-training', startedAt: LOCAL }],
+			});
+			await expect(repository.find('training', 'local-training')).resolves.toBeUndefined();
+		});
+
+		it('leaves it alone while the end of the one coming down is still to go up', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await repository.upsert(
+				'training',
+				uploadedTraining({ status: 'cancelled', pendingSince: LOCAL }),
+			);
+			await repository.upsert(
+				'training',
+				born<TrainingRow>({
+					uuid: 'local-training',
+					status: 'calibrating',
+					createdAt: LOCAL,
+					updatedAt: LOCAL,
+				}),
+			);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({ discarded: [] });
+			await expect(repository.find('training', 'local-training')).resolves.toBeDefined();
+		});
+
+		it('leaves alone one that is already finished', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await repository.upsert(
+				'training',
+				born<TrainingRow>({
+					uuid: 'local-training',
+					status: 'finished',
+					createdAt: LOCAL,
+					updatedAt: LOCAL,
+				}),
+			);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({ discarded: [] });
+			await expect(repository.find('training', 'local-training')).resolves.toBeDefined();
 		});
 	});
 });

@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, effect, inject } from '@angular/core';
+import { DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
 import { patchState } from '@ngrx/signals';
 
 import { AttemptDraft, AttemptIdentity } from '@app/definition/attempt-draft.type';
@@ -15,6 +15,7 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { ActivityStore } from '@app/store/activity.store';
 import { PageLoadStore } from '@app/store/page-load.store';
+import { SyncClashStore } from '@app/store/sync-clash.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { SolvedAttempt } from '@app/use-case/list-training-history.use-case';
@@ -36,6 +37,7 @@ export class TrainingSolveSession {
 	private readonly sealAttemptUseCase = inject(SealAttemptUseCase);
 	private readonly activity = inject(ActivityStore);
 	private readonly sync = inject(SyncStore);
+	private readonly clashes = inject(SyncClashStore);
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly timer = new SolveTimer(() => {
 		void this.flush();
@@ -43,9 +45,12 @@ export class TrainingSolveSession {
 
 	private slot: TrainingRunSlot | undefined;
 	private gradedUuid: string | undefined;
+	private sealedUuid: string | undefined;
 	private draft: AttemptDraft | undefined;
 	private isReviewing = false;
+	private isShown = false;
 	private suspended: SuspendedBoard | undefined;
+	private handledDiscard = this.clashes.last()?.id ?? 0;
 
 	constructor() {
 		effect(() => {
@@ -62,6 +67,19 @@ export class TrainingSolveSession {
 			}
 		});
 
+		effect(() => {
+			const notice = this.clashes.last();
+
+			if (null === notice || notice.id <= this.handledDiscard) {
+				return;
+			}
+
+			this.handledDiscard = notice.id;
+			untracked(() => {
+				void this.onDiscard(notice.isOnScreen);
+			});
+		});
+
 		inject(DestroyRef).onDestroy(() => {
 			this.pause();
 		});
@@ -76,6 +94,8 @@ export class TrainingSolveSession {
 	 * mid-beat: a rewind left standing would be run again as if just asked for.
 	 */
 	async open(): Promise<void> {
+		this.isShown = true;
+
 		if (this.isReviewing) {
 			this.leaveSolved();
 
@@ -83,6 +103,7 @@ export class TrainingSolveSession {
 		}
 
 		if (undefined !== this.slot && !this.run.isDone()) {
+			this.clashes.show(this.sealedUuid ?? null);
 			this.resume();
 			this.board.replayLastMove();
 
@@ -95,14 +116,29 @@ export class TrainingSolveSession {
 			await this.training.load();
 		}
 
-		const active = this.training.active();
+		await this.beginActive();
+	}
 
-		if (null !== active) {
-			await this.run.begin(active);
-		}
+	close(): void {
+		this.isShown = false;
+		this.clashes.show(null);
+		this.pause();
+	}
+
+	async restart(): Promise<void> {
+		this.timer.pause();
+		this.board.pauseClock();
+		await this.flush();
+		this.isReviewing = false;
+		this.suspended = undefined;
+		this.discard();
+		await this.training.load();
+		await this.beginActive();
 	}
 
 	showSolved(entry: SolvedAttempt): void {
+		this.clashes.show(null);
+
 		if (!this.isReviewing) {
 			this.suspended = this.captureBoard();
 			this.pause();
@@ -128,6 +164,7 @@ export class TrainingSolveSession {
 			return;
 		}
 
+		this.clashes.show(this.sealedUuid ?? null);
 		this.board.setPuzzles([PuzzleMapper.toPuzzle(slot.puzzle)]);
 
 		if (undefined !== suspended) {
@@ -173,11 +210,37 @@ export class TrainingSolveSession {
 		};
 	}
 
+	private async onDiscard(isOnScreen: boolean): Promise<void> {
+		if (isOnScreen) {
+			this.run.markSolvedElsewhere();
+
+			return;
+		}
+
+		if (this.isShown) {
+			await this.restart();
+
+			return;
+		}
+
+		this.discard();
+	}
+
+	private async beginActive(): Promise<void> {
+		const active = this.training.active();
+
+		if (null !== active) {
+			await this.run.begin(active);
+		}
+	}
+
 	private discard(): void {
 		this.slot = undefined;
 		this.gradedUuid = undefined;
+		this.sealedUuid = undefined;
 		this.draft = undefined;
 		this.timer.pause();
+		this.clashes.show(null);
 		this.run.reset();
 	}
 
@@ -201,6 +264,8 @@ export class TrainingSolveSession {
 
 		this.slot = slot;
 		this.draft = undefined;
+		this.sealedUuid = undefined;
+		this.clashes.show(null);
 		this.board.setPuzzles([PuzzleMapper.toPuzzle(slot.puzzle)]);
 		this.timer.start();
 
@@ -348,6 +413,7 @@ export class TrainingSolveSession {
 	 * sealed, the game on screen may already be the next one.
 	 */
 	private async submit(closure: TrainingAttemptRecord['closure'], solved: boolean): Promise<void> {
+		const slot = this.slot;
 		const draft = this.draft;
 		const timing = this.timer.stop();
 		const attempt: TrainingAttemptRecord = {
@@ -372,10 +438,23 @@ export class TrainingSolveSession {
 			void this.activity.refresh();
 		}
 
+		if (slot !== this.slot) {
+			return;
+		}
+
+		this.showSealed(draft?.uuid);
 		await this.run.grade(attempt);
 
 		// Uploaded as soon as it is sealed: training is exactly when a device loses battery.
 		void this.sync.push();
+	}
+
+	private showSealed(attemptUuid: string | undefined): void {
+		this.sealedUuid = attemptUuid;
+
+		if (undefined !== attemptUuid && this.isShown && !this.isReviewing) {
+			this.clashes.show(attemptUuid);
+		}
 	}
 
 	/**

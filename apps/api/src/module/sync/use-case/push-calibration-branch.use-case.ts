@@ -11,6 +11,7 @@ import { TrainingCalibrationPuzzle } from '../../training/training-calibration-p
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -62,9 +63,7 @@ export class PushCalibrationBranchUseCase {
 		}
 
 		if (!context.slots.claim(SyncSlot.round(node.index))) {
-			context.outcome.clash('calibrationRound', node);
-
-			return undefined;
+			throw new SyncClashException('calibrationRound', node);
 		}
 
 		return claimSyncRow(context, 'calibrationRound', node, this.buildRound(training, node));
@@ -81,9 +80,7 @@ export class PushCalibrationBranchUseCase {
 		const transition = syncTransition(ROUND_STEPS, existing.outcome, outcome);
 
 		if (belongsHere && 'clash' === transition) {
-			context.outcome.clash('calibrationRound', node);
-
-			return undefined;
+			throw new SyncClashException('calibrationRound', node);
 		}
 
 		const reused = reuseSyncRow(
@@ -169,9 +166,7 @@ export class PushCalibrationBranchUseCase {
 		const position = SyncSlot.dealtPosition(round.uuid, node.position);
 
 		if (!context.slots.claim(position, SyncSlot.dealtPuzzle(round.uuid, puzzle.uuid))) {
-			context.outcome.clash('calibrationPuzzle', node);
-
-			return;
+			throw new SyncClashException('calibrationPuzzle', node);
 		}
 
 		const dealt = this.applySyncTimestampsUseCase.execute(

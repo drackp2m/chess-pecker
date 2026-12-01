@@ -1,5 +1,9 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
-import type { PushCycleNodeParsed, PushTrainingResult } from '@chesspecker/api-definitions';
+import type {
+	PushCycleNodeParsed,
+	PushTrainingResult,
+	SyncClash,
+	SyncEntity,
+} from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
@@ -47,6 +51,10 @@ function unplayed(node: CycleNode): CycleNode {
 
 function next(node: CycleNode): CycleNode {
 	return { ...node, clientRef: uuid(), index: node.index + 1, items: [] };
+}
+
+function clashOn(entity: SyncEntity, clientRef: string): SyncClash {
+	return { entity, clientRef };
 }
 
 function indexSet(entries: readonly TrainingPuzzle[]): Map<string, TrainingPuzzle> {
@@ -151,23 +159,23 @@ describe('PushCycleBranchUseCase', () => {
 			clientRef: uuid(),
 			items: node.items.map((item) => ({ ...item, clientRef: uuid(), attempts: [] })),
 		};
-		const result = await pushCycles(refs, [late]);
 
-		expect(result.rejected).toStrictEqual([
-			{ clientRef: late.clientRef, entity: 'cycle', reason: SYNC_CLASH_REASON },
-		]);
+		await expect(pushCycles(refs, [late])).rejects.toHaveProperty(
+			'clash',
+			clashOn('cycle', late.clientRef),
+		);
 		await expect(countItems(refs)).resolves.toStrictEqual(1);
 	});
 
 	it('refuses a new cycle while another one is still running up here', async () => {
 		await pushCycles(refs, [cycleNode(refs)]);
 
-		const late = next(cycleNode(refs));
-		const result = await pushCycles(refs, [late]);
+		const late = { ...next(cycleNode(refs)), clientRef: uuid() };
 
-		expect(result.rejected).toStrictEqual([
-			{ clientRef: late.clientRef, entity: 'cycle', reason: SYNC_CLASH_REASON },
-		]);
+		await expect(pushCycles(refs, [late])).rejects.toHaveProperty(
+			'clash',
+			clashOn('cycle', late.clientRef),
+		);
 		await expect(
 			entityManager.fork().count(TrainingCycle, { training: { clientRef: refs.training } }),
 		).resolves.toStrictEqual(1);
@@ -178,12 +186,10 @@ describe('PushCycleBranchUseCase', () => {
 			{ ...unplayed(cycleNode(refs)), status: TrainingCycleStatus.Cancelled },
 		]);
 
-		const result = await pushCycles(refs, [finished(cycleNode(refs))]);
-
-		expect(result.rejected).toStrictEqual([
-			{ clientRef: refs.cycle, entity: 'cycle', reason: SYNC_CLASH_REASON },
-		]);
-		expect(result.uuids.cycle).toStrictEqual({});
+		await expect(pushCycles(refs, [finished(cycleNode(refs))])).rejects.toHaveProperty(
+			'clash',
+			clashOn('cycle', refs.cycle),
+		);
 		expect((await storedCycle(refs.cycle)).status).toStrictEqual(TrainingCycleStatus.Cancelled);
 		await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toStrictEqual(0);
 	});
@@ -222,11 +228,11 @@ describe('PushCycleBranchUseCase', () => {
 		const slotRef = uuid();
 		const node = cycleNode(refs);
 		const late = { ...node, items: node.items.map((item) => ({ ...item, clientRef: slotRef })) };
-		const result = await pushCycles(refs, [late]);
 
-		expect(result.rejected).toStrictEqual([
-			{ clientRef: slotRef, entity: 'cycleItem', reason: SYNC_CLASH_REASON },
-		]);
+		await expect(pushCycles(refs, [late])).rejects.toHaveProperty(
+			'clash',
+			clashOn('cycleItem', slotRef),
+		);
 		await expect(countItems(refs)).resolves.toStrictEqual(1);
 		await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toStrictEqual(0);
 	});

@@ -327,6 +327,17 @@ export interface SyncRejection {
 
 export const SYNC_CLASH_REASON = 'another device uploaded first';
 
+export interface SyncClash {
+	readonly entity: SyncEntity;
+	readonly clientRef?: string;
+}
+
+export interface SyncClashResponse {
+	readonly message: typeof SYNC_CLASH_REASON;
+	readonly statusCode: 409;
+	readonly clash: SyncClash;
+}
+
 export const SYNC_SCHEMA_VERSION = 1;
 
 export const SYNC_SCHEMA_HEADER = 'X-Sync-Schema';

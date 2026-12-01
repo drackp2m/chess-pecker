@@ -1,8 +1,9 @@
-import type { SyncEntity, SyncRejection } from '@chesspecker/api-definitions';
+import type { SyncClash, SyncEntity, SyncRejection } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { MockProxy, mock } from 'vitest-mock-extended';
 
 import { Puzzle } from '../../puzzle/puzzle.entity';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
 import { SyncRowIndex } from '../util/sync-row-index';
@@ -64,4 +65,18 @@ export function kept(harness: PushHarness, entity: SyncEntity): Record<string, s
 
 export function rejected(harness: PushHarness): readonly SyncRejection[] {
 	return harness.context.outcome.toResult().rejected;
+}
+
+export function thrownClash(run: () => unknown): SyncClash | undefined {
+	try {
+		run();
+	} catch (error) {
+		if (error instanceof SyncClashException) {
+			return error.clash;
+		}
+
+		throw error;
+	}
+
+	return undefined;
 }

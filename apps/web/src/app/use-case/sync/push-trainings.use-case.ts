@@ -1,10 +1,11 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { PushTrainingResult } from '@chesspecker/api-definitions';
+import type { PushTrainingResult, SyncClash } from '@chesspecker/api-definitions';
 
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { AdoptServerTreeUseCase } from '@app/use-case/sync/adopt-server-tree.use-case';
 import {
 	BuildTrainingPushUseCase,
 	TrainingTreePush,
@@ -15,6 +16,7 @@ import { RejectPushUseCase } from '@app/use-case/sync/reject-push.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
 import { HttpError } from '@app/util/http-error';
 import { NOTHING_SETTLED, SyncConfirmCount, addSettled } from '@app/util/sync/push-settlement';
+import { readSyncClash } from '@app/util/sync/sync-clash';
 
 export interface SyncPushReport {
 	readonly confirmed: number;
@@ -28,6 +30,7 @@ export interface SyncPushReport {
 type PushAnswer =
 	| { readonly kind: 'answered'; readonly result: PushTrainingResult }
 	| { readonly kind: 'refused'; readonly reason: string }
+	| { readonly kind: 'clash'; readonly clash: SyncClash | undefined }
 	| { readonly kind: 'outdated' }
 	| { readonly kind: 'unreachable' };
 
@@ -47,7 +50,7 @@ interface PushPass extends PushOutcome {
  * and retrying it would spin in place forever. A 413 is one of them: with the byte budget the
  * tree already fits, so being over the ceiling means one row is too big on its own.
  */
-const REFUSING_STATUS = new Set([400, 403, 409, 413, 422]);
+const REFUSING_STATUS = new Set([400, 403, 413, 422]);
 
 /**
  * Everything written here and not up there, pushed on its own. The unit is a training's tree,
@@ -64,6 +67,7 @@ export class PushTrainingsUseCase {
 	private readonly confirmPushUseCase = inject(ConfirmPushUseCase);
 	private readonly rejectPushUseCase = inject(RejectPushUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
+	private readonly adoptServerTreeUseCase = inject(AdoptServerTreeUseCase);
 
 	async execute(): Promise<SyncPushReport> {
 		let settled = NOTHING_SETTLED;
@@ -130,6 +134,10 @@ export class PushTrainingsUseCase {
 	private async pushOnce(push: TrainingTreePush): Promise<PushPass> {
 		const answer = await this.send(push);
 
+		if ('clash' === answer.kind) {
+			return this.adopt(push, answer.clash);
+		}
+
 		if ('unreachable' === answer.kind || 'outdated' === answer.kind) {
 			return {
 				settled: NOTHING_SETTLED,
@@ -157,6 +165,17 @@ export class PushTrainingsUseCase {
 		};
 	}
 
+	private async adopt(push: TrainingTreePush, clash: SyncClash | undefined): Promise<PushPass> {
+		const outcome = await this.adoptServerTreeUseCase.execute(push.trainingUuid, clash);
+
+		return {
+			settled: NOTHING_SETTLED,
+			interrupted: 'unreachable' === outcome,
+			outdated: false,
+			trainingUuid: undefined,
+		};
+	}
+
 	private async send(push: TrainingTreePush): Promise<PushAnswer> {
 		for (let attempt = 0; attempt <= SyncPolicy.retryBackoffMs.length; attempt += 1) {
 			try {
@@ -164,14 +183,10 @@ export class PushTrainingsUseCase {
 
 				return { kind: 'answered', result };
 			} catch (error) {
-				if (HttpError.hasStatus(error, HttpStatusCode.UpgradeRequired)) {
-					return { kind: 'outdated' };
-				}
+				const answer = toFinalAnswer(error);
 
-				const reason = toRefusal(error);
-
-				if (undefined !== reason) {
-					return { kind: 'refused', reason };
+				if (undefined !== answer) {
+					return answer;
 				}
 
 				const backoff = SyncPolicy.retryBackoffMs[attempt];
@@ -184,6 +199,20 @@ export class PushTrainingsUseCase {
 
 		return { kind: 'unreachable' };
 	}
+}
+
+function toFinalAnswer(error: unknown): PushAnswer | undefined {
+	if (HttpError.hasStatus(error, HttpStatusCode.UpgradeRequired)) {
+		return { kind: 'outdated' };
+	}
+
+	if (HttpError.hasStatus(error, HttpStatusCode.Conflict)) {
+		return { kind: 'clash', clash: readSyncClash(error) };
+	}
+
+	const reason = toRefusal(error);
+
+	return undefined === reason ? undefined : { kind: 'refused', reason };
 }
 
 function toRefusal(error: unknown): string | undefined {

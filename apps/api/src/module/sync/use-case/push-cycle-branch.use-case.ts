@@ -8,6 +8,7 @@ import { TrainingCycle } from '../../training/training-cycle.entity';
 import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
+import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -64,9 +65,7 @@ export class PushCycleBranchUseCase {
 		}
 
 		if (context.slots.hasRunningCycle() || !context.slots.claim(SyncSlot.cycle(node.index))) {
-			context.outcome.clash('cycle', node);
-
-			return undefined;
+			throw new SyncClashException('cycle', node);
 		}
 
 		return this.claimCycle(context, training, node, setSize);
@@ -113,9 +112,7 @@ export class PushCycleBranchUseCase {
 		);
 
 		if (belongsHere && 'clash' === transition) {
-			context.outcome.clash('cycle', node);
-
-			return undefined;
+			throw new SyncClashException('cycle', node);
 		}
 
 		const reused = reuseSyncRow(context, 'cycle', node, existing, belongsHere, OTHER_TREE);
@@ -233,13 +230,11 @@ export class PushCycleBranchUseCase {
 		cycle: TrainingCycle,
 		node: PushCycleItemNodeParsed,
 		trainingPuzzle: TrainingPuzzle,
-	): TrainingCycleItem | undefined {
+	): TrainingCycleItem {
 		const position = SyncSlot.itemPosition(cycle.uuid, node.position);
 
 		if (!context.slots.claim(position, SyncSlot.itemExercise(cycle.uuid, trainingPuzzle.uuid))) {
-			context.outcome.clash('cycleItem', node);
-
-			return undefined;
+			throw new SyncClashException('cycleItem', node);
 		}
 
 		const item = this.applySyncTimestampsUseCase.execute(

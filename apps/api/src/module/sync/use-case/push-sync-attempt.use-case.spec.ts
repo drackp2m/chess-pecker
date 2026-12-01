@@ -1,4 +1,3 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
@@ -10,7 +9,14 @@ import { TrainingCalibrationRound } from '../../training/training-calibration-ro
 import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
-import { RECEIVED, kept, persisted, pushContext, rejected } from '../test/push-context.fixture';
+import {
+	RECEIVED,
+	kept,
+	persisted,
+	pushContext,
+	rejected,
+	thrownClash,
+} from '../test/push-context.fixture';
 import {
 	BORN,
 	CLOSED,
@@ -87,11 +93,11 @@ describe('PushSyncAttemptUseCase', () => {
 			slots: new SyncSlotIndex([SyncSlot.roundAttempt(round.uuid, puzzle.uuid)]),
 		});
 
-		useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, round, attemptNode(REF, SET_PUZZLE));
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: REF, entity: 'attempt', reason: SYNC_CLASH_REASON },
-		]);
+		expect(clash).toStrictEqual({ entity: 'attempt', clientRef: REF });
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
@@ -101,11 +107,11 @@ describe('PushSyncAttemptUseCase', () => {
 			slots: new SyncSlotIndex([SyncSlot.cycleAttempt(item.uuid)]),
 		});
 
-		useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+		const clash = thrownClash(() => {
+			useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+		});
 
-		expect(rejected(harness)).toStrictEqual([
-			{ clientRef: REF, entity: 'attempt', reason: SYNC_CLASH_REASON },
-		]);
+		expect(clash).toStrictEqual({ entity: 'attempt', clientRef: REF });
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
