@@ -9,12 +9,12 @@ describe('SyncSlotIndex', () => {
 		});
 
 		it('takes none of the slots when one of them is already taken', () => {
-			const slots = new SyncSlotIndex([SyncSlot.itemExercise('cycle', 'exercise')]);
+			const slots = new SyncSlotIndex([SyncSlot.dealtPuzzle('round', 'exercise')]);
 
 			expect(
-				slots.claim(SyncSlot.itemPosition('cycle', 0), SyncSlot.itemExercise('cycle', 'exercise')),
+				slots.claim(SyncSlot.dealtPosition('round', 0), SyncSlot.dealtPuzzle('round', 'exercise')),
 			).toBe(false);
-			expect(slots.claim(SyncSlot.itemPosition('cycle', 0))).toBe(true);
+			expect(slots.claim(SyncSlot.dealtPosition('round', 0))).toBe(true);
 		});
 
 		it('takes a free slot, which is no longer free afterwards', () => {
@@ -25,9 +25,9 @@ describe('SyncSlotIndex', () => {
 		});
 
 		it('tells apart the same position in two different cycles', () => {
-			const slots = new SyncSlotIndex([SyncSlot.itemPosition('cycle-1', 0)]);
+			const slots = new SyncSlotIndex([SyncSlot.cycleAttempt('cycle-1', 0)]);
 
-			expect(slots.claim(SyncSlot.itemPosition('cycle-2', 0))).toBe(true);
+			expect(slots.claim(SyncSlot.cycleAttempt('cycle-2', 0))).toBe(true);
 		});
 	});
 

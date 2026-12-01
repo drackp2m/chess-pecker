@@ -36,16 +36,9 @@ const syncNodeSchema = syncTimestampsSchema.extend({
 
 export type SyncNodeParsed = z.output<typeof syncNodeSchema>;
 
-/** The eight tables that sync, under the name they carry on both sides. */
+/** The six tables that sync, under the name they carry on both sides. */
 export type SyncEntity =
-	| 'training'
-	| 'trainingGoal'
-	| 'calibrationRound'
-	| 'calibrationPuzzle'
-	| 'trainingPuzzle'
-	| 'cycle'
-	| 'cycleItem'
-	| 'attempt';
+	'training' | 'trainingGoal' | 'calibrationRound' | 'calibrationPuzzle' | 'cycle' | 'attempt';
 
 /**
  * How a row is named in a push. `clientRef` is the uuid it was born with and the retry key;
@@ -64,9 +57,9 @@ export interface PushTrainingNode<TDate = string> extends SyncNode<TDate> {
 	status: TrainingStatus;
 	finishedReason?: TrainingFinishedReason;
 	finishedAt?: TDate;
+	set?: string[];
 	goals: PushGoalNode<TDate>[];
 	rounds: PushCalibrationRoundNode<TDate>[];
-	puzzles: PushTrainingPuzzleNode<TDate>[];
 	cycles: PushCycleNode<TDate>[];
 }
 
@@ -80,33 +73,29 @@ const pushGoalNodeSchema = syncNodeSchema.extend({
 
 export type PushGoalNodeParsed = z.output<typeof pushGoalNodeSchema>;
 
+const lichessIdSchema = z.string().min(1);
+
+const lichessIdListSchema = z.array(lichessIdSchema).min(1);
+
 const pushAttemptNodeSchema = syncNodeSchema.extend({
-	lichessId: z.string().min(1),
+	lichessId: lichessIdSchema,
 	...puzzleAttemptRecordSchema.shape,
 });
 
 export type PushAttemptNodeParsed = z.output<typeof pushAttemptNodeSchema>;
 
+const pushCycleAttemptNodeSchema = pushAttemptNodeSchema.extend({
+	position: z.number().int().nonnegative(),
+});
+
+export type PushCycleAttemptNodeParsed = z.output<typeof pushCycleAttemptNodeSchema>;
+
 const pushCalibrationPuzzleNodeSchema = syncNodeSchema.extend({
-	lichessId: z.string().min(1),
+	lichessId: lichessIdSchema,
 	position: z.number().int().nonnegative(),
 });
 
 export type PushCalibrationPuzzleNodeParsed = z.output<typeof pushCalibrationPuzzleNodeSchema>;
-
-const pushTrainingPuzzleNodeSchema = syncNodeSchema.extend({
-	lichessId: z.string().min(1),
-});
-
-export type PushTrainingPuzzleNodeParsed = z.output<typeof pushTrainingPuzzleNodeSchema>;
-
-const pushCycleItemNodeSchema = syncNodeSchema.extend({
-	trainingPuzzleRef: z.uuid(),
-	position: z.number().int().nonnegative(),
-	attempts: z.array(pushAttemptNodeSchema),
-});
-
-export type PushCycleItemNodeParsed = z.output<typeof pushCycleItemNodeSchema>;
 
 const pushCalibrationRoundNodeSchema = syncNodeSchema.extend({
 	index: z.number().int().min(1),
@@ -122,8 +111,8 @@ export type PushCalibrationRoundNodeParsed = z.output<typeof pushCalibrationRoun
 const pushCycleNodeSchema = syncNodeSchema.extend({
 	index: z.number().int().min(1),
 	status: z.enum(['running', 'finished', 'cancelled']),
-	itemCount: z.number().int().min(1),
-	items: z.array(pushCycleItemNodeSchema),
+	order: lichessIdListSchema.optional(),
+	attempts: z.array(pushCycleAttemptNodeSchema),
 });
 
 export type PushCycleNodeParsed = z.output<typeof pushCycleNodeSchema>;
@@ -135,9 +124,9 @@ export const pushTrainingNodeSchema = syncNodeSchema.extend({
 		.datetime()
 		.transform((value) => new Date(value))
 		.optional(),
+	set: lichessIdListSchema.optional(),
 	goals: z.array(pushGoalNodeSchema),
 	rounds: z.array(pushCalibrationRoundNodeSchema),
-	puzzles: z.array(pushTrainingPuzzleNodeSchema),
 	cycles: z.array(pushCycleNodeSchema),
 });
 
@@ -168,22 +157,11 @@ export interface PushCalibrationPuzzleNode<TDate = string> extends SyncNode<TDat
 	position: number;
 }
 
-export interface PushTrainingPuzzleNode<TDate = string> extends SyncNode<TDate> {
-	lichessId: string;
-}
-
 export interface PushCycleNode<TDate = string> extends SyncNode<TDate> {
 	index: number;
 	status: TrainingCycleStatus;
-	itemCount: number;
-	items: PushCycleItemNode<TDate>[];
-}
-
-export interface PushCycleItemNode<TDate = string> extends SyncNode<TDate> {
-	/** The `clientRef` of the set exercise it points at, or its uuid once that is up. */
-	trainingPuzzleRef: string;
-	position: number;
-	attempts: PushAttemptNode<TDate>[];
+	order?: string[];
+	attempts: PushCycleAttemptNode<TDate>[];
 }
 
 /**
@@ -199,6 +177,10 @@ export interface PushAttemptNode<TDate = string> extends SyncNode<TDate> {
 	mistakeCount: number;
 	record: PuzzleEvent[];
 	freePlayRuns: FreePlayRun[];
+}
+
+export interface PushCycleAttemptNode<TDate = string> extends PushAttemptNode<TDate> {
+	position: number;
 }
 
 export interface GetSyncTrainingTreeRequest<TDate = string> {
@@ -224,7 +206,6 @@ export interface SyncTrainingTree<TDate = string> {
 	readonly training: SyncTreeTrainingNode<TDate>;
 	readonly goals: readonly SyncTreeGoalNode<TDate>[];
 	readonly rounds: readonly SyncTreeRoundNode<TDate>[];
-	readonly set: readonly SyncTreeSetNode<TDate>[];
 	readonly cycles: readonly SyncTreeCycleNode<TDate>[];
 	readonly puzzles: readonly ApiPuzzle[];
 }
@@ -233,6 +214,7 @@ export interface SyncTreeTrainingNode<TDate = string> extends SyncTreeRow<TDate>
 	readonly status: TrainingStatus;
 	readonly finishedReason?: TrainingFinishedReason;
 	readonly finishedAt?: TDate;
+	readonly set?: readonly string[];
 }
 
 export interface SyncTreeGoalNode<TDate = string> extends SyncTreeRow<TDate> {
@@ -253,21 +235,10 @@ export interface SyncTreeDealtNode<TDate = string> extends SyncTreeRow<TDate> {
 	readonly position: number;
 }
 
-export interface SyncTreeSetNode<TDate = string> extends SyncTreeRow<TDate> {
-	readonly lichessId: string;
-}
-
 export interface SyncTreeCycleNode<TDate = string> extends SyncTreeRow<TDate> {
 	readonly index: number;
 	readonly status: TrainingCycleStatus;
-	readonly itemCount: number;
-	readonly items: readonly SyncTreeItemNode<TDate>[];
-}
-
-export interface SyncTreeItemNode<TDate = string> extends SyncTreeRow<TDate> {
-	readonly trainingPuzzleUuid: string;
-	readonly lichessId: string;
-	readonly position: number;
+	readonly order?: readonly string[];
 }
 
 export interface SyncEntitySummary {
@@ -275,20 +246,6 @@ export interface SyncEntitySummary {
 	readonly cursor: string | null;
 	/** Because a `MAX` cannot see deletions: matching stamp and count means current. */
 	readonly count: number;
-}
-
-/**
- * A cycle the server holds fewer slots for than the device declared it has. It is a cycle
- * that never made it up whole, and neither side may close it or move past it.
- */
-export interface SyncPartialCycle {
-	readonly uuid: string;
-	readonly trainingUuid: string;
-	readonly index: number;
-	/** How many slots the cycle was declared to have, by whoever generated it. */
-	readonly itemCount: number;
-	/** How many made it up here. Always below `itemCount`. */
-	readonly storedItems: number;
 }
 
 /**
@@ -308,8 +265,6 @@ export interface SyncSummary {
 	 * without asking, and this is what tells it whether that copy has fallen behind.
 	 */
 	readonly shares: SyncEntitySummary;
-	/** Empty in the ordinary case: a truncated upload is what puts anything in here. */
-	readonly partialCycles: readonly SyncPartialCycle[];
 }
 
 export interface SyncCatalogSummary {
@@ -338,7 +293,7 @@ export interface SyncClashResponse {
 	readonly clash: SyncClash;
 }
 
-export const SYNC_SCHEMA_VERSION = 1;
+export const SYNC_SCHEMA_VERSION = 2;
 
 export const SYNC_SCHEMA_HEADER = 'X-Sync-Schema';
 

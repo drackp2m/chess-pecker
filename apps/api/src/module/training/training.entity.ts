@@ -29,4 +29,7 @@ export class Training extends SyncableBaseEntity<Training> {
 
 	@Property({ type: 'datetime', nullable: true })
 	finishedAt?: Date;
+
+	@Property({ type: 'string[]', nullable: true })
+	set?: string[];
 }

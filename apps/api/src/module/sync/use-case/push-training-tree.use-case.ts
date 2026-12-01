@@ -1,7 +1,6 @@
 import type {
 	PushGoalNodeParsed,
 	PushTrainingNodeParsed,
-	PushTrainingPuzzleNodeParsed,
 	PushTrainingRequestParsed,
 	PushTrainingResult,
 } from '@chesspecker/api-definitions';
@@ -9,6 +8,7 @@ import { EntityManager } from '@mikro-orm/core';
 import type { EntityData } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
+import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { TrainingFinishedReason } from '../../training/definition/training-finished-reason.enum';
@@ -17,13 +17,13 @@ import {
 	TrainingStatus,
 } from '../../training/definition/training-status.enum';
 import { TrainingGoal } from '../../training/training-goal.entity';
-import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
 import { SyncClashException } from '../definition/sync-clash.exception';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { SyncPushOutcome } from '../definition/sync-push-outcome';
+import { hasRepeats, sameMembers } from '../util/sync-list.util';
 import { claimSyncRow, loadTreePuzzles, reuseSyncRow } from '../util/sync-node.util';
 import { lockUserPushes } from '../util/sync-push-lock.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -65,12 +65,10 @@ export class PushTrainingTreeUseCase {
 			const context: SyncPushContext = { entityManager, receivedAt, puzzles, rows, slots, outcome };
 			const training = this.pushTraining(context, user, node);
 
+			this.pushSet(context, training, node);
 			this.pushGoals(context, training, node.goals);
-
-			const set = await this.pushSet(context, training, node.puzzles);
-
 			this.pushCalibrationBranchUseCase.execute(context, training, node.rounds);
-			await this.pushCycleBranchUseCase.execute(context, training, node.cycles, set);
+			await this.pushCycleBranchUseCase.execute(context, training, node.cycles);
 		});
 
 		return outcome.toResult();
@@ -197,72 +195,40 @@ export class PushTrainingTreeUseCase {
 		return this.applySyncTimestampsUseCase.execute(new TrainingGoal(data), node);
 	}
 
-	/**
-	 * The set, indexed both by server uuid and by retry key: a cycle slot may have been born
-	 * before or after its exercise went up.
-	 */
-	private async pushSet(
+	private pushSet(
 		context: SyncPushContext,
 		training: Training,
-		nodes: PushTrainingPuzzleNodeParsed[],
-	): Promise<Map<string, TrainingPuzzle>> {
-		const stored = await context.entityManager.find(TrainingPuzzle, { training });
-		const set = new Map<string, TrainingPuzzle>();
-
-		for (const row of stored) {
-			indexSetEntry(set, row);
+		node: PushTrainingNodeParsed,
+	): void {
+		if (undefined === node.set) {
+			return;
 		}
 
-		for (const node of nodes) {
-			const entry = this.pushSetEntry(context, training, node);
+		const stored = training.set ?? undefined;
 
-			if (undefined !== entry) {
-				indexSetEntry(set, entry);
+		if (undefined !== stored) {
+			if (!sameMembers(stored, node.set)) {
+				throw new SyncClashException('training', node);
 			}
+
+			return;
+		}
+
+		training.set = this.checkSet(context, node.set);
+	}
+
+	private checkSet(context: SyncPushContext, set: string[]): string[] {
+		if (hasRepeats(set)) {
+			throw new BadRequestException('lists an exercise twice', 'set');
+		}
+
+		const unknown = set.find((lichessId) => !context.puzzles.has(lichessId));
+
+		if (undefined !== unknown) {
+			throw new BadRequestException(`unknown puzzle \`${unknown}\``, 'set');
 		}
 
 		return set;
-	}
-
-	private pushSetEntry(
-		context: SyncPushContext,
-		training: Training,
-		node: PushTrainingPuzzleNodeParsed,
-	): TrainingPuzzle | undefined {
-		const existing = context.rows.trainingPuzzle.find(node, 'trainingPuzzle');
-
-		if (undefined !== existing) {
-			const belongsHere = existing.training.uuid === training.uuid;
-
-			return reuseSyncRow(context, 'trainingPuzzle', node, existing, belongsHere, OTHER_TREE);
-		}
-
-		const puzzle = context.puzzles.get(node.lichessId);
-
-		if (undefined === puzzle) {
-			context.outcome.reject('trainingPuzzle', node, `unknown puzzle \`${node.lichessId}\``);
-
-			return undefined;
-		}
-
-		if (!context.slots.claim(SyncSlot.setEntry(puzzle.uuid))) {
-			throw new SyncClashException('trainingPuzzle', node);
-		}
-
-		const entry = this.applySyncTimestampsUseCase.execute(
-			new TrainingPuzzle({ training, puzzle }),
-			node,
-		);
-
-		return claimSyncRow(context, 'trainingPuzzle', node, entry);
-	}
-}
-
-function indexSetEntry(set: Map<string, TrainingPuzzle>, entry: TrainingPuzzle): void {
-	set.set(entry.uuid, entry);
-
-	if (undefined !== entry.clientRef) {
-		set.set(entry.clientRef, entry);
 	}
 }
 

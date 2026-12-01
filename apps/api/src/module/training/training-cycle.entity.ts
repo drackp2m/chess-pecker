@@ -23,6 +23,6 @@ export class TrainingCycle extends SyncableBaseEntity<TrainingCycle> {
 	@Enum({ items: () => TrainingCycleStatus, default: TrainingCycleStatus.Running })
 	status!: TrainingCycleStatus;
 
-	@Property({ type: 'number' })
-	itemCount!: number;
+	@Property({ type: 'string[]' })
+	order!: string[];
 }

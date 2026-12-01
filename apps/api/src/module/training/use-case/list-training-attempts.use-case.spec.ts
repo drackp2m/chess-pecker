@@ -8,7 +8,7 @@ import { TrainingPolicy } from '../definition/training-policy';
 import { PuzzleAttempt } from '../puzzle-attempt.entity';
 import { PuzzleAttemptRepository } from '../puzzle-attempt.repository';
 import { TrainingCalibrationRound } from '../training-calibration-round.entity';
-import { TrainingCycleItem } from '../training-cycle-item.entity';
+import { TrainingCycle } from '../training-cycle.entity';
 import { Training } from '../training.entity';
 
 import { ListTrainingAttemptsUseCase } from './list-training-attempts.use-case';
@@ -26,7 +26,8 @@ describe('ListTrainingAttemptsUseCase', () => {
 			uuid,
 			training,
 			kind: PuzzleAttemptKind.Cycle,
-			cycleItem: new TrainingCycleItem({ uuid: 'item-uuid', position: 3 }),
+			cycle: new TrainingCycle({ uuid: 'cycle-uuid' }),
+			position: 3,
 			puzzle,
 			durationMs: 4200,
 			solved: true,
@@ -61,7 +62,7 @@ describe('ListTrainingAttemptsUseCase', () => {
 			freePlayRuns: [{ at: 0, events: ['e2e4'] }],
 		});
 
-		Object.assign(attempt, { cycleItem: null });
+		Object.assign(attempt, { cycle: null, position: null });
 
 		return attempt;
 	};
@@ -95,7 +96,7 @@ describe('ListTrainingAttemptsUseCase', () => {
 			expect(attempts[0]).toMatchObject({
 				uuid: 'attempt-uuid',
 				kind: PuzzleAttemptKind.Cycle,
-				cycleItemUuid: 'item-uuid',
+				cycleUuid: 'cycle-uuid',
 				position: 3,
 				durationMs: 4200,
 				solved: true,
@@ -132,13 +133,14 @@ describe('ListTrainingAttemptsUseCase', () => {
 			expect(attempts[0]).not.toHaveProperty('clientRef');
 		});
 
-		it('names the round of a calibration attempt instead of the cycle item', async () => {
+		it('names the round of a calibration attempt instead of the cycle', async () => {
 			puzzleAttemptRepository.getPageByTraining.mockResolvedValueOnce([calibrationAttempt()]);
 
 			const { attempts } = await useCase.execute(training, {});
 
 			expect(attempts[0]?.roundUuid).toStrictEqual('round-uuid');
-			expect(attempts[0]?.cycleItemUuid).toBeUndefined();
+			expect(attempts[0]).not.toHaveProperty('cycleUuid');
+			expect(attempts[0]).not.toHaveProperty('position');
 			expect(attempts[0]?.freePlayRuns).toStrictEqual([{ at: 0, events: ['e2e4'] }]);
 		});
 

@@ -10,8 +10,10 @@ export default async function setup(): Promise<void> {
 	}
 
 	const orm = await MikroORM.init<PostgreSqlDriver, EntityManager>(integrationMikroOrmConfig());
+	const connection = orm.em.fork().getConnection();
 
-	await orm.schema.drop({ dropMigrationsTable: true });
+	await connection.execute('drop schema if exists public cascade');
+	await connection.execute('create schema public');
 	await orm.migrator.up();
 	await orm.close();
 }

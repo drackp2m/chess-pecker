@@ -10,9 +10,7 @@ import { ACTIVE_TRAINING_STATUSES } from '../../training/definition/training-sta
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationPuzzle } from '../../training/training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
-import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
-import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { User } from '../../user/user.entity';
 
@@ -55,31 +53,14 @@ async function storedTreeSlots(
 
 	return new SyncSlotIndex(
 		[
-			...(await setSlots(entityManager, training, node, rows)),
 			...(await roundSlots(entityManager, training, node, rows)),
 			...(await dealtSlots(entityManager, node, rows)),
 			...(await roundAttemptSlots(entityManager, node, rows)),
 			...cycles.map((cycle) => SyncSlot.cycle(cycle.index)),
-			...(await itemSlots(entityManager, node, rows)),
 			...(await cycleAttemptSlots(entityManager, node, rows)),
 		],
 		running.map((cycle) => cycle.uuid),
 	);
-}
-
-async function setSlots(
-	entityManager: EntityManager,
-	training: Training,
-	node: PushTrainingNodeParsed,
-	rows: SyncTreeRows,
-): Promise<string[]> {
-	if (!anyNew(rows.trainingPuzzle, 'trainingPuzzle', node.puzzles)) {
-		return [];
-	}
-
-	const set = await entityManager.find(TrainingPuzzle, { training });
-
-	return set.map((entry) => SyncSlot.setEntry(entry.puzzle.uuid));
 }
 
 async function roundSlots(
@@ -161,55 +142,33 @@ async function cycleRows(
 	return entityManager.find(TrainingCycle, { training });
 }
 
-async function itemSlots(
+async function cycleAttemptSlots(
 	entityManager: EntityManager,
 	node: PushTrainingNodeParsed,
 	rows: SyncTreeRows,
 ): Promise<string[]> {
 	const cycles = storedWithNew(rows.cycle, 'cycle', node.cycles, (cycle) =>
-		anyNew(rows.cycleItem, 'cycleItem', cycle.items),
+		anyNew(rows.attempt, 'attempt', cycle.attempts),
 	);
 
 	if (0 === cycles.length) {
 		return [];
 	}
 
-	const items = await entityManager.find(
-		TrainingCycleItem,
-		{ cycle: { $in: cycles } },
-		{ fields: ['cycle', 'position', 'trainingPuzzle'] },
-	);
-
-	return items.flatMap((item) => [
-		SyncSlot.itemPosition(item.cycle.uuid, item.position),
-		SyncSlot.itemExercise(item.cycle.uuid, item.trainingPuzzle.uuid),
-	]);
-}
-
-async function cycleAttemptSlots(
-	entityManager: EntityManager,
-	node: PushTrainingNodeParsed,
-	rows: SyncTreeRows,
-): Promise<string[]> {
-	const items = node.cycles.flatMap((cycle) =>
-		storedWithNew(rows.cycleItem, 'cycleItem', cycle.items, (item) =>
-			anyNew(rows.attempt, 'attempt', item.attempts),
-		),
-	);
-
-	if (0 === items.length) {
-		return [];
-	}
-
 	const attempts = await entityManager.find(
 		PuzzleAttempt,
-		{ cycleItem: { $in: items } },
-		{ fields: ['cycleItem'] },
+		{ cycle: { $in: cycles } },
+		{ fields: ['cycle', 'position'] },
 	);
 
-	return attempts.flatMap((row) =>
-		undefined === row.cycleItem ? [] : [SyncSlot.cycleAttempt(row.cycleItem.uuid)],
-	);
+	return attempts.flatMap((row) => {
+		const cycle = row.cycle?.uuid;
+		const position = row.position ?? undefined;
+
+		return undefined === cycle || undefined === position
+			? []
+			: [SyncSlot.cycleAttempt(cycle, position)];
+	});
 }
 
 function anyNew<T extends SyncRow>(

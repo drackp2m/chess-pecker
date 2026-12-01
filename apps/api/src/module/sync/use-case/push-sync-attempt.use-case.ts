@@ -7,10 +7,10 @@ import { PuzzleAttemptClosure } from '../../training/definition/puzzle-attempt-c
 import { PuzzleAttemptKind } from '../../training/definition/puzzle-attempt-kind.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
-import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { SyncClashException } from '../definition/sync-clash.exception';
+import { SyncCycleSlot } from '../definition/sync-cycle-slot.interface';
 import { SyncPushContext } from '../definition/sync-push-context.interface';
 import { claimSyncRow, reuseSyncRow } from '../util/sync-node.util';
 import { SyncSlot } from '../util/sync-slot-index';
@@ -35,7 +35,7 @@ export class PushSyncAttemptUseCase {
 	execute(
 		context: SyncPushContext,
 		training: Training,
-		parent: TrainingCalibrationRound | TrainingCycleItem,
+		parent: TrainingCalibrationRound | SyncCycleSlot,
 		node: PushAttemptNodeParsed,
 	): void {
 		if (parent instanceof TrainingCalibrationRound) {
@@ -48,10 +48,12 @@ export class PushSyncAttemptUseCase {
 			return;
 		}
 
+		const { cycle, position } = parent;
+
 		this.push(context, node, {
-			data: { training, kind: PuzzleAttemptKind.Cycle, cycleItem: parent },
-			belongsHere: (attempt) => attempt.cycleItem?.uuid === parent.uuid,
-			slot: () => SyncSlot.cycleAttempt(parent.uuid),
+			data: { training, kind: PuzzleAttemptKind.Cycle, cycle, position },
+			belongsHere: (attempt) => attempt.cycle?.uuid === cycle.uuid && attempt.position === position,
+			slot: () => SyncSlot.cycleAttempt(cycle.uuid, position),
 		});
 	}
 

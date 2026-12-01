@@ -30,6 +30,14 @@ export class PuzzleRepository extends CustomRepository<Puzzle> {
 		return this.getMany(query, { limit, orderBy: { lichessId: 'asc' } });
 	}
 
+	async getManyByLichessIds(lichessIds: readonly string[]): Promise<Puzzle[]> {
+		if (0 === lichessIds.length) {
+			return [];
+		}
+
+		return this.getMany({ lichessId: { $in: [...lichessIds] } });
+	}
+
 	async countAll(): Promise<number> {
 		return this.entityManager.fork().count(Puzzle, {});
 	}

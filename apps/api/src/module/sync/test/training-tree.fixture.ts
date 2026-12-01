@@ -1,6 +1,7 @@
 import type {
 	PushAttemptNodeParsed,
 	PushCalibrationRoundNodeParsed,
+	PushCycleAttemptNodeParsed,
 	PushCycleNodeParsed,
 	PushTrainingNodeParsed,
 	PushTrainingRequestParsed,
@@ -40,9 +41,7 @@ export interface TreeRefs {
 	goal: string;
 	round: string;
 	dealt: string;
-	set: string;
 	cycle: string;
-	item: string;
 	calibrationAttempt: string;
 	cycleAttempt: string;
 }
@@ -57,9 +56,7 @@ export function buildRefs(): TreeRefs {
 		goal: uuid(),
 		round: uuid(),
 		dealt: uuid(),
-		set: uuid(),
 		cycle: uuid(),
-		item: uuid(),
 		calibrationAttempt: uuid(),
 		cycleAttempt: uuid(),
 	};
@@ -82,6 +79,14 @@ export function attemptNode(
 		record: [],
 		freePlayRuns: [],
 	};
+}
+
+export function cycleAttemptNode(
+	clientRef: string,
+	lichessId: string,
+	position: number,
+): PlainNode<PushCycleAttemptNodeParsed> {
+	return { ...attemptNode(clientRef, lichessId), position };
 }
 
 export function roundNode(refs: TreeRefs): PlainNode<PushCalibrationRoundNodeParsed> {
@@ -113,23 +118,14 @@ export function cycleNode(refs: TreeRefs): PlainNode<PushCycleNodeParsed> {
 		updatedAt: BORN,
 		index: 1,
 		status: TrainingCycleStatus.Running,
-		itemCount: 1,
-		items: [
-			{
-				clientRef: refs.item,
-				createdAt: BORN,
-				updatedAt: BORN,
-				trainingPuzzleRef: refs.set,
-				position: 0,
-				attempts: [attemptNode(refs.cycleAttempt, SET_PUZZLE)],
-			},
-		],
+		order: [SET_PUZZLE],
+		attempts: [cycleAttemptNode(refs.cycleAttempt, SET_PUZZLE, 0)],
 	};
 }
 
 /**
  * A tree with one row per table, which is what makes a count mean anything: a push that
- * duplicated would duplicate in one of the eight.
+ * duplicated would duplicate in one of the six.
  */
 export function trainingNode(refs: TreeRefs): PlainNode<PushTrainingNodeParsed> {
 	return {
@@ -137,9 +133,9 @@ export function trainingNode(refs: TreeRefs): PlainNode<PushTrainingNodeParsed> 
 		createdAt: BORN,
 		updatedAt: CLOSED,
 		status: TrainingStatus.Running,
+		set: [SET_PUZZLE],
 		goals: [{ clientRef: refs.goal, createdAt: BORN, updatedAt: BORN, puzzlesPerDay: 10 }],
 		rounds: [roundNode(refs)],
-		puzzles: [{ clientRef: refs.set, createdAt: BORN, updatedAt: BORN, lichessId: SET_PUZZLE }],
 		cycles: [cycleNode(refs)],
 	};
 }

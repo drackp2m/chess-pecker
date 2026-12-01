@@ -94,7 +94,7 @@ export async function loadTreePuzzles(
 }
 
 function collectLichessIds(node: PushTrainingNodeParsed): Set<string> {
-	const lichessIds = new Set(node.puzzles.map((puzzle) => puzzle.lichessId));
+	const lichessIds = new Set(node.set);
 
 	for (const round of node.rounds) {
 		for (const dealt of round.puzzles) {
@@ -107,10 +107,8 @@ function collectLichessIds(node: PushTrainingNodeParsed): Set<string> {
 	}
 
 	for (const cycle of node.cycles) {
-		for (const item of cycle.items) {
-			for (const attempt of item.attempts) {
-				lichessIds.add(attempt.lichessId);
-			}
+		for (const attempt of cycle.attempts) {
+			lichessIds.add(attempt.lichessId);
 		}
 	}
 
