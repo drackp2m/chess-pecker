@@ -36,7 +36,7 @@ export class PuzzleAttemptRepository extends CustomRepository<PuzzleAttempt> {
 		return this.getMany(
 			{ uuid: { $in: uuids } },
 			{
-				populate: ['puzzle', 'calibrationRound', 'cycleItem'],
+				populate: ['puzzle', 'calibrationRound', 'cycle'],
 				orderBy: { receivedAt: 'asc', uuid: 'asc' },
 			},
 		);

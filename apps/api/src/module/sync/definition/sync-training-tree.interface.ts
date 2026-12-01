@@ -17,7 +17,6 @@ export interface SyncTrainingTree {
 	training: SyncTreeTrainingNode;
 	goals: SyncTreeGoalNode[];
 	rounds: SyncTreeRoundNode[];
-	set: SyncTreeSetNode[];
 	cycles: SyncTreeCycleNode[];
 	puzzles: Puzzle[];
 }
@@ -26,6 +25,7 @@ export interface SyncTreeTrainingNode extends SyncTreeRow {
 	status: TrainingStatus;
 	finishedReason?: TrainingFinishedReason;
 	finishedAt?: string;
+	set?: string[];
 }
 
 export interface SyncTreeGoalNode extends SyncTreeRow {
@@ -46,19 +46,8 @@ export interface SyncTreeDealtNode extends SyncTreeRow {
 	position: number;
 }
 
-export interface SyncTreeSetNode extends SyncTreeRow {
-	lichessId: string;
-}
-
 export interface SyncTreeCycleNode extends SyncTreeRow {
 	index: number;
 	status: TrainingCycleStatus;
-	itemCount: number;
-	items: SyncTreeItemNode[];
-}
-
-export interface SyncTreeItemNode extends SyncTreeRow {
-	trainingPuzzleUuid: string;
-	lichessId: string;
-	position: number;
+	order?: string[];
 }

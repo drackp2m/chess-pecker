@@ -57,8 +57,8 @@ function toCursor(since?: string): string | undefined {
  */
 function toHistoryEntry(attempt: PuzzleAttempt): TrainingAttempt {
 	const roundUuid = attempt.calibrationRound?.uuid;
-	const cycleItemUuid = attempt.cycleItem?.uuid;
-	const position = attempt.cycleItem?.position;
+	const cycleUuid = attempt.cycle?.uuid;
+	const position = attempt.position ?? undefined;
 	const clientRef = attempt.clientRef ?? undefined;
 
 	return {
@@ -75,7 +75,7 @@ function toHistoryEntry(attempt: PuzzleAttempt): TrainingAttempt {
 		createdAt: toIsoDate(attempt.createdAt),
 		updatedAt: toIsoDate(attempt.updatedAt),
 		...(undefined === roundUuid ? {} : { roundUuid }),
-		...(undefined === cycleItemUuid ? {} : { cycleItemUuid }),
+		...(undefined === cycleUuid ? {} : { cycleUuid }),
 		...(undefined === position ? {} : { position }),
 		...(undefined === clientRef ? {} : { clientRef }),
 	};

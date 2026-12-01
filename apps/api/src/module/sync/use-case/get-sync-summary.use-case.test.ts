@@ -1,26 +1,17 @@
 import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
-import type { PushTrainingRequestParsed } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
-import { TrainingCycleStatus } from '../../training/definition/training-cycle-status.enum';
-import { TrainingCycle } from '../../training/training-cycle.entity';
 import { User } from '../../user/user.entity';
 import { SyncModule } from '../sync.module';
 import {
-	BORN,
 	CATALOG,
-	SET_PUZZLE,
-	SPARE_PUZZLE,
-	TreeRefs,
 	buildRefs,
 	buildTree,
 	resetTrainingFixtures,
 	seedUser,
-	trainingNode,
-	uuid,
 } from '../test/training-tree.fixture';
 
 import { GetSyncSummaryUseCase } from './get-sync-summary.use-case';
@@ -62,9 +53,7 @@ describe('GetSyncSummaryUseCase', () => {
 				trainingGoal: { cursor: result.receivedAt, count: 1 },
 				calibrationRound: { cursor: result.receivedAt, count: 1 },
 				calibrationPuzzle: { cursor: result.receivedAt, count: 1 },
-				trainingPuzzle: { cursor: result.receivedAt, count: 1 },
 				cycle: { cursor: result.receivedAt, count: 1 },
-				cycleItem: { cursor: result.receivedAt, count: 1 },
 				attempt: { cursor: result.receivedAt, count: 2 },
 			});
 			expect(summary.schemaVersion).toStrictEqual(SYNC_SCHEMA_VERSION);
@@ -94,7 +83,7 @@ describe('GetSyncSummaryUseCase', () => {
 			const summary = await useCase.execute(user);
 
 			expect(summary.entities.training).toStrictEqual({ cursor: mine.receivedAt, count: 1 });
-			expect(summary.entities.cycleItem).toStrictEqual({ cursor: mine.receivedAt, count: 1 });
+			expect(summary.entities.cycle).toStrictEqual({ cursor: mine.receivedAt, count: 1 });
 			expect(summary.entities.attempt).toStrictEqual({ cursor: mine.receivedAt, count: 2 });
 		});
 	});
@@ -108,97 +97,10 @@ describe('GetSyncSummaryUseCase', () => {
 				trainingGoal: NOTHING,
 				calibrationRound: NOTHING,
 				calibrationPuzzle: NOTHING,
-				trainingPuzzle: NOTHING,
 				cycle: NOTHING,
-				cycleItem: NOTHING,
 				attempt: NOTHING,
 			});
 			expect(summary.catalog.total).toStrictEqual(CATALOG.length);
-		});
-	});
-
-	describe('a cycle whose slots did not all make it up', () => {
-		const cutTree = (refs: TreeRefs, itemCount: number): PushTrainingRequestParsed => ({
-			training: {
-				...trainingNode(refs),
-				cycles: [
-					{
-						clientRef: refs.cycle,
-						createdAt: BORN,
-						updatedAt: BORN,
-						index: 1,
-						status: TrainingCycleStatus.Running,
-						itemCount,
-						items: [
-							{
-								clientRef: refs.item,
-								createdAt: BORN,
-								updatedAt: BORN,
-								trainingPuzzleRef: refs.set,
-								position: 0,
-								attempts: [],
-							},
-						],
-					},
-				],
-			},
-		});
-
-		it('is listed with what it declared against what is stored', async () => {
-			const refs = buildRefs();
-
-			await pushTrainingTreeUseCase.execute(user, cutTree(refs, 3));
-
-			const summary = await useCase.execute(user);
-			const em = entityManager.fork();
-			const cycle = await em.findOneOrFail(TrainingCycle, { clientRef: refs.cycle });
-
-			expect(summary.partialCycles).toStrictEqual([
-				{
-					uuid: cycle.uuid,
-					trainingUuid: cycle.training.uuid,
-					index: 1,
-					itemCount: 3,
-					storedItems: 1,
-				},
-			]);
-		});
-
-		it('drops off the list once every slot it declared is up', async () => {
-			const refs = buildRefs();
-
-			await pushTrainingTreeUseCase.execute(user, cutTree(refs, 1));
-
-			const summary = await useCase.execute(user);
-
-			expect(summary.partialCycles).toStrictEqual([]);
-		});
-
-		it('is listed when the set says more than the cycle declares', async () => {
-			const refs = buildRefs();
-			const spare = uuid();
-			const cut = cutTree(refs, 1);
-
-			cut.training.puzzles = [
-				{ clientRef: refs.set, createdAt: BORN, updatedAt: BORN, lichessId: SET_PUZZLE },
-				{ clientRef: spare, createdAt: BORN, updatedAt: BORN, lichessId: SPARE_PUZZLE },
-			];
-
-			await pushTrainingTreeUseCase.execute(user, cut);
-
-			const summary = await useCase.execute(user);
-
-			expect(summary.partialCycles).toMatchObject([{ index: 1, itemCount: 2, storedItems: 1 }]);
-		});
-
-		it("is nobody else's business", async () => {
-			const other = await seedUser(entityManager, 'other');
-
-			await pushTrainingTreeUseCase.execute(other, cutTree(buildRefs(), 3));
-
-			const summary = await useCase.execute(user);
-
-			expect(summary.partialCycles).toStrictEqual([]);
 		});
 	});
 });

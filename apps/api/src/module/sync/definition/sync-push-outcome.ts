@@ -15,9 +15,7 @@ export class SyncPushOutcome {
 		trainingGoal: {},
 		calibrationRound: {},
 		calibrationPuzzle: {},
-		trainingPuzzle: {},
 		cycle: {},
-		cycleItem: {},
 		attempt: {},
 	};
 

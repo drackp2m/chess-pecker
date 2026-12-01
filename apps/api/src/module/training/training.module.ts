@@ -4,10 +4,8 @@ import { Module } from '@nestjs/common';
 import { PuzzleAttempt } from './puzzle-attempt.entity';
 import { TrainingCalibrationPuzzle } from './training-calibration-puzzle.entity';
 import { TrainingCalibrationRound } from './training-calibration-round.entity';
-import { TrainingCycleItem } from './training-cycle-item.entity';
 import { TrainingCycle } from './training-cycle.entity';
 import { TrainingGoal } from './training-goal.entity';
-import { TrainingPuzzle } from './training-puzzle.entity';
 import { TrainingController } from './training.controller';
 import { Training } from './training.entity';
 import { ApplySyncTimestampsUseCase } from './use-case/apply-sync-timestamps.use-case';
@@ -22,9 +20,7 @@ import { ListTrainingsUseCase } from './use-case/list-trainings.use-case';
 			TrainingGoal,
 			TrainingCalibrationRound,
 			TrainingCalibrationPuzzle,
-			TrainingPuzzle,
 			TrainingCycle,
-			TrainingCycleItem,
 			PuzzleAttempt,
 		]),
 	],

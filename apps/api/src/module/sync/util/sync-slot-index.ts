@@ -1,16 +1,12 @@
 export const SyncSlot = {
 	activeTraining: 'training/active',
-	setEntry: (puzzle: string): string => `set/${puzzle}`,
 	round: (index: number): string => `round/${index.toString()}`,
 	dealtPosition: (round: string, position: number): string =>
 		`dealt/${round}/position/${position.toString()}`,
 	dealtPuzzle: (round: string, puzzle: string): string => `dealt/${round}/puzzle/${puzzle}`,
 	cycle: (index: number): string => `cycle/${index.toString()}`,
-	itemPosition: (cycle: string, position: number): string =>
-		`item/${cycle}/position/${position.toString()}`,
-	itemExercise: (cycle: string, trainingPuzzle: string): string =>
-		`item/${cycle}/exercise/${trainingPuzzle}`,
-	cycleAttempt: (item: string): string => `attempt/${item}`,
+	cycleAttempt: (cycle: string, position: number): string =>
+		`attempt/${cycle}/position/${position.toString()}`,
 	roundAttempt: (round: string, puzzle: string): string => `attempt/${round}/${puzzle}`,
 } as const;
 

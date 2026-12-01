@@ -464,14 +464,14 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "cycle_item_uuid": {
-          "name": "cycle_item_uuid",
+        "cycle_uuid": {
+          "name": "cycle_uuid",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
-          "unique": false,
+          "unique": true,
           "length": 255,
           "precision": null,
           "scale": null,
@@ -564,6 +564,23 @@
           "precision": null,
           "scale": null,
           "default": "0",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "position": {
+          "name": "position",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
@@ -702,13 +719,14 @@
         },
         {
           "columnNames": [
-            "cycle_item_uuid"
+            "cycle_uuid",
+            "position"
           ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "puzzle_attempt_cycle_item_uuid_index",
+          "composite": true,
+          "constraint": true,
+          "keyName": "puzzle_attempt_cycle_uuid_position_unique",
           "primary": false,
-          "unique": false
+          "unique": true
         },
         {
           "columnNames": [
@@ -770,8 +788,8 @@
         },
         {
           "name": "puzzle_attempt_kind_parent_check",
-          "expression": "(kind = 'calibration' and calibration_round_uuid is not null and cycle_item_uuid is null) or (kind = 'cycle' and cycle_item_uuid is not null and calibration_round_uuid is null)",
-          "definition": "check ((kind = 'calibration' and calibration_round_uuid is not null and cycle_item_uuid is null) or (kind = 'cycle' and cycle_item_uuid is not null and calibration_round_uuid is null))"
+          "expression": "(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null)",
+          "definition": "check ((kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null))"
         }
       ],
       "triggers": [],
@@ -789,16 +807,16 @@
           "updateRule": "cascade",
           "deleteRule": "cascade"
         },
-        "puzzle_attempt_cycle_item_uuid_foreign": {
+        "puzzle_attempt_cycle_uuid_foreign": {
           "columnNames": [
-            "cycle_item_uuid"
+            "cycle_uuid"
           ],
-          "constraintName": "puzzle_attempt_cycle_item_uuid_foreign",
+          "constraintName": "puzzle_attempt_cycle_uuid_foreign",
           "localTableName": "public.puzzle_attempt",
           "referencedColumnNames": [
             "uuid"
           ],
-          "referencedTableName": "public.training_cycle_item",
+          "referencedTableName": "public.training_cycle",
           "updateRule": "cascade",
           "deleteRule": "cascade"
         },
@@ -1871,6 +1889,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "set": {
+          "name": "set",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "array"
+        },
         "status": {
           "name": "status",
           "type": "text",
@@ -2540,9 +2575,9 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "item_count": {
-          "name": "item_count",
-          "type": "int",
+        "order": {
+          "name": "order",
+          "type": "text[]",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -2555,7 +2590,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "array"
         },
         "received_at": {
           "name": "received_at",
@@ -2700,223 +2735,6 @@
             "uuid"
           ],
           "referencedTableName": "public.training",
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        }
-      },
-      "comment": null
-    },
-    {
-      "name": "training_cycle_item",
-      "schema": "public",
-      "columns": {
-        "client_ref": {
-          "name": "client_ref",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "cycle_uuid": {
-          "name": "cycle_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "position": {
-          "name": "position",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "training_puzzle_uuid": {
-          "name": "training_puzzle_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "uuid": {
-          "name": "uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "client_ref"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_cycle_item_client_ref_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "cycle_uuid",
-            "position"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "training_cycle_item_cycle_uuid_position_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "cycle_uuid",
-            "training_puzzle_uuid"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "training_cycle_item_cycle_uuid_training_puzzle_uuid_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "uuid"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_cycle_item_pkey",
-          "primary": true,
-          "unique": true
-        }
-      ],
-      "checks": [],
-      "triggers": [],
-      "foreignKeys": {
-        "training_cycle_item_cycle_uuid_foreign": {
-          "columnNames": [
-            "cycle_uuid"
-          ],
-          "constraintName": "training_cycle_item_cycle_uuid_foreign",
-          "localTableName": "public.training_cycle_item",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.training_cycle",
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        },
-        "training_cycle_item_training_puzzle_uuid_foreign": {
-          "columnNames": [
-            "training_puzzle_uuid"
-          ],
-          "constraintName": "training_cycle_item_training_puzzle_uuid_foreign",
-          "localTableName": "public.training_cycle_item",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.training_puzzle",
           "updateRule": "cascade",
           "deleteRule": "cascade"
         }
@@ -3112,204 +2930,6 @@
           ],
           "constraintName": "training_goal_training_uuid_foreign",
           "localTableName": "public.training_goal",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.training",
-          "updateRule": "cascade",
-          "deleteRule": "cascade"
-        }
-      },
-      "comment": null
-    },
-    {
-      "name": "training_puzzle",
-      "schema": "public",
-      "columns": {
-        "client_ref": {
-          "name": "client_ref",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "puzzle_uuid": {
-          "name": "puzzle_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "received_at": {
-          "name": "received_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": "now()",
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "training_uuid": {
-          "name": "training_uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": true,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
-        "uuid": {
-          "name": "uuid",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": true,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        }
-      },
-      "indexes": [
-        {
-          "columnNames": [
-            "client_ref"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_puzzle_client_ref_unique",
-          "primary": false,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "uuid"
-          ],
-          "composite": false,
-          "constraint": true,
-          "keyName": "training_puzzle_pkey",
-          "primary": true,
-          "unique": true
-        },
-        {
-          "columnNames": [
-            "training_uuid"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "training_puzzle_training_uuid_index",
-          "primary": false,
-          "unique": false
-        },
-        {
-          "columnNames": [
-            "training_uuid",
-            "puzzle_uuid"
-          ],
-          "composite": true,
-          "constraint": true,
-          "keyName": "training_puzzle_training_uuid_puzzle_uuid_unique",
-          "primary": false,
-          "unique": true
-        }
-      ],
-      "checks": [],
-      "triggers": [],
-      "foreignKeys": {
-        "training_puzzle_puzzle_uuid_foreign": {
-          "columnNames": [
-            "puzzle_uuid"
-          ],
-          "constraintName": "training_puzzle_puzzle_uuid_foreign",
-          "localTableName": "public.training_puzzle",
-          "referencedColumnNames": [
-            "uuid"
-          ],
-          "referencedTableName": "public.puzzle",
-          "updateRule": "cascade"
-        },
-        "training_puzzle_training_uuid_foreign": {
-          "columnNames": [
-            "training_uuid"
-          ],
-          "constraintName": "training_puzzle_training_uuid_foreign",
-          "localTableName": "public.training_puzzle",
           "referencedColumnNames": [
             "uuid"
           ],

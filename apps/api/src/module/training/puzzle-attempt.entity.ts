@@ -1,5 +1,13 @@
 import type { FreePlayRun, PuzzleEvent } from '@chesspecker/api-definitions';
-import { Check, Entity, Enum, Index, ManyToOne, Property } from '@mikro-orm/decorators/legacy';
+import {
+	Check,
+	Entity,
+	Enum,
+	Index,
+	ManyToOne,
+	Property,
+	Unique,
+} from '@mikro-orm/decorators/legacy';
 
 import { SyncableBaseEntity } from '../../shared/util/syncable-base.entity';
 import { Puzzle } from '../puzzle/puzzle.entity';
@@ -8,7 +16,7 @@ import { PuzzleAttemptClosure } from './definition/puzzle-attempt-closure.enum';
 import { PuzzleAttemptKind } from './definition/puzzle-attempt-kind.enum';
 import { PuzzleAttemptRepository } from './puzzle-attempt.repository';
 import { TrainingCalibrationRound } from './training-calibration-round.entity';
-import { TrainingCycleItem } from './training-cycle-item.entity';
+import { TrainingCycle } from './training-cycle.entity';
 import { Training } from './training.entity';
 
 /**
@@ -19,9 +27,10 @@ import { Training } from './training.entity';
 @Index({ properties: ['training', 'kind'] })
 @Index({ properties: ['puzzle', 'training'] })
 @Index({ properties: ['training', 'receivedAt', 'uuid'] })
+@Unique({ properties: ['cycle', 'position'] })
 @Check({
 	name: 'puzzle_attempt_kind_parent_check',
-	expression: `(kind = 'calibration' and calibration_round_uuid is not null and cycle_item_uuid is null) or (kind = 'cycle' and cycle_item_uuid is not null and calibration_round_uuid is null)`,
+	expression: `(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and position is not null and calibration_round_uuid is null)`,
 })
 export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	/** Denormalized on purpose: it saves a join on every progress query. */
@@ -34,9 +43,11 @@ export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	@ManyToOne(() => TrainingCalibrationRound, { deleteRule: 'cascade', nullable: true })
 	calibrationRound?: TrainingCalibrationRound;
 
-	@Index()
-	@ManyToOne(() => TrainingCycleItem, { deleteRule: 'cascade', nullable: true })
-	cycleItem?: TrainingCycleItem;
+	@ManyToOne(() => TrainingCycle, { deleteRule: 'cascade', nullable: true })
+	cycle?: TrainingCycle;
+
+	@Property({ type: 'number', nullable: true })
+	position?: number;
 
 	@ManyToOne(() => Puzzle)
 	puzzle!: Puzzle;

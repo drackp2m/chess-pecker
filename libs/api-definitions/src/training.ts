@@ -161,11 +161,8 @@ export interface TrainingAttempt extends PuzzleAttemptRecord {
 	readonly kind: PuzzleAttemptKind;
 	readonly puzzle: ApiPuzzle;
 	readonly roundUuid?: string;
-	readonly cycleItemUuid?: string;
-	/**
-	 * Its place in the cycle, from 0. It travels with the attempt because the device restoring
-	 * it may not have the cycle order, only the slots it was served.
-	 */
+	readonly cycleUuid?: string;
+	/** Its place in the cycle's order, from 0. */
 	readonly position?: number;
 	/** When the exercise was opened and closed, both on the client clock. */
 	readonly createdAt: string;

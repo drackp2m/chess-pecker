@@ -6,7 +6,7 @@ import { PuzzleAttemptClosure } from '../../training/definition/puzzle-attempt-c
 import { PuzzleAttemptKind } from '../../training/definition/puzzle-attempt-kind.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
-import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
+import { TrainingCycle } from '../../training/training-cycle.entity';
 import { Training } from '../../training/training.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import {
@@ -36,7 +36,8 @@ describe('PushSyncAttemptUseCase', () => {
 
 	const training = new Training({ uuid: 'training-uuid' });
 	const round = new TrainingCalibrationRound({ uuid: 'round-uuid', training });
-	const item = new TrainingCycleItem({ uuid: 'item-uuid' });
+	const cycle = new TrainingCycle({ uuid: 'cycle-uuid', training });
+	const slot = { cycle, position: 0 };
 	const puzzle = new Puzzle({ uuid: 'puzzle-uuid', lichessId: SET_PUZZLE });
 
 	const stored = (over: Partial<PuzzleAttempt>): PuzzleAttempt =>
@@ -65,11 +66,21 @@ describe('PushSyncAttemptUseCase', () => {
 		expect(kept(harness, 'attempt')).toStrictEqual({});
 	});
 
-	it('refuses an attempt already stored on another slot', () => {
-		const other = new TrainingCycleItem({ uuid: 'other-item' });
-		const harness = withStored(stored({ cycleItem: other }));
+	it('refuses an attempt already stored on another cycle', () => {
+		const other = new TrainingCycle({ uuid: 'other-cycle' });
+		const harness = withStored(stored({ cycle: other, position: 0 }));
 
-		useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
+
+		expect(rejected(harness)).toStrictEqual([
+			{ clientRef: REF, entity: 'attempt', reason: 'belongs to another slot' },
+		]);
+	});
+
+	it('refuses an attempt already stored on another position of the same cycle', () => {
+		const harness = withStored(stored({ cycle, position: 1 }));
+
+		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
 		expect(rejected(harness)).toStrictEqual([
 			{ clientRef: REF, entity: 'attempt', reason: 'belongs to another slot' },
@@ -79,7 +90,7 @@ describe('PushSyncAttemptUseCase', () => {
 	it('refuses an attempt on an exercise outside the catalogue, and writes nothing', () => {
 		const harness = pushContext({ puzzles: [puzzle] });
 
-		useCase.execute(harness.context, training, item, attemptNode(REF, UNKNOWN_PUZZLE));
+		useCase.execute(harness.context, training, slot, attemptNode(REF, UNKNOWN_PUZZLE));
 
 		expect(rejected(harness)).toStrictEqual([
 			{ clientRef: REF, entity: 'attempt', reason: `unknown puzzle \`${UNKNOWN_PUZZLE}\`` },
@@ -101,14 +112,14 @@ describe('PushSyncAttemptUseCase', () => {
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
-	it('refuses a second attempt on a slot another device played first', () => {
+	it('refuses a second attempt on a position of the cycle another device played first', () => {
 		const harness = pushContext({
 			puzzles: [puzzle],
-			slots: new SyncSlotIndex([SyncSlot.cycleAttempt(item.uuid)]),
+			slots: new SyncSlotIndex([SyncSlot.cycleAttempt(cycle.uuid, 0)]),
 		});
 
 		const clash = thrownClash(() => {
-			useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+			useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 		});
 
 		expect(clash).toStrictEqual({ entity: 'attempt', clientRef: REF });
@@ -120,7 +131,7 @@ describe('PushSyncAttemptUseCase', () => {
 		const future = { ...attemptNode(REF, SET_PUZZLE), createdAt: new Date('2099-01-01') };
 
 		expect(() => {
-			useCase.execute(harness.context, training, item, future);
+			useCase.execute(harness.context, training, slot, future);
 		}).toThrow(BadRequestException);
 	});
 
@@ -133,10 +144,10 @@ describe('PushSyncAttemptUseCase', () => {
 		expect(harness.entityManager.persist).not.toHaveBeenCalled();
 	});
 
-	it('keeps an attempt already stored on this slot without writing it again', () => {
-		const harness = withStored(stored({ cycleItem: item }));
+	it('keeps an attempt already stored in this position without writing it again', () => {
+		const harness = withStored(stored({ cycle, position: 0 }));
 
-		useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
 		expect(kept(harness, 'attempt')).toStrictEqual({ [REF]: 'stored-uuid' });
 		expect(rejected(harness)).toStrictEqual([]);
@@ -166,18 +177,24 @@ describe('PushSyncAttemptUseCase', () => {
 			createdAt: BORN,
 			updatedAt: CLOSED,
 		});
-		expect(attempt?.cycleItem).toBeUndefined();
+		expect(attempt?.cycle).toBeUndefined();
+		expect(attempt?.position).toBeUndefined();
 		expect(kept(harness, 'attempt')).toStrictEqual({ [REF]: attempt?.uuid });
 	});
 
-	it('writes a cycle attempt on its slot', () => {
+	it('writes a cycle attempt on its cycle, in its position', () => {
 		const harness = pushContext({ puzzles: [puzzle] });
 
-		useCase.execute(harness.context, training, item, attemptNode(REF, SET_PUZZLE));
+		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
 		const [attempt] = persisted(harness.entityManager, PuzzleAttempt);
 
-		expect(attempt).toMatchObject({ training, kind: PuzzleAttemptKind.Cycle, cycleItem: item });
+		expect(attempt).toMatchObject({
+			training,
+			kind: PuzzleAttemptKind.Cycle,
+			cycle,
+			position: 0,
+		});
 		expect(attempt?.calibrationRound).toBeUndefined();
 	});
 });

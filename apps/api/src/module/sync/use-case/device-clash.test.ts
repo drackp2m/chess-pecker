@@ -1,10 +1,8 @@
 import type {
 	PushCalibrationRoundNodeParsed,
-	PushCycleItemNodeParsed,
 	PushCycleNodeParsed,
 	PushGoalNodeParsed,
 	PushTrainingNodeParsed,
-	PushTrainingPuzzleNodeParsed,
 	PushTrainingResult,
 	SyncClash,
 	SyncEntity,
@@ -21,10 +19,8 @@ import { TrainingFinishedReason } from '../../training/definition/training-finis
 import { TrainingStatus } from '../../training/definition/training-status.enum';
 import { PuzzleAttempt } from '../../training/puzzle-attempt.entity';
 import { TrainingCalibrationRound } from '../../training/training-calibration-round.entity';
-import { TrainingCycleItem } from '../../training/training-cycle-item.entity';
 import { TrainingCycle } from '../../training/training-cycle.entity';
 import { TrainingGoal } from '../../training/training-goal.entity';
-import { TrainingPuzzle } from '../../training/training-puzzle.entity';
 import { Training } from '../../training/training.entity';
 import { User } from '../../user/user.entity';
 import { SyncClashException } from '../definition/sync-clash.exception';
@@ -37,6 +33,7 @@ import {
 	SET_PUZZLE,
 	SPARE_PUZZLE,
 	attemptNode,
+	cycleAttemptNode,
 	resetTrainingFixtures,
 	uuid,
 } from '../test/training-tree.fixture';
@@ -46,8 +43,6 @@ import { PushTrainingTreeUseCase } from './push-training-tree.use-case';
 type TrainingNode = PlainNode<PushTrainingNodeParsed>;
 
 type CycleNode = PlainNode<PushCycleNodeParsed>;
-
-type ItemNode = PlainNode<PushCycleItemNodeParsed>;
 
 type RoundNode = PlainNode<PushCalibrationRoundNodeParsed>;
 
@@ -77,7 +72,6 @@ function newTraining(clientRef: string, over: Partial<TrainingNode> = {}): Train
 		status: TrainingStatus.Calibrating,
 		goals: [],
 		rounds: [],
-		puzzles: [],
 		cycles: [],
 		...over,
 	};
@@ -93,14 +87,9 @@ function onTraining(
 		status: TrainingStatus.Running,
 		goals: [],
 		rounds: [],
-		puzzles: [],
 		cycles: [],
 		...over,
 	};
-}
-
-function setEntry(clientRef: string, lichessId: string): PlainNode<PushTrainingPuzzleNodeParsed> {
-	return { ...born(clientRef), lichessId };
 }
 
 function round(name: NodeName, index: number, over: Partial<RoundNode> = {}): RoundNode {
@@ -121,19 +110,10 @@ function cycle(name: NodeName, index: number, over: Partial<CycleNode> = {}): Cy
 		...name,
 		index,
 		status: TrainingCycleStatus.Running,
-		itemCount: 1,
-		items: [],
+		order: [SET_PUZZLE],
+		attempts: [],
 		...over,
 	};
-}
-
-function slot(
-	name: NodeName,
-	trainingPuzzleRef: string,
-	position: number,
-	over: Partial<ItemNode> = {},
-): ItemNode {
-	return { ...name, trainingPuzzleRef, position, attempts: [], ...over };
 }
 
 function goal(clientRef: string): PlainNode<PushGoalNodeParsed> {
@@ -241,19 +221,20 @@ describe('two devices pushing from the same uploaded point', () => {
 		});
 	});
 
-	describe('when both close the calibration and build the set', () => {
-		it('refuses the second entry for the same exercise', async () => {
+	describe('when both close the calibration and choose the set', () => {
+		it('refuses the second set and keeps the first', async () => {
 			const training = uuid();
-			const first = uuid();
-			const second = uuid();
 			const base = await push(newTraining(training));
 
-			await push(onTraining(base, training, { puzzles: [setEntry(first, SET_PUZZLE)] }));
+			await push(onTraining(base, training, { set: [SET_PUZZLE] }));
 
-			const refused = push(onTraining(base, training, { puzzles: [setEntry(second, SET_PUZZLE)] }));
+			const refused = push(onTraining(base, training, { set: [SPARE_PUZZLE] }));
 
-			await expectClash(refused, clash('trainingPuzzle', second));
-			await expect(entityManager.fork().count(TrainingPuzzle, {})).resolves.toBe(1);
+			await expectClash(refused, clash('training', training));
+
+			const stored = await entityManager.fork().findOneOrFail(Training, { clientRef: training });
+
+			expect(stored.set).toStrictEqual([SET_PUZZLE]);
 		});
 	});
 
@@ -289,28 +270,23 @@ describe('two devices pushing from the same uploaded point', () => {
 	});
 
 	describe('when both start the first cycle', () => {
-		it('refuses the second cycle with the same index, and its slots with it', async () => {
+		it('refuses the second cycle with the same index, and what was played in it', async () => {
 			const training = uuid();
-			const exercise = uuid();
 			const first = uuid();
 			const second = uuid();
 			const base = await push(
-				newTraining(training, {
-					status: TrainingStatus.Running,
-					puzzles: [setEntry(exercise, SET_PUZZLE)],
-				}),
+				newTraining(training, { status: TrainingStatus.Running, set: [SET_PUZZLE] }),
 			);
-			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
 
-			await push(
-				onTraining(base, training, {
-					cycles: [cycle(born(first), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
-				}),
-			);
+			await push(onTraining(base, training, { cycles: [cycle(born(first), 1)] }));
 
 			const refused = push(
 				onTraining(base, training, {
-					cycles: [cycle(born(second), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
+					cycles: [
+						cycle(born(second), 1, {
+							attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 0)],
+						}),
+					],
 				}),
 			);
 
@@ -319,117 +295,62 @@ describe('two devices pushing from the same uploaded point', () => {
 			const em = entityManager.fork();
 
 			await expect(em.count(TrainingCycle, {})).resolves.toBe(1);
-			await expect(em.count(TrainingCycleItem, {})).resolves.toBe(1);
+			await expect(em.count(PuzzleAttempt, {})).resolves.toBe(0);
 		});
 	});
 
 	describe('when one starts a cycle and the other a later one', () => {
 		it('refuses a new cycle while the server holds another one running', async () => {
 			const training = uuid();
-			const exercise = uuid();
 			const closed = uuid();
 			const first = uuid();
 			const second = uuid();
 			const base = await push(
 				newTraining(training, {
 					status: TrainingStatus.Running,
-					puzzles: [setEntry(exercise, SET_PUZZLE)],
+					set: [SET_PUZZLE],
 					cycles: [
 						cycle(born(closed, CLOSED), 1, {
 							status: TrainingCycleStatus.Finished,
-							items: [
-								slot(born(uuid()), exercise, 0, {
-									attempts: [attemptNode(uuid(), SET_PUZZLE)],
-								}),
-							],
+							attempts: [cycleAttemptNode(uuid(), SET_PUZZLE, 0)],
 						}),
 					],
 				}),
 			);
-			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
 
-			await push(
-				onTraining(base, training, {
-					cycles: [cycle(born(first), 2, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
-				}),
-			);
+			await push(onTraining(base, training, { cycles: [cycle(born(first), 2)] }));
 
-			const refused = push(
-				onTraining(base, training, {
-					cycles: [cycle(born(second), 3, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
-				}),
-			);
+			const refused = push(onTraining(base, training, { cycles: [cycle(born(second), 3)] }));
 
 			await expectClash(refused, clash('cycle', second));
 			await expect(entityManager.fork().count(TrainingCycle, {})).resolves.toBe(2);
 		});
 	});
 
-	describe('when both fill the slots of a cycle that went up cut', () => {
-		it('refuses the second slot in the same position', async () => {
-			const training = uuid();
-			const exercise = uuid();
-			const spare = uuid();
-			const pass = uuid();
-			const first = uuid();
-			const second = uuid();
-			const base = await push(
-				newTraining(training, {
-					status: TrainingStatus.Running,
-					puzzles: [setEntry(exercise, SET_PUZZLE), setEntry(spare, SPARE_PUZZLE)],
-					cycles: [
-						cycle(born(pass), 1, { itemCount: 2, items: [slot(born(uuid()), exercise, 0)] }),
-					],
-				}),
-			);
-			const spareUuid = base.uuids.trainingPuzzle[spare] ?? spare;
-			const resumed = (clientRef: string): TrainingNode =>
-				onTraining(base, training, {
-					cycles: [
-						cycle(uploaded(base, 'cycle', pass), 1, {
-							itemCount: 2,
-							items: [slot(born(clientRef), spareUuid, 1)],
-						}),
-					],
-				});
-
-			await push(resumed(first));
-
-			await expectClash(push(resumed(second)), clash('cycleItem', second));
-			await expect(entityManager.fork().count(TrainingCycleItem, {})).resolves.toBe(2);
-		});
-	});
-
-	describe('when both solve the same slot', () => {
+	describe('when both solve the same exercise', () => {
 		const solvingCycleSlot = async (): Promise<(clientRef: string) => TrainingNode> => {
 			const training = uuid();
-			const exercise = uuid();
 			const pass = uuid();
-			const item = uuid();
 			const base = await push(
 				newTraining(training, {
 					status: TrainingStatus.Running,
-					puzzles: [setEntry(exercise, SET_PUZZLE)],
-					cycles: [cycle(born(pass), 1, { items: [slot(born(item), exercise, 0)] })],
+					set: [SET_PUZZLE],
+					cycles: [cycle(born(pass), 1)],
 				}),
 			);
-			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
 
 			return (clientRef: string): TrainingNode =>
 				onTraining(base, training, {
 					cycles: [
 						cycle(uploaded(base, 'cycle', pass), 1, {
-							items: [
-								slot(uploaded(base, 'cycleItem', item), exerciseUuid, 0, {
-									attempts: [attemptNode(clientRef, SET_PUZZLE)],
-								}),
-							],
+							order: undefined,
+							attempts: [cycleAttemptNode(clientRef, SET_PUZZLE, 0)],
 						}),
 					],
 				});
 		};
 
-		it('refuses the second attempt on a cycle slot', async () => {
+		it('refuses the second attempt on a position of a cycle', async () => {
 			const first = uuid();
 			const second = uuid();
 			const solved = await solvingCycleSlot();
@@ -440,7 +361,7 @@ describe('two devices pushing from the same uploaded point', () => {
 			await expect(entityManager.fork().count(PuzzleAttempt, {})).resolves.toBe(1);
 		});
 
-		it('keeps only one attempt on a cycle slot when both push at the same moment', async () => {
+		it('keeps only one attempt on a position of a cycle when both push at once', async () => {
 			const first = uuid();
 			const second = uuid();
 			const solved = await solvingCycleSlot();
@@ -489,28 +410,18 @@ describe('two devices pushing from the same uploaded point', () => {
 	describe('when the refused request carried more than what clashed', () => {
 		it('keeps nothing of it', async () => {
 			const training = uuid();
-			const exercise = uuid();
 			const first = uuid();
 			const second = uuid();
 			const base = await push(
-				newTraining(training, {
-					status: TrainingStatus.Running,
-					puzzles: [setEntry(exercise, SET_PUZZLE)],
-				}),
+				newTraining(training, { status: TrainingStatus.Running, set: [SET_PUZZLE] }),
 			);
-			const exerciseUuid = base.uuids.trainingPuzzle[exercise] ?? exercise;
 
-			await push(
-				onTraining(base, training, {
-					cycles: [cycle(born(first), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
-				}),
-			);
+			await push(onTraining(base, training, { cycles: [cycle(born(first), 1)] }));
 
 			const refused = push(
 				onTraining(base, training, {
 					goals: [goal(uuid())],
-					puzzles: [setEntry(uuid(), SPARE_PUZZLE)],
-					cycles: [cycle(born(second), 1, { items: [slot(born(uuid()), exerciseUuid, 0)] })],
+					cycles: [cycle(born(second), 1)],
 				}),
 			);
 
@@ -519,7 +430,6 @@ describe('two devices pushing from the same uploaded point', () => {
 			const em = entityManager.fork();
 
 			await expect(em.count(TrainingGoal, {})).resolves.toBe(0);
-			await expect(em.count(TrainingPuzzle, {})).resolves.toBe(1);
 			await expect(em.count(TrainingCycle, {})).resolves.toBe(1);
 		});
 	});

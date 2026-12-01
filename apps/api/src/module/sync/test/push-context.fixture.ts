@@ -28,11 +28,9 @@ export function pushContext(options: ContextOptions = {}): PushHarness {
 	const rows: SyncTreeRows = {
 		training: new SyncRowIndex([]),
 		trainingGoal: new SyncRowIndex([]),
-		trainingPuzzle: new SyncRowIndex([]),
 		calibrationRound: new SyncRowIndex([]),
 		calibrationPuzzle: new SyncRowIndex([]),
 		cycle: new SyncRowIndex([]),
-		cycleItem: new SyncRowIndex([]),
 		attempt: new SyncRowIndex([]),
 		...options.rows,
 	};

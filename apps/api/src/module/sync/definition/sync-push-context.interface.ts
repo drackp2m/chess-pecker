@@ -7,7 +7,7 @@ import { SyncTreeRows } from '../util/sync-tree-rows.util';
 import { SyncPushOutcome } from './sync-push-outcome';
 
 /**
- * What the seven tables share during a push: the transaction's own `EntityManager` — not a
+ * What the six tables share during a push: the transaction's own `EntityManager` — not a
  * fresh fork, which would fall outside it — the server stamp, the catalogue, what is already
  * stored under the names the tree carries, and the result.
  */
