@@ -23,9 +23,6 @@ export interface DashboardI18nParams {
 		index: number;
 		percentage: string;
 	};
-	'dashboard.01KZCGYE0JFXCS76Z2J4EF34WZ': {
-		index: number;
-	};
 	'dashboard.450807Y5ZBDPF1ARZJCTNNMHEM': {
 		done: number;
 	};
