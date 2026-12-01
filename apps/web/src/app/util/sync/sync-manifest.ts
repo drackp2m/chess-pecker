@@ -11,6 +11,8 @@ import { SyncableRow } from '@app/util/sync/local-record';
  */
 export type SyncManifest = Record<SyncEntity, ReadonlyMap<string, number>>;
 
+export const SENT_OPEN = Number.NEGATIVE_INFINITY;
+
 /**
  * What the tree commits to uploading in this request, on a budget: a veteran account does
  * not fit in one call, and the overflow goes up next pass without duplicating anything.
@@ -21,30 +23,36 @@ export class SyncManifestBuilder {
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
 		calibrationPuzzle: new Map(),
-		trainingPuzzle: new Map(),
 		cycle: new Map(),
-		cycleItem: new Map(),
 		attempt: new Map(),
 	};
 
 	private budget: number = SyncPolicy.pushBatchSize;
 	private bytes: number = SyncPolicy.pushBatchBytes;
+	private cut = false;
 
 	/** How many rows have to be confirmed once the server answers. */
 	get pending(): number {
 		return SYNC_ENTITIES.reduce((total, entity) => total + this.rows[entity].size, 0);
 	}
 
+	get isCut(): boolean {
+		return this.cut;
+	}
+
 	/**
-	 * `false` when the row does not fit, and then nothing hanging off it travels either. A
-	 * sealed row spends no budget, travelling only to parent its own, so it always fits.
+	 * `false` when the row does not fit, and from then on no pending row does: what travels is
+	 * always the front of the tree. A sealed row spends no budget, travelling only to parent
+	 * its own, so it always fits.
 	 */
 	add(entity: SyncEntity, row: SyncableRow, weight: number = SyncPolicy.rowBytes): boolean {
 		if (undefined === row.pendingSince) {
 			return true;
 		}
 
-		if (!this.fits(weight)) {
+		if (this.cut || !this.fits(weight)) {
+			this.cut = true;
+
 			return false;
 		}
 
@@ -53,6 +61,12 @@ export class SyncManifestBuilder {
 		this.rows[entity].set(row.uuid, row.updatedAt.getTime());
 
 		return true;
+	}
+
+	reopen(entity: SyncEntity, row: SyncableRow): void {
+		if (this.rows[entity].has(row.uuid)) {
+			this.rows[entity].set(row.uuid, SENT_OPEN);
+		}
 	}
 
 	build(): SyncManifest {
@@ -86,6 +100,16 @@ export function attemptWeight(row: AttemptRow): number {
 	return weight;
 }
 
+export function listWeight(lichessIds: readonly string[]): number {
+	let weight = SyncPolicy.rowBytes;
+
+	for (const lichessId of lichessIds) {
+		weight += lichessId.length + QUOTED;
+	}
+
+	return weight;
+}
+
 function eventsWeight(events: readonly PuzzleEvent[]): number {
 	let weight = 0;
 
@@ -104,11 +128,6 @@ const QUOTED = 3;
  */
 export function syncNode(row: SyncableRow): SyncNode {
 	return { ...syncNames(row), ...syncDates(row) };
-}
-
-/** What the rows hanging off it, rather than containing it, name it by. */
-export function syncRef(row: SyncableRow): string {
-	return undefined === row.syncedAt ? (row.clientRef ?? row.uuid) : row.uuid;
 }
 
 function syncNames(row: SyncableRow): SyncNode {

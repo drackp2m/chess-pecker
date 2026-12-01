@@ -134,14 +134,12 @@ export const LOCAL_STORE_ENTITY = {
 	calibrationPuzzle: 'training',
 	calibrationRound: 'training',
 	cycle: 'training',
-	cycleItem: 'training',
 	match: 'match',
 	puzzle: 'catalog',
 	puzzleSet: 'library',
 	share: 'sentShare',
 	training: 'training',
 	trainingGoal: 'training',
-	trainingPuzzle: 'training',
 } as const satisfies Readonly<Record<LocalStoreName, Entity>>;
 
 export const SETTING_ENTITY = {
@@ -168,9 +166,7 @@ export const SYNC_CURSOR_ENTITY = {
 	trainingGoal: 'training',
 	calibrationRound: 'training',
 	calibrationPuzzle: 'training',
-	trainingPuzzle: 'training',
 	cycle: 'training',
-	cycleItem: 'training',
 	attempt: 'training',
 	catalog: 'catalog',
 	share: 'sentShare',

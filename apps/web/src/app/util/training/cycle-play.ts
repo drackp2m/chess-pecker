@@ -1,18 +1,20 @@
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { CycleItemRow } from '@app/repository/definition/training-schema.interface';
+import { TrainingCycleRow } from '@app/repository/definition/training-schema.interface';
 
-export function findUnplayedItem(
-	items: readonly CycleItemRow[],
+export function findUnplayedPosition(
+	cycle: TrainingCycleRow,
 	attempts: readonly AttemptRow[],
-): CycleItemRow | undefined {
-	const played = new Set(attempts.map((attempt) => attempt.cycleItemUuid));
+): number | undefined {
+	const played = new Set(
+		attempts.flatMap((attempt) =>
+			cycle.uuid === attempt.cycleUuid && undefined !== attempt.position ? [attempt.position] : [],
+		),
+	);
+	const position = cycle.order.findIndex((_lichessId, index) => !played.has(index));
 
-	return items.find((item) => !played.has(item.uuid));
+	return -1 === position ? undefined : position;
 }
 
-export function isCyclePlayed(
-	items: readonly CycleItemRow[],
-	attempts: readonly AttemptRow[],
-): boolean {
-	return undefined === findUnplayedItem(items, attempts);
+export function isCyclePlayed(cycle: TrainingCycleRow, attempts: readonly AttemptRow[]): boolean {
+	return undefined === findUnplayedPosition(cycle, attempts);
 }

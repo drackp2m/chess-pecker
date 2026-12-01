@@ -9,17 +9,16 @@ import { pendingTable } from '@app/repository/local-data.repository';
 export type PendingTransaction = RepositoryTransaction<AppSchema, 'readonly'>;
 
 /**
- * Who a waiting row belongs to. Deals and cycle slots do not name their training: they hang
- * off the round and the cycle, which do, so those are resolved in a second step.
+ * Who a waiting row belongs to. Deals do not name their training: they hang off the round,
+ * which does, so those are resolved in a second step.
  */
 export interface PendingOwners {
 	readonly trainings: Set<string>;
 	readonly rounds: Set<string>;
-	readonly cycles: Set<string>;
 }
 
 export function noOwners(): PendingOwners {
-	return { trainings: new Set(), rounds: new Set(), cycles: new Set() };
+	return { trainings: new Set(), rounds: new Set() };
 }
 
 /**
@@ -37,8 +36,7 @@ export async function pendingTrainings(
 		}
 	}
 
-	await resolveOwners(transaction, 'calibrationRound', owners.rounds, owners.trainings);
-	await resolveOwners(transaction, 'cycle', owners.cycles, owners.trainings);
+	await resolveOwners(transaction, owners.rounds, owners.trainings);
 
 	return [...owners.trainings];
 }
@@ -67,22 +65,15 @@ function collectOwner(entity: SyncEntity, row: PendingRow, owners: PendingOwners
 
 	if (undefined !== row.roundUuid) {
 		owners.rounds.add(row.roundUuid);
-
-		return;
-	}
-
-	if (undefined !== row.cycleUuid) {
-		owners.cycles.add(row.cycleUuid);
 	}
 }
 
 async function resolveOwners(
 	transaction: PendingTransaction,
-	entity: 'calibrationRound' | 'cycle',
 	keys: ReadonlySet<string>,
 	trainings: Set<string>,
 ): Promise<void> {
-	const table = pendingTable(transaction, entity);
+	const table = pendingTable(transaction, 'calibrationRound');
 
 	for (const key of keys) {
 		const row = await table.find(key);

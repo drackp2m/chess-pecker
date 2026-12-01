@@ -17,10 +17,8 @@ import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingRepository } from '@app/repository/training.repository';
@@ -42,9 +40,7 @@ export interface TrainingTree {
 	readonly goals?: readonly TrainingGoalRow[];
 	readonly rounds?: readonly CalibrationRoundRow[];
 	readonly dealt?: readonly CalibrationPuzzleRow[];
-	readonly set?: readonly TrainingPuzzleRow[];
 	readonly cycles?: readonly TrainingCycleRow[];
-	readonly items?: readonly CycleItemRow[];
 	readonly attempts?: readonly AttemptRow[];
 	readonly puzzles?: readonly PuzzleRow[];
 }
@@ -75,9 +71,7 @@ export async function seedTraining(
 	await repository.upsertMany('trainingGoal', tree.goals ?? []);
 	await repository.upsertMany('calibrationRound', tree.rounds ?? []);
 	await repository.upsertMany('calibrationPuzzle', tree.dealt ?? []);
-	await repository.upsertMany('trainingPuzzle', tree.set ?? []);
 	await repository.upsertMany('cycle', tree.cycles ?? []);
-	await repository.upsertMany('cycleItem', tree.items ?? []);
 	await repository.upsertMany('attempt', tree.attempts ?? []);
 	await repository.upsertMany('puzzle', tree.puzzles ?? []);
 }
@@ -125,19 +119,8 @@ export function dealt(roundUuid: string, position: number): CalibrationPuzzleRow
 	};
 }
 
-export function exercise(position: number, rating = 1500): TrainingPuzzleRow {
-	return {
-		uuid: `set-${position.toString()}`,
-		trainingUuid: TRAINING,
-		lichessId: `L${position.toString()}`,
-		rating,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-export function trainingSet(size: number): TrainingPuzzleRow[] {
-	return Array.from({ length: size }, (_unused, position) => exercise(position));
+export function trainingSet(size: number): string[] {
+	return Array.from({ length: size }, (_unused, position) => `L${position.toString()}`);
 }
 
 export function pass(index: number, over: Partial<TrainingCycleRow> = {}): TrainingCycleRow {
@@ -146,26 +129,11 @@ export function pass(index: number, over: Partial<TrainingCycleRow> = {}): Train
 		trainingUuid: TRAINING,
 		index,
 		status: 'finished',
+		order: [],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 		...over,
 	};
-}
-
-export function slot(cycleUuid: string, position: number): CycleItemRow {
-	return {
-		uuid: `${cycleUuid}-item-${position.toString()}`,
-		cycleUuid,
-		trainingPuzzleUuid: `set-${position.toString()}`,
-		lichessId: `L${position.toString()}`,
-		position,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
-export function slots(cycleUuid: string, size: number): CycleItemRow[] {
-	return Array.from({ length: size }, (_unused, position) => slot(cycleUuid, position));
 }
 
 export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
@@ -188,9 +156,16 @@ export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRo
 	};
 }
 
-export function played(items: readonly CycleItemRow[]): AttemptRow[] {
-	return items.map((item) =>
-		attempt(`attempt-${item.uuid}`, { cycleItemUuid: item.uuid, lichessId: item.lichessId }),
+export function played(
+	cycle: TrainingCycleRow,
+	positions: readonly number[] = cycle.order.map((_lichessId, position) => position),
+): AttemptRow[] {
+	return positions.map((position) =>
+		attempt(`attempt-${cycle.uuid}-${position.toString()}`, {
+			cycleUuid: cycle.uuid,
+			position,
+			lichessId: cycle.order[position] ?? `L${position.toString()}`,
+		}),
 	);
 }
 

@@ -5,6 +5,7 @@ import {
 	TRAINING,
 	TrainingTree,
 	configureTrainingDatabase,
+	puzzle,
 	puzzles,
 	round,
 	seedTraining,
@@ -49,7 +50,9 @@ describe('SelectTrainingSetUseCase', () => {
 	});
 
 	it('refuses a second set for the same training', async () => {
-		const { useCase } = await configure({ set: trainingSet(3) });
+		const { useCase } = await configure({
+			trainings: [training('planning', { set: trainingSet(3) })],
+		});
 
 		await expect(useCase.execute(TRAINING, 3)).rejects.toThrow('The set is already selected');
 	});
@@ -60,22 +63,35 @@ describe('SelectTrainingSetUseCase', () => {
 		await expect(useCase.execute(TRAINING, 3)).rejects.toThrow('There is no calibrated rating');
 	});
 
-	it('draws the set from the band the calibration settled on', async () => {
-		const { repository, useCase } = await configure({});
+	it('draws the set from the settled band, as a list on the training', async () => {
+		const { repository, useCase } = await configure({
+			puzzles: [...puzzles(5, ACCEPTED.rating), puzzle('OUT', ACCEPTED.rating + 500)],
+		});
 
 		await expect(useCase.execute(TRAINING, 3)).resolves.toBe(3);
 
 		const set = await repository.listSet(TRAINING);
 
 		expect(set).toHaveLength(3);
-		expect(set.every((entry) => ACCEPTED.rating === entry.rating)).toBe(true);
-		expect(set.every((entry) => undefined !== entry.pendingSince)).toBe(true);
+		expect(set.every((lichessId) => 'OUT' !== lichessId)).toBe(true);
+		expect(new Set(set).size).toBe(3);
+	});
+
+	it('leaves the training waiting to go up with its set', async () => {
+		const { repository, useCase } = await configure({});
+
+		await useCase.execute(TRAINING, 3);
+
+		await expect(repository.find('training', TRAINING)).resolves.toMatchObject({
+			pendingSince: expect.any(Date),
+			status: 'planning',
+		});
 	});
 
 	it('settles for what the band has when it holds fewer than asked', async () => {
 		const { repository, useCase } = await configure({});
 
 		await expect(useCase.execute(TRAINING, 10)).resolves.toBe(5);
-		await expect(repository.countSet(TRAINING)).resolves.toBe(5);
+		await expect(repository.listSet(TRAINING)).resolves.toHaveLength(5);
 	});
 });

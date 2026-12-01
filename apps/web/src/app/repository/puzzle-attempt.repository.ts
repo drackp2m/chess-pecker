@@ -17,14 +17,18 @@ import { AttemptDraftMapper } from '@app/util/training/attempt-draft-mapper';
 export const ATTEMPT_IDENTITY_STORES: StoreNames<AppSchema>[] = [
 	'training',
 	'calibrationRound',
-	'cycleItem',
+	'cycle',
 ];
+
+export function cycleRange(cycleUuid: string): IDBKeyRange {
+	return IDBKeyRange.bound([cycleUuid, 0], [cycleUuid, Number.POSITIVE_INFINITY]);
+}
 
 async function currentIdentity<M extends TransactionMode>(
 	transaction: RepositoryTransaction<AppSchema, M>,
 	identity: AttemptIdentity,
 ): Promise<AttemptIdentity> {
-	const { roundUuid, cycleItemUuid } = identity;
+	const { roundUuid, cycleUuid } = identity;
 
 	return {
 		...identity,
@@ -32,9 +36,9 @@ async function currentIdentity<M extends TransactionMode>(
 		...(undefined === roundUuid
 			? {}
 			: { roundUuid: await currentKey(transaction, 'calibrationRound', roundUuid) }),
-		...(undefined === cycleItemUuid
+		...(undefined === cycleUuid
 			? {}
-			: { cycleItemUuid: await currentKey(transaction, 'cycleItem', cycleItemUuid) }),
+			: { cycleUuid: await currentKey(transaction, 'cycle', cycleUuid) }),
 	};
 }
 
@@ -65,10 +69,8 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 		return this.countBy('attempt', 'updatedAt', IDBKeyRange.bound(from, to));
 	}
 
-	async listCycleAttempts(trainingUuid: string): Promise<readonly AttemptRow[]> {
-		const rows = await this.listBy('attempt', 'trainingUuid', trainingUuid);
-
-		return rows.filter((row) => 'cycle' === row.kind);
+	async listCycleAttempts(cycleUuid: string): Promise<readonly AttemptRow[]> {
+		return this.listBy('attempt', 'cycleUuid-position', cycleRange(cycleUuid));
 	}
 
 	async listRoundAttempts(round: CalibrationRoundRow): Promise<readonly AttemptRow[]> {
@@ -101,8 +103,8 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 				const current = await currentIdentity(transaction, identity);
 				const attempts = transaction.table('attempt');
 
-				if (undefined !== current.cycleItemUuid) {
-					return attempts.findBy('cycleItemUuid', current.cycleItemUuid);
+				if (undefined !== current.cycleUuid && undefined !== current.position) {
+					return attempts.findBy('cycleUuid-position', [current.cycleUuid, current.position]);
 				}
 
 				return undefined === current.roundUuid

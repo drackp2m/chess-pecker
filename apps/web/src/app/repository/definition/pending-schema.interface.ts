@@ -11,7 +11,6 @@ export interface PendingRow extends LocalRecord {
 	readonly uuid: string;
 	readonly trainingUuid?: string;
 	readonly roundUuid?: string;
-	readonly cycleUuid?: string;
 }
 
 export interface PendingSchema extends DBSchema {
@@ -24,7 +23,7 @@ export interface PendingSchema extends DBSchema {
 
 /**
  * `objectStore` is generic and a union of generic signatures cannot be called, so this
- * structural view is what walks the eight tables with one piece of code instead of eight.
+ * structural view is what walks the six tables with one piece of code instead of six.
  */
 export type PendingStore<M extends IDBTransactionMode> = IDBPObjectStore<
 	PendingSchema,

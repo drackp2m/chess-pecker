@@ -123,6 +123,7 @@ describe('AdoptServerTreeUseCase', () => {
 					trainingUuid: TRAINING,
 					index: 1,
 					status: 'running',
+					order: ['AAA11'],
 					createdAt: CREATED,
 					updatedAt: CREATED,
 				}),

@@ -48,9 +48,7 @@ function emptyManifest(): SyncManifest {
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
 		calibrationPuzzle: new Map(),
-		trainingPuzzle: new Map(),
 		cycle: new Map(),
-		cycleItem: new Map(),
 		attempt: new Map(),
 	};
 }
@@ -61,9 +59,7 @@ function emptyUuids(): Record<SyncEntity, Record<string, string>> {
 		trainingGoal: {},
 		calibrationRound: {},
 		calibrationPuzzle: {},
-		trainingPuzzle: {},
 		cycle: {},
-		cycleItem: {},
 		attempt: {},
 	};
 }
@@ -77,7 +73,6 @@ function treePush(trainingUuid: string): TrainingTreePush {
 				status: 'planning',
 				goals: [],
 				rounds: [],
-				puzzles: [],
 				cycles: [],
 			},
 		},

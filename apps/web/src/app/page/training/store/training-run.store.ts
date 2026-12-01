@@ -221,11 +221,11 @@ export class TrainingRunStore extends signalStore(
 	}
 
 	private async gradeCycle(uuid: string, current: TrainingRunSlot): Promise<boolean> {
-		if (null === current.cycleItem) {
+		if (null === current.cycleUuid) {
 			return true;
 		}
 
-		const cycleFinished = await this.closeCycleUseCase.execute(uuid, current.cycleItem.cycleUuid);
+		const cycleFinished = await this.closeCycleUseCase.execute(uuid, current.cycleUuid);
 
 		if (cycleFinished) {
 			patchState(this, { notice: i18nRef(I18n.training.CYCLE_COMPLETE) });
@@ -248,7 +248,7 @@ export class TrainingRunStore extends signalStore(
 
 		return undefined === slot
 			? null
-			: { puzzle: slot.puzzle, cycleItem: slot.item, position: slot.item.position };
+			: { puzzle: slot.puzzle, cycleUuid: slot.cycle.uuid, position: slot.position };
 	}
 
 	private fail(error: unknown, fallback: TranslationRef): void {

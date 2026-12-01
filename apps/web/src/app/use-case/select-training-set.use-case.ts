@@ -2,13 +2,13 @@ import { Injectable, inject } from '@angular/core';
 
 import { I18n, i18nRef } from '@app/i18n';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import { TrainingPuzzleRow } from '@app/repository/definition/training-schema.interface';
+import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { AssertCatalogDownloadedUseCase } from '@app/use-case/assert-catalog-downloaded.use-case';
 import { LocalFailureError } from '@app/util/local-failure-error';
 import { clampRatingBucket, ratingBucketCeiling } from '@app/util/rating-bucket';
-import { born } from '@app/util/sync/local-record';
+import { touch } from '@app/util/sync/local-record';
 import { assertCanSelectSet } from '@app/util/training/cycle-start';
 
 @Injectable({
@@ -23,13 +23,10 @@ export class SelectTrainingSetUseCase {
 		await this.assertCatalogDownloadedUseCase.execute();
 
 		const trainingUuid = await this.keys.getCurrentKey('training', uuid);
+		const training = await this.repository.find('training', trainingUuid);
 		const accepted = await this.repository.findAcceptedRound(trainingUuid);
 
-		assertCanSelectSet(
-			await this.repository.find('training', trainingUuid),
-			await this.repository.countSet(trainingUuid),
-			accepted,
-		);
+		assertCanSelectSet(training, training?.set?.length ?? 0, accepted);
 
 		const puzzles = await this.sampleBand(accepted.rating, size);
 
@@ -40,29 +37,18 @@ export class SelectTrainingSetUseCase {
 			);
 		}
 
-		await this.repository.upsertMany('trainingPuzzle', this.toSetRows(trainingUuid, puzzles));
+		const set = puzzles.map((puzzle) => puzzle.lichessId);
 
-		return puzzles.length;
+		await this.repository.update('training', trainingUuid, (current) =>
+			touch<TrainingRow>({ ...current, set }),
+		);
+
+		return set.length;
 	}
 
 	private async sampleBand(rating: number, size: number): Promise<readonly PuzzleRow[]> {
 		const bucket = clampRatingBucket(rating);
 
 		return this.repository.listRandomByRating(bucket, ratingBucketCeiling(bucket), size);
-	}
-
-	private toSetRows(trainingUuid: string, puzzles: readonly PuzzleRow[]): TrainingPuzzleRow[] {
-		const now = new Date();
-
-		return puzzles.map((puzzle) =>
-			born<TrainingPuzzleRow>({
-				uuid: crypto.randomUUID(),
-				trainingUuid,
-				lichessId: puzzle.lichessId,
-				rating: puzzle.rating,
-				createdAt: now,
-				updatedAt: now,
-			}),
-		);
 	}
 }

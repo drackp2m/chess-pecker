@@ -26,6 +26,7 @@ import {
 	inFlight,
 	promising,
 	round,
+	sentOpen,
 	training,
 } from '@app/testing/training-push.harness';
 import { BuildTrainingPushUseCase } from '@app/use-case/sync/build-training-push.use-case';
@@ -160,6 +161,21 @@ describe('ConfirmPushUseCase', () => {
 			updatedAt: UPDATED,
 			clientRef: 'goal-1',
 		});
+	});
+
+	it('keeps waiting a row that travelled short of what it holds, now known up there', async () => {
+		await repository.upsert('training', born(training(TRAINING)));
+
+		const settled = await confirmPush.execute(
+			sentOpen(promising(), 'training', TRAINING),
+			answer(),
+		);
+
+		const row = await repository.find('training', TRAINING);
+
+		expect(settled).toEqual({ confirmed: 1, rejected: 0 });
+		expect(row?.syncedAt).toEqual(new Date(RECEIVED_AT));
+		expect(row?.pendingSince).toEqual(UPDATED);
 	});
 
 	it('clears an earlier motive when the row finally enters', async () => {

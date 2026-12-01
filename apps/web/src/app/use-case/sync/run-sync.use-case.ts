@@ -7,7 +7,6 @@ import { CatalogCursorRepository } from '@app/repository/catalog-cursor.reposito
 import { LocalDataRepository, sumPending } from '@app/repository/local-data.repository';
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { SessionStore } from '@app/store/session.store';
-import { RepairAllCyclesUseCase } from '@app/use-case/repair-all-cycles.use-case';
 import { GetSyncSummaryUseCase, SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
@@ -44,7 +43,6 @@ export class RunSyncUseCase {
 	private readonly pushAllUseCase = inject(PushAllUseCase);
 	private readonly puller = inject(PullTrainingsUseCase);
 	private readonly pullPuzzleCatalogUseCase = inject(PullPuzzleCatalogUseCase);
-	private readonly repairAllCyclesUseCase = inject(RepairAllCyclesUseCase);
 	private readonly orphans = inject(OrphanRepairUseCase);
 	private readonly pullSharesUseCase = inject(PullSharesUseCase);
 	private readonly pullBookmarksUseCase = inject(PullBookmarksUseCase);
@@ -162,18 +160,6 @@ export class RunSyncUseCase {
 	}
 
 	private async heal(): Promise<boolean> {
-		const reattached = await this.reattachOrphans();
-
-		try {
-			return 0 < (await this.repairAllCyclesUseCase.execute()).length || reattached;
-		} catch (error) {
-			console.error('Could not repair the cycles this device holds half of', error);
-
-			return reattached;
-		}
-	}
-
-	private async reattachOrphans(): Promise<boolean> {
 		try {
 			return 0 < (await this.orphans.execute());
 		} catch (error) {

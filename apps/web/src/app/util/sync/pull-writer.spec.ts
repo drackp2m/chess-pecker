@@ -78,10 +78,10 @@ describe('absorbRow', () => {
 	it('reads and writes the table it was given', async () => {
 		const { transaction, table, count } = fakeTransaction();
 
-		await absorbRow(transaction, 'cycleItem', row('item-1'));
+		await absorbRow(transaction, 'cycle', row('cycle-1'));
 
-		expect(table).toHaveBeenCalledWith('cycleItem');
-		expect(count('cycleItem')).toBe(1);
+		expect(table).toHaveBeenCalledWith('cycle');
+		expect(count('cycle')).toBe(1);
 		expect(count()).toBe(0);
 	});
 

@@ -1,9 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import {
-	CycleItemRow,
 	TrainingCycleRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
@@ -28,20 +26,24 @@ export class StartCycleUseCase {
 
 		assertCanStartCycle(training, cycles, undefined !== goal);
 
-		const set = await this.repository.listSet(trainingUuid);
-		const last = cycles.at(-1);
+		const set = training.set ?? [];
+		const puzzles = await this.repository.listPuzzles(set);
 
-		assertSetReplicated(last, set.length);
+		assertSetReplicated(set, puzzles);
 
-		const cycle = this.newCycle(trainingUuid, cycles.length + 1, set.length);
-		const order = await this.orderCycleUseCase.execute(set, last);
+		const order = await this.orderCycleUseCase.execute(puzzles, cycles.at(-1));
+		const cycle = this.newCycle(trainingUuid, cycles.length + 1, order);
 
-		await this.openCycle(training, cycle, this.toItemRows(cycle, order));
+		await this.openCycle(training, cycle);
 
 		return cycle;
 	}
 
-	private newCycle(trainingUuid: string, index: number, expectedItems: number): TrainingCycleRow {
+	private newCycle(
+		trainingUuid: string,
+		index: number,
+		order: readonly string[],
+	): TrainingCycleRow {
 		const now = new Date();
 
 		return born<TrainingCycleRow>({
@@ -49,52 +51,21 @@ export class StartCycleUseCase {
 			trainingUuid,
 			index,
 			status: 'running',
-			expectedItems,
+			order,
 			createdAt: now,
 			updatedAt: now,
 		});
 	}
 
-	/**
-	 * The cycle, its slots and the training status commit together. Split apart, a crash
-	 * between the first two leaves a cycle with no slots, which blocks like a truncated one.
-	 */
-	private async openCycle(
-		training: TrainingRow,
-		cycle: TrainingCycleRow,
-		items: readonly CycleItemRow[],
-	): Promise<void> {
-		await this.repository.transaction(
-			['cycle', 'cycleItem', 'training'],
-			'readwrite',
-			async (transaction) => {
-				const slots = transaction.table('cycleItem');
+	private async openCycle(training: TrainingRow, cycle: TrainingCycleRow): Promise<void> {
+		await this.repository.transaction(['cycle', 'training'], 'readwrite', async (transaction) => {
+			await transaction.table('cycle').upsert(cycle);
 
-				await transaction.table('cycle').upsert(cycle);
-				await Promise.all(items.map((item) => slots.upsert(item)));
-
-				if ('running' !== training.status) {
-					await transaction
-						.table('training')
-						.upsert(touch<TrainingRow>({ ...training, status: 'running' }));
-				}
-			},
-		);
-	}
-
-	private toItemRows(cycle: TrainingCycleRow, set: readonly TrainingPuzzleRow[]): CycleItemRow[] {
-		const now = new Date();
-
-		return set.map((trainingPuzzle, position) =>
-			born<CycleItemRow>({
-				uuid: crypto.randomUUID(),
-				cycleUuid: cycle.uuid,
-				trainingPuzzleUuid: trainingPuzzle.uuid,
-				lichessId: trainingPuzzle.lichessId,
-				position,
-				createdAt: now,
-				updatedAt: now,
-			}),
-		);
+			if ('running' !== training.status) {
+				await transaction
+					.table('training')
+					.upsert(touch<TrainingRow>({ ...training, status: 'running' }));
+			}
+		});
 	}
 }

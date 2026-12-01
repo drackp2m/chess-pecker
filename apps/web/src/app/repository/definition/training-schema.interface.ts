@@ -14,6 +14,7 @@ export interface TrainingRow extends LocalRecord {
 	readonly status: TrainingStatus;
 	readonly finishedReason?: TrainingFinishedReason;
 	readonly finishedAt?: Date;
+	readonly set?: readonly string[];
 }
 
 export interface TrainingGoalRow extends LocalRecord {
@@ -39,14 +40,22 @@ export interface CalibrationPuzzleRow extends LocalRecord {
 	readonly position: number;
 }
 
-export interface TrainingPuzzleRow extends LocalRecord {
+export interface TrainingCycleRow extends LocalRecord {
+	readonly uuid: string;
+	readonly trainingUuid: string;
+	readonly index: number;
+	readonly status: TrainingCycleStatus;
+	readonly order: readonly string[];
+}
+
+export interface TrainingPuzzleRowV26 extends LocalRecord {
 	readonly uuid: string;
 	readonly trainingUuid: string;
 	readonly lichessId: string;
 	readonly rating: number;
 }
 
-export interface TrainingCycleRow extends LocalRecord {
+export interface TrainingCycleRowV26 extends LocalRecord {
 	readonly uuid: string;
 	readonly trainingUuid: string;
 	readonly index: number;
@@ -54,7 +63,7 @@ export interface TrainingCycleRow extends LocalRecord {
 	readonly expectedItems?: number;
 }
 
-export interface CycleItemRow extends LocalRecord {
+export interface CycleItemRowV26 extends LocalRecord {
 	readonly uuid: string;
 	readonly cycleUuid: string;
 	readonly trainingPuzzleUuid: string;
@@ -83,19 +92,47 @@ export interface TrainingSchema extends DBSchema {
 		value: CalibrationPuzzleRow;
 		indexes: { roundUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
-	trainingPuzzle: {
-		key: string;
-		value: TrainingPuzzleRow;
-		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
-	};
 	cycle: {
 		key: string;
 		value: TrainingCycleRow;
 		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
+}
+
+export interface TrainingSchemaV26 extends DBSchema {
+	training: {
+		key: string;
+		value: TrainingRow;
+		indexes: { status: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	trainingGoal: {
+		key: string;
+		value: TrainingGoalRow;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	calibrationRound: {
+		key: string;
+		value: CalibrationRoundRow;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	calibrationPuzzle: {
+		key: string;
+		value: CalibrationPuzzleRow;
+		indexes: { roundUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	trainingPuzzle: {
+		key: string;
+		value: TrainingPuzzleRowV26;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
+	cycle: {
+		key: string;
+		value: TrainingCycleRowV26;
+		indexes: { trainingUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
+	};
 	cycleItem: {
 		key: string;
-		value: CycleItemRow;
+		value: CycleItemRowV26;
 		indexes: { cycleUuid: string; clientRef: string; pendingSince: Date; rejectedAt: Date };
 	};
 }

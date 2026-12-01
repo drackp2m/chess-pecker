@@ -10,8 +10,8 @@ import { born } from '@app/util/sync/local-record';
 
 export abstract class AttemptDraftMapper {
 	static toSlotId(identity: AttemptIdentity): string {
-		if (undefined !== identity.cycleItemUuid) {
-			return identity.cycleItemUuid;
+		if (undefined !== identity.cycleUuid && undefined !== identity.position) {
+			return `${identity.cycleUuid}/${identity.position.toString()}`;
 		}
 
 		return `${identity.trainingUuid}/${identity.roundUuid ?? ''}/${identity.puzzleUuid}`;
@@ -63,13 +63,13 @@ export abstract class AttemptDraftMapper {
 
 	private static toPlacement(
 		draft: AttemptDraft,
-	): Pick<AttemptRow, 'position' | 'roundUuid' | 'cycleItemUuid'> {
-		const { identity } = draft;
+	): Pick<AttemptRow, 'roundUuid' | 'cycleUuid' | 'position'> {
+		const { roundUuid, cycleUuid, position } = draft.identity;
 
 		return {
-			...(undefined === draft.position ? {} : { position: draft.position }),
-			...(undefined === identity.roundUuid ? {} : { roundUuid: identity.roundUuid }),
-			...(undefined === identity.cycleItemUuid ? {} : { cycleItemUuid: identity.cycleItemUuid }),
+			...(undefined === roundUuid ? {} : { roundUuid }),
+			...(undefined === cycleUuid ? {} : { cycleUuid }),
+			...(undefined === position ? {} : { position }),
 		};
 	}
 }

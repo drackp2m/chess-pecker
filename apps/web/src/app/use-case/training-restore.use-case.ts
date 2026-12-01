@@ -115,20 +115,12 @@ export class TrainingRestoreUseCase {
 		if (stored.uuid === attempt.clientRef) {
 			await this.repository.delete('attempt', stored.uuid);
 			await this.repository.upsert('attempt', row);
-
-			return;
-		}
-
-		// Nothing here is overwritten, but a gap is filled: a row written before the server
-		// sent the position never knew it.
-		if (undefined === stored.position && undefined !== row.position) {
-			await this.repository.upsert('attempt', { ...stored, position: row.position });
 		}
 	}
 
 	private async findBySlot(row: AttemptRow): Promise<AttemptRow | undefined> {
-		if (undefined !== row.cycleItemUuid) {
-			return this.repository.findBy('attempt', 'cycleItemUuid', row.cycleItemUuid);
+		if (undefined !== row.cycleUuid && undefined !== row.position) {
+			return this.repository.findBy('attempt', 'cycleUuid-position', [row.cycleUuid, row.position]);
 		}
 
 		if (undefined === row.roundUuid) {
@@ -148,7 +140,8 @@ export class TrainingRestoreUseCase {
 			puzzleUuid: attempt.puzzle.uuid,
 			lichessId: attempt.puzzle.lichessId,
 			...(undefined === attempt.roundUuid ? {} : { roundUuid: attempt.roundUuid }),
-			...(undefined === attempt.cycleItemUuid ? {} : { cycleItemUuid: attempt.cycleItemUuid }),
+			...(undefined === attempt.cycleUuid ? {} : { cycleUuid: attempt.cycleUuid }),
+			...(undefined === attempt.position ? {} : { position: attempt.position }),
 		};
 
 		return {
@@ -163,7 +156,6 @@ export class TrainingRestoreUseCase {
 			mistakeCount: attempt.mistakeCount,
 			createdAt: new Date(attempt.createdAt),
 			updatedAt: new Date(attempt.updatedAt),
-			...(undefined === attempt.position ? {} : { position: attempt.position }),
 			// It came from the server, so it is never the only copy: it does not count as pending.
 			syncedAt: new Date(),
 		};

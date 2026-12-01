@@ -19,6 +19,7 @@ import {
 	goal,
 	inFlight,
 	promising,
+	sentOpen,
 	training,
 } from '@app/testing/training-push.harness';
 import { BuildTrainingPushUseCase } from '@app/use-case/sync/build-training-push.use-case';
@@ -63,6 +64,19 @@ describe('RejectPushUseCase', () => {
 
 		expect(row?.rejectedAt).toBeUndefined();
 		expect(row?.pendingSince).toEqual(UPDATED);
+	});
+
+	it('refuses a row that travelled short of what it holds, as it went in the request', async () => {
+		await repository.upsert('training', born(training(TRAINING)));
+
+		await expect(
+			rejectPush.execute(sentOpen(promising(), 'training', TRAINING), 'sync/bad request'),
+		).resolves.toEqual({ confirmed: 0, rejected: 1 });
+
+		const row = await repository.find('training', TRAINING);
+
+		expect(row?.rejectedReason).toEqual('sync/bad request');
+		expect(row?.pendingSince).toBeUndefined();
 	});
 
 	it('counts only the rows it found', async () => {

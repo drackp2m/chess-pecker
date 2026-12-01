@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import {
 	CREATED,
+	CYCLE,
 	ROUND,
 	TRAINING,
 	UPDATED,
@@ -11,11 +12,13 @@ import {
 	dealt,
 	draft,
 	goal,
+	inCycle,
 	installIndexedDb,
 	round,
 	seedCycle,
 	seedRound,
 	server,
+	slotOf,
 	training,
 	upstream,
 } from '@app/testing/orphan-repair.harness';
@@ -103,20 +106,17 @@ describe('OrphanRepairUseCase', () => {
 			expect(orphan?.rejectedAt).toBeUndefined();
 		});
 
-		it('refuses an orphan whose slot was played again, naming who played it', async () => {
+		it('refuses an orphan whose position was played again, naming who played it', async () => {
 			await seedCycle(repository);
-			await repository.upsert(
-				'attempt',
-				upstream(attempt('attempt-3', { cycleItemUuid: server('item-1') })),
-			);
-			await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+			await repository.upsert('attempt', upstream(attempt('attempt-3', inCycle(server(CYCLE)))));
+			await repository.upsert('attempt', born(attempt('attempt-2', inCycle(CYCLE))));
 
 			expect(await orphanRepair.execute()).toBe(1);
 
 			const orphan = await repository.find('attempt', 'attempt-2');
 
 			expect(orphan).toMatchObject({
-				cycleItemUuid: server('item-1'),
+				cycleUuid: server(CYCLE),
 				rejectedReason: `slot already played by \`${server('attempt-3')}\``,
 			});
 			expect(orphan?.rejectedAt).toBeInstanceOf(Date);
@@ -141,11 +141,11 @@ describe('OrphanRepairUseCase', () => {
 			});
 		});
 
-		it('does not refuse an attempt for the slot it holds itself when only its training moved', async () => {
+		it('does not refuse an attempt for its own position when only its training moved', async () => {
 			await seedCycle(repository);
 			await repository.upsert(
 				'attempt',
-				born(attempt('attempt-2', { trainingUuid: TRAINING, cycleItemUuid: server('item-1') })),
+				born(attempt('attempt-2', { trainingUuid: TRAINING, ...inCycle(server(CYCLE)) })),
 			);
 
 			expect(await orphanRepair.execute()).toBe(1);
@@ -170,13 +170,14 @@ describe('OrphanRepairUseCase', () => {
 			});
 		});
 
-		it('reattaches an attempt whose slot is now known by its clientRef', async () => {
+		it('reattaches an attempt whose cycle is now known by its clientRef', async () => {
 			await seedCycle(repository);
-			await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+			await repository.upsert('attempt', born(attempt('attempt-2', inCycle(CYCLE))));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
-				cycleItemUuid: server('item-1'),
+				cycleUuid: server(CYCLE),
+				position: 0,
 				pendingSince: UPDATED,
 			});
 		});
@@ -185,21 +186,18 @@ describe('OrphanRepairUseCase', () => {
 	describe('on the drafts', () => {
 		it('leaves alone a draft whose parent nobody holds', async () => {
 			await seedCycle(repository);
-			await repository.upsert('attemptDraft', draft('nobody', { cycleItemUuid: 'nobody' }));
+			await repository.upsert('attemptDraft', draft(slotOf('nobody'), inCycle('nobody')));
 
 			expect(await orphanRepair.execute()).toBe(0);
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-				{ slotId: 'nobody', cycleItemUuid: 'nobody' },
+				{ slotId: slotOf('nobody'), cycleUuid: 'nobody' },
 			]);
 		});
 
-		it('drops an orphan draft whose slot is already closed', async () => {
+		it('drops an orphan draft whose position is already closed', async () => {
 			await seedCycle(repository);
-			await repository.upsert(
-				'attempt',
-				upstream(attempt('attempt-3', { cycleItemUuid: server('item-1') })),
-			);
-			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('attempt', upstream(attempt('attempt-3', inCycle(server(CYCLE)))));
+			await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.list('attemptDraft')).resolves.toEqual([]);
@@ -209,17 +207,17 @@ describe('OrphanRepairUseCase', () => {
 			await seedCycle(repository);
 			await repository.upsert(
 				'attemptDraft',
-				draft(server('item-1'), {
+				draft(slotOf(server(CYCLE)), {
 					uuid: 'newer-draft',
-					cycleItemUuid: server('item-1'),
+					...inCycle(server(CYCLE)),
 					updatedAt: LATER,
 				}),
 			);
-			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-				{ slotId: server('item-1'), uuid: 'newer-draft' },
+				{ slotId: slotOf(server(CYCLE)), uuid: 'newer-draft' },
 			]);
 		});
 
@@ -227,27 +225,27 @@ describe('OrphanRepairUseCase', () => {
 			await seedCycle(repository);
 			await repository.upsert(
 				'attemptDraft',
-				draft(server('item-1'), {
+				draft(slotOf(server(CYCLE)), {
 					uuid: 'older-draft',
-					cycleItemUuid: server('item-1'),
+					...inCycle(server(CYCLE)),
 					updatedAt: CREATED,
 				}),
 			);
-			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-				{ slotId: server('item-1'), uuid: 'draft-attempt' },
+				{ slotId: slotOf(server(CYCLE)), uuid: 'draft-attempt' },
 			]);
 		});
 
-		it('moves an orphan draft to the slot it belongs to', async () => {
+		it('moves an orphan draft to the position it belongs to', async () => {
 			await seedCycle(repository);
-			await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+			await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-				{ slotId: server('item-1'), cycleItemUuid: server('item-1') },
+				{ slotId: slotOf(server(CYCLE)), cycleUuid: server(CYCLE) },
 			]);
 		});
 	});

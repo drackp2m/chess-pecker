@@ -14,10 +14,8 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
@@ -47,6 +45,7 @@ export function training(): TrainingRow {
 	return upstream<TrainingRow>({
 		uuid: TRAINING,
 		status: 'running',
+		set: ['L1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
@@ -73,39 +72,24 @@ export function dealt(uuid: string, roundUuid: string): CalibrationPuzzleRow {
 	return { uuid, roundUuid, lichessId: 'L1', position: 0, createdAt: CREATED, updatedAt: UPDATED };
 }
 
-export function exercise(uuid: string, trainingUuid: string): TrainingPuzzleRow {
-	return {
-		uuid,
-		trainingUuid,
-		lichessId: 'L1',
-		rating: 1500,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
-}
-
 export function pass(uuid: string, trainingUuid: string): TrainingCycleRow {
 	return {
 		uuid,
 		trainingUuid,
 		index: 1,
 		status: 'running',
-		expectedItems: 1,
+		order: ['L1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	};
 }
 
-export function slot(uuid: string, cycleUuid: string, trainingPuzzleUuid: string): CycleItemRow {
-	return {
-		uuid,
-		cycleUuid,
-		trainingPuzzleUuid,
-		lichessId: 'L1',
-		position: 0,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	};
+export function inCycle(cycleUuid: string): Pick<AttemptRow, 'cycleUuid' | 'position'> {
+	return { cycleUuid, position: 0 };
+}
+
+export function slotOf(cycleUuid: string): string {
+	return `${cycleUuid}/0`;
 }
 
 export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
@@ -155,9 +139,7 @@ export async function seedRound(repository: LocalDataRepository): Promise<void> 
 
 export async function seedCycle(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', training());
-	await repository.upsert('trainingPuzzle', upstream(exercise('set-1', server(TRAINING))));
 	await repository.upsert('cycle', upstream(pass(CYCLE, server(TRAINING))));
-	await repository.upsert('cycleItem', upstream(slot('item-1', server(CYCLE), server('set-1'))));
 }
 
 export function installIndexedDb(): void {

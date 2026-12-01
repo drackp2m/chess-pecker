@@ -8,15 +8,14 @@ export interface AttemptIdentity {
 	readonly puzzleUuid: string;
 	readonly lichessId: string;
 	readonly roundUuid?: string;
-	readonly cycleItemUuid?: string;
+	readonly cycleUuid?: string;
+	readonly position?: number;
 }
 
 export interface AttemptDraft {
 	readonly uuid: string;
 	readonly identity: AttemptIdentity;
 	readonly createdAt: Date;
-	/** Its place in the cycle, so the row can name it without the plan in front of it. */
-	readonly position?: number;
 }
 
 export interface AttemptProgress extends PuzzleRecord {

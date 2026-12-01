@@ -16,8 +16,7 @@ type RepairTransaction = RepositoryTransaction<AppSchema, 'readwrite'>;
 
 type RepairTable<K extends StoreNames<AppSchema>> = RepositoryTable<AppSchema, K, 'readwrite'>;
 
-type ReferenceField =
-	'trainingUuid' | 'roundUuid' | 'cycleUuid' | 'trainingPuzzleUuid' | 'cycleItemUuid';
+type ReferenceField = 'trainingUuid' | 'roundUuid' | 'cycleUuid';
 
 type ReferringRow = Readonly<Partial<Record<ReferenceField, string>>>;
 
@@ -29,30 +28,26 @@ interface Reference {
 interface Slot {
 	readonly puzzleUuid: string;
 	readonly roundUuid?: string;
-	readonly cycleItemUuid?: string;
+	readonly cycleUuid?: string;
+	readonly position?: number;
 }
 
 const TRAINING: Reference = { field: 'trainingUuid', parent: 'training' };
 
 const ROUND: Reference = { field: 'roundUuid', parent: 'calibrationRound' };
 
-const CYCLE_ITEM: Reference = { field: 'cycleItemUuid', parent: 'cycleItem' };
+const CYCLE: Reference = { field: 'cycleUuid', parent: 'cycle' };
 
 const REFERENCES: Readonly<Record<SyncEntity, readonly Reference[]>> = {
 	training: [],
 	trainingGoal: [TRAINING],
 	calibrationRound: [TRAINING],
 	calibrationPuzzle: [ROUND],
-	trainingPuzzle: [TRAINING],
 	cycle: [TRAINING],
-	cycleItem: [
-		{ field: 'cycleUuid', parent: 'cycle' },
-		{ field: 'trainingPuzzleUuid', parent: 'trainingPuzzle' },
-	],
-	attempt: [TRAINING, ROUND, CYCLE_ITEM],
+	attempt: [TRAINING, ROUND, CYCLE],
 };
 
-const DRAFT_REFERENCES: readonly Reference[] = [TRAINING, ROUND, CYCLE_ITEM];
+const DRAFT_REFERENCES: readonly Reference[] = [TRAINING, ROUND, CYCLE];
 
 const REPAIR_STORES: StoreNames<AppSchema>[] = [...SYNC_ENTITIES, 'attemptDraft'];
 
@@ -181,15 +176,15 @@ async function reattach<T extends ReferringRow>(
 }
 
 function isSameSlot(row: AttemptRow, moved: AttemptRow): boolean {
-	return row.roundUuid === moved.roundUuid && row.cycleItemUuid === moved.cycleItemUuid;
+	return row.roundUuid === moved.roundUuid && row.cycleUuid === moved.cycleUuid;
 }
 
 async function slotHolder(
 	attempts: RepairTable<'attempt'>,
 	slot: Slot,
 ): Promise<string | undefined> {
-	if (undefined !== slot.cycleItemUuid) {
-		return (await attempts.findBy('cycleItemUuid', slot.cycleItemUuid))?.uuid;
+	if (undefined !== slot.cycleUuid && undefined !== slot.position) {
+		return (await attempts.findBy('cycleUuid-position', [slot.cycleUuid, slot.position]))?.uuid;
 	}
 
 	if (undefined === slot.roundUuid) {

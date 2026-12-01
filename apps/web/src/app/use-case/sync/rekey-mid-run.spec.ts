@@ -22,10 +22,8 @@ import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
@@ -80,8 +78,18 @@ function puzzle(id: string, rating: number): PuzzleRow {
 	};
 }
 
-function training(status: TrainingRow['status']): TrainingRow {
-	return born<TrainingRow>({ uuid: TRAINING, status, createdAt: CREATED, updatedAt: UPDATED });
+function training(status: TrainingRow['status'], set?: readonly string[]): TrainingRow {
+	return born<TrainingRow>({
+		uuid: TRAINING,
+		status,
+		createdAt: CREATED,
+		updatedAt: UPDATED,
+		...(undefined === set ? {} : { set }),
+	});
+}
+
+function trainingSet(): string[] {
+	return POSITIONS.map((position) => lichessId(position));
 }
 
 function goal(): TrainingGoalRow {
@@ -118,36 +126,13 @@ function dealt(position: number): CalibrationPuzzleRow {
 	});
 }
 
-function exercise(position: number): TrainingPuzzleRow {
-	return born<TrainingPuzzleRow>({
-		uuid: `set-${ordinal(position)}`,
-		trainingUuid: TRAINING,
-		lichessId: lichessId(position),
-		rating: 1500,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	});
-}
-
 function pass(): TrainingCycleRow {
 	return born<TrainingCycleRow>({
 		uuid: CYCLE,
 		trainingUuid: TRAINING,
 		index: 1,
 		status: 'running',
-		expectedItems: POSITIONS.length,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-	});
-}
-
-function slot(position: number): CycleItemRow {
-	return born<CycleItemRow>({
-		uuid: `item-${ordinal(position)}`,
-		cycleUuid: CYCLE,
-		trainingPuzzleUuid: `set-${ordinal(position)}`,
-		lichessId: lichessId(position),
-		position,
+		order: trainingSet(),
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
@@ -169,7 +154,8 @@ function cycleIdentity(position: number): AttemptIdentity {
 		kind: 'cycle',
 		puzzleUuid: `puzzle-${lichessId(position)}`,
 		lichessId: lichessId(position),
-		cycleItemUuid: `item-${ordinal(position)}`,
+		cycleUuid: CYCLE,
+		position,
 	};
 }
 
@@ -202,9 +188,7 @@ function assigned(over: Partial<PushTrainingResult['uuids']>): PushTrainingResul
 		trainingGoal: {},
 		calibrationRound: {},
 		calibrationPuzzle: {},
-		trainingPuzzle: {},
 		cycle: {},
-		cycleItem: {},
 		attempt: {},
 		...over,
 	};
@@ -221,9 +205,7 @@ function refinePush(): PushTrainingResult['uuids'] {
 
 function cyclePush(): PushTrainingResult['uuids'] {
 	return assigned({
-		trainingPuzzle: upstream(POSITIONS.map((position) => `set-${ordinal(position)}`)),
 		cycle: upstream([CYCLE]),
-		cycleItem: upstream(POSITIONS.map((position) => `item-${ordinal(position)}`)),
 		attempt: upstream(['attempt-1']),
 	});
 }
@@ -242,16 +224,8 @@ async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
 }
 
 async function seedCycle(repository: LocalDataRepository): Promise<void> {
-	await repository.upsert('training', training('running'));
-	await repository.upsertMany(
-		'trainingPuzzle',
-		POSITIONS.map((position) => exercise(position)),
-	);
+	await repository.upsert('training', training('running', trainingSet()));
 	await repository.upsert('cycle', pass());
-	await repository.upsertMany(
-		'cycleItem',
-		POSITIONS.map((position) => slot(position)),
-	);
 	await repository.upsertMany(
 		'puzzle',
 		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
@@ -259,11 +233,11 @@ async function seedCycle(repository: LocalDataRepository): Promise<void> {
 }
 
 async function seedPlanning(repository: LocalDataRepository): Promise<void> {
-	await repository.upsert('training', training('planning'));
+	await repository.upsert('training', training('planning', trainingSet()));
 	await repository.upsert('trainingGoal', goal());
 	await repository.upsertMany(
-		'trainingPuzzle',
-		POSITIONS.map((position) => exercise(position)),
+		'puzzle',
+		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
 	);
 }
 
@@ -359,11 +333,12 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 			await rekey.execute(TRAINING, cyclePush());
 		});
 
-		it('seals the next cycle attempt under the rekeyed slot', async () => {
+		it('seals the next cycle attempt under the rekeyed cycle', async () => {
 			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
-				cycleItemUuid: server('item-2'),
+				cycleUuid: server(CYCLE),
+				position: 1,
 			});
 		});
 
@@ -377,23 +352,23 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 			await run.drafts.upsertDraft(draft('attempt-2', cycleIdentity(1)), progress());
 
 			await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-				{ slotId: server('item-2') },
+				{ slotId: `${server(CYCLE)}/1` },
 			]);
 		});
 
-		it('does not serve again the slot that was just solved', async () => {
+		it('does not serve again the position that was just solved', async () => {
 			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 
 			const next = await run.nextItem.execute(TRAINING);
 
-			expect(next?.item.lichessId).toBe(lichessId(2));
+			expect(next).toMatchObject({ position: 2, puzzle: { lichessId: lichessId(2) } });
 		});
 
-		it('closes the pass when its last slot is sealed with the uuids the run kept', async () => {
+		it('closes the pass when its last position is sealed with the uuids the run kept', async () => {
 			await run.seal.execute(draft('attempt-2', cycleIdentity(1)), outcome());
 			await run.seal.execute(draft('attempt-3', cycleIdentity(2)), outcome());
 
-			await expect(run.closeCycle.execute(TRAINING, slot(2).cycleUuid)).resolves.toBe(true);
+			await expect(run.closeCycle.execute(TRAINING, CYCLE)).resolves.toBe(true);
 		});
 	});
 
@@ -405,7 +380,6 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 				assigned({
 					training: upstream([TRAINING]),
 					trainingGoal: upstream(['goal-1']),
-					trainingPuzzle: upstream(POSITIONS.map((position) => `set-${ordinal(position)}`)),
 				}),
 			);
 		});
@@ -427,7 +401,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 		});
 	});
 
-	describe('when a seal races the push that rekeys its slot', () => {
+	describe('when a seal races the push that rekeys its cycle', () => {
 		beforeEach(async () => {
 			await seedCycle(repository);
 			await run.seal.execute(draft('attempt-1', cycleIdentity(0)), outcome());
@@ -440,7 +414,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 			]);
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
-				cycleItemUuid: server('item-2'),
+				cycleUuid: server(CYCLE),
 			});
 		});
 
@@ -451,7 +425,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 			]);
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
-				cycleItemUuid: server('item-2'),
+				cycleUuid: server(CYCLE),
 			});
 		});
 	});

@@ -7,10 +7,8 @@ import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { GenericRepository } from '@app/repository/generic.repository';
@@ -131,12 +129,8 @@ export class TrainingRepository extends GenericRepository<AppSchema> {
 		return rows.sort(byPosition);
 	}
 
-	async listSet(trainingUuid: string): Promise<readonly TrainingPuzzleRow[]> {
-		return this.listBy('trainingPuzzle', 'trainingUuid', trainingUuid);
-	}
-
-	async countSet(trainingUuid: string): Promise<number> {
-		return this.countBy('trainingPuzzle', 'trainingUuid', trainingUuid);
+	async listSet(trainingUuid: string): Promise<readonly string[]> {
+		return (await this.find('training', trainingUuid))?.set ?? [];
 	}
 
 	async listCycles(trainingUuid: string): Promise<readonly TrainingCycleRow[]> {
@@ -147,15 +141,5 @@ export class TrainingRepository extends GenericRepository<AppSchema> {
 
 	async findRunningCycle(trainingUuid: string): Promise<TrainingCycleRow | undefined> {
 		return (await this.listCycles(trainingUuid)).find((cycle) => 'running' === cycle.status);
-	}
-
-	async listItems(cycleUuid: string): Promise<readonly CycleItemRow[]> {
-		const rows = await this.listBy('cycleItem', 'cycleUuid', cycleUuid);
-
-		return rows.sort(byPosition);
-	}
-
-	async countItems(cycleUuid: string): Promise<number> {
-		return this.countBy('cycleItem', 'cycleUuid', cycleUuid);
 	}
 }

@@ -6,6 +6,7 @@ import {
 	AppSchemaV14,
 	AppSchemaV16,
 	AppSchemaV17,
+	AppSchemaV26,
 	AppSchemaV3,
 	AppSchemaV4,
 	AppSchemaV5,
@@ -30,6 +31,7 @@ import { indexAttemptUpdatedAtMigration } from '@app/repository/migration/v23_in
 import { dropActivityStoreMigration } from '@app/repository/migration/v24_drop-activity-store.migration';
 import { createMatchStoreMigration } from '@app/repository/migration/v25_create-match-store.migration';
 import { indexClientRefMigration } from '@app/repository/migration/v26_index-client-ref.migration';
+import { listSetAndCycleOrderMigration } from '@app/repository/migration/v27_list-set-and-cycle-order.migration';
 import { rekeySettingStoreMigration } from '@app/repository/migration/v2_rekey-setting-store.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
@@ -46,6 +48,7 @@ export abstract class Repository {
 		| Migration<AppSchemaV14>
 		| Migration<AppSchemaV16>
 		| Migration<AppSchemaV17>
+		| Migration<AppSchemaV26>
 		| Migration<AppSchemaV3>
 		| Migration<AppSchemaV4>
 		| Migration<AppSchemaV5>
@@ -77,6 +80,7 @@ export abstract class Repository {
 		dropActivityStoreMigration,
 		createMatchStoreMigration,
 		indexClientRefMigration,
+		listSetAndCycleOrderMigration,
 	];
 
 	static getLatestVersion(): number {
@@ -107,7 +111,10 @@ export abstract class Repository {
 		transaction: IDBPTransaction<T, StoreNames<T>[], 'versionchange'>,
 	): Promise<void> {
 		const migrations = this.migrations as unknown as Migration<T>[];
-		const pending = migrations.filter((migration) => migration.version > oldVersion);
+		const pending = migrations.filter(
+			(migration) =>
+				migration.version > oldVersion && (null === newVersion || migration.version <= newVersion),
+		);
 
 		if (0 < pending.length && 'undefined' !== typeof APP_DEBUG && APP_DEBUG) {
 			const target = newVersion ?? oldVersion;

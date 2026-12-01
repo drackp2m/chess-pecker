@@ -16,10 +16,8 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingRepository } from '@app/repository/training.repository';
@@ -37,16 +35,12 @@ function stamps(minutes = 0): { createdAt: Date; updatedAt: Date } {
 	return { createdAt: at(minutes), updatedAt: at(minutes) };
 }
 
-function training(): TrainingRow {
-	return { uuid: TRAINING, status: 'running', ...stamps() };
+function training(over: Partial<TrainingRow> = {}): TrainingRow {
+	return { uuid: TRAINING, status: 'running', ...stamps(), ...over };
 }
 
 function goal(uuid: string, minutes: number, over: Partial<TrainingGoalRow> = {}): TrainingGoalRow {
 	return { uuid, trainingUuid: TRAINING, ...stamps(minutes), ...over };
-}
-
-function setEntry(lichessId: string): TrainingPuzzleRow {
-	return { uuid: `set-${lichessId}`, trainingUuid: TRAINING, lichessId, rating: 1500, ...stamps() };
 }
 
 function round(index: number, over: Partial<CalibrationRoundRow> = {}): CalibrationRoundRow {
@@ -97,20 +91,14 @@ function cycle(index: number, over: Partial<TrainingCycleRow> = {}): TrainingCyc
 		trainingUuid: TRAINING,
 		index,
 		status: 'finished',
+		order: [],
 		...stamps(100 * index),
 		...over,
 	};
 }
 
-function item(cycleUuid: string, position: number): CycleItemRow {
-	return {
-		uuid: `${cycleUuid}-item-${position.toString()}`,
-		cycleUuid,
-		trainingPuzzleUuid: `set-P${position.toString()}`,
-		lichessId: `P${position.toString()}`,
-		position,
-		...stamps(),
-	};
+function order(size: number): string[] {
+	return Array.from({ length: size }, (_unused, position) => `P${position.toString()}`);
 }
 
 function configure() {
@@ -137,22 +125,21 @@ describe('GetTrainingProgressUseCase', () => {
 	let repository: TrainingRepository;
 	let useCase: GetTrainingProgressUseCase;
 
-	/** One cycle whose slots were each played once, taking these durations. */
+	/** One cycle whose first positions were each played once, taking these durations. */
 	async function playedCycle(
 		index: number,
 		durations: readonly number[],
 		total = durations.length,
 	): Promise<void> {
-		const row = cycle(index);
-		const items = Array.from({ length: total }, (_unused, position) => item(row.uuid, position));
+		const row = cycle(index, { order: order(total) });
 
 		await repository.upsert('cycle', row);
-		await repository.upsertMany('cycleItem', items);
 		await repository.upsertMany(
 			'attempt',
 			durations.map((durationMs, position) =>
 				attempt(`${row.uuid}-attempt-${position.toString()}`, {
-					cycleItemUuid: item(row.uuid, position).uuid,
+					cycleUuid: row.uuid,
+					position,
 					durationMs,
 					...stamps(100 * index + position),
 				}),
@@ -232,7 +219,7 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('takes the latest goal and estimates the first cycle from its daily pace', async () => {
-		await repository.upsertMany('trainingPuzzle', [setEntry('A'), setEntry('B'), setEntry('C')]);
+		await repository.upsert('training', training({ set: ['A', 'B', 'C'] }));
 		await repository.upsertMany('trainingGoal', [
 			goal('goal-1', 1, { puzzlesPerDay: 1 }),
 			goal('goal-2', 2, { puzzlesPerDay: 2, endDate: '2026-12-31' }),
@@ -246,7 +233,7 @@ describe('GetTrainingProgressUseCase', () => {
 	});
 
 	it('does not estimate the first cycle for a goal without a daily pace', async () => {
-		await repository.upsert('trainingPuzzle', setEntry('A'));
+		await repository.upsert('training', training({ set: ['A'] }));
 		await repository.upsert('trainingGoal', goal('goal-1', 1, { endDate: '2026-12-31' }));
 
 		const progress = await useCase.execute(TRAINING);
@@ -255,11 +242,11 @@ describe('GetTrainingProgressUseCase', () => {
 		expect(progress.estimatedFirstCycleDays).toBeNull();
 	});
 
-	it('sums each cycle over the attempts played in its own slots', async () => {
+	it('sums each cycle over the attempts played in it, against its order', async () => {
 		await playedCycle(1, [2000, 4000], 3);
 		await repository.upsert(
 			'attempt',
-			attempt('wrong-slot', { cycleItemUuid: 'cycle-9-item-0', durationMs: 99_000 }),
+			attempt('other-cycle', { cycleUuid: 'cycle-9', position: 0, durationMs: 99_000 }),
 		);
 
 		const [first] = (await useCase.execute(TRAINING)).cycles;
