@@ -3,10 +3,14 @@ import {
 	ActivitySchema,
 } from '@app/repository/definition/activity-schema.interface';
 import { AttemptCursorSchema } from '@app/repository/definition/attempt-cursor-schema.interface';
-import { AttemptDraftSchema } from '@app/repository/definition/attempt-draft-schema.interface';
+import {
+	AttemptDraftSchema,
+	AttemptDraftSchemaV26,
+} from '@app/repository/definition/attempt-draft-schema.interface';
 import {
 	AttemptSchema,
 	AttemptSchemaV14,
+	AttemptSchemaV26,
 	AttemptSchemaV3,
 	AttemptSchemaV4,
 	AttemptSchemaV5,
@@ -23,7 +27,10 @@ import {
 	SyncCursorSchema,
 	SyncCursorSchemaV17,
 } from '@app/repository/definition/sync-cursor-schema.interface';
-import { TrainingSchema } from '@app/repository/definition/training-schema.interface';
+import {
+	TrainingSchema,
+	TrainingSchemaV26,
+} from '@app/repository/definition/training-schema.interface';
 
 export interface AppSchema
 	extends
@@ -39,6 +46,20 @@ export interface AppSchema
 		SyncCursorSchema,
 		TrainingSchema {}
 
+export interface AppSchemaV26
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchemaV26,
+		AttemptSchemaV26,
+		BookmarkSchema,
+		MatchSchema,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchemaV26 {}
+
 export interface AppSchemaV17 extends ActivitySchema, SyncCursorSchemaV17 {}
 
 export interface AppSchemaV16
@@ -46,13 +67,13 @@ export interface AppSchemaV16
 		ActivityCursorSchemaV16,
 		ActivitySchema,
 		AttemptCursorSchema,
-		AttemptDraftSchema,
-		AttemptSchema,
+		AttemptDraftSchemaV26,
+		AttemptSchemaV26,
 		CatalogCursorSchemaV16,
 		PuzzleSchema,
 		PuzzleSetSchema,
 		SettingSchema,
-		TrainingSchema {}
+		TrainingSchemaV26 {}
 
 export interface AppSchemaV14
 	extends
@@ -64,7 +85,7 @@ export interface AppSchemaV14
 		PuzzleSchema,
 		PuzzleSetSchema,
 		SettingSchema,
-		TrainingSchema {}
+		TrainingSchemaV26 {}
 
 export interface AppSchemaV10
 	extends

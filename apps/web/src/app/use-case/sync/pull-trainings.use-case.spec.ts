@@ -1,11 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
-import type {
-	SyncClash,
-	SyncEntity,
-	SyncPartialCycle,
-	SyncSummary,
-} from '@chesspecker/api-definitions';
+import type { SyncClash, SyncEntity, SyncSummary } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncDiscard } from '@app/definition/sync-discard.type';
@@ -17,7 +12,6 @@ import {
 	AdoptOutcome,
 	AdoptServerTreeUseCase,
 } from '@app/use-case/sync/adopt-server-tree.use-case';
-import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
@@ -34,15 +28,7 @@ const DISCARD: SyncDiscard = {
 
 const CLASH: SyncClash = { entity: 'attempt', clientRef: 'local-attempt' };
 
-const PARTIAL: SyncPartialCycle = {
-	uuid: 'cycle-2',
-	trainingUuid: 'training-1',
-	index: 2,
-	itemCount: 1000,
-	storedItems: 399,
-};
-
-function summary(partialCycles: readonly SyncPartialCycle[]): SyncSummary {
+function summary(): SyncSummary {
 	return {
 		serverTime: '2026-08-25T09:00:00.000Z',
 		schemaVersion: SYNC_SCHEMA_VERSION,
@@ -51,25 +37,14 @@ function summary(partialCycles: readonly SyncPartialCycle[]): SyncSummary {
 		) as SyncSummary['entities'],
 		catalog: { version: '2026-08-01T09:00:00.000Z', total: 10 },
 		shares: NOTHING,
-		partialCycles,
 	};
 }
 
-function status(
-	behind: readonly SyncEntity[],
-	partialCycles: readonly SyncPartialCycle[],
-): SyncStatus {
-	return { summary: summary(partialCycles), canPush: true, behind, treeCursor: undefined };
+function status(behind: readonly SyncEntity[]): SyncStatus {
+	return { summary: summary(), canPush: true, behind, treeCursor: undefined };
 }
 
-function configure(options: { readonly declareFails?: boolean } = {}) {
-	const declare = {
-		execute: vi.fn(() =>
-			true === options.declareFails
-				? Promise.reject(new Error('database closed'))
-				: Promise.resolve(1),
-		),
-	};
+function configure() {
 	const trainings = {
 		list: vi.fn((_route: string, _options: unknown) => Promise.resolve([{ uuid: 'training-1' }])),
 	};
@@ -87,7 +62,6 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 
 	TestBed.configureTestingModule({
 		providers: [
-			{ provide: DeclarePartialCyclesUseCase, useValue: declare },
 			{ provide: ApiSdkService, useValue: { GET: { training: trainings.list } } },
 			{ provide: PullTrainingTreeUseCase, useValue: trees },
 			{ provide: TrainingRestoreUseCase, useValue: restore },
@@ -98,7 +72,6 @@ function configure(options: { readonly declareFails?: boolean } = {}) {
 	});
 
 	return {
-		declare,
 		trainings,
 		trees,
 		restore,
@@ -114,49 +87,17 @@ describe('PullTrainingsUseCase', () => {
 		TestBed.resetTestingModule();
 	});
 
-	it('goes on with the download when the marking could not be written', async () => {
-		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-		const { pull, trees } = configure({ declareFails: true });
+	it('downloads nothing when no table is behind', async () => {
+		const { pull, trainings } = configure();
 
-		await expect(pull.execute(status(['cycle'], [PARTIAL]))).resolves.toMatchObject({ rows: 7 });
-		expect(trees.execute).toHaveBeenCalledTimes(1);
-		expect(logged).toHaveBeenCalled();
-
-		logged.mockRestore();
-	});
-
-	it('marks the cycles the server reported as partial, even with nothing to download', async () => {
-		const { pull, declare, trainings } = configure();
-
-		await expect(pull.execute(status([], [PARTIAL]))).resolves.toMatchObject({ rows: 0 });
-		expect(declare.execute).toHaveBeenCalledWith([PARTIAL]);
+		await expect(pull.execute(status([]))).resolves.toMatchObject({ rows: 0 });
 		expect(trainings.list).not.toHaveBeenCalled();
-	});
-
-	it('marks them before pulling anything, so a cut download still leaves the warning', async () => {
-		const order: string[] = [];
-		const { pull, declare, trees } = configure();
-
-		declare.execute.mockImplementationOnce(() => {
-			order.push('declare');
-
-			return Promise.resolve(1);
-		});
-		trees.execute.mockImplementationOnce(() => {
-			order.push('tree');
-
-			return Promise.resolve(PULLED);
-		});
-
-		await pull.execute(status(['cycle'], [PARTIAL]));
-
-		expect(order).toEqual(['declare', 'tree']);
 	});
 
 	it('lists the trainings without letting a navigation cut the list off', async () => {
 		const { pull, trainings } = configure();
 
-		await pull.execute(status(['cycle'], []));
+		await pull.execute(status(['cycle']));
 
 		expect(trainings.list).toHaveBeenCalledWith('', { cancellable: false });
 	});
@@ -167,7 +108,7 @@ describe('PullTrainingsUseCase', () => {
 
 			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [DISCARD] });
 
-			await pull.execute(status(['cycle'], []));
+			await pull.execute(status(['cycle']));
 
 			expect(clashes.report).toHaveBeenCalledWith(DISCARD);
 		});
@@ -177,7 +118,7 @@ describe('PullTrainingsUseCase', () => {
 
 			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [DISCARD] });
 
-			await pull.execute(status(['cycle'], []));
+			await pull.execute(status(['cycle']));
 
 			expect(restore.execute).toHaveBeenCalledWith('training-1');
 		});
@@ -188,7 +129,7 @@ describe('PullTrainingsUseCase', () => {
 
 			trees.execute.mockResolvedValueOnce({ rows: 7, discarded: [rival] });
 
-			await pull.execute(status(['cycle'], []));
+			await pull.execute(status(['cycle']));
 
 			expect(clashes.report).toHaveBeenCalledWith(rival);
 			expect(restore.execute).not.toHaveBeenCalled();
@@ -200,7 +141,7 @@ describe('PullTrainingsUseCase', () => {
 
 		restore.execute.mockResolvedValueOnce({ state: 'partial' });
 
-		await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+		await expect(pull.execute(status(['attempt']))).resolves.toMatchObject({
 			interrupted: true,
 		});
 		expect(adopt.execute).not.toHaveBeenCalled();
@@ -213,7 +154,7 @@ describe('PullTrainingsUseCase', () => {
 			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
 			adopt.execute.mockResolvedValueOnce('unreachable');
 
-			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+			await expect(pull.execute(status(['attempt']))).resolves.toMatchObject({
 				trainings: 0,
 				interrupted: true,
 			});
@@ -225,7 +166,7 @@ describe('PullTrainingsUseCase', () => {
 			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
 			adopt.execute.mockResolvedValueOnce('partial');
 
-			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+			await expect(pull.execute(status(['attempt']))).resolves.toMatchObject({
 				trainings: 1,
 				interrupted: true,
 			});
@@ -236,7 +177,7 @@ describe('PullTrainingsUseCase', () => {
 
 			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
 
-			await pull.execute(status(['attempt'], []));
+			await pull.execute(status(['attempt']));
 
 			expect(adopt.execute).toHaveBeenCalledWith('training-1', CLASH);
 		});
@@ -246,7 +187,7 @@ describe('PullTrainingsUseCase', () => {
 
 			restore.execute.mockResolvedValueOnce({ state: 'clash', clash: CLASH });
 
-			await expect(pull.execute(status(['attempt'], []))).resolves.toMatchObject({
+			await expect(pull.execute(status(['attempt']))).resolves.toMatchObject({
 				trainings: 1,
 				interrupted: false,
 			});

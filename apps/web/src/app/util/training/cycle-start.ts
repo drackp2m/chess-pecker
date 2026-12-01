@@ -1,10 +1,10 @@
 import { TrainingPolicy } from '@app/definition/training-policy.constant';
+import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationRoundRow,
 	TrainingCycleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
-import { expectedCycleItems } from '@app/util/training/whole-cycle';
 
 export function assertCanSelectSet(
 	training: TrainingRow | undefined,
@@ -46,14 +46,12 @@ export function assertCanStartCycle(
 	}
 }
 
-export function assertSetReplicated(last: TrainingCycleRow | undefined, setSize: number): void {
-	if (0 === setSize) {
+export function assertSetReplicated(set: readonly string[], puzzles: readonly PuzzleRow[]): void {
+	if (0 === set.length) {
 		throw new Error('The set is empty');
 	}
 
-	const previous = undefined === last ? undefined : expectedCycleItems(last, setSize);
-
-	if (undefined !== previous && previous !== setSize) {
+	if (puzzles.length < set.length) {
 		throw new Error('The set is not fully replicated on this device');
 	}
 }

@@ -61,9 +61,7 @@ function toRemap(uuids: PushTrainingResult['uuids']): Remap {
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
 		calibrationPuzzle: new Map(),
-		trainingPuzzle: new Map(),
 		cycle: new Map(),
-		cycleItem: new Map(),
 		attempt: new Map(),
 	};
 
@@ -90,9 +88,8 @@ async function rewriteReferences(
 	const trainingRef = remap.training.get(trainingUuid) ?? trainingUuid;
 
 	await rewriteGoals(transaction, trainingUuid, trainingRef);
-	await rewriteSet(transaction, trainingUuid, trainingRef);
 	await rewriteRounds(transaction, trainingUuid, trainingRef, remap);
-	await rewriteCycles(transaction, trainingUuid, trainingRef, remap);
+	await rewriteCycles(transaction, trainingUuid, trainingRef);
 	await rewriteAttempts(transaction, trainingUuid, trainingRef, remap);
 	await rewriteDrafts(transaction, trainingUuid, trainingRef, remap);
 }
@@ -103,18 +100,6 @@ async function rewriteGoals(
 	trainingRef: string,
 ): Promise<void> {
 	const table = transaction.table('trainingGoal');
-
-	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
-		await table.upsert({ ...row, trainingUuid: trainingRef });
-	}
-}
-
-async function rewriteSet(
-	transaction: RekeyTransaction,
-	trainingUuid: string,
-	trainingRef: string,
-): Promise<void> {
-	const table = transaction.table('trainingPuzzle');
 
 	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
 		await table.upsert({ ...row, trainingUuid: trainingRef });
@@ -156,30 +141,11 @@ async function rewriteCycles(
 	transaction: RekeyTransaction,
 	trainingUuid: string,
 	trainingRef: string,
-	remap: Remap,
 ): Promise<void> {
 	const table = transaction.table('cycle');
 
 	for (const row of await table.listBy('trainingUuid', trainingUuid)) {
 		await table.upsert({ ...row, trainingUuid: trainingRef });
-		await rewriteItems(transaction, row.uuid, remap.cycle.get(row.uuid) ?? row.uuid, remap);
-	}
-}
-
-/** The slot names its cycle and its set exercise, and either may have moved. */
-async function rewriteItems(
-	transaction: RekeyTransaction,
-	cycleUuid: string,
-	cycleRef: string,
-	remap: Remap,
-): Promise<void> {
-	const table = transaction.table('cycleItem');
-
-	for (const row of await table.listBy('cycleUuid', cycleUuid)) {
-		const trainingPuzzleUuid =
-			remap.trainingPuzzle.get(row.trainingPuzzleUuid) ?? row.trainingPuzzleUuid;
-
-		await table.upsert({ ...row, cycleUuid: cycleRef, trainingPuzzleUuid });
 	}
 }
 
@@ -230,9 +196,9 @@ function withAttemptParents(row: AttemptRow, trainingUuid: string, remap: Remap)
 		...(undefined === row.roundUuid
 			? {}
 			: { roundUuid: remap.calibrationRound.get(row.roundUuid) ?? row.roundUuid }),
-		...(undefined === row.cycleItemUuid
+		...(undefined === row.cycleUuid
 			? {}
-			: { cycleItemUuid: remap.cycleItem.get(row.cycleItemUuid) ?? row.cycleItemUuid }),
+			: { cycleUuid: remap.cycle.get(row.cycleUuid) ?? row.cycleUuid }),
 	};
 }
 
@@ -247,9 +213,9 @@ function withDraftParents(
 		...(undefined === row.roundUuid
 			? {}
 			: { roundUuid: remap.calibrationRound.get(row.roundUuid) ?? row.roundUuid }),
-		...(undefined === row.cycleItemUuid
+		...(undefined === row.cycleUuid
 			? {}
-			: { cycleItemUuid: remap.cycleItem.get(row.cycleItemUuid) ?? row.cycleItemUuid }),
+			: { cycleUuid: remap.cycle.get(row.cycleUuid) ?? row.cycleUuid }),
 	};
 
 	return { ...moved, slotId: AttemptDraftMapper.toSlotId(moved) };
@@ -263,7 +229,7 @@ async function rekeyRows(transaction: RekeyTransaction, remap: Remap): Promise<v
 
 /**
  * Rekeying needs nothing of a row but its uuid. `table` is generic and a union of
- * generic signatures cannot be called, so a structural view writes this once instead of eight.
+ * generic signatures cannot be called, so a structural view writes this once instead of six.
  */
 async function rekeyStore(
 	transaction: RekeyTransaction,

@@ -9,10 +9,12 @@ import {
 	IDBRequest,
 	IDBTransaction,
 } from 'fake-indexeddb';
+import { openDB } from 'idb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { LocalDataRepository, pendingTable } from '@app/repository/local-data.repository';
+import { Repository } from '@app/util/repository';
 
 type Database = typeof IDBDatabase.prototype;
 
@@ -113,7 +115,7 @@ describe('the migrations that open the database', () => {
 		expect(chain(failure)[1]).toContain('IndexedDB migration v15 failed');
 	});
 
-	it('indexes clientRef in the eight sync stores', async () => {
+	it('indexes clientRef in the six sync stores', async () => {
 		const lookups = await repository.transaction([...SYNC_ENTITIES], 'readonly', (transaction) =>
 			Promise.allSettled(
 				SYNC_ENTITIES.map((entity) => pendingTable(transaction, entity).findBy('clientRef', 'x')),
@@ -122,6 +124,18 @@ describe('the migrations that open the database', () => {
 		const missing = SYNC_ENTITIES.filter((_entity, index) => 'rejected' === lookups[index]?.status);
 
 		expect(missing).toEqual([]);
+	});
+
+	it('applies no migration past the version it is asked to open', async () => {
+		const database = await openDB('chess-pecker', 26, {
+			upgrade: (opened, oldVersion, newVersion, transaction) => {
+				void Repository.applyMigrations(opened, oldVersion, newVersion, transaction);
+			},
+		});
+
+		expect(database.objectStoreNames.contains('cycleItem')).toBe(true);
+
+		database.close();
 	});
 
 	it('does not cache the connection it could not open', async () => {

@@ -27,7 +27,6 @@ function summary(
 		) as Record<SyncEntity, SyncEntitySummary>,
 		catalog: { version: 'v1', total: 0 },
 		shares: EMPTY,
-		partialCycles: [],
 	};
 }
 

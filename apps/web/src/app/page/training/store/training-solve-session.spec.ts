@@ -14,7 +14,10 @@ import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { TrainingSolveSession } from '@app/page/training/store/training-solve-session';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import { CycleItemRow, TrainingRow } from '@app/repository/definition/training-schema.interface';
+import {
+	TrainingCycleRow,
+	TrainingRow,
+} from '@app/repository/definition/training-schema.interface';
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { ActivityStore } from '@app/store/activity.store';
@@ -51,11 +54,12 @@ const OPENING = 1500;
 const OPENED_AT = '2026-08-03T10:00:00.000Z';
 
 const STORED_DRAFT: AttemptDraftRow = {
-	slotId: 'item-1',
+	slotId: 'cycle-1/0',
 	uuid: 'attempt-draft-1',
 	trainingUuid: 'training-1',
 	kind: 'cycle',
-	cycleItemUuid: 'item-1',
+	cycleUuid: 'cycle-1',
+	position: 0,
 	puzzleUuid: 'puzzle-1',
 	lichessId: 'AAA11',
 	durationMs: 12_000,
@@ -67,33 +71,33 @@ const STORED_DRAFT: AttemptDraftRow = {
 	updatedAt: new Date('2026-08-03T09:00:12.000Z'),
 };
 
-function toSlot(puzzle: ApiPuzzle, uuid: string, position: number) {
-	const item = {
-		uuid,
-		position,
-		cycleUuid: 'cycle-1',
-		trainingPuzzleUuid: `tp-${uuid}`,
-		lichessId: puzzle.lichessId,
-		createdAt: new Date('2026-08-01T00:00:00.000Z'),
-		updatedAt: new Date('2026-08-01T00:00:00.000Z'),
-	} satisfies CycleItemRow;
+const CYCLE: TrainingCycleRow = {
+	uuid: 'cycle-1',
+	trainingUuid: 'training-1',
+	index: 1,
+	status: 'running',
+	order: [BACK_RANK_MATE.lichessId, OTHER_MATE.lichessId],
+	createdAt: new Date('2026-08-01T00:00:00.000Z'),
+	updatedAt: new Date('2026-08-01T00:00:00.000Z'),
+};
 
-	return { item, puzzle: PuzzleMapper.toRow(puzzle) };
+function toSlot(puzzle: ApiPuzzle, position: number) {
+	return { cycle: CYCLE, position, puzzle: PuzzleMapper.toRow(puzzle) };
 }
 
 function createCycle(cycleFinished = false) {
 	return {
 		nextItem: vi
 			.fn()
-			.mockResolvedValueOnce(toSlot(BACK_RANK_MATE, 'item-1', 0))
-			.mockResolvedValue(toSlot(OTHER_MATE, 'item-2', 1)),
+			.mockResolvedValueOnce(toSlot(BACK_RANK_MATE, 0))
+			.mockResolvedValue(toSlot(OTHER_MATE, 1)),
 		close: vi.fn().mockResolvedValue(cycleFinished),
 	};
 }
 
-type StoreName = 'attempt' | 'attemptDraft' | 'training' | 'calibrationRound' | 'cycleItem';
+type StoreName = 'attempt' | 'attemptDraft' | 'training' | 'calibrationRound' | 'cycle';
 
-type SlotKey = string | readonly string[];
+type SlotKey = readonly (string | number)[];
 
 interface FakeTable {
 	find: (key: string) => Promise<AttemptDraftRow | { readonly uuid: string } | undefined>;
@@ -117,16 +121,16 @@ function createAttemptStorage() {
 		drafts.set((row as AttemptDraftRow).slotId, row as AttemptDraftRow);
 	};
 
-	const closed = (key: SlotKey): AttemptRow | undefined =>
+	const closed = (name: string, key: SlotKey): AttemptRow | undefined =>
 		[...rows.values()].find((row) =>
-			'string' === typeof key
-				? row.cycleItemUuid === key
+			'cycleUuid-position' === name
+				? row.cycleUuid === key[0] && row.position === key[1]
 				: row.roundUuid === key[0] && row.puzzleUuid === key[1],
 		);
 
 	const table = (storeName: StoreName): FakeTable => ({
 		find: (key) => Promise.resolve('attemptDraft' === storeName ? drafts.get(key) : { uuid: key }),
-		findBy: (_name, key) => Promise.resolve(closed(key)),
+		findBy: (name, key) => Promise.resolve(closed(name, key)),
 		upsert: (row) => {
 			put(storeName, row);
 
@@ -399,8 +403,9 @@ describe('TrainingSolveSession', () => {
 		expect(onlyDraft(attempts)).toMatchObject({
 			trainingUuid: 'training-1',
 			kind: 'cycle',
-			slotId: 'item-1',
-			cycleItemUuid: 'item-1',
+			slotId: 'cycle-1/0',
+			cycleUuid: 'cycle-1',
+			position: 0,
 			lichessId: 'AAA11',
 		});
 		expect(onlyDraft(attempts)?.solved).toBeUndefined();
@@ -633,7 +638,7 @@ describe('TrainingSolveSession', () => {
 			vi.advanceTimersByTime(2000);
 			await discarded(clashes, DISCARD);
 
-			expect(attempts.drafts.get('item-1')).toMatchObject({ durationMs: OPENING + 2000 });
+			expect(attempts.drafts.get('cycle-1/0')).toMatchObject({ durationMs: OPENING + 2000 });
 		});
 
 		it('starts afresh on the next visit when the clash came while away', async () => {

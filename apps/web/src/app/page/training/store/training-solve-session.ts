@@ -303,7 +303,6 @@ export class TrainingSolveSession {
 			uuid: stored?.uuid ?? crypto.randomUUID(),
 			createdAt: stored?.createdAt ?? this.timer.snapshot().createdAt,
 			identity,
-			...(null === slot.position ? {} : { position: slot.position }),
 		};
 
 		await this.flush();
@@ -356,7 +355,8 @@ export class TrainingSolveSession {
 			puzzleUuid: PuzzleMapper.toKey(slot.puzzle),
 			lichessId: slot.puzzle.lichessId,
 			...(undefined === roundUuid ? {} : { roundUuid }),
-			...(null === slot.cycleItem ? {} : { cycleItemUuid: slot.cycleItem.uuid }),
+			...(null === slot.cycleUuid ? {} : { cycleUuid: slot.cycleUuid }),
+			...(null === slot.position ? {} : { position: slot.position }),
 		};
 	}
 

@@ -1,6 +1,5 @@
 import { Injectable, inject } from '@angular/core';
 import type {
-	ApiPuzzle,
 	PushTrainingResult,
 	SyncEntity,
 	SyncTrainingTree,
@@ -23,8 +22,8 @@ import {
 	dropTree,
 } from '@app/util/sync/discard-pending';
 import { PullTransaction, absorbRow, absorbRows } from '@app/util/sync/pull-writer';
-import { activeRivals, takesPendingSlot } from '@app/util/sync/slot-clash';
-import { PuzzleIndex, TrainingTreeMapper } from '@app/util/sync/training-tree-mapper';
+import { activeRivals, lacksLists, takesPendingSlot } from '@app/util/sync/slot-clash';
+import { TrainingTreeMapper } from '@app/util/sync/training-tree-mapper';
 
 type Remap = PushTrainingResult['uuids'];
 
@@ -53,11 +52,15 @@ export class PullTrainingTreeUseCase {
 	): Promise<TreePull> {
 		const tree = await this.fetch(trainingUuid, since);
 
-		if (undefined !== since && (await this.clashes(tree, discard))) {
-			return this.write(await this.fetch(trainingUuid), discard);
+		if (undefined === since) {
+			return this.write(tree, discard, true);
 		}
 
-		return this.write(tree, discard);
+		if ((await this.clashes(tree, discard)) || (await this.lacks(tree))) {
+			return this.write(await this.fetch(trainingUuid), discard, true);
+		}
+
+		return this.write(tree, discard, false);
 	}
 
 	private async fetch(trainingUuid: string, since?: string): Promise<SyncTrainingTree> {
@@ -83,7 +86,17 @@ export class PullTrainingTreeUseCase {
 		);
 	}
 
-	private async write(tree: SyncTrainingTree, discard: TreeDiscard): Promise<TreePull> {
+	private async lacks(tree: SyncTrainingTree): Promise<boolean> {
+		return this.repository.transaction(TREE_STORES, 'readonly', (transaction) =>
+			lacksLists(transaction, tree),
+		);
+	}
+
+	private async write(
+		tree: SyncTrainingTree,
+		discard: TreeDiscard,
+		isWhole: boolean,
+	): Promise<TreePull> {
 		const uuid = tree.training.uuid;
 
 		return this.repository.transaction(DISCARD_STORES, 'readwrite', async (transaction) => {
@@ -99,7 +112,7 @@ export class PullTrainingTreeUseCase {
 				await dropTree(transaction, rival.uuid);
 			}
 
-			const rows = await this.absorb(transaction, tree);
+			const rows = await this.absorb(transaction, tree, isWhole);
 
 			if (clash) {
 				await dropOrphanDrafts(transaction, uuid);
@@ -124,13 +137,17 @@ export class PullTrainingTreeUseCase {
 		return undefined === stored ? tree.training.uuid : clientRef;
 	}
 
-	private async absorb(transaction: PullTransaction, tree: SyncTrainingTree): Promise<number> {
+	private async absorb(
+		transaction: PullTransaction,
+		tree: SyncTrainingTree,
+		isWhole: boolean,
+	): Promise<number> {
 		const uuid = tree.training.uuid;
-		const puzzles = toPuzzleIndex(tree.puzzles);
+		const stored = isWhole ? undefined : await transaction.table('training').find(uuid);
 		let written = await absorbRow(
 			transaction,
 			'training',
-			TrainingTreeMapper.toTrainingRow(tree.training),
+			TrainingTreeMapper.toTrainingRow(tree.training, stored?.set),
 		);
 
 		written += await absorbRows(
@@ -138,13 +155,8 @@ export class PullTrainingTreeUseCase {
 			'trainingGoal',
 			tree.goals.map((node) => TrainingTreeMapper.toGoalRow(uuid, node)),
 		);
-		written += await absorbRows(
-			transaction,
-			'trainingPuzzle',
-			tree.set.map((node) => TrainingTreeMapper.toSetRow(uuid, node, puzzles)),
-		);
 		written += await this.absorbRounds(transaction, tree);
-		written += await this.absorbCycles(transaction, tree);
+		written += await this.absorbCycles(transaction, tree, isWhole);
 
 		return written;
 	}
@@ -174,19 +186,18 @@ export class PullTrainingTreeUseCase {
 	private async absorbCycles(
 		transaction: PullTransaction,
 		tree: SyncTrainingTree,
+		isWhole: boolean,
 	): Promise<number> {
+		const cycles = transaction.table('cycle');
 		let written = 0;
 
 		for (const node of tree.cycles) {
+			const stored = isWhole ? undefined : await cycles.find(node.uuid);
+
 			written += await absorbRow(
 				transaction,
 				'cycle',
-				TrainingTreeMapper.toCycleRow(tree.training.uuid, node),
-			);
-			written += await absorbRows(
-				transaction,
-				'cycleItem',
-				node.items.map((item) => TrainingTreeMapper.toCycleItemRow(node.uuid, item)),
+				TrainingTreeMapper.toCycleRow(tree.training.uuid, node, stored?.order),
 			);
 		}
 
@@ -202,34 +213,23 @@ function treeDiscard(tree: SyncTrainingTree): SyncDiscard {
 	return { trainingUuid: tree.training.uuid, startedAt: new Date(tree.training.createdAt) };
 }
 
-function toPuzzleIndex(puzzles: readonly ApiPuzzle[]): PuzzleIndex {
-	return new Map(puzzles.map((puzzle) => [puzzle.lichessId, puzzle]));
-}
-
 function toRemap(tree: SyncTrainingTree): Remap {
 	const remap: Remap = {
 		training: {},
 		trainingGoal: {},
 		calibrationRound: {},
 		calibrationPuzzle: {},
-		trainingPuzzle: {},
 		cycle: {},
-		cycleItem: {},
 		attempt: {},
 	};
 
 	claim(remap, 'training', [tree.training]);
 	claim(remap, 'trainingGoal', tree.goals);
 	claim(remap, 'calibrationRound', tree.rounds);
-	claim(remap, 'trainingPuzzle', tree.set);
 	claim(remap, 'cycle', tree.cycles);
 
 	for (const round of tree.rounds) {
 		claim(remap, 'calibrationPuzzle', round.puzzles);
-	}
-
-	for (const cycle of tree.cycles) {
-		claim(remap, 'cycleItem', cycle.items);
 	}
 
 	return remap;

@@ -16,7 +16,6 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
 	TrainingRow,
@@ -72,11 +71,11 @@ function dealt(uuid: string, roundUuid: string): Stamped<CalibrationPuzzleRow> {
 }
 
 function cycle(uuid: string): Stamped<TrainingCycleRow> {
-	return { uuid, trainingUuid: TRAINING, index: 1, status: 'running' };
+	return { uuid, trainingUuid: TRAINING, index: 1, status: 'running', order: ['AAA11'] };
 }
 
-function item(uuid: string, cycleUuid: string): Stamped<CycleItemRow> {
-	return { uuid, cycleUuid, trainingPuzzleUuid: 'set-1', lichessId: 'AAA11', position: 0 };
+function inCycle(cycleUuid: string, position = 0): Partial<AttemptRow> {
+	return { cycleUuid, position };
 }
 
 function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
@@ -97,14 +96,19 @@ function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
 	};
 }
 
-function draft(slot: Pick<AttemptDraftRow, 'roundUuid' | 'cycleItemUuid'>): AttemptDraftRow {
-	const slotId = slot.cycleItemUuid ?? `${TRAINING}/${slot.roundUuid ?? ''}/puzzle-AAA11`;
+function draft(
+	slot: Pick<AttemptDraftRow, 'roundUuid' | 'cycleUuid' | 'position'>,
+): AttemptDraftRow {
+	const slotId =
+		undefined === slot.cycleUuid
+			? `${TRAINING}/${slot.roundUuid ?? ''}/puzzle-AAA11`
+			: `${slot.cycleUuid}/${String(slot.position)}`;
 
 	return {
 		slotId,
 		uuid: `draft-${slotId}`,
 		trainingUuid: TRAINING,
-		kind: undefined === slot.cycleItemUuid ? 'calibration' : 'cycle',
+		kind: undefined === slot.cycleUuid ? 'calibration' : 'cycle',
 		...slot,
 		puzzleUuid: 'puzzle-AAA11',
 		lichessId: 'AAA11',
@@ -241,55 +245,54 @@ describe('discard-pending', () => {
 			await expect(context.repository.find('attempt', 'played')).resolves.toBeUndefined();
 		});
 
-		it('drops a cycle never uploaded, with its slots and what was played in them', async () => {
+		it('drops a cycle never uploaded, with its order and what was played in it', async () => {
 			await context.repository.upsert('training', training());
 			await context.repository.upsert('cycle', bornHere<TrainingCycleRow>(cycle('local-cycle')));
 			await context.repository.upsert(
-				'cycleItem',
-				uploaded<CycleItemRow>(item('slot', 'local-cycle')),
-			);
-			await context.repository.upsert(
 				'attempt',
-				uploaded<AttemptRow>(attempt('played', { cycleItemUuid: 'slot' })),
+				uploaded<AttemptRow>(attempt('played', inCycle('local-cycle'))),
 			);
 
 			await discard();
 
 			await expect(context.repository.find('cycle', 'local-cycle')).resolves.toBeUndefined();
-			await expect(context.repository.find('cycleItem', 'slot')).resolves.toBeUndefined();
 			await expect(context.repository.find('attempt', 'played')).resolves.toBeUndefined();
 		});
 
-		it('drops a slot never uploaded in a cycle that was, with what was played in it', async () => {
+		it('lets the copy up there win over a cycle uploaded and closed here', async () => {
+			const closed: TrainingCycleRow = {
+				...uploaded<TrainingCycleRow>(cycle('cycle')),
+				status: 'finished',
+				updatedAt: CHANGED,
+				pendingSince: CHANGED,
+			};
+
 			await context.repository.upsert('training', training());
-			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
-			await context.repository.upsert(
-				'cycleItem',
-				bornHere<CycleItemRow>(item('local-slot', 'cycle')),
-			);
+			await context.repository.upsert('cycle', closed);
 			await context.repository.upsert(
 				'attempt',
-				uploaded<AttemptRow>(attempt('played', { cycleItemUuid: 'local-slot' })),
+				uploaded<AttemptRow>(attempt('played', inCycle('cycle'))),
 			);
 
 			await discard();
 
-			await expect(context.repository.find('cycle', 'cycle')).resolves.toBeDefined();
-			await expect(context.repository.find('cycleItem', 'local-slot')).resolves.toBeUndefined();
-			await expect(context.repository.find('attempt', 'played')).resolves.toBeUndefined();
+			const kept = await context.repository.find('cycle', 'cycle');
+
+			expect(kept).toMatchObject({ status: 'finished', order: ['AAA11'] });
+			expect(kept?.pendingSince).toBeUndefined();
+			await expect(context.repository.find('attempt', 'played')).resolves.toBeDefined();
 		});
 
 		it('drops the attempts not uploaded yet and keeps those that were', async () => {
 			await context.repository.upsert('training', training());
 			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
-			await context.repository.upsert('cycleItem', uploaded<CycleItemRow>(item('slot', 'cycle')));
 			await context.repository.upsert(
 				'attempt',
-				bornHere<AttemptRow>(attempt('local-attempt', { cycleItemUuid: 'slot' })),
+				bornHere<AttemptRow>(attempt('local-attempt', inCycle('cycle'))),
 			);
 			await context.repository.upsert(
 				'attempt',
-				uploaded<AttemptRow>(attempt('attempt', { cycleItemUuid: 'other-slot' })),
+				uploaded<AttemptRow>(attempt('attempt', inCycle('cycle', 1))),
 			);
 
 			await discard();
@@ -324,8 +327,11 @@ describe('discard-pending', () => {
 			await context.repository.upsert('training', training());
 			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
 			await context.repository.upsert('cycle', other);
-			await context.repository.upsert('cycleItem', uploaded<CycleItemRow>(item('slot', 'cycle')));
-			await context.repository.upsert('attemptDraft', draft({ cycleItemUuid: 'slot' }));
+			await context.repository.upsert(
+				'attempt',
+				uploaded<AttemptRow>(attempt('played', inCycle('cycle'))),
+			);
+			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', position: 0 }));
 			await context.repository.upsert('attemptCursor', {
 				trainingUuid: TRAINING,
 				cursor: 'last-attempt',
@@ -336,8 +342,8 @@ describe('discard-pending', () => {
 
 			await expect(context.repository.find('training', TRAINING)).resolves.toBeUndefined();
 			await expect(context.repository.find('cycle', 'cycle')).resolves.toBeUndefined();
-			await expect(context.repository.find('cycleItem', 'slot')).resolves.toBeUndefined();
-			await expect(context.repository.find('attemptDraft', 'slot')).resolves.toBeUndefined();
+			await expect(context.repository.find('attempt', 'played')).resolves.toBeUndefined();
+			await expect(context.repository.find('attemptDraft', 'cycle/0')).resolves.toBeUndefined();
 			await expect(context.repository.find('attemptCursor', TRAINING)).resolves.toBeUndefined();
 			await expect(context.repository.find('cycle', 'other-cycle')).resolves.toEqual(other);
 		});
@@ -345,17 +351,21 @@ describe('discard-pending', () => {
 
 	describe('dropOrphanDrafts', () => {
 		it('drops the drafts whose slot is gone and keeps the rest', async () => {
-			const kept = draft({ cycleItemUuid: 'slot' });
+			const kept = draft({ cycleUuid: 'cycle', position: 0 });
 			const roundKept = draft({ roundUuid: 'round' });
 
-			await context.repository.upsert('cycleItem', uploaded<CycleItemRow>(item('slot', 'cycle')));
+			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
 			await context.repository.upsert(
 				'calibrationRound',
 				uploaded<CalibrationRoundRow>(round('round')),
 			);
 			await context.repository.upsert('attemptDraft', kept);
 			await context.repository.upsert('attemptDraft', roundKept);
-			await context.repository.upsert('attemptDraft', draft({ cycleItemUuid: 'gone-slot' }));
+			await context.repository.upsert(
+				'attemptDraft',
+				draft({ cycleUuid: 'gone-cycle', position: 0 }),
+			);
+			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', position: 1 }));
 			await context.repository.upsert('attemptDraft', draft({ roundUuid: 'gone-round' }));
 
 			await context.run((transaction) => dropOrphanDrafts(transaction, TRAINING));

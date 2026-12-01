@@ -1,7 +1,7 @@
-import { AppSchema } from '@app/repository/definition/app-schema.interface';
+import { AppSchemaV26 } from '@app/repository/definition/app-schema.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 
-export const createLocalTrainingStoresMigration: Migration<AppSchema> = {
+export const createLocalTrainingStoresMigration: Migration<AppSchemaV26> = {
 	version: 11,
 	description: 'create the local training stores and index puzzles by rating',
 	apply: ({ database, transaction }) => {

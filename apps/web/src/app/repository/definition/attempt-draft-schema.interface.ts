@@ -11,7 +11,7 @@ export interface AttemptDraftRow {
 	readonly trainingUuid: string;
 	readonly kind: PuzzleAttemptKind;
 	readonly roundUuid?: string;
-	readonly cycleItemUuid?: string;
+	readonly cycleUuid?: string;
 	readonly position?: number;
 	readonly puzzleUuid: string;
 	readonly lichessId: string;
@@ -30,5 +30,16 @@ export interface AttemptDraftSchema extends DBSchema {
 	attemptDraft: {
 		key: string;
 		value: AttemptDraftRow;
+	};
+}
+
+export interface AttemptDraftRowV26 extends Omit<AttemptDraftRow, 'cycleUuid'> {
+	readonly cycleItemUuid?: string;
+}
+
+export interface AttemptDraftSchemaV26 extends DBSchema {
+	attemptDraft: {
+		key: string;
+		value: AttemptDraftRowV26;
 	};
 }

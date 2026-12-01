@@ -25,7 +25,7 @@ export class GetTrainingProgressUseCase {
 		const trainingUuid = await this.keys.getCurrentKey('training', uuid);
 		const closed = await this.repository.listBy('attempt', 'trainingUuid', trainingUuid);
 
-		const setSize = await this.repository.countSet(trainingUuid);
+		const setSize = (await this.repository.listSet(trainingUuid)).length;
 		const goal = await this.repository.findCurrentGoal(trainingUuid);
 		const cycles = await this.buildCycles(trainingUuid, closed);
 
@@ -95,16 +95,13 @@ export class GetTrainingProgressUseCase {
 		let firstCycleDurationMs: number | null = null;
 
 		for (const cycle of cycles) {
-			const items = await this.repository.listItems(cycle.uuid);
-			const played = attempts.filter((attempt) =>
-				items.some((item) => item.uuid === attempt.cycleItemUuid),
-			);
+			const played = attempts.filter((attempt) => cycle.uuid === attempt.cycleUuid);
 
 			if (1 === cycle.index) {
 				firstCycleDurationMs = sumDuration(played);
 			}
 
-			progress.push(toCycleProgress(cycle, played, items.length, firstCycleDurationMs));
+			progress.push(toCycleProgress(cycle, played, firstCycleDurationMs));
 		}
 
 		return progress;
@@ -114,7 +111,6 @@ export class GetTrainingProgressUseCase {
 const toCycleProgress = (
 	cycle: TrainingCycleRow,
 	attempts: readonly AttemptRow[],
-	total: number,
 	firstCycleDurationMs: number | null,
 ): CycleProgress => {
 	const totalDurationMs = sumDuration(attempts);
@@ -126,7 +122,7 @@ const toCycleProgress = (
 		status: cycle.status,
 		startedAt: cycle.createdAt.toISOString(),
 		attempted: attempts.length,
-		total,
+		total: cycle.order.length,
 		solved,
 		accuracy: 0 === attempts.length ? 0 : solved / attempts.length,
 		totalDurationMs,

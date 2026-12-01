@@ -3,10 +3,7 @@ import type { CalibrationRoundOutcome, PuzzleAttemptRecord } from '@chesspecker/
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import {
-	CalibrationRoundRow,
-	CycleItemRow,
-} from '@app/repository/definition/training-schema.interface';
+import { CalibrationRoundRow } from '@app/repository/definition/training-schema.interface';
 
 export type TrainingRunMode = 'calibration' | 'cycle';
 export type TrainingRunResult = 'solved' | 'failed';
@@ -17,7 +14,7 @@ export type TrainingAttemptRecord = Omit<PuzzleAttemptRecord, 'durationMs'>;
 /** One exercise on the board, with whatever recording its attempt needs. */
 export interface TrainingRunSlot {
 	readonly puzzle: PuzzleRow;
-	readonly cycleItem: CycleItemRow | null;
+	readonly cycleUuid: string | null;
 	readonly position: number | null;
 }
 
@@ -65,7 +62,7 @@ export const initialState: TrainingRunProps = {
 export function toSlot(puzzle: PuzzleRow): TrainingRunSlot {
 	return {
 		puzzle,
-		cycleItem: null,
+		cycleUuid: null,
 		position: null,
 	};
 }

@@ -20,10 +20,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
-import {
-	CycleItemRow,
-	TrainingCycleRow,
-} from '@app/repository/definition/training-schema.interface';
+import { TrainingCycleRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
@@ -34,11 +31,7 @@ import { born } from '@app/util/sync/local-record';
 
 const TRAINING = 'server-training';
 
-const EXERCISE = 'server-set';
-
 const LOCAL_CYCLE = 'local-cycle';
-
-const LOCAL_ITEM = 'local-item';
 
 const LOCAL_ATTEMPT = 'local-attempt';
 
@@ -77,24 +70,15 @@ function apiPuzzle(): ApiPuzzle {
 
 function otherDeviceTree(): SyncTrainingTree {
 	return {
-		training: { ...node(TRAINING), status: 'running' },
+		training: { ...node(TRAINING), status: 'running', set: [LICHESS_ID] },
 		goals: [],
 		rounds: [],
-		set: [{ ...node(EXERCISE), lichessId: LICHESS_ID }],
 		cycles: [
 			{
 				...node(OTHER_CYCLE, 'other-device-cycle'),
 				index: 1,
 				status: 'running',
-				itemCount: 1,
-				items: [
-					{
-						...node('other-item', 'other-device-item'),
-						trainingPuzzleUuid: EXERCISE,
-						lichessId: LICHESS_ID,
-						position: 0,
-					},
-				],
+				order: [LICHESS_ID],
 			},
 		],
 		puzzles: [apiPuzzle()],
@@ -115,15 +99,7 @@ async function seedLocalCycle(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('training', {
 		uuid: TRAINING,
 		status: 'running',
-		createdAt: CREATED,
-		updatedAt: CREATED,
-		syncedAt: SYNCED,
-	});
-	await repository.upsert('trainingPuzzle', {
-		uuid: EXERCISE,
-		trainingUuid: TRAINING,
-		lichessId: LICHESS_ID,
-		rating: 1500,
+		set: [LICHESS_ID],
 		createdAt: CREATED,
 		updatedAt: CREATED,
 		syncedAt: SYNCED,
@@ -135,19 +111,7 @@ async function seedLocalCycle(repository: LocalDataRepository): Promise<void> {
 			trainingUuid: TRAINING,
 			index: 1,
 			status: 'running',
-			expectedItems: 1,
-			createdAt: UPDATED,
-			updatedAt: UPDATED,
-		}),
-	);
-	await repository.upsert(
-		'cycleItem',
-		born<CycleItemRow>({
-			uuid: LOCAL_ITEM,
-			cycleUuid: LOCAL_CYCLE,
-			trainingPuzzleUuid: EXERCISE,
-			lichessId: LICHESS_ID,
-			position: 0,
+			order: [LICHESS_ID],
 			createdAt: UPDATED,
 			updatedAt: UPDATED,
 		}),
@@ -158,7 +122,7 @@ async function seedLocalCycle(repository: LocalDataRepository): Promise<void> {
 			uuid: LOCAL_ATTEMPT,
 			trainingUuid: TRAINING,
 			kind: 'cycle',
-			cycleItemUuid: LOCAL_ITEM,
+			cycleUuid: LOCAL_CYCLE,
 			position: 0,
 			puzzleUuid: `puzzle-${LICHESS_ID}`,
 			lichessId: LICHESS_ID,
@@ -231,9 +195,6 @@ describe('two devices that started the same cycle from the same uploaded point',
 
 			expect(context.remote.push).toHaveBeenCalledTimes(1);
 			await expect(context.repository.find('cycle', LOCAL_CYCLE)).resolves.toBeUndefined();
-			await expect(
-				context.repository.listBy('cycleItem', 'cycleUuid', LOCAL_CYCLE),
-			).resolves.toEqual([]);
 			await expect(context.repository.find('attempt', LOCAL_ATTEMPT)).resolves.toBeUndefined();
 		});
 
@@ -243,7 +204,9 @@ describe('two devices that started the same cycle from the same uploaded point',
 			const cycles = await context.repository.listBy('cycle', 'trainingUuid', TRAINING);
 
 			expect(cycles.map((cycle) => cycle.uuid)).toEqual([OTHER_CYCLE]);
-			await expect(context.repository.find('cycleItem', 'other-item')).resolves.toBeDefined();
+			await expect(context.repository.find('cycle', OTHER_CYCLE)).resolves.toMatchObject({
+				order: [LICHESS_ID],
+			});
 		});
 
 		it('leaves nothing for the log-out warning to count', async () => {

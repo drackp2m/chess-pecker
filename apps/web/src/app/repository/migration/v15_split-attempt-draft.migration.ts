@@ -1,11 +1,11 @@
 import { IDBPObjectStore, IDBPTransaction, StoreNames } from 'idb';
 
-import { AppSchema, AppSchemaV14 } from '@app/repository/definition/app-schema.interface';
-import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow, AttemptRowV14 } from '@app/repository/definition/attempt-schema.interface';
+import { AppSchemaV14, AppSchemaV26 } from '@app/repository/definition/app-schema.interface';
+import { AttemptDraftRowV26 } from '@app/repository/definition/attempt-draft-schema.interface';
+import { AttemptRowV14, AttemptRowV26 } from '@app/repository/definition/attempt-schema.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 
-type VersionChange = IDBPTransaction<AppSchema, StoreNames<AppSchema>[], 'versionchange'>;
+type VersionChange = IDBPTransaction<AppSchemaV26, StoreNames<AppSchemaV26>[], 'versionchange'>;
 
 type AttemptStoreV14 = IDBPObjectStore<
 	AppSchemaV14,
@@ -18,7 +18,7 @@ type AttemptStoreV14 = IDBPObjectStore<
  * The draft moves out of the attempt table into its own. `closure: 'open'` was the state
  * invented to fit it, and it leaves with `slotId` and `startedAt`.
  */
-export const splitAttemptDraftMigration: Migration<AppSchema> = {
+export const splitAttemptDraftMigration: Migration<AppSchemaV26> = {
 	version: 15,
 	description: 'move the open attempt to its own draft store and index what is pending',
 	apply: async ({ database, transaction }) => {
@@ -70,7 +70,7 @@ async function splitStoredAttempts(transaction: VersionChange): Promise<void> {
 	}
 }
 
-function toDraft(row: AttemptRowV14): AttemptDraftRow {
+function toDraft(row: AttemptRowV14): AttemptDraftRowV26 {
 	return {
 		slotId: row.slotId,
 		uuid: row.uuid,
@@ -96,7 +96,7 @@ function toDraft(row: AttemptRowV14): AttemptDraftRow {
  * A closed row with no verdict is a failure and not a gap, and one that never reached the
  * server stays pending under its own uuid as the retry key.
  */
-function toAttempt(row: AttemptRowV14): AttemptRow {
+function toAttempt(row: AttemptRowV14): AttemptRowV26 {
 	const { slotId: _slotId, startedAt: _startedAt, explorations, ...kept } = row;
 
 	return {

@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import {
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
 	TrainingRow,
@@ -24,7 +23,7 @@ import { ApiSdkService } from '@app/service/api-sdk.service';
 import { CachePuzzlesUseCase } from '@app/use-case/cache-puzzles.use-case';
 import { PullTrainingTreeUseCase } from '@app/use-case/sync/pull-training-tree.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
-import { born } from '@app/util/sync/local-record';
+import { born, confirmed } from '@app/util/sync/local-record';
 
 const RECEIVED = '2026-11-20T10:00:00.000Z';
 
@@ -37,9 +36,7 @@ const NO_REMAP = {
 	trainingGoal: {},
 	calibrationRound: {},
 	calibrationPuzzle: {},
-	trainingPuzzle: {},
 	cycle: {},
-	cycleItem: {},
 	attempt: {},
 };
 
@@ -66,7 +63,7 @@ function apiPuzzle(lichessId: string): ApiPuzzle {
 
 function tree(over: Partial<SyncTrainingTree> = {}): SyncTrainingTree {
 	return {
-		training: { ...node('server-training'), status: 'running' },
+		training: { ...node('server-training'), status: 'running', set: ['AAA11', 'BBB22'] },
 		goals: [{ ...node('goal-1'), puzzlesPerDay: 10 }],
 		rounds: [
 			{
@@ -78,18 +75,7 @@ function tree(over: Partial<SyncTrainingTree> = {}): SyncTrainingTree {
 				puzzles: [{ ...node('dealt-1'), lichessId: 'AAA11', position: 0 }],
 			},
 		],
-		set: [{ ...node('set-1'), lichessId: 'AAA11' }],
-		cycles: [
-			{
-				...node('cycle-1'),
-				index: 1,
-				status: 'running',
-				itemCount: 1,
-				items: [
-					{ ...node('item-1'), trainingPuzzleUuid: 'set-1', lichessId: 'AAA11', position: 0 },
-				],
-			},
-		],
+		cycles: [{ ...node('cycle-1'), index: 1, status: 'running', order: ['BBB22', 'AAA11'] }],
 		puzzles: [apiPuzzle('AAA11')],
 		...over,
 	};
@@ -106,36 +92,27 @@ function uploadedTraining(over: Partial<TrainingRow> = {}): TrainingRow {
 	};
 }
 
-function localCycle(): TrainingCycleRow {
+function localCycle(over: Partial<TrainingCycleRow> = {}): TrainingCycleRow {
 	return born<TrainingCycleRow>({
 		uuid: 'local-cycle',
 		trainingUuid: 'server-training',
 		index: 1,
 		status: 'running',
+		order: ['AAA11', 'BBB22'],
 		createdAt: LOCAL,
 		updatedAt: LOCAL,
+		...over,
 	});
 }
 
-function localItem(): CycleItemRow {
-	return born<CycleItemRow>({
-		uuid: 'local-item',
-		cycleUuid: 'local-cycle',
-		trainingPuzzleUuid: 'set-1',
-		lichessId: 'AAA11',
-		position: 0,
-		createdAt: LOCAL,
-		updatedAt: LOCAL,
-	});
-}
-
-function draftOn(cycleItemUuid: string): AttemptDraftRow {
+function draftOn(cycleUuid: string): AttemptDraftRow {
 	return {
-		slotId: cycleItemUuid,
-		uuid: `draft-${cycleItemUuid}`,
+		slotId: `${cycleUuid}/0`,
+		uuid: `draft-${cycleUuid}`,
 		trainingUuid: 'server-training',
 		kind: 'cycle',
-		cycleItemUuid,
+		cycleUuid,
+		position: 0,
 		puzzleUuid: 'puzzle-AAA11',
 		lichessId: 'AAA11',
 		durationMs: 3000,
@@ -271,7 +248,7 @@ describe('PullTrainingTreeUseCase', () => {
 			const { repository, useCase } = configure(tree());
 
 			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
-				rows: 7,
+				rows: 5,
 				discarded: [],
 			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toMatchObject({
@@ -279,17 +256,61 @@ describe('PullTrainingTreeUseCase', () => {
 				puzzlesPerDay: 10,
 				syncedAt: new Date(RECEIVED),
 			});
-			await expect(repository.find('cycleItem', 'item-1')).resolves.toMatchObject({
-				cycleUuid: 'cycle-1',
-				trainingPuzzleUuid: 'set-1',
+		});
+
+		it('writes the set on the training and the order on each cycle', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await useCase.execute('server-training');
+
+			await expect(repository.find('training', 'server-training')).resolves.toMatchObject({
+				set: ['AAA11', 'BBB22'],
+			});
+			await expect(repository.find('cycle', 'cycle-1')).resolves.toMatchObject({
+				trainingUuid: 'server-training',
+				order: ['BBB22', 'AAA11'],
 			});
 		});
 
-		it('skips a set entry whose puzzle did not come with the tree', async () => {
-			const { repository, useCase } = configure(tree({ puzzles: [] }));
+		it('keeps the lists this device has when a partial tree leaves them out', async () => {
+			const partial = tree();
+			const { repository, useCase } = configure({
+				...partial,
+				training: { ...node('server-training'), status: 'finished' },
+				cycles: [{ ...node('cycle-1'), index: 1, status: 'finished' }],
+			});
 
-			await expect(useCase.execute('server-training')).resolves.toMatchObject({ rows: 6 });
-			await expect(repository.find('trainingPuzzle', 'set-1')).resolves.toBeUndefined();
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+			await repository.upsert(
+				'cycle',
+				confirmed(localCycle({ uuid: 'cycle-1', order: ['BBB22', 'AAA11'] }), SYNCED),
+			);
+
+			await useCase.execute('server-training', RECEIVED);
+
+			await expect(repository.find('training', 'server-training')).resolves.toMatchObject({
+				status: 'finished',
+				set: ['AAA11', 'BBB22'],
+			});
+			await expect(repository.find('cycle', 'cycle-1')).resolves.toMatchObject({
+				status: 'finished',
+				order: ['BBB22', 'AAA11'],
+			});
+		});
+
+		it('drops the set this device has when the whole tree comes down without one', async () => {
+			const { repository, useCase } = configure(
+				tree({ training: { ...node('server-training'), status: 'planning' }, cycles: [] }),
+			);
+
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11'] }));
+
+			await useCase.execute('server-training');
+
+			const training = await repository.find('training', 'server-training');
+
+			expect(training?.status).toBe('planning');
+			expect(training).not.toHaveProperty('set');
 		});
 
 		it('does not overwrite a row that is still waiting to go up from here', async () => {
@@ -306,10 +327,57 @@ describe('PullTrainingTreeUseCase', () => {
 			await repository.upsert('trainingGoal', pending);
 
 			await expect(useCase.execute('server-training')).resolves.toStrictEqual({
-				rows: 6,
+				rows: 4,
 				discarded: [],
 			});
 			await expect(repository.find('trainingGoal', 'goal-1')).resolves.toEqual(pending);
+		});
+	});
+
+	describe('when a partial tree leaves out a list this device does not have', () => {
+		it('asks again for the whole tree for the order of a cycle it never saw', async () => {
+			const { remote, repository, useCase } = configure(
+				tree({ cycles: [{ ...node('cycle-1'), index: 1, status: 'running' }] }),
+			);
+
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+
+			await useCase.execute('server-training', RECEIVED);
+
+			expect(remote.getTrainingTree).toHaveBeenCalledTimes(2);
+			expect(remote.getTrainingTree).toHaveBeenLastCalledWith('/training/:uuid', {
+				path: { uuid: 'server-training' },
+				query: {},
+				cancellable: false,
+			});
+		});
+
+		it('asks again for the whole tree for a set it never saw under a cycle', async () => {
+			const { remote, repository, useCase } = configure(
+				tree({ training: { ...node('server-training'), status: 'running' } }),
+			);
+
+			await repository.upsert('training', uploadedTraining());
+
+			await useCase.execute('server-training', RECEIVED);
+
+			expect(remote.getTrainingTree).toHaveBeenCalledTimes(2);
+		});
+
+		it('takes the partial tree when every list it leaves out is here', async () => {
+			const { remote, repository, useCase } = configure(
+				tree({
+					training: { ...node('server-training'), status: 'running' },
+					cycles: [{ ...node('cycle-1'), index: 1, status: 'running' }],
+				}),
+			);
+
+			await repository.upsert('training', uploadedTraining({ set: ['AAA11', 'BBB22'] }));
+			await repository.upsert('cycle', confirmed(localCycle({ uuid: 'cycle-1' }), SYNCED));
+
+			await useCase.execute('server-training', RECEIVED);
+
+			expect(remote.getTrainingTree).toHaveBeenCalledTimes(1);
 		});
 	});
 
@@ -339,7 +407,6 @@ describe('PullTrainingTreeUseCase', () => {
 
 			await context.repository.upsert('training', uploadedTraining());
 			await context.repository.upsert('cycle', localCycle());
-			await context.repository.upsert('cycleItem', localItem());
 		});
 
 		it('keeps one row per slot, the one the server holds', async () => {
@@ -348,7 +415,6 @@ describe('PullTrainingTreeUseCase', () => {
 			const cycles = await context.repository.listBy('cycle', 'trainingUuid', 'server-training');
 
 			expect(cycles.map((cycle) => cycle.uuid)).toEqual(['cycle-1']);
-			await expect(context.repository.find('cycleItem', 'local-item')).resolves.toBeUndefined();
 		});
 
 		it('says which training lost what it had pending', async () => {
@@ -372,13 +438,60 @@ describe('PullTrainingTreeUseCase', () => {
 		});
 
 		it('drops the draft of a slot that went away and keeps the rest', async () => {
-			await context.repository.upsert('attemptDraft', draftOn('local-item'));
-			await context.repository.upsert('attemptDraft', draftOn('item-1'));
+			await context.repository.upsert('attemptDraft', draftOn('local-cycle'));
+			await context.repository.upsert('attemptDraft', draftOn('cycle-1'));
 
 			await context.useCase.execute('server-training');
 
-			await expect(context.repository.find('attemptDraft', 'local-item')).resolves.toBeUndefined();
-			await expect(context.repository.find('attemptDraft', 'item-1')).resolves.toBeDefined();
+			await expect(
+				context.repository.find('attemptDraft', 'local-cycle/0'),
+			).resolves.toBeUndefined();
+			await expect(context.repository.find('attemptDraft', 'cycle-1/0')).resolves.toBeDefined();
+		});
+	});
+
+	describe('when the tree brings another set than the one this device has pending', () => {
+		it('discards what is pending and takes the set the server holds', async () => {
+			const { repository, useCase } = configure(tree({ cycles: [] }));
+
+			await repository.upsert(
+				'training',
+				uploadedTraining({ status: 'planning', set: ['CCC33'], pendingSince: LOCAL }),
+			);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'server-training' }],
+			});
+			await expect(repository.find('training', 'server-training')).resolves.toMatchObject({
+				set: ['AAA11', 'BBB22'],
+			});
+		});
+
+		it('discards nothing when the pending set holds the same exercises', async () => {
+			const { repository, useCase } = configure(tree({ cycles: [] }));
+
+			await repository.upsert(
+				'training',
+				uploadedTraining({ set: ['BBB22', 'AAA11'], pendingSince: LOCAL }),
+			);
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({ discarded: [] });
+		});
+	});
+
+	describe('when the tree brings another order for a cycle this device has pending', () => {
+		it('discards what is pending', async () => {
+			const { repository, useCase } = configure(tree());
+
+			await repository.upsert('training', uploadedTraining());
+			await repository.upsert('cycle', {
+				...localCycle({ uuid: 'cycle-1', status: 'finished' }),
+				syncedAt: SYNCED,
+			});
+
+			await expect(useCase.execute('server-training')).resolves.toMatchObject({
+				discarded: [{ trainingUuid: 'server-training' }],
+			});
 		});
 	});
 

@@ -11,8 +11,6 @@ import { NO_SYNC_STATE, withSyncState } from '@app/store/feature/with-sync-state
 import { CancelTrainingUseCase } from '@app/use-case/cancel-training.use-case';
 import { FinishTrainingUseCase } from '@app/use-case/finish-training.use-case';
 import { GetTrainingProgressUseCase } from '@app/use-case/get-training-progress.use-case';
-import { ListPartialCyclesUseCase, PartialCycle } from '@app/use-case/list-partial-cycles.use-case';
-import { RepairCycleUseCase } from '@app/use-case/repair-cycle.use-case';
 import { SelectTrainingSetUseCase } from '@app/use-case/select-training-set.use-case';
 import { SetTrainingGoalUseCase } from '@app/use-case/set-training-goal.use-case';
 import { StartCycleUseCase } from '@app/use-case/start-cycle.use-case';
@@ -25,14 +23,12 @@ interface TrainingStoreProps {
 	trainings: readonly TrainingRow[];
 	active: TrainingRow | null;
 	progress: TrainingProgress | null;
-	partialCycles: readonly PartialCycle[];
 }
 
 const initialState: TrainingStoreProps = {
 	trainings: [],
 	active: null,
 	progress: null,
-	partialCycles: [],
 };
 
 @Injectable({
@@ -46,15 +42,9 @@ export class TrainingStore
 
 	readonly runningCycle = computed(() => this.cycles().find((cycle) => 'running' === cycle.status));
 
-	/** A cycle missing slots on this device blocks until it is repaired: it cannot be solved. */
-	readonly canSolve = computed(() => {
-		const running = this.runningCycle();
-
-		return (
-			'calibrating' === this.active()?.status ||
-			(undefined !== running && undefined === this.partialCycle(running.uuid))
-		);
-	});
+	readonly canSolve = computed(
+		() => 'calibrating' === this.active()?.status || undefined !== this.runningCycle(),
+	);
 
 	/** A cycle can only be opened when the previous one is closed and the set is fixed. */
 	readonly canStartCycle = computed(() => {
@@ -76,8 +66,6 @@ export class TrainingStore
 	private readonly setTrainingGoalUseCase = inject(SetTrainingGoalUseCase);
 	private readonly startCycleUseCase = inject(StartCycleUseCase);
 	private readonly getTrainingProgressUseCase = inject(GetTrainingProgressUseCase);
-	private readonly listPartialCyclesUseCase = inject(ListPartialCyclesUseCase);
-	private readonly repairCycleUseCase = inject(RepairCycleUseCase);
 	private readonly finishTrainingUseCase = inject(FinishTrainingUseCase);
 	private readonly cancelTrainingUseCase = inject(CancelTrainingUseCase);
 
@@ -94,10 +82,8 @@ export class TrainingStore
 			const active = trainings.find((training) => isActiveTraining(training)) ?? null;
 			const progress =
 				null === active ? null : await this.getTrainingProgressUseCase.execute(active.uuid);
-			const partialCycles =
-				null === active ? [] : await this.listPartialCyclesUseCase.execute(active.uuid);
 
-			patchState(this, { trainings, active, progress, partialCycles, isLoading: false });
+			patchState(this, { trainings, active, progress, isLoading: false });
 		} catch (error) {
 			patchState(this, {
 				isLoading: false,
@@ -133,17 +119,6 @@ export class TrainingStore
 			(uuid) => this.startCycleUseCase.execute(uuid),
 			i18nRef(I18n.training.START_CYCLE_ERROR),
 		);
-	}
-
-	partialCycle(cycleUuid: string): PartialCycle | undefined {
-		return this.partialCycles().find((partial) => partial.uuid === cycleUuid);
-	}
-
-	/** Fills back the slots a truncated upload left behind, so the cycle can go on. */
-	async repairCycle(cycleUuid: string): Promise<boolean> {
-		return this.mutate(async () => {
-			await this.repairCycleUseCase.execute(cycleUuid);
-		}, i18nRef(I18n.training.REPAIR_CYCLE_ERROR));
 	}
 
 	async finish(): Promise<boolean> {

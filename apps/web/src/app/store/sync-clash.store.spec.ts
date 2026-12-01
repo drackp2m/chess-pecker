@@ -68,7 +68,7 @@ describe('SyncClashStore', () => {
 		const store = configure();
 
 		store.show(ATTEMPT);
-		store.report({ ...DISCARD, clash: { entity: 'cycleItem', clientRef: ATTEMPT } });
+		store.report({ ...DISCARD, clash: { entity: 'cycle', clientRef: ATTEMPT } });
 
 		expect(store.last()?.isOnScreen).toBe(false);
 	});

@@ -4,11 +4,12 @@ import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { SyncableRow } from '@app/util/sync/local-record';
 import {
+	SENT_OPEN,
 	SyncManifestBuilder,
 	attemptWeight,
 	isWaiting,
+	listWeight,
 	syncNode,
-	syncRef,
 	travels,
 } from '@app/util/sync/sync-manifest';
 
@@ -22,20 +23,6 @@ function row(over: Partial<SyncableRow> = {}): SyncableRow {
 function uuids(sent: ReadonlyMap<string, number>): string[] {
 	return [...sent.keys()];
 }
-
-describe('syncRef', () => {
-	it('names a row that never travelled by its retry key', () => {
-		expect(syncRef(row({ clientRef: 'born-here' }))).toBe('born-here');
-	});
-
-	it('falls back to the uuid of a row that has no retry key', () => {
-		expect(syncRef(row())).toBe('row-1');
-	});
-
-	it('names a row the server already has by its uuid', () => {
-		expect(syncRef(row({ clientRef: 'born-here', syncedAt: UPDATED }))).toBe('row-1');
-	});
-});
 
 describe('syncNode', () => {
 	it('hides the local uuid of a row the server does not know', () => {
@@ -70,14 +57,14 @@ describe('SyncManifestBuilder', () => {
 		const builder = new SyncManifestBuilder();
 
 		builder.add('cycle', row({ uuid: 'cycle-1', pendingSince: UPDATED }));
-		builder.add('cycleItem', row({ uuid: 'item-1', pendingSince: UPDATED }));
-		builder.add('cycleItem', row({ uuid: 'item-2', pendingSince: UPDATED }));
+		builder.add('attempt', row({ uuid: 'attempt-1', pendingSince: UPDATED }));
+		builder.add('attempt', row({ uuid: 'attempt-2', pendingSince: UPDATED }));
 
 		const manifest = builder.build();
 
 		expect(builder.pending).toBe(3);
 		expect(uuids(manifest.cycle)).toEqual(['cycle-1']);
-		expect(uuids(manifest.cycleItem)).toEqual(['item-1', 'item-2']);
+		expect(uuids(manifest.attempt)).toEqual(['attempt-1', 'attempt-2']);
 	});
 
 	it('records the updatedAt each row was sent with', () => {
@@ -96,7 +83,15 @@ describe('SyncManifestBuilder', () => {
 		expect(uuids(builder.build().training)).toEqual([]);
 	});
 
-	it('refuses the row that does not fit, and only that one', () => {
+	it('is not cut while every row fits', () => {
+		const builder = new SyncManifestBuilder();
+
+		builder.add('training', row({ pendingSince: UPDATED }));
+
+		expect(builder.isCut).toBe(false);
+	});
+
+	it('refuses the row that does not fit, and is cut from then on', () => {
 		const builder = new SyncManifestBuilder();
 
 		for (let index = 0; index < SyncPolicy.pushBatchSize; index += 1) {
@@ -109,9 +104,29 @@ describe('SyncManifestBuilder', () => {
 		}
 
 		expect(builder.add('attempt', row({ uuid: 'over', pendingSince: UPDATED }))).toBe(false);
+		expect(builder.isCut).toBe(true);
 		expect(builder.add('attempt', row({ uuid: 'sealed', syncedAt: UPDATED }))).toBe(true);
 		expect(builder.pending).toBe(SyncPolicy.pushBatchSize);
 		expect(builder.build().attempt.has('over')).toBe(false);
+	});
+
+	it('marks a row it took as sent short of what it holds', () => {
+		const builder = new SyncManifestBuilder();
+		const cycle = row({ uuid: 'cycle-1', pendingSince: UPDATED });
+
+		builder.add('cycle', cycle);
+		builder.reopen('cycle', cycle);
+
+		expect(builder.build().cycle.get('cycle-1')).toBe(SENT_OPEN);
+		expect(builder.pending).toBe(1);
+	});
+
+	it('does not reopen a row it never took', () => {
+		const builder = new SyncManifestBuilder();
+
+		builder.reopen('cycle', row({ uuid: 'cycle-1', syncedAt: UPDATED }));
+
+		expect(builder.build().cycle.has('cycle-1')).toBe(false);
 	});
 });
 
@@ -183,6 +198,16 @@ describe('attemptWeight', () => {
 	});
 });
 
+describe('listWeight', () => {
+	it('weighs an empty list as a plain row', () => {
+		expect(listWeight([])).toBe(SyncPolicy.rowBytes);
+	});
+
+	it('grows with every exercise the list names', () => {
+		expect(listWeight(['AAA11', 'BBB22'])).toBeGreaterThan(listWeight(['AAA11']));
+	});
+});
+
 describe('SyncManifestBuilder, by bytes', () => {
 	it('refuses a row once the bytes are spent, however few rows travelled', () => {
 		const builder = new SyncManifestBuilder();
@@ -192,6 +217,16 @@ describe('SyncManifestBuilder, by bytes', () => {
 		expect(builder.add('attempt', row({ uuid: 'a-2', pendingSince: UPDATED }), half)).toBe(true);
 		expect(builder.add('attempt', row({ uuid: 'a-3', pendingSince: UPDATED }), half)).toBe(false);
 		expect(builder.pending).toBe(2);
+	});
+
+	it('takes no lighter row after a heavier one did not fit', () => {
+		const builder = new SyncManifestBuilder();
+		const most = SyncPolicy.pushBatchBytes - SyncPolicy.rowBytes;
+
+		expect(builder.add('attempt', row({ uuid: 'a-1', pendingSince: UPDATED }), most)).toBe(true);
+		expect(builder.add('attempt', row({ uuid: 'a-2', pendingSince: UPDATED }), most)).toBe(false);
+		expect(builder.add('attempt', row({ uuid: 'a-3', pendingSince: UPDATED }))).toBe(false);
+		expect(builder.pending).toBe(1);
 	});
 
 	it('sends a row heavier than the whole budget when it goes first', () => {

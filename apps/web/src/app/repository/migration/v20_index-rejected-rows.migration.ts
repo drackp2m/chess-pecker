@@ -1,12 +1,12 @@
 import { IDBPTransaction, StoreNames } from 'idb';
 
-import { AppSchema } from '@app/repository/definition/app-schema.interface';
+import { AppSchemaV26 } from '@app/repository/definition/app-schema.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 import { PendingStore } from '@app/repository/definition/pending-schema.interface';
 
-type VersionChange = IDBPTransaction<AppSchema, StoreNames<AppSchema>[], 'versionchange'>;
+type VersionChange = IDBPTransaction<AppSchemaV26, StoreNames<AppSchemaV26>[], 'versionchange'>;
 
-const SYNC_STORES: StoreNames<AppSchema>[] = [
+const SYNC_STORES: StoreNames<AppSchemaV26>[] = [
 	'training',
 	'trainingGoal',
 	'calibrationRound',
@@ -17,7 +17,7 @@ const SYNC_STORES: StoreNames<AppSchema>[] = [
 	'attempt',
 ];
 
-export const indexRejectedRowsMigration: Migration<AppSchema> = {
+export const indexRejectedRowsMigration: Migration<AppSchemaV26> = {
 	version: 20,
 	description: 'index the rows the server refused, so logging out can count them',
 	apply: ({ transaction }) => {
@@ -27,7 +27,7 @@ export const indexRejectedRowsMigration: Migration<AppSchema> = {
 	},
 };
 
-function indexRejected(transaction: VersionChange, name: StoreNames<AppSchema>): void {
+function indexRejected(transaction: VersionChange, name: StoreNames<AppSchemaV26>): void {
 	const store = transaction.objectStore(name) as unknown as PendingStore<'versionchange'>;
 
 	store.createIndex('rejectedAt', 'rejectedAt');

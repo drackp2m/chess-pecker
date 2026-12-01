@@ -8,7 +8,6 @@ import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.reposito
 import { PuzzleRepository } from '@app/repository/puzzle.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { PuzzleMapper } from '@app/util/puzzle-mapper';
-import { isWholeCycle } from '@app/util/training/whole-cycle';
 
 export interface SolvedAttempt {
 	readonly row: AttemptRow;
@@ -103,19 +102,10 @@ export class ListTrainingHistoryUseCase {
 			return undefined;
 		}
 
-		const items = await this.local.listItems(cycle.uuid);
-		const positions = new Map(items.map((item) => [item.uuid, item.position]));
-		const whole = isWholeCycle(cycle, items, await this.local.countSet(trainingUuid));
-		const opened = cycle.createdAt.getTime();
-		const placeOwn = (row: AttemptRow): number | null =>
-			toPlace(undefined === row.cycleItemUuid ? undefined : positions.get(row.cycleItemUuid));
-
 		return {
-			total: items.length,
-			// An attempt belongs to the cycle when its slot is one of the cycle's. The date rule
-			// is only for the cycle that is not fully here.
-			keeps: (row) => null !== placeOwn(row) || (!whole && opened <= row.updatedAt.getTime()),
-			place: (row) => placeOwn(row) ?? (whole ? null : toPlace(row.position)),
+			total: cycle.order.length,
+			keeps: (row) => cycle.uuid === row.cycleUuid,
+			place: (row) => toPlace(row.position),
 		};
 	}
 

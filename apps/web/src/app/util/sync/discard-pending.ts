@@ -5,10 +5,7 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
 import { PendingRow } from '@app/repository/definition/pending-schema.interface';
-import {
-	CalibrationRoundRow,
-	TrainingCycleRow,
-} from '@app/repository/definition/training-schema.interface';
+import { CalibrationRoundRow } from '@app/repository/definition/training-schema.interface';
 import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { pendingTable } from '@app/repository/local-data.repository';
 import { withdrawn } from '@app/util/sync/local-record';
@@ -25,7 +22,7 @@ type Verdict = 'keep' | 'drop' | 'withdraw';
 
 interface Dropped {
 	readonly rounds: Set<string>;
-	readonly items: Set<string>;
+	readonly cycles: Set<string>;
 }
 
 export async function discardPendingTree(
@@ -44,13 +41,11 @@ export async function discardPendingTree(
 		return;
 	}
 
-	const dropped: Dropped = { rounds: new Set(), items: new Set() };
+	const dropped: Dropped = { rounds: new Set(), cycles: new Set() };
 	const goals = await transaction.table('trainingGoal').listBy('trainingUuid', trainingUuid);
-	const set = await transaction.table('trainingPuzzle').listBy('trainingUuid', trainingUuid);
 
 	await settle(transaction, 'training', training);
 	await settleRows(transaction, 'trainingGoal', goals);
-	await settleRows(transaction, 'trainingPuzzle', set);
 	await settleRounds(transaction, trainingUuid, dropped);
 	await settleCycles(transaction, trainingUuid, dropped);
 	await settleAttempts(transaction, trainingUuid, dropped);
@@ -61,12 +56,10 @@ export async function dropTree(
 	trainingUuid: string,
 ): Promise<void> {
 	const goals = await transaction.table('trainingGoal').listBy('trainingUuid', trainingUuid);
-	const set = await transaction.table('trainingPuzzle').listBy('trainingUuid', trainingUuid);
 	const attempts = await transaction.table('attempt').listBy('trainingUuid', trainingUuid);
 
 	await dropBranches(transaction, trainingUuid);
 	await dropRows(transaction, 'trainingGoal', goals);
-	await dropRows(transaction, 'trainingPuzzle', set);
 	await dropRows(transaction, 'attempt', attempts);
 	await dropDrafts(transaction, trainingUuid);
 	await transaction.table('attemptCursor').delete(trainingUuid);
@@ -92,10 +85,6 @@ async function dropBranches(transaction: DiscardTransaction, trainingUuid: strin
 
 	for (const round of rounds) {
 		await dropRows(transaction, 'calibrationPuzzle', await listDealt(transaction, round));
-	}
-
-	for (const cycle of cycles) {
-		await dropRows(transaction, 'cycleItem', await listItems(transaction, cycle));
 	}
 
 	await dropRows(transaction, 'calibrationRound', rounds);
@@ -129,17 +118,8 @@ async function settleCycles(
 	const cycles = await transaction.table('cycle').listBy('trainingUuid', trainingUuid);
 
 	for (const cycle of cycles) {
-		const items = await listItems(transaction, cycle);
-		const isDropped = 'drop' === (await settle(transaction, 'cycle', cycle));
-
-		if (isDropped) {
-			await dropRows(transaction, 'cycleItem', items);
-		}
-
-		for (const item of items) {
-			if (isDropped || 'drop' === (await settle(transaction, 'cycleItem', item))) {
-				dropped.items.add(item.uuid);
-			}
+		if ('drop' === (await settle(transaction, 'cycle', cycle))) {
+			dropped.cycles.add(cycle.uuid);
 		}
 	}
 }
@@ -154,7 +134,7 @@ async function settleAttempts(
 	for (const attempt of await table.listBy('trainingUuid', trainingUuid)) {
 		const isOrphan =
 			(undefined !== attempt.roundUuid && dropped.rounds.has(attempt.roundUuid)) ||
-			(undefined !== attempt.cycleItemUuid && dropped.items.has(attempt.cycleItemUuid));
+			(undefined !== attempt.cycleUuid && dropped.cycles.has(attempt.cycleUuid));
 
 		if (isOrphan) {
 			await table.delete(attempt.uuid);
@@ -219,8 +199,10 @@ async function dropDrafts(transaction: DiscardTransaction, trainingUuid: string)
 }
 
 async function hasSlot(transaction: DiscardTransaction, draft: AttemptDraftRow): Promise<boolean> {
-	if (undefined !== draft.cycleItemUuid) {
-		return undefined !== (await transaction.table('cycleItem').find(draft.cycleItemUuid));
+	if (undefined !== draft.cycleUuid) {
+		const cycle = await transaction.table('cycle').find(draft.cycleUuid);
+
+		return undefined !== cycle && (draft.position ?? 0) < cycle.order.length;
 	}
 
 	if (undefined !== draft.roundUuid) {
@@ -235,11 +217,4 @@ async function listDealt(
 	round: CalibrationRoundRow,
 ): Promise<PendingRow[]> {
 	return transaction.table('calibrationPuzzle').listBy('roundUuid', round.uuid);
-}
-
-async function listItems(
-	transaction: DiscardTransaction,
-	cycle: TrainingCycleRow,
-): Promise<PendingRow[]> {
-	return transaction.table('cycleItem').listBy('cycleUuid', cycle.uuid);
 }

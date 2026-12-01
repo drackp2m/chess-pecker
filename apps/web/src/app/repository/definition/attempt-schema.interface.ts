@@ -11,11 +11,7 @@ export interface AttemptRow extends LocalRecord {
 	readonly trainingUuid: string;
 	readonly kind: PuzzleAttemptKind;
 	readonly roundUuid?: string;
-	readonly cycleItemUuid?: string;
-	/**
-	 * Its place inside the round or the cycle, from 0. It travels on the row because the plan
-	 * it belongs to may not be here: a restored device only knows the slots it was served.
-	 */
+	readonly cycleUuid?: string;
 	readonly position?: number;
 	readonly puzzleUuid: string;
 	readonly lichessId: string;
@@ -35,6 +31,26 @@ export interface AttemptSchema extends DBSchema {
 	attempt: {
 		key: string;
 		value: AttemptRow;
+		indexes: {
+			trainingUuid: string;
+			'cycleUuid-position': [string, number];
+			'roundUuid-puzzleUuid': [string, string];
+			updatedAt: Date;
+			clientRef: string;
+			pendingSince: Date;
+			rejectedAt: Date;
+		};
+	};
+}
+
+export interface AttemptRowV26 extends Omit<AttemptRow, 'cycleUuid'> {
+	readonly cycleItemUuid?: string;
+}
+
+export interface AttemptSchemaV26 extends DBSchema {
+	attempt: {
+		key: string;
+		value: AttemptRowV26;
 		indexes: {
 			trainingUuid: string;
 			cycleItemUuid: string;

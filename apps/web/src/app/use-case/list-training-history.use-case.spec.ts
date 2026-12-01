@@ -5,7 +5,6 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import {
 	CalibrationPuzzleRow,
-	CycleItemRow,
 	TrainingCycleRow,
 } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
@@ -16,28 +15,36 @@ import { ListTrainingHistoryUseCase } from '@app/use-case/list-training-history.
 
 const TRAINING = 'training-1';
 
-const CYCLE = {
+const CYCLE: TrainingCycleRow = {
 	uuid: 'cycle-2',
+	trainingUuid: TRAINING,
 	index: 2,
 	status: 'running',
+	order: ['AAA11', 'BBB22'],
 	createdAt: new Date('2026-08-11T09:00:00.000Z'),
-} as TrainingCycleRow;
+	updatedAt: new Date('2026-08-11T09:00:00.000Z'),
+};
 
-const WHOLE_CYCLE = { ...CYCLE, expectedItems: 2 } as TrainingCycleRow;
-
-const EARLIER_CYCLE = {
+const EARLIER_CYCLE: TrainingCycleRow = {
 	uuid: 'cycle-1',
+	trainingUuid: TRAINING,
 	index: 1,
 	status: 'finished',
+	order: ['BBB22', 'AAA11'],
 	createdAt: new Date('2026-08-01T09:00:00.000Z'),
-} as TrainingCycleRow;
+	updatedAt: new Date('2026-08-01T09:00:00.000Z'),
+};
 
 function row(over: Partial<AttemptRow> = {}): AttemptRow {
+	const position = over.position ?? 0;
+	const slot = over.roundUuid ?? [over.cycleUuid ?? CYCLE.uuid, position.toString()].join('-');
+
 	return {
-		uuid: `attempt-${over.cycleItemUuid ?? over.roundUuid ?? 'x'}`,
+		uuid: `attempt-${slot}`,
 		trainingUuid: TRAINING,
 		kind: 'cycle',
-		cycleItemUuid: 'item-1',
+		cycleUuid: CYCLE.uuid,
+		position,
 		puzzleUuid: 'puzzle-1',
 		lichessId: 'AAA11',
 		durationMs: 1000,
@@ -66,23 +73,15 @@ function puzzleRow(lichessId: string): PuzzleRow {
 	};
 }
 
-function item(uuid: string, position: number): CycleItemRow {
-	return { uuid, position, cycleUuid: CYCLE.uuid } as CycleItemRow;
-}
-
 function dealt(lichessId: string, position: number, roundUuid: string): CalibrationPuzzleRow {
 	return { lichessId, position, roundUuid } as CalibrationPuzzleRow;
 }
-
-const DEFAULT_ITEMS = [item('item-1', 0), item('item-2', 1)];
 
 function configure(
 	rows: readonly AttemptRow[],
 	options: {
 		cycles?: readonly TrainingCycleRow[];
-		items?: readonly CycleItemRow[];
 		dealt?: readonly CalibrationPuzzleRow[];
-		setSize?: number;
 	} = {},
 ) {
 	const puzzles = new Map(
@@ -91,8 +90,6 @@ function configure(
 	const local = {
 		listBy: vi.fn().mockResolvedValue(options.dealt ?? []),
 		listCycles: vi.fn().mockResolvedValue(options.cycles ?? [CYCLE]),
-		listItems: vi.fn().mockResolvedValue(options.items ?? DEFAULT_ITEMS),
-		countSet: vi.fn().mockResolvedValue(options.setSize ?? 0),
 	};
 
 	TestBed.configureTestingModule({
@@ -129,28 +126,26 @@ describe('ListTrainingHistoryUseCase', () => {
 		await expect(history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).rejects.toBe(failure);
 	});
 
+	it('has nothing to show when the training has no pass yet', async () => {
+		const { history } = configure([row()], { cycles: [] });
+
+		expect(await history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).toEqual([]);
+	});
+
 	it('lists what the pass has finished, oldest first', async () => {
 		const { history } = configure([
-			row({
-				cycleItemUuid: 'item-2',
-				lichessId: 'BBB22',
-				updatedAt: new Date('2026-08-12T10:00:00Z'),
-			}),
-			row({
-				cycleItemUuid: 'item-1',
-				lichessId: 'AAA11',
-				updatedAt: new Date('2026-08-11T10:00:00Z'),
-			}),
+			row({ position: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-12T10:00:00Z') }),
+			row({ position: 0, lichessId: 'AAA11', updatedAt: new Date('2026-08-11T10:00:00Z') }),
 		]);
 
 		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
 		expect(entries.map((entry) => entry.puzzle.id)).toEqual(['AAA11', 'BBB22']);
-		expect(entries[0]?.row.uuid).toBe('attempt-item-1');
+		expect(entries[0]?.row.uuid).toBe('attempt-cycle-2-0');
 	});
 
-	it('numbers every exercise by its place in the pass', async () => {
-		const { history } = configure([row({ cycleItemUuid: 'item-2', lichessId: 'BBB22' })]);
+	it('numbers every exercise by its place in the order of the pass', async () => {
+		const { history } = configure([row({ position: 1, lichessId: 'BBB22' })]);
 
 		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
@@ -161,91 +156,21 @@ describe('ListTrainingHistoryUseCase', () => {
 	it('cuts the history at the pass the run is in', async () => {
 		const { history } = configure(
 			[
-				row({
-					cycleItemUuid: 'item-old',
-					lichessId: 'AAA11',
-					updatedAt: new Date('2026-08-01T10:00:00.000Z'),
-				}),
-				row({ cycleItemUuid: 'item-1', lichessId: 'BBB22' }),
+				row({ cycleUuid: EARLIER_CYCLE.uuid, position: 0, lichessId: 'BBB22' }),
+				row({ position: 1, lichessId: 'BBB22' }),
 			],
-			{ cycles: [EARLIER_CYCLE, CYCLE], items: [item('item-1', 0)] },
+			{ cycles: [EARLIER_CYCLE, CYCLE] },
 		);
 
 		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
-		expect(entries.map((entry) => entry.row.uuid)).toEqual(['attempt-item-1']);
+		expect(entries.map((entry) => entry.row.uuid)).toEqual(['attempt-cycle-2-1']);
 	});
 
-	it('numbers a restored exercise from its own row, without the pass order here', async () => {
+	it('shows the last pass once every pass is closed', async () => {
 		const { history } = configure(
-			[row({ cycleItemUuid: 'item-9', lichessId: 'BBB22', position: 8 })],
-			{ items: [item('item-1', 0)] },
-		);
-
-		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
-
-		expect(entry?.position).toBe(9);
-	});
-
-	it('keeps an exercise of the pass whose place is not known here', async () => {
-		const { history } = configure([row({ cycleItemUuid: 'item-2', lichessId: 'BBB22' })], {
-			items: [item('item-1', 0)],
-		});
-
-		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
-
-		expect(entry?.row.uuid).toBe('attempt-item-2');
-		expect(entry?.position).toBeNull();
-	});
-
-	it('drops an attempt of another pass played while this one was open', async () => {
-		const { history } = configure(
-			[
-				row({ cycleItemUuid: 'item-1', lichessId: 'AAA11' }),
-				row({
-					cycleItemUuid: 'crippled-item',
-					lichessId: 'BBB22',
-					position: 0,
-					updatedAt: new Date('2026-08-11T11:00:00.000Z'),
-				}),
-			],
-			{ cycles: [WHOLE_CYCLE] },
-		);
-
-		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
-
-		expect(entries.map((entry) => entry.row.uuid)).toEqual(['attempt-item-1']);
-	});
-
-	it('reads a pass short of the set as one that is not whole, whatever it declares', async () => {
-		const { history } = configure(
-			[
-				row({ cycleItemUuid: 'item-1', lichessId: 'AAA11' }),
-				row({
-					cycleItemUuid: 'lost-item',
-					lichessId: 'BBB22',
-					position: 4,
-					updatedAt: new Date('2026-08-11T11:00:00.000Z'),
-				}),
-			],
-			{ cycles: [WHOLE_CYCLE], setSize: 5 },
-		);
-
-		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
-
-		expect(entries.map((entry) => entry.position)).toEqual([1, 5]);
-	});
-
-	it('keeps an exercise of the pass however old the attempt is', async () => {
-		const { history } = configure(
-			[
-				row({
-					cycleItemUuid: 'item-2',
-					lichessId: 'BBB22',
-					updatedAt: new Date('2026-08-01T10:00:00.000Z'),
-				}),
-			],
-			{ cycles: [WHOLE_CYCLE] },
+			[row({ cycleUuid: EARLIER_CYCLE.uuid, position: 1, lichessId: 'AAA11' })],
+			{ cycles: [EARLIER_CYCLE] },
 		);
 
 		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
@@ -253,28 +178,14 @@ describe('ListTrainingHistoryUseCase', () => {
 		expect(entry?.position).toBe(2);
 	});
 
-	it('falls back to the date only while the pass is not whole here', async () => {
-		const { history } = configure(
-			[
-				row({
-					cycleItemUuid: 'downloaded-item',
-					lichessId: 'BBB22',
-					position: 4,
-					updatedAt: new Date('2026-08-11T11:00:00.000Z'),
-				}),
-			],
-			{ cycles: [{ ...CYCLE, expectedItems: 9 }] },
-		);
+	it('keeps an exercise of the pass however old the attempt is', async () => {
+		const { history } = configure([
+			row({ position: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-01T10:00:00.000Z') }),
+		]);
 
 		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
-		expect(entry?.position).toBe(5);
-	});
-
-	it('has nothing to show when the pass cannot be told apart', async () => {
-		const { history } = configure([row()], { cycles: [] });
-
-		expect(await history.execute({ trainingUuid: TRAINING, kind: 'cycle' })).toEqual([]);
+		expect(entry?.position).toBe(2);
 	});
 
 	it('keeps a calibration inside its own round', async () => {
@@ -298,8 +209,8 @@ describe('ListTrainingHistoryUseCase', () => {
 
 	it('drops an attempt whose exercise is no longer cached', async () => {
 		const { history, puzzles } = configure([
-			row({ cycleItemUuid: 'item-1', lichessId: 'AAA11' }),
-			row({ cycleItemUuid: 'item-2', lichessId: 'BBB22' }),
+			row({ position: 0, lichessId: 'AAA11' }),
+			row({ position: 1, lichessId: 'BBB22' }),
 		]);
 
 		puzzles.delete('BBB22');

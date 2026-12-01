@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import {
+	CYCLE,
 	ROUND,
 	TRAINING,
 	UPDATED,
@@ -16,11 +17,13 @@ import {
 	dealt,
 	draft,
 	goal,
+	inCycle,
 	installIndexedDb,
 	round,
 	seedCycle,
 	seedRound,
 	server,
+	slotOf,
 	training,
 	upstream,
 } from '@app/testing/orphan-repair.harness';
@@ -37,9 +40,7 @@ function answer(): PushTrainingResult {
 			trainingGoal: {},
 			calibrationRound: {},
 			calibrationPuzzle: {},
-			trainingPuzzle: {},
 			cycle: {},
-			cycleItem: {},
 			attempt: {},
 		},
 		rejected: [],
@@ -54,7 +55,7 @@ function sentAttempts(sent: readonly PushTrainingRequest[]): string[] {
 	return sent
 		.flatMap(({ training: tree }) => [
 			...tree.rounds.flatMap((node) => node.attempts),
-			...tree.cycles.flatMap((node) => node.items.flatMap((item) => item.attempts)),
+			...tree.cycles.flatMap((node) => node.attempts),
 		])
 		.map((node) => refOf(node));
 }
@@ -115,15 +116,15 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 		});
 	});
 
-	it('reattaches an attempt whose slot is now known by its clientRef', async () => {
+	it('reattaches an attempt whose cycle is now known by its clientRef', async () => {
 		await seedCycle(repository);
-		await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+		await repository.upsert('attempt', born(attempt('attempt-2', inCycle(CYCLE))));
 
 		await push.execute();
 
 		expect(sentAttempts(sent)).toEqual(['attempt-2']);
 		await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
-			cycleItemUuid: server('item-1'),
+			cycleUuid: server(CYCLE),
 		});
 	});
 
@@ -139,13 +140,10 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 		expect(sentRounds(sent)).toEqual(['round-9']);
 	});
 
-	it('refuses with its reason an orphan whose slot was played again', async () => {
+	it('refuses with its reason an orphan whose position was played again', async () => {
 		await seedCycle(repository);
-		await repository.upsert(
-			'attempt',
-			upstream(attempt('attempt-3', { cycleItemUuid: server('item-1') })),
-		);
-		await repository.upsert('attempt', born(attempt('attempt-2', { cycleItemUuid: 'item-1' })));
+		await repository.upsert('attempt', upstream(attempt('attempt-3', inCycle(server(CYCLE)))));
+		await repository.upsert('attempt', born(attempt('attempt-2', inCycle(CYCLE))));
 
 		await push.execute();
 
@@ -157,24 +155,21 @@ describe('PushTrainingsUseCase, on rows that still name a parent by its old uuid
 		expect(orphan?.pendingSince).toBeUndefined();
 	});
 
-	it('moves an orphan draft to the slot it belongs to', async () => {
+	it('moves an orphan draft to the position it belongs to', async () => {
 		await seedCycle(repository);
-		await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+		await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 		await push.execute();
 
 		await expect(repository.list('attemptDraft')).resolves.toMatchObject([
-			{ slotId: server('item-1'), cycleItemUuid: server('item-1') },
+			{ slotId: slotOf(server(CYCLE)), cycleUuid: server(CYCLE) },
 		]);
 	});
 
-	it('drops an orphan draft whose slot is already closed', async () => {
+	it('drops an orphan draft whose position is already closed', async () => {
 		await seedCycle(repository);
-		await repository.upsert(
-			'attempt',
-			upstream(attempt('attempt-3', { cycleItemUuid: server('item-1') })),
-		);
-		await repository.upsert('attemptDraft', draft('item-1', { cycleItemUuid: 'item-1' }));
+		await repository.upsert('attempt', upstream(attempt('attempt-3', inCycle(server(CYCLE)))));
+		await repository.upsert('attemptDraft', draft(slotOf(CYCLE), inCycle(CYCLE)));
 
 		await push.execute();
 

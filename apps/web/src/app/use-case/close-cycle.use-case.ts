@@ -8,7 +8,6 @@ import { TrainingRepository } from '@app/repository/training.repository';
 import { touch } from '@app/util/sync/local-record';
 import { isCyclePlayed } from '@app/util/training/cycle-play';
 import { toFinishedTraining } from '@app/util/training/training-status';
-import { isWholeCycle } from '@app/util/training/whole-cycle';
 
 @Injectable({
 	providedIn: 'root',
@@ -27,13 +26,7 @@ export class CloseCycleUseCase {
 			return undefined !== cycle;
 		}
 
-		const items = await this.repository.listItems(cycleUuid);
-
-		if (!isWholeCycle(cycle, items, await this.repository.countSet(trainingUuid))) {
-			return false;
-		}
-
-		if (!isCyclePlayed(items, await this.attempts.listCycleAttempts(trainingUuid))) {
+		if (!isCyclePlayed(cycle, await this.attempts.listCycleAttempts(cycleUuid))) {
 			return false;
 		}
 

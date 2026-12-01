@@ -2,10 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import type { PuzzleBookmarkType } from '@chesspecker/api-definitions';
 
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import {
-	TrainingCycleRow,
-	TrainingPuzzleRow,
-} from '@app/repository/definition/training-schema.interface';
+import { TrainingCycleRow } from '@app/repository/definition/training-schema.interface';
+import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
 import { puzzleStructure } from '@app/util/puzzle-structure';
 import { PreviousAttempt, difficultyScore, median } from '@app/util/training/cycle-difficulty';
@@ -22,33 +20,26 @@ interface PersonalHistory {
 })
 export class OrderCycleUseCase {
 	private readonly repository = inject(TrainingRepository);
+	private readonly attempts = inject(PuzzleAttemptRepository);
 
 	async execute(
-		set: readonly TrainingPuzzleRow[],
+		set: readonly PuzzleRow[],
 		previous: TrainingCycleRow | undefined,
-	): Promise<TrainingPuzzleRow[]> {
-		const rows = await this.repository.listPuzzles(set.map((entry) => entry.lichessId));
-		const puzzles = new Map(rows.map((row) => [row.lichessId, row]));
+	): Promise<string[]> {
 		const history = await this.history(previous);
 
-		return buildCycleOrder(
-			set.map((entry) => this.toCandidate(entry, puzzles.get(entry.lichessId), history)),
-		);
+		return buildCycleOrder(set.map((puzzle) => this.toCandidate(puzzle, history)));
 	}
 
-	private toCandidate(
-		entry: TrainingPuzzleRow,
-		puzzle: PuzzleRow | undefined,
-		history: PersonalHistory,
-	): CycleCandidate<TrainingPuzzleRow> {
+	private toCandidate(puzzle: PuzzleRow, history: PersonalHistory): CycleCandidate<string> {
 		return {
-			item: entry,
-			themes: puzzle?.themes ?? [],
+			item: puzzle.lichessId,
+			themes: puzzle.themes,
 			score: difficultyScore({
-				rating: entry.rating,
+				rating: puzzle.rating,
 				structure: puzzleStructure(puzzle),
-				bookmark: history.bookmarks.get(entry.lichessId),
-				attempt: history.attempts.get(entry.lichessId),
+				bookmark: history.bookmarks.get(puzzle.lichessId),
+				attempt: history.attempts.get(puzzle.lichessId),
 				medianMs: history.medianMs,
 			}),
 		};
@@ -79,14 +70,8 @@ export class OrderCycleUseCase {
 			return new Map();
 		}
 
-		const items = await this.repository.listBy('cycleItem', 'cycleUuid', previous.uuid);
-		const slots = new Set(items.map((item) => item.uuid));
-		const attempts = await this.repository.listBy('attempt', 'trainingUuid', previous.trainingUuid);
+		const attempts = await this.attempts.listCycleAttempts(previous.uuid);
 
-		return new Map(
-			attempts
-				.filter((attempt) => slots.has(attempt.cycleItemUuid ?? ''))
-				.map((attempt) => [attempt.lichessId, attempt]),
-		);
+		return new Map(attempts.map((attempt) => [attempt.lichessId, attempt]));
 	}
 }

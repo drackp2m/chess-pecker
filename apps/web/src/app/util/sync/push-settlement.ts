@@ -4,6 +4,7 @@ import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { PendingRow, PendingTable } from '@app/repository/definition/pending-schema.interface';
 import { confirmed, rejected } from '@app/util/sync/local-record';
+import { SENT_OPEN } from '@app/util/sync/sync-manifest';
 
 export interface SyncConfirmCount {
 	readonly confirmed: number;
@@ -46,7 +47,8 @@ export function sealing(sentAt: number, syncedAt: Date): Settle {
 }
 
 export function refusing(sentAt: number, rejectedAt: Date, reason: string): Settle {
-	return (row) => (isAsSent(row, sentAt) ? rejected(row, rejectedAt, reason) : undefined);
+	return (row) =>
+		SENT_OPEN === sentAt || isAsSent(row, sentAt) ? rejected(row, rejectedAt, reason) : undefined;
 }
 
 function isAsSent(row: PendingRow, sentAt: number): boolean {

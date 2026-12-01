@@ -1,12 +1,9 @@
 import type {
-	ApiPuzzle,
 	SyncTreeCycleNode,
 	SyncTreeDealtNode,
 	SyncTreeGoalNode,
-	SyncTreeItemNode,
 	SyncTreeRoundNode,
 	SyncTreeRow,
-	SyncTreeSetNode,
 	SyncTreeTrainingNode,
 } from '@chesspecker/api-definitions';
 
@@ -14,19 +11,16 @@ import { LocalRecord } from '@app/repository/definition/local-record.interface';
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 
-export type PuzzleIndex = ReadonlyMap<string, ApiPuzzle>;
-
 export abstract class TrainingTreeMapper {
-	static toTrainingRow(node: SyncTreeTrainingNode): TrainingRow {
+	static toTrainingRow(node: SyncTreeTrainingNode, kept?: readonly string[]): TrainingRow {
 		const finishedReason = node.finishedReason ?? undefined;
 		const finishedAt = node.finishedAt ?? undefined;
+		const set = node.set ?? kept;
 
 		return {
 			...marks(node),
@@ -34,6 +28,7 @@ export abstract class TrainingTreeMapper {
 			status: node.status,
 			...(undefined === finishedReason ? {} : { finishedReason }),
 			...(undefined === finishedAt ? {} : { finishedAt: new Date(finishedAt) }),
+			...(undefined === set ? {} : { set: [...set] }),
 		};
 	}
 
@@ -72,45 +67,18 @@ export abstract class TrainingTreeMapper {
 		};
 	}
 
-	static toSetRow(
+	static toCycleRow(
 		trainingUuid: string,
-		node: SyncTreeSetNode,
-		puzzles: PuzzleIndex,
-	): TrainingPuzzleRow | undefined {
-		const puzzle = puzzles.get(node.lichessId);
-
-		if (undefined === puzzle) {
-			return undefined;
-		}
-
-		return {
-			...marks(node),
-			uuid: node.uuid,
-			trainingUuid,
-			lichessId: node.lichessId,
-			rating: puzzle.rating,
-		};
-	}
-
-	static toCycleRow(trainingUuid: string, node: SyncTreeCycleNode): TrainingCycleRow {
+		node: SyncTreeCycleNode,
+		kept: readonly string[] = [],
+	): TrainingCycleRow {
 		return {
 			...marks(node),
 			uuid: node.uuid,
 			trainingUuid,
 			index: node.index,
 			status: node.status,
-			expectedItems: node.itemCount,
-		};
-	}
-
-	static toCycleItemRow(cycleUuid: string, node: SyncTreeItemNode): CycleItemRow {
-		return {
-			...marks(node),
-			uuid: node.uuid,
-			cycleUuid,
-			trainingPuzzleUuid: node.trainingPuzzleUuid,
-			lichessId: node.lichessId,
-			position: node.position,
+			order: [...(node.order ?? kept)],
 		};
 	}
 }

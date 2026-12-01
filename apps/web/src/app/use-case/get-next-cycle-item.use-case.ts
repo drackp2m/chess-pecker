@@ -1,21 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 
-import { I18n, i18nRef } from '@app/i18n';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import {
-	CycleItemRow,
-	TrainingCycleRow,
-} from '@app/repository/definition/training-schema.interface';
+import { TrainingCycleRow } from '@app/repository/definition/training-schema.interface';
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { LocalFailureError } from '@app/util/local-failure-error';
-import { findUnplayedItem } from '@app/util/training/cycle-play';
-import { isWholeCycle } from '@app/util/training/whole-cycle';
+import { findUnplayedPosition } from '@app/util/training/cycle-play';
 
 export interface CycleSlot {
 	readonly cycle: TrainingCycleRow;
-	readonly item: CycleItemRow;
+	readonly position: number;
 	readonly puzzle: PuzzleRow;
 }
 
@@ -35,27 +29,21 @@ export class GetNextCycleItemUseCase {
 			throw new Error('There is no cycle in progress');
 		}
 
-		const items = await this.repository.listItems(cycle.uuid);
+		const played = await this.attempts.listCycleAttempts(cycle.uuid);
+		const position = findUnplayedPosition(cycle, played);
 
-		if (!isWholeCycle(cycle, items, await this.repository.countSet(trainingUuid))) {
-			throw new LocalFailureError(
-				i18nRef(I18n.training.CYCLE_NEEDS_REPAIR),
-				'The cycle is missing slots on this device and has to be repaired',
-			);
-		}
-
-		const item = findUnplayedItem(items, await this.attempts.listCycleAttempts(trainingUuid));
-
-		if (undefined === item) {
+		if (undefined === position) {
 			return undefined;
 		}
 
-		const puzzle = await this.repository.find('puzzle', item.lichessId);
+		const lichessId = cycle.order[position];
+		const puzzle =
+			undefined === lichessId ? undefined : await this.repository.find('puzzle', lichessId);
 
 		if (undefined === puzzle) {
 			throw new Error('The next exercise is missing from the local catalog');
 		}
 
-		return { cycle, item, puzzle };
+		return { cycle, position, puzzle };
 	}
 }

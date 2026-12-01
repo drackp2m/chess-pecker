@@ -12,7 +12,7 @@ import {
 	TrainingTreePush,
 } from '@app/use-case/sync/build-training-push.use-case';
 import { touch } from '@app/util/sync/local-record';
-import { SyncManifest } from '@app/util/sync/sync-manifest';
+import { SENT_OPEN, SyncManifest } from '@app/util/sync/sync-manifest';
 
 export const TRAINING = 'training-1';
 
@@ -80,9 +80,7 @@ function emptyManifest(): SyncManifest {
 		trainingGoal: new Map(),
 		calibrationRound: new Map(),
 		calibrationPuzzle: new Map(),
-		trainingPuzzle: new Map(),
 		cycle: new Map(),
-		cycleItem: new Map(),
 		attempt: new Map(),
 	};
 }
@@ -107,12 +105,23 @@ export function promising(
 				status: 'running',
 				goals: [],
 				rounds: [],
-				puzzles: [],
 				cycles: [],
 			},
 		},
 		manifest: { ...emptyManifest(), ...sentAsStored(over) },
 	};
+}
+
+export function sentOpen(
+	push: TrainingTreePush,
+	entity: SyncEntity,
+	uuid: string,
+): TrainingTreePush {
+	const sent = new Map(push.manifest[entity]);
+
+	sent.set(uuid, SENT_OPEN);
+
+	return { ...push, manifest: { ...push.manifest, [entity]: sent } };
 }
 
 export function assigned(
@@ -123,9 +132,7 @@ export function assigned(
 		trainingGoal: {},
 		calibrationRound: {},
 		calibrationPuzzle: {},
-		trainingPuzzle: {},
 		cycle: {},
-		cycleItem: {},
 		attempt: {},
 		...over,
 	};

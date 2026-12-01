@@ -34,19 +34,21 @@ function apiPuzzle(lichessId: string): ApiPuzzle {
 }
 
 function attempt(
-	over: Omit<Partial<TrainingAttempt>, 'cycleItemUuid'> & {
-		cycleItemUuid?: string | undefined;
+	over: Omit<Partial<TrainingAttempt>, 'cycleUuid' | 'position'> & {
+		cycleUuid?: string | undefined;
+		position?: number | undefined;
 	} = {},
 ): TrainingAttempt {
-	const cycleItemUuid = 'cycleItemUuid' in over ? over.cycleItemUuid : 'item-1';
-	const { cycleItemUuid: _dropped, ...rest } = over;
+	const cycleUuid = 'cycleUuid' in over ? over.cycleUuid : 'cycle-1';
+	const position = 'position' in over ? over.position : 6;
+	const { cycleUuid: _cycle, position: _position, ...rest } = over;
 
 	return {
 		uuid: 'server-attempt-1',
 		kind: 'cycle',
 		puzzle: apiPuzzle('AAA11'),
-		...(undefined === cycleItemUuid ? {} : { cycleItemUuid }),
-		position: 6,
+		...(undefined === cycleUuid ? {} : { cycleUuid }),
+		...(undefined === position ? {} : { position }),
 		durationMs: 4200,
 		solved: true,
 		closure: 'found',
@@ -114,7 +116,7 @@ describe('TrainingRestoreUseCase', () => {
 		TestBed.resetTestingModule();
 	});
 
-	it('writes the missing attempt under the slot it belongs to', async () => {
+	it('writes the missing attempt under the cycle and position it belongs to', async () => {
 		const { useCase, listAttempts, save, rows, repository } = configure();
 
 		listAttempts.mockResolvedValue(page());
@@ -123,11 +125,11 @@ describe('TrainingRestoreUseCase', () => {
 
 		expect(save).toHaveBeenCalledWith([apiPuzzle('AAA11')]);
 		expect(rows()).toHaveLength(1);
-		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'cycleItemUuid', 'item-1');
+		expect(repository.findBy).toHaveBeenCalledWith('attempt', 'cycleUuid-position', ['cycle-1', 6]);
 		expect(rows()[0]).toMatchObject({
 			uuid: 'server-attempt-1',
 			trainingUuid: TRAINING,
-			cycleItemUuid: 'item-1',
+			cycleUuid: 'cycle-1',
 			puzzleUuid: 'puzzle-AAA11',
 			lichessId: 'AAA11',
 			position: 6,
@@ -144,7 +146,12 @@ describe('TrainingRestoreUseCase', () => {
 		listAttempts.mockResolvedValue(
 			page({
 				attempts: [
-					attempt({ kind: 'calibration', roundUuid: 'round-1', cycleItemUuid: undefined }),
+					attempt({
+						kind: 'calibration',
+						roundUuid: 'round-1',
+						cycleUuid: undefined,
+						position: undefined,
+					}),
 				],
 			}),
 		);
@@ -159,7 +166,7 @@ describe('TrainingRestoreUseCase', () => {
 
 	describe('when the slot is held by an attempt this device has not uploaded yet', () => {
 		const pending = (uuid: string): AttemptRow =>
-			({ uuid, cycleItemUuid: 'item-1', position: 6, pendingSince: PENDING }) as AttemptRow;
+			({ uuid, cycleUuid: 'cycle-1', position: 6, pendingSince: PENDING }) as AttemptRow;
 
 		it('stops at the attempt of another device, naming the one it clashed with', async () => {
 			const { useCase, listAttempts } = configure({ stored: pending('local-attempt-1') });
@@ -217,9 +224,9 @@ describe('TrainingRestoreUseCase', () => {
 		});
 	});
 
-	it('leaves alone the slot this device already has', async () => {
+	it('leaves alone the position this device already has', async () => {
 		const { useCase, listAttempts, rows } = configure({
-			stored: { uuid: 'local-attempt-1', cycleItemUuid: 'item-1', position: 6 } as AttemptRow,
+			stored: { uuid: 'local-attempt-1', cycleUuid: 'cycle-1', position: 6 } as AttemptRow,
 		});
 
 		listAttempts.mockResolvedValue(page());
@@ -227,20 +234,6 @@ describe('TrainingRestoreUseCase', () => {
 		await useCase.execute(TRAINING);
 
 		expect(rows()).toStrictEqual([]);
-	});
-
-	it('fills in the place of a row that was written before it travelled', async () => {
-		const { useCase, listAttempts, rows } = configure({
-			stored: { uuid: 'local-attempt-1', cycleItemUuid: 'item-1', solved: false } as AttemptRow,
-		});
-
-		listAttempts.mockResolvedValue(page());
-
-		await useCase.execute(TRAINING);
-
-		expect(rows()).toStrictEqual([
-			{ uuid: 'local-attempt-1', cycleItemUuid: 'item-1', solved: false, position: 6 },
-		]);
 	});
 
 	it('starts from the cursor it kept, and keeps the one that comes back', async () => {
@@ -263,7 +256,7 @@ describe('TrainingRestoreUseCase', () => {
 			.mockResolvedValueOnce(page({ cursor: 'cursor-1', hasMore: true }))
 			.mockResolvedValueOnce(
 				page({
-					attempts: [attempt({ uuid: 'server-attempt-2', cycleItemUuid: 'item-2' })],
+					attempts: [attempt({ uuid: 'server-attempt-2', position: 7 })],
 					cursor: 'cursor-2',
 				}),
 			);

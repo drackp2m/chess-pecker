@@ -6,7 +6,6 @@ import { SyncCursorRepository } from '@app/repository/sync-cursor.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SyncClashStore } from '@app/store/sync-clash.store';
 import { AdoptServerTreeUseCase } from '@app/use-case/sync/adopt-server-tree.use-case';
-import { DeclarePartialCyclesUseCase } from '@app/use-case/sync/declare-partial-cycles.use-case';
 import { SyncStatus } from '@app/use-case/sync/get-sync-summary.use-case';
 import { PullTrainingTreeUseCase, TreePull } from '@app/use-case/sync/pull-training-tree.use-case';
 import { TrainingRestoreUseCase } from '@app/use-case/training-restore.use-case';
@@ -42,14 +41,11 @@ export class PullTrainingsUseCase {
 	private readonly trees = inject(PullTrainingTreeUseCase);
 	private readonly restore = inject(TrainingRestoreUseCase);
 	private readonly cursors = inject(SyncCursorRepository);
-	private readonly declarePartialCyclesUseCase = inject(DeclarePartialCyclesUseCase);
 	private readonly clashes = inject(SyncClashStore);
 	private readonly adoptServerTreeUseCase = inject(AdoptServerTreeUseCase);
 
 	async execute(status: SyncStatus): Promise<SyncPullReport> {
 		const wanted = toWanted(status);
-
-		await this.declarePartialCycles(status);
 
 		if (!wanted.tree && !wanted.attempts) {
 			return NOTHING_PULLED;
@@ -68,18 +64,6 @@ export class PullTrainingsUseCase {
 		}
 
 		return report;
-	}
-
-	/**
-	 * A cycle truncated up in the cloud is whole down here until the download brings the short
-	 * one, so the summary says it outright and the device writes the size it should have.
-	 */
-	private async declarePartialCycles(status: SyncStatus): Promise<void> {
-		try {
-			await this.declarePartialCyclesUseCase.execute(status.summary.partialCycles);
-		} catch (error) {
-			console.error('Could not mark the cycles the server reported as partial', error);
-		}
 	}
 
 	private async list(): Promise<readonly string[] | undefined> {

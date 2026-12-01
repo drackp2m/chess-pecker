@@ -15,10 +15,8 @@ import { AttemptRow } from '@app/repository/definition/attempt-schema.interface'
 import {
 	CalibrationPuzzleRow,
 	CalibrationRoundRow,
-	CycleItemRow,
 	TrainingCycleRow,
 	TrainingGoalRow,
-	TrainingPuzzleRow,
 	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { TrainingRepository } from '@app/repository/training.repository';
@@ -81,42 +79,13 @@ function dealt(
 	};
 }
 
-function exercise(uuid: string, over: Partial<TrainingPuzzleRow> = {}): TrainingPuzzleRow {
-	return {
-		uuid,
-		trainingUuid: TRAINING,
-		lichessId: `L-${uuid}`,
-		rating: 1500,
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
-
 function pass(uuid: string, over: Partial<TrainingCycleRow> = {}): TrainingCycleRow {
 	return {
 		uuid,
 		trainingUuid: TRAINING,
 		index: 1,
 		status: 'running',
-		createdAt: CREATED,
-		updatedAt: UPDATED,
-		...over,
-	};
-}
-
-function slot(
-	uuid: string,
-	cycleUuid: string,
-	trainingPuzzleUuid: string,
-	over: Partial<CycleItemRow> = {},
-): CycleItemRow {
-	return {
-		uuid,
-		cycleUuid,
-		trainingPuzzleUuid,
-		lichessId: `L-${trainingPuzzleUuid}`,
-		position: 0,
+		order: ['L-1'],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 		...over,
@@ -172,7 +141,7 @@ describe('TrainingRepository.listPendingUuids', () => {
 
 	it('lists nothing when every row is already up', async () => {
 		await repository.upsert('trainingGoal', sealed(goal('goal-1')));
-		await repository.upsert('trainingPuzzle', sealed(exercise('set-1')));
+		await repository.upsert('cycle', sealed(pass('cycle-1')));
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([]);
 	});
@@ -190,16 +159,19 @@ describe('TrainingRepository.listPendingUuids', () => {
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
 	});
 
-	it('reaches the training through the pass a slot hangs from', async () => {
+	it('names the training of a waiting attempt in a pass already up', async () => {
 		await repository.upsert('cycle', sealed(pass('cycle-1')));
-		await repository.upsert('cycleItem', born(slot('item-1', 'cycle-1', 'set-1')));
+		await repository.upsert(
+			'attempt',
+			born(attempt('attempt-1', { cycleUuid: 'cycle-1', position: 0 })),
+		);
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
 	});
 
 	it('names a training once however many of its rows are waiting', async () => {
 		await repository.upsert('trainingGoal', born(goal('goal-1')));
-		await repository.upsert('trainingPuzzle', born(exercise('set-1')));
+		await repository.upsert('cycle', born(pass('cycle-1')));
 		await repository.upsert('attempt', born(attempt('attempt-1')));
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
@@ -293,5 +265,29 @@ describe('TrainingRepository.listRounds', () => {
 		const rounds = await repository.listRounds(TRAINING);
 
 		expect(rounds.map((row) => row.uuid)).toEqual(['round-3']);
+	});
+});
+
+describe('TrainingRepository.listSet', () => {
+	let repository: TrainingRepository;
+
+	beforeEach(() => {
+		repository = configure();
+	});
+
+	it('reads nothing for a training this device does not hold', async () => {
+		await expect(repository.listSet(TRAINING)).resolves.toEqual([]);
+	});
+
+	it('reads nothing for a training whose set is not chosen yet', async () => {
+		await repository.upsert('training', training(TRAINING, { status: 'planning' }));
+
+		await expect(repository.listSet(TRAINING)).resolves.toEqual([]);
+	});
+
+	it('reads the set the training holds', async () => {
+		await repository.upsert('training', training(TRAINING, { set: ['L-1', 'L-2'] }));
+
+		await expect(repository.listSet(TRAINING)).resolves.toEqual(['L-1', 'L-2']);
 	});
 });

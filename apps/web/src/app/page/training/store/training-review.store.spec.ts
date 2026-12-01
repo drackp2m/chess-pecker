@@ -7,7 +7,6 @@ import { TrainingRunSlot } from '@app/page/training/store/training-run-state';
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
-import { CycleItemRow } from '@app/repository/definition/training-schema.interface';
 import { SyncStore } from '@app/store/sync.store';
 import {
 	ListTrainingHistoryUseCase,
@@ -30,13 +29,13 @@ function puzzleRow(uuid: string, lichessId: string): PuzzleRow {
 function slot(uuid: string): TrainingRunSlot {
 	return {
 		puzzle: puzzleRow(uuid, `id-${uuid}`),
-		cycleItem: { uuid: `item-${uuid}`, position: 0 } as CycleItemRow,
+		cycleUuid: 'cycle-1',
 		position: 0,
 	};
 }
 
 function solved(puzzleUuid: string): SolvedAttempt {
-	const row = { puzzleUuid, cycleItemUuid: `item-${puzzleUuid}` } as AttemptRow;
+	const row = { puzzleUuid, cycleUuid: 'cycle-1' } as AttemptRow;
 
 	return {
 		row,

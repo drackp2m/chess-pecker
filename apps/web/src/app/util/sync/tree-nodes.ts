@@ -1,142 +1,317 @@
 import type {
 	PushAttemptNode,
-	PushCycleItemNode,
-	PushTrainingPuzzleNode,
+	PushCalibrationPuzzleNode,
+	PushCalibrationRoundNode,
+	PushCycleAttemptNode,
+	PushCycleNode,
+	PushGoalNode,
+	PushTrainingNode,
+	TrainingStatus,
 } from '@chesspecker/api-definitions';
 
+import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
 import {
-	CycleItemRow,
-	TrainingPuzzleRow,
+	CalibrationPuzzleRow,
+	TrainingCycleRow,
+	TrainingGoalRow,
+	TrainingRow,
 } from '@app/repository/definition/training-schema.interface';
 import { isRejected } from '@app/util/sync/local-record';
+import { LocalCycle, LocalRound, LocalTree } from '@app/util/sync/local-tree';
 import {
 	SyncManifestBuilder,
 	attemptWeight,
 	isWaiting,
+	listWeight,
 	syncNode,
-	syncRef,
 	travels,
 } from '@app/util/sync/sync-manifest';
+import { isCyclePlayed } from '@app/util/training/cycle-play';
 
-/** A tree's attempts grouped by the slot they fill, which is where they will travel. */
-export type AttemptIndex = ReadonlyMap<string, AttemptRow[]>;
+interface CyclePush {
+	readonly node?: PushCycleNode;
+	readonly holds: boolean;
+}
 
-export function itemNodes(
+const FINAL_STATUSES: readonly TrainingStatus[] = ['finished', 'cancelled'];
+
+export function trainingNode(manifest: SyncManifestBuilder, tree: LocalTree): PushTrainingNode {
+	const { training } = tree;
+	const set = isWaiting(training) ? training.set : undefined;
+
+	manifest.add('training', training, undefined === set ? SyncPolicy.rowBytes : listWeight(set));
+
+	const goals = goalNodes(manifest, tree.goals);
+	const rounds = roundNodes(manifest, tree.rounds);
+	const cycles = cycleNodes(manifest, tree.cycles);
+	const isOpen =
+		manifest.isCut &&
+		isWaiting(training) &&
+		undefined !== training.syncedAt &&
+		FINAL_STATUSES.includes(training.status);
+
+	if (isOpen) {
+		manifest.reopen('training', training);
+	}
+
+	return {
+		...syncNode(training),
+		...(isOpen ? { status: openStatus(tree) } : trainingClosure(training)),
+		...(undefined === set || 0 === set.length ? {} : { set: [...set] }),
+		goals,
+		rounds,
+		cycles,
+	};
+}
+
+function trainingClosure(
+	training: TrainingRow,
+): Pick<PushTrainingNode, 'status' | 'finishedReason' | 'finishedAt'> {
+	const { status, finishedReason, finishedAt } = training;
+
+	return {
+		status,
+		...(undefined === finishedReason ? {} : { finishedReason }),
+		...(undefined === finishedAt ? {} : { finishedAt: finishedAt.toISOString() }),
+	};
+}
+
+function openStatus(tree: LocalTree): TrainingStatus {
+	if (0 < tree.cycles.length) {
+		return 'running';
+	}
+
+	return tree.rounds.some((round) => 'accept' === round.row.outcome) ? 'planning' : 'calibrating';
+}
+
+function goalNodes(
 	manifest: SyncManifestBuilder,
-	rows: readonly CycleItemRow[],
-	refs: ReadonlyMap<string, string>,
-	byItem: AttemptIndex,
-): PushCycleItemNode[] {
-	const nodes: PushCycleItemNode[] = [];
+	rows: readonly TrainingGoalRow[],
+): PushGoalNode[] {
+	const nodes: PushGoalNode[] = [];
 
 	for (const row of rows) {
-		const trainingPuzzleRef = refs.get(row.trainingPuzzleUuid);
-
-		// Without the set exercise it points at, the slot cannot be named.
-		if (isRejected(row) || undefined === trainingPuzzleRef || !manifest.add('cycleItem', row)) {
+		if (!isWaiting(row)) {
 			continue;
 		}
 
-		const attempts = attemptNodes(manifest, byItem.get(row.uuid));
-
-		if (!travels(row, attempts)) {
-			continue;
+		if (!manifest.add('trainingGoal', row)) {
+			break;
 		}
 
 		nodes.push({
 			...syncNode(row),
-			trainingPuzzleRef,
-			position: row.position,
-			attempts,
+			...(undefined === row.puzzlesPerDay ? {} : { puzzlesPerDay: row.puzzlesPerDay }),
+			...(undefined === row.endDate ? {} : { endDate: row.endDate }),
 		});
 	}
 
 	return nodes;
 }
 
-export function setNodes(
+function roundNodes(
 	manifest: SyncManifestBuilder,
-	rows: readonly TrainingPuzzleRow[],
-): PushTrainingPuzzleNode[] {
-	const nodes: PushTrainingPuzzleNode[] = [];
+	rounds: readonly LocalRound[],
+): PushCalibrationRoundNode[] {
+	const nodes: PushCalibrationRoundNode[] = [];
 
-	for (const row of rows) {
-		if (!isWaiting(row) || !manifest.add('trainingPuzzle', row)) {
-			continue;
+	for (const round of rounds) {
+		if (manifest.isCut) {
+			break;
 		}
 
-		nodes.push({ ...syncNode(row), lichessId: row.lichessId });
+		const node = roundNode(manifest, round);
+
+		if (undefined !== node) {
+			nodes.push(node);
+		}
 	}
 
 	return nodes;
 }
 
-/** How cycle slots name their set exercise, which lives on the tree's other branch. */
-export function setRefs(rows: readonly TrainingPuzzleRow[]): Map<string, string> {
-	const refs = new Map<string, string>();
+function roundNode(
+	manifest: SyncManifestBuilder,
+	{ row, dealt, attempts }: LocalRound,
+): PushCalibrationRoundNode | undefined {
+	if (isRejected(row) || !manifest.add('calibrationRound', row)) {
+		return undefined;
+	}
+
+	const puzzles = dealtNodes(manifest, dealt);
+	const played = attemptNodes(manifest, attempts);
+
+	if (!travels(row, puzzles, played)) {
+		return undefined;
+	}
+
+	const isOpen = manifest.isCut && isWaiting(row) && 'pending' !== row.outcome;
+
+	if (isOpen) {
+		manifest.reopen('calibrationRound', row);
+	}
+
+	return {
+		...syncNode(row),
+		index: row.index,
+		kind: row.kind,
+		rating: row.rating,
+		outcome: isOpen ? 'pending' : row.outcome,
+		puzzles,
+		attempts: played,
+	};
+}
+
+function dealtNodes(
+	manifest: SyncManifestBuilder,
+	rows: readonly CalibrationPuzzleRow[],
+): PushCalibrationPuzzleNode[] {
+	const nodes: PushCalibrationPuzzleNode[] = [];
 
 	for (const row of rows) {
-		if (!isRejected(row)) {
-			refs.set(row.uuid, syncRef(row));
+		if (!isWaiting(row)) {
+			continue;
+		}
+
+		if (!manifest.add('calibrationPuzzle', row)) {
+			break;
+		}
+
+		nodes.push({ ...syncNode(row), lichessId: row.lichessId, position: row.position });
+	}
+
+	return nodes;
+}
+
+function cycleNodes(manifest: SyncManifestBuilder, cycles: readonly LocalCycle[]): PushCycleNode[] {
+	const nodes: PushCycleNode[] = [];
+
+	for (const cycle of cycles) {
+		if (manifest.isCut || isRejected(cycle.row)) {
+			break;
+		}
+
+		const pushed = cycleNode(manifest, cycle);
+
+		if (undefined !== pushed.node) {
+			nodes.push(pushed.node);
+		}
+
+		if (pushed.holds) {
+			break;
 		}
 	}
 
-	return refs;
+	return nodes;
 }
 
-/**
- * An attempt does not say what kind it is, where it hangs does, so they are grouped once by
- * slot instead of walking the whole history per round and per cycle slot.
- */
-export function groupAttempts(attempts: readonly AttemptRow[]): {
-	byRound: AttemptIndex;
-	byItem: AttemptIndex;
-} {
-	const byRound = new Map<string, AttemptRow[]>();
-	const byItem = new Map<string, AttemptRow[]>();
+function cycleNode(manifest: SyncManifestBuilder, cycle: LocalCycle): CyclePush {
+	const { row } = cycle;
+	const hasWaiting = cycle.attempts.some((attempt) => isWaiting(attempt));
+	const canClose = canCloseUp(cycle);
+
+	if (!isWaiting(row) && !hasWaiting) {
+		return { holds: false };
+	}
+
+	if (!hasWaiting && !canClose && undefined !== row.syncedAt) {
+		return { holds: true };
+	}
+
+	const order = isWaiting(row) && 0 < row.order.length ? row.order : undefined;
+
+	if (!manifest.add('cycle', row, undefined === order ? SyncPolicy.rowBytes : listWeight(order))) {
+		return { holds: true };
+	}
+
+	const attempts = cycleAttemptNodes(manifest, cycle.attempts);
+	const isOpen = isWaiting(row) && 'running' !== row.status && (manifest.isCut || !canClose);
+
+	if (isOpen) {
+		manifest.reopen('cycle', row);
+	}
+
+	return { node: toCycleNode(row, isOpen, order, attempts), holds: isOpen };
+}
+
+function toCycleNode(
+	row: TrainingCycleRow,
+	isOpen: boolean,
+	order: readonly string[] | undefined,
+	attempts: PushCycleAttemptNode[],
+): PushCycleNode {
+	return {
+		...syncNode(row),
+		index: row.index,
+		status: isOpen ? 'running' : row.status,
+		...(undefined === order ? {} : { order: [...order] }),
+		attempts,
+	};
+}
+
+function canCloseUp({ row, attempts }: LocalCycle): boolean {
+	return (
+		'finished' !== row.status ||
+		isCyclePlayed(
+			row,
+			attempts.filter((attempt) => !isRejected(attempt)),
+		)
+	);
+}
+
+function cycleAttemptNodes(
+	manifest: SyncManifestBuilder,
+	attempts: readonly AttemptRow[],
+): PushCycleAttemptNode[] {
+	const nodes: PushCycleAttemptNode[] = [];
 
 	for (const row of attempts) {
-		const parent = row.cycleItemUuid ?? row.roundUuid;
-		const index = undefined === row.cycleItemUuid ? byRound : byItem;
-
-		if (undefined !== parent) {
-			const group = index.get(parent);
-
-			if (undefined === group) {
-				index.set(parent, [row]);
-			} else {
-				group.push(row);
-			}
+		if (undefined === row.position || !isWaiting(row)) {
+			continue;
 		}
+
+		if (!manifest.add('attempt', row, attemptWeight(row))) {
+			break;
+		}
+
+		nodes.push({ ...toAttemptNode(row), position: row.position });
 	}
 
-	return { byRound, byItem };
+	return nodes;
 }
 
-export function attemptNodes(
+function attemptNodes(
 	manifest: SyncManifestBuilder,
-	attempts: readonly AttemptRow[] = [],
+	attempts: readonly AttemptRow[],
 ): PushAttemptNode[] {
 	const nodes: PushAttemptNode[] = [];
 
 	for (const row of attempts) {
-		if (!isWaiting(row) || !manifest.add('attempt', row, attemptWeight(row))) {
+		if (!isWaiting(row)) {
 			continue;
 		}
 
-		nodes.push({
-			...syncNode(row),
-			lichessId: row.lichessId,
-			durationMs: row.durationMs,
-			solved: row.solved,
-			closure: row.closure,
-			hintUsed: row.hintUsed,
-			mistakeCount: row.mistakeCount,
-			record: [...row.record],
-			freePlayRuns: row.freePlayRuns.map((run) => ({ at: run.at, events: [...run.events] })),
-		});
+		if (!manifest.add('attempt', row, attemptWeight(row))) {
+			break;
+		}
+
+		nodes.push(toAttemptNode(row));
 	}
 
 	return nodes;
+}
+
+function toAttemptNode(row: AttemptRow): PushAttemptNode {
+	return {
+		...syncNode(row),
+		lichessId: row.lichessId,
+		durationMs: row.durationMs,
+		solved: row.solved,
+		closure: row.closure,
+		hintUsed: row.hintUsed,
+		mistakeCount: row.mistakeCount,
+		record: [...row.record],
+		freePlayRuns: row.freePlayRuns.map((run) => ({ at: run.at, events: [...run.events] })),
+	};
 }

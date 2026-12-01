@@ -2,13 +2,18 @@ import type {
 	SyncTrainingTree,
 	SyncTreeCycleNode,
 	SyncTreeRoundNode,
+	SyncTreeTrainingNode,
 } from '@chesspecker/api-definitions';
 
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
-import { TrainingRow } from '@app/repository/definition/training-schema.interface';
+import {
+	TrainingCycleRow,
+	TrainingRow,
+} from '@app/repository/definition/training-schema.interface';
 import { RepositoryTransaction, TransactionMode } from '@app/repository/generic.repository';
 import { TrainingTreeMapper } from '@app/util/sync/training-tree-mapper';
+import { sameMembers, sameOrder } from '@app/util/training/lichess-list';
 import { isActiveTraining } from '@app/util/training/training-status';
 
 type SlotTransaction<M extends TransactionMode> = RepositoryTransaction<AppSchema, M>;
@@ -20,17 +25,38 @@ export async function takesPendingSlot<M extends TransactionMode>(
 	tree: SyncTrainingTree,
 ): Promise<boolean> {
 	const uuid = tree.training.uuid;
+	const training = await transaction.table('training').find(uuid);
 	const rounds = await transaction.table('calibrationRound').listBy('trainingUuid', uuid);
-	const set = await transaction.table('trainingPuzzle').listBy('trainingUuid', uuid);
 	const cycles = await transaction.table('cycle').listBy('trainingUuid', uuid);
 
 	return (
+		takesSet(training, tree.training) ||
 		holdsAny(tree.rounds, rounds, 'index') ||
-		holdsAny(tree.set, set, 'lichessId') ||
 		holdsAny(tree.cycles, cycles, 'index') ||
-		(await takesDealt(transaction, tree.rounds)) ||
-		(await takesItems(transaction, tree.cycles))
+		takesOrder(tree.cycles, cycles) ||
+		(await takesDealt(transaction, tree.rounds))
 	);
+}
+
+export async function lacksLists<M extends TransactionMode>(
+	transaction: SlotTransaction<M>,
+	tree: SyncTrainingTree,
+): Promise<boolean> {
+	const training = await transaction.table('training').find(tree.training.uuid);
+	const cycles = tree.cycles.filter((node) => undefined === node.order);
+	const needsSet = 0 < tree.cycles.length && undefined === tree.training.set;
+
+	if (needsSet && undefined === training?.set) {
+		return true;
+	}
+
+	for (const node of cycles) {
+		if (undefined === (await transaction.table('cycle').find(node.uuid))) {
+			return true;
+		}
+	}
+
+	return false;
 }
 
 export async function activeRivals<M extends TransactionMode>(
@@ -67,22 +93,30 @@ async function takesDealt<M extends TransactionMode>(
 	return false;
 }
 
-async function takesItems<M extends TransactionMode>(
-	transaction: SlotTransaction<M>,
-	cycles: readonly SyncTreeCycleNode[],
-): Promise<boolean> {
-	for (const cycle of cycles) {
-		const items = await transaction.table('cycleItem').listBy('cycleUuid', cycle.uuid);
+function takesSet(local: TrainingRow | undefined, node: SyncTreeTrainingNode): boolean {
+	const set = node.set ?? undefined;
 
-		if (
-			holdsAny(cycle.items, items, 'position') ||
-			holdsAny(cycle.items, items, 'trainingPuzzleUuid')
-		) {
-			return true;
-		}
-	}
+	return (
+		undefined !== local?.pendingSince &&
+		undefined !== local.set &&
+		undefined !== set &&
+		!sameMembers(local.set, set)
+	);
+}
 
-	return false;
+function takesOrder(
+	nodes: readonly SyncTreeCycleNode[],
+	rows: readonly TrainingCycleRow[],
+): boolean {
+	const pending = new Map(
+		rows.filter((row) => undefined !== row.pendingSince).map((row) => [row.uuid, row.order]),
+	);
+
+	return nodes.some((node) => {
+		const order = pending.get(node.uuid);
+
+		return undefined !== order && undefined !== node.order && !sameOrder(order, node.order);
+	});
 }
 
 function holdsAny<K extends string>(
