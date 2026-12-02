@@ -1,0 +1,23 @@
+<section class="flex-col gap-6">
+	@if (isLoaded()) {
+		@if (0 === games().length) {
+			<p class="fs-sm color-contrast-mid">{{ I18n.match.GAMES_NONE | i18n }}</p>
+		}
+
+		@if (0 < ongoing().length) {
+			<div class="flex-col gap-2">
+				<h4>{{ I18n.match.ONGOING | i18n }}</h4>
+
+				<app-game-list [games]="ongoing()" />
+			</div>
+		}
+
+		@if (0 < finished().length) {
+			<div class="flex-col gap-2">
+				<h4>{{ I18n.match.FINISHED | i18n }}</h4>
+
+				<app-game-list [games]="finished()" />
+			</div>
+		}
+	}
+</section>

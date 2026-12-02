@@ -14,7 +14,7 @@ export type CastlingSide = 'king' | 'queen';
 
 export type DrawReason = 'insufficient-material' | 'fifty-move' | 'threefold-repetition';
 
-export type MatchStatus = 'idle' | 'playing' | 'checkmate' | 'stalemate' | DrawReason;
+export type MatchStatus = 'playing' | 'checkmate' | 'stalemate' | DrawReason;
 
 export interface Piece {
 	readonly type: PieceType;

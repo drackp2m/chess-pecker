@@ -1,0 +1,19 @@
+<section class="flex-col gap-6">
+	<button appThemed color="contrast" appRouterLink="/play/new">
+		{{ I18n.match.NEW_MATCH | i18n }}
+	</button>
+
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.match.UNFINISHED_GAMES | i18n }}</h4>
+
+		@if (isLoaded()) {
+			@if (0 === unfinished().length) {
+				<p class="fs-sm color-contrast-mid">{{ I18n.match.UNFINISHED_NONE | i18n }}</p>
+			} @else {
+				<app-game-list [games]="unfinished()" />
+			}
+		}
+	</div>
+
+	<button appThemed appRouterLink="/play/games">{{ I18n.match.ALL_GAMES | i18n }}</button>
+</section>

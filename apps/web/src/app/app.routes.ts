@@ -41,8 +41,12 @@ export const APP_ROUTES: Routes = [
 				loadChildren: () => import('./page/profile/profile.routes'),
 			},
 			{
+				path: 'play',
+				loadChildren: () => import('./page/play/play.routes'),
+			},
+			{
 				path: 'match',
-				loadChildren: () => import('./page/match/match.routes'),
+				redirectTo: 'play',
 			},
 			{
 				path: 'settings',
