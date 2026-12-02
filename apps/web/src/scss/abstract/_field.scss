@@ -162,6 +162,15 @@ $clip-gap: 3px;
 		}
 	}
 
+	&:not(.settled) {
+		#{$slider},
+		#{$control}::placeholder,
+		.label,
+		.border-container {
+			transition: none;
+		}
+	}
+
 	&.disabled {
 		pointer-events: none;
 		opacity: 0.5;

@@ -16,6 +16,7 @@ import { NgControl } from '@angular/forms';
 
 import { elementOffsetHeight, elementOffsetWidth } from '@app/util/element-size';
 import { createTypedElement } from '@app/util/renderer';
+import { settleTransitions } from '@app/util/settle-transitions';
 
 export type ThemedFieldControl = HTMLInputElement | HTMLTextAreaElement;
 
@@ -62,6 +63,10 @@ export abstract class ThemedFieldDirective<TControl extends ThemedFieldControl>
 			write: () => {
 				this.setCSSVariable('--label-width', `${this.labelWidth().toString()}px`);
 				this.setCSSVariable('--input-height', `${this.wrapperHeight().toString()}px`);
+
+				if (0 < this.wrapperHeight()) {
+					settleTransitions(this.wrapperElement);
+				}
 			},
 		});
 
