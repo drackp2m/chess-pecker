@@ -27,5 +27,11 @@
 	"01M3ME4YE2BSRWW0SD8JRNB6V2": "Partida contra {opponent}",
 	"01M3MF6N5HFA8D2MC5NABY4451": "Evaluación de la posición",
 	"01M3MF6N5HEBYE55BXKCKF9NJ7": "Piezas capturadas",
-	"01M3MMHFT3DPXH4KE1G00KPJGD": "Mostrar la barra de evaluación"
+	"01M3MMHFT3DPXH4KE1G00KPJGD": "Mostrar la barra de evaluación",
+	"01M8VXWBFMJPHRSSTV9D4X0Z6N": "{side, select, player {¿Seguro que te rindes? La partida termina aquí.} white {¿Se rinden las blancas? La partida termina aquí.} black {¿Se rinden las negras? La partida termina aquí.} other {¿Seguro que te rindes? La partida termina aquí.}}",
+	"01M8VXWC1ZTXVG09SXAT7MM17G": "Seguir jugando",
+	"01M8VXWCNFMXDHRCYQFY3QRMYV": "Propuesta de tablas",
+	"01M8VXWD867Y8BBWY985XZ0FNT": "{side, select, white {Las blancas proponen tablas. ¿Las aceptan las negras?} black {Las negras proponen tablas. ¿Las aceptan las blancas?} other {Se proponen tablas. ¿Se aceptan?}}",
+	"01M8VXWDWVD4BX9ECZ0FEXQW0X": "Rechazar",
+	"01M8VXWEFF52GRREHVN6NTM070": "Aceptar las tablas"
 }

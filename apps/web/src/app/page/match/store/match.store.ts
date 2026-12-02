@@ -12,10 +12,8 @@ import {
 import { MatchOpponentModel, MatchSnapshot } from '@app/definition/match.type';
 import { ANNOUNCE_DELAY, THINK_DELAY, scaleForSpeed } from '@app/definition/move-speed.type';
 import { I18n, i18nRef } from '@app/i18n';
-import { ChessOpponentService } from '@app/page/match/service/chess-opponent.service';
-import { acceptsDraw } from '@app/page/match/service/draw-offer';
+import { MATCH_OPPONENT, OpponentTurn } from '@app/page/match/service/match-opponent';
 import { PositionAnalysisService } from '@app/page/match/service/position-analysis.service';
-import { StockfishOpponentService } from '@app/page/match/service/stockfish-opponent.service';
 import type { StockfishElo } from '@app/page/match/service/stockfish-opponent.service';
 import { withMatchComputed } from '@app/page/match/store/match-computed';
 import {
@@ -37,9 +35,7 @@ export class MatchStore
 	extends signalStore({ protectedState: false }, withState(buildInitialState), withMatchComputed())
 	implements BoardPresenter
 {
-	private readonly opponent = inject(ChessOpponentService);
-
-	private readonly stockfish = inject(StockfishOpponentService);
+	private readonly opponent = inject(MATCH_OPPONENT);
 
 	private readonly analysis = inject(PositionAnalysisService, { optional: true });
 
@@ -54,6 +50,7 @@ export class MatchStore
 
 		inject(DestroyRef).onDestroy(() => {
 			this.scheduled.cancel();
+			this.opponent.dispose?.();
 		});
 	}
 
@@ -69,8 +66,8 @@ export class MatchStore
 
 	restore(snapshot: MatchSnapshot): void {
 		this.scheduled.cancel();
-		this.stockfish.newGame();
 		patchState(this, restoredState(snapshot));
+		this.opponent.start?.(this.snapshot());
 		this.scheduleOpponentMove();
 	}
 
@@ -98,7 +95,6 @@ export class MatchStore
 
 		this.scheduled.cancel();
 		this.opponentRequest += 1;
-		this.stockfish.newGame();
 		patchState(this, {
 			...buildInitialState(position.turn, position),
 			opponentModel: this.opponentModel(),
@@ -106,6 +102,7 @@ export class MatchStore
 			showAnalysis: this.showAnalysis(),
 			status: lineStatus([position]),
 		});
+		this.opponent.start?.(this.snapshot());
 
 		return true;
 	}
@@ -178,15 +175,21 @@ export class MatchStore
 
 		this.scheduled.cancel();
 		this.opponentRequest += 1;
+		this.opponent.resign?.();
 		patchState(this, { status: 'resigned', isOpponentThinking: false, announced: undefined });
 	}
 
-	offerDraw(): void {
+	async offerDraw(): Promise<void> {
 		if (!this.canOfferDraw()) {
 			return;
 		}
 
-		const isAccepted = acceptsDraw(this.livePosition(), this.opponentColor(), this.moves().length);
+		const positions = this.positions();
+		const isAccepted = await this.opponent.offerDraw(this.turnAt(this.livePosition()));
+
+		if (positions !== this.positions() || 'playing' !== this.status()) {
+			return;
+		}
 
 		patchState(this, isAccepted ? { status: 'agreed' } : { drawOfferedAt: this.moves().length });
 	}
@@ -240,13 +243,13 @@ export class MatchStore
 	private reset(playerColor: PieceColor, showAnalysis: boolean | undefined): void {
 		this.scheduled.cancel();
 		this.opponentRequest += 1;
-		this.stockfish.newGame();
 		patchState(this, {
 			...buildInitialState(playerColor),
 			opponentModel: this.opponentModel(),
 			stockfishElo: this.stockfishElo(),
 			showAnalysis,
 		});
+		this.opponent.start?.(this.snapshot());
 	}
 
 	private moveCursor(cursor: number): void {
@@ -345,7 +348,7 @@ export class MatchStore
 		this.scheduled.cancel();
 		const request = ++this.opponentRequest;
 
-		if ('playing' !== this.status() || this.livePosition().turn === this.playerColor()) {
+		if (!this.isOpponentTurn()) {
 			patchState(this, { isOpponentThinking: false });
 
 			return;
@@ -383,15 +386,10 @@ export class MatchStore
 	private announceOpponentMove(request: number): void {
 		const position = this.livePosition();
 
-		if ('stockfish' !== this.opponentModel()) {
-			this.finishOpponentMove(position, request, this.opponent.chooseNotation(position));
-
-			return;
-		}
-
-		void this.chooseStockfishNotation(position)
-			.then((move) => {
-				this.finishOpponentMove(position, request, move);
+		void this.opponent
+			.reply(this.turnAt(position))
+			.then((notation) => {
+				this.finishOpponentMove(position, request, notation);
 			})
 			.catch(() => {
 				if (request === this.opponentRequest) {
@@ -431,9 +429,12 @@ export class MatchStore
 		);
 	}
 
-	private chooseStockfishNotation(position: ChessPosition): Promise<string | undefined> {
-		const game = { start: this.positions()[0] ?? position, moves: this.moves() };
-
-		return this.stockfish.chooseNotation(game, position, this.stockfishElo());
+	private turnAt(position: ChessPosition): OpponentTurn {
+		return {
+			start: this.positions()[0] ?? position,
+			moves: this.moves(),
+			position,
+			orientation: this.orientation(),
+		};
 	}
 }

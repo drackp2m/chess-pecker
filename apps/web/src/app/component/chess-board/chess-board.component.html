@@ -30,11 +30,17 @@
 			(click)="activate(square, $event)"
 		>
 			@if (square.taken; as taken) {
-				<app-chess-piece class="taken" [type]="taken.type" [color]="taken.color" />
+				<app-chess-piece
+					class="taken"
+					[class.upside-down]="taken.color === upsideDownColor()"
+					[type]="taken.type"
+					[color]="taken.color"
+				/>
 			}
 
 			@if (square.piece; as piece) {
 				<app-chess-piece
+					[class.upside-down]="piece.color === upsideDownColor()"
 					[type]="piece.type"
 					[color]="piece.color"
 					[slide]="square.slide"
@@ -57,6 +63,7 @@
 			class="ghost"
 			[class.settling]="!dragged.isSettled"
 			[class.raised]="dragged.isRaised"
+			[class.upside-down]="dragged.piece.color === upsideDownColor()"
 			[style.translate]="dragged.offset"
 			[type]="dragged.piece.type"
 			[color]="dragged.piece.color"
@@ -70,6 +77,7 @@
 	@if (store.pendingPromotion(); as promotion) {
 		<div
 			class="promotion flex-col gap-3 align-center justify-center"
+			[class.upside-down]="promotionColor() === upsideDownColor()"
 			role="dialog"
 			[attr.aria-label]="I18n.common.PROMOTION_DIALOG | i18n"
 		>

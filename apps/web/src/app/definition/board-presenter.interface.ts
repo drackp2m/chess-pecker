@@ -45,6 +45,7 @@ export interface BoardPresenter {
 	readonly isBusy: Signal<boolean>;
 	/** The board refuses input entirely (game over, or nothing loaded). */
 	readonly isLocked: Signal<boolean>;
+	readonly upsideDownColor?: Signal<PieceColor | undefined>;
 
 	selectSquare(square: Square): void;
 	completePromotion(piece: PromotionPieceType): void;

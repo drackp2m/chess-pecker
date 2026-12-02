@@ -1,8 +1,9 @@
-import { Signal, computed } from '@angular/core';
-import { StateSignals, signalStoreFeature, type, withComputed } from '@ngrx/signals';
+import { Signal, computed, inject } from '@angular/core';
+import { StateSignals, signalStoreFeature, type, withComputed, withProps } from '@ngrx/signals';
 
 import { ChessMove, ChessMoveRecord, ChessPosition, PieceColor } from '@app/definition/chess.type';
 import { MatchSnapshot } from '@app/definition/match.type';
+import { MATCH_OPPONENT } from '@app/page/match/service/match-opponent';
 import {
 	MatchLine,
 	MatchStoreProps,
@@ -13,7 +14,7 @@ import {
 import { ChessFen } from '@app/util/chess/chess-fen';
 import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
 
-type MatchState = StateSignals<MatchStoreProps>;
+type MatchState = StateSignals<MatchStoreProps> & { readonly isFaceToFace: boolean };
 
 interface MatchTurn {
 	readonly isStarted: Signal<boolean>;
@@ -22,6 +23,11 @@ interface MatchTurn {
 	readonly isPlayerTurn: Signal<boolean>;
 	readonly isFinished: Signal<boolean>;
 	readonly hasPlayerMoved: Signal<boolean>;
+	readonly isOpponentTurn: Signal<boolean>;
+}
+
+function isHuman(store: MatchState, color: PieceColor): boolean {
+	return store.isFaceToFace || color === store.playerColor();
 }
 
 function lineComputed(store: MatchState) {
@@ -77,11 +83,12 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 				'playing' === store.status() &&
 				isLive() &&
 				!isExploring() &&
-				livePosition().turn === store.playerColor(),
+				isHuman(store, livePosition().turn),
 		),
 		isFinished: computed(() => 'playing' !== store.status() && isStarted()),
-		hasPlayerMoved: computed(() =>
-			store.moves().some((move) => store.playerColor() === move.color),
+		hasPlayerMoved: computed(() => store.moves().some((move) => isHuman(store, move.color))),
+		isOpponentTurn: computed(
+			() => 'playing' === store.status() && !isHuman(store, livePosition().turn),
 		),
 	};
 }
@@ -92,7 +99,7 @@ function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<MatchLine
 			turn.isStarted() &&
 			!isAgreedEnding(store.status()) &&
 			(!turn.isLive() || 'playing' === store.status()) &&
-			positionAt(game()).turn === store.playerColor(),
+			isHuman(store, positionAt(game()).turn),
 	);
 	const canMove = computed(() => turn.isExploring() || canPlayHere());
 
@@ -126,6 +133,13 @@ function presenterComputed(store: MatchState, turn: MatchTurn) {
 			turn.isExploring() || !turn.isLive() ? undefined : store.announced(),
 		),
 		isBusy: computed(() => !turn.isExploring() && store.isOpponentThinking()),
+		upsideDownColor: computed<PieceColor | undefined>(() => {
+			if (!store.isFaceToFace) {
+				return undefined;
+			}
+
+			return 'white' === store.orientation() ? 'black' : 'white';
+		}),
 	};
 }
 
@@ -156,5 +170,9 @@ function matchComputed(store: MatchState) {
 }
 
 export function withMatchComputed() {
-	return signalStoreFeature({ state: type<MatchStoreProps>() }, withComputed(matchComputed));
+	return signalStoreFeature(
+		{ state: type<MatchStoreProps>() },
+		withProps(() => ({ isFaceToFace: 'local' === inject(MATCH_OPPONENT).kind })),
+		withComputed(matchComputed),
+	);
 }

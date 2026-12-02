@@ -5,6 +5,10 @@ import { firstValueFrom, timer } from 'rxjs';
 import { ModalOutletComponent } from '@app/component/modal-outlet/modal-outlet.component';
 import { Modal } from '@app/model/modal.model';
 
+export interface ModalOptions {
+	readonly isUpsideDown?: boolean;
+}
+
 interface ModalStoreProps {
 	isOpen: boolean;
 	isInTransition: boolean;
@@ -31,10 +35,13 @@ export class ModalStore extends signalStore({ protectedState: false }, withState
 		this.containerInitResolve();
 	}
 
-	async open<T>(component: Type<Modal<T>>): Promise<ComponentRef<Modal<T>>> {
+	async open<T>(
+		component: Type<Modal<T>>,
+		options: ModalOptions = {},
+	): Promise<ComponentRef<Modal<T>>> {
 		const outlet = await this.waitForOutlet();
 
-		return outlet.open(component);
+		return outlet.open(component, options);
 	}
 
 	close(): void {

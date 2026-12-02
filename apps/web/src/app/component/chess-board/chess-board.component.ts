@@ -143,6 +143,8 @@ export class ChessBoardComponent {
 
 	readonly promotionColor = computed(() => this.store.position().turn);
 
+	readonly upsideDownColor = computed(() => this.store.upsideDownColor?.());
+
 	/**
 	 * Whether the board still has a move to draw. The beats are the view's own, and the store
 	 * is asked too: its pauses have nothing sliding in them, and a move that is only lit has

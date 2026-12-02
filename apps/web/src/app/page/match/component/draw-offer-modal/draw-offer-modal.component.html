@@ -1,0 +1,15 @@
+<div class="flex-col gap-4">
+	<p class="fs-sm color-contrast-mid">
+		{{ I18n.match.DRAW_OFFER_MESSAGE | i18n: { side: offeredBy() } }}
+	</p>
+
+	<div class="flex-row gap-2">
+		<button appThemed class="flex-grow" (click)="decline()">
+			{{ I18n.match.DECLINE_DRAW | i18n }}
+		</button>
+
+		<button appThemed class="flex-grow" color="accent" (click)="accept()">
+			{{ I18n.match.ACCEPT_DRAW | i18n }}
+		</button>
+	</div>
+</div>

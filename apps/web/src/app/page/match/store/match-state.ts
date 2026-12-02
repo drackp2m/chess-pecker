@@ -46,7 +46,7 @@ export interface MatchStoreProps {
 	notationError: TranslationRef | undefined;
 }
 
-const DEFAULT_ELO: StockfishElo = 2300;
+export const DEFAULT_ELO: StockfishElo = 2300;
 
 export function buildInitialState(
 	playerColor: PieceColor = 'white',
@@ -160,6 +160,6 @@ export function isAgreedEnding(status: MatchPhase): boolean {
 	return 'resigned' === status || 'agreed' === status;
 }
 
-function normalizeElo(elo: number): StockfishElo {
+export function normalizeElo(elo: number): StockfishElo {
 	return STOCKFISH_ELO_LEVELS.find((level) => level === elo) ?? DEFAULT_ELO;
 }

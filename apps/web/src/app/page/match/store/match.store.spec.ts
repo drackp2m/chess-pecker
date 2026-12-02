@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChessPosition } from '@app/definition/chess.type';
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { I18n } from '@app/i18n';
+import { EngineOpponent } from '@app/page/match/service/engine-opponent';
+import { MATCH_OPPONENT, OpponentTurn } from '@app/page/match/service/match-opponent';
 import { StockfishOpponentService } from '@app/page/match/service/stockfish-opponent.service';
 import type { StockfishElo } from '@app/page/match/service/stockfish-opponent.service';
 import { UciGame } from '@app/page/match/service/uci-engine';
@@ -21,6 +23,7 @@ function createIdleStore(): MatchStore {
 	TestBed.configureTestingModule({
 		providers: [
 			MatchStore,
+			{ provide: MATCH_OPPONENT, useClass: EngineOpponent },
 			{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
 		],
 	});
@@ -37,8 +40,8 @@ function createStore(): MatchStore {
 }
 
 /** Lets the machine's scheduled reply fire. */
-function letMachineMove(): void {
-	vi.advanceTimersByTime(OPPONENT_DELAY);
+async function letMachineMove(): Promise<void> {
+	await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
 }
 
 describe('MatchStore', () => {
@@ -73,14 +76,14 @@ describe('MatchStore', () => {
 		expect(store.legalMoves()).toHaveLength(20);
 	});
 
-	it('answers the player with a machine move written in notation', () => {
+	it('answers the player with a machine move written in notation', async () => {
 		const store = createStore();
 
 		expect(store.playNotation('e4')).toBe(true);
 		expect(store.history()).toHaveLength(1);
 		expect(store.isOpponentThinking()).toBe(true);
 
-		letMachineMove();
+		await letMachineMove();
 
 		expect(store.history()).toHaveLength(2);
 		expect(store.history()[1]?.color).toBe('black');
@@ -88,11 +91,11 @@ describe('MatchStore', () => {
 		expect(store.isPlayerTurn()).toBe(true);
 	});
 
-	it('lights the machine piece up before it actually moves', () => {
+	it('lights the machine piece up before it actually moves', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
-		vi.advanceTimersByTime(400);
+		await vi.advanceTimersByTimeAsync(400);
 
 		// First beat: a move is announced but the board has not changed.
 		const announced = store.announcedMove();
@@ -101,7 +104,7 @@ describe('MatchStore', () => {
 		expect(announced?.color).toBe('black');
 		expect(store.history()).toHaveLength(1);
 
-		vi.advanceTimersByTime(OPPONENT_DELAY);
+		await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
 
 		// Second beat: the highlight clears and that same move is on the board.
 		expect(store.announcedMove()).toBeUndefined();
@@ -110,7 +113,7 @@ describe('MatchStore', () => {
 		expect(store.history()[1]?.to).toBe(announced?.to);
 	});
 
-	it('lets the machine open the game when the player takes black', () => {
+	it('lets the machine open the game when the player takes black', async () => {
 		const store = createStore();
 
 		store.startMatch('black');
@@ -119,7 +122,7 @@ describe('MatchStore', () => {
 		expect(store.orientation()).toBe('black');
 		expect(store.isPlayerTurn()).toBe(false);
 
-		letMachineMove();
+		await letMachineMove();
 
 		expect(store.history()).toHaveLength(1);
 		expect(store.history()[0]?.color).toBe('white');
@@ -186,11 +189,11 @@ describe('MatchStore', () => {
 		expect(store.position().board[0]).toEqual({ type: 'rook', color: 'white' });
 	});
 
-	it('lets the player move again from an earlier turn and drops what followed', () => {
+	it('lets the player move again from an earlier turn and drops what followed', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
-		letMachineMove();
+		await letMachineMove();
 		store.stepBackward();
 		store.stepBackward();
 
@@ -204,17 +207,17 @@ describe('MatchStore', () => {
 		expect(store.isLive()).toBe(true);
 		expect(store.isOpponentThinking()).toBe(true);
 
-		letMachineMove();
+		await letMachineMove();
 
 		expect(store.moves()).toHaveLength(2);
 		expect(store.isPlayerTurn()).toBe(true);
 	});
 
-	it('keeps the board locked on a past turn that belongs to the machine', () => {
+	it('keeps the board locked on a past turn that belongs to the machine', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
-		letMachineMove();
+		await letMachineMove();
 		store.stepBackward();
 
 		expect(store.canMove()).toBe(false);
@@ -241,7 +244,7 @@ describe('MatchStore', () => {
 		expect(store.notationError()).toBeDefined();
 	});
 
-	it('stops the match once the machine is checkmated', () => {
+	it('stops the match once the machine is checkmated', async () => {
 		const store = createStore();
 
 		// Scholar's mate, with the machine forced into the losing side.
@@ -252,16 +255,16 @@ describe('MatchStore', () => {
 		expect(store.isFinished()).toBe(true);
 		expect(store.history()[0]?.san).toBe('Qxf7#');
 
-		letMachineMove();
+		await letMachineMove();
 
 		expect(store.history()).toHaveLength(1);
 	});
 
-	it('steps back through the game without undoing it', () => {
+	it('steps back through the game without undoing it', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
-		letMachineMove();
+		await letMachineMove();
 		store.stepBackward();
 
 		expect(store.history()).toHaveLength(1);
@@ -300,7 +303,7 @@ describe('MatchStore', () => {
 		expect(store.fen()).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
 	});
 
-	it('ends the game on resignation and only then offers a new one', () => {
+	it('ends the game on resignation and only then offers a new one', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
@@ -313,7 +316,7 @@ describe('MatchStore', () => {
 		expect(store.isFinished()).toBe(true);
 		expect(store.canStartOver()).toBe(true);
 
-		letMachineMove();
+		await letMachineMove();
 
 		expect(store.moves()).toHaveLength(1);
 
@@ -323,31 +326,31 @@ describe('MatchStore', () => {
 		expect(store.moves()).toHaveLength(0);
 	});
 
-	it('declines a draw on an even board and takes no second offer on the same move', () => {
+	it('declines a draw on an even board and takes no second offer on the same move', async () => {
 		const store = createStore();
 
-		store.offerDraw();
+		await store.offerDraw();
 
 		expect(store.status()).toBe('playing');
 		expect(store.isDrawDeclined()).toBe(true);
 		expect(store.canOfferDraw()).toBe(false);
 	});
 
-	it('accepts a draw when the machine is behind on material', () => {
+	it('accepts a draw when the machine is behind on material', async () => {
 		const store = createStore();
 
 		store.loadPosition('4k3/8/8/8/8/8/8/Q3K3 w - - 0 1');
-		store.offerDraw();
+		await store.offerDraw();
 
 		expect(store.status()).toBe('agreed');
 		expect(store.isFinished()).toBe(true);
 	});
 
-	it('puts a saved game back from its snapshot', () => {
+	it('puts a saved game back from its snapshot', async () => {
 		const store = createStore();
 
 		store.playNotation('e4');
-		letMachineMove();
+		await letMachineMove();
 
 		const snapshot = store.snapshot();
 		const fen = store.fen();
@@ -376,6 +379,7 @@ describe('MatchStore against Stockfish', () => {
 		TestBed.configureTestingModule({
 			providers: [
 				MatchStore,
+				{ provide: MATCH_OPPONENT, useClass: EngineOpponent },
 				{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
 				{ provide: StockfishOpponentService, useValue: stockfish },
 			],
@@ -492,5 +496,115 @@ describe('MatchStore against Stockfish', () => {
 
 		expect(store.moves()).toHaveLength(0);
 		expect(store.notationError()).toBeUndefined();
+	});
+});
+
+describe('MatchStore face to face', () => {
+	function createLocalStore(isDrawAccepted = false) {
+		const opponent = {
+			kind: 'local' as const,
+			allowsAssistance: true,
+			reply: vi.fn(() => Promise.resolve<string | undefined>(undefined)),
+			offerDraw: vi.fn((_turn: OpponentTurn) => Promise.resolve(isDrawAccepted)),
+		};
+
+		TestBed.configureTestingModule({
+			providers: [
+				MatchStore,
+				{ provide: MATCH_OPPONENT, useValue: opponent },
+				{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
+			],
+		});
+
+		const store = TestBed.inject(MatchStore);
+
+		store.startMatch('white');
+
+		return { store, opponent };
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		TestBed.resetTestingModule();
+	});
+
+	it('asks nobody for a reply and lets both sides move from the board', async () => {
+		const { store, opponent } = createLocalStore();
+
+		store.selectSquare('e2');
+		store.selectSquare('e4');
+		await letMachineMove();
+
+		expect(store.isOpponentThinking()).toBe(false);
+		expect(store.isPlayerTurn()).toBe(true);
+
+		store.selectSquare('e7');
+		store.selectSquare('e5');
+		await letMachineMove();
+
+		expect(store.moves().map((move) => move.san)).toEqual(['e4', 'e5']);
+		expect(opponent.reply).not.toHaveBeenCalled();
+	});
+
+	it('turns the pieces of whoever sits at the top of the board', () => {
+		const { store } = createLocalStore();
+
+		expect(store.upsideDownColor()).toBe('black');
+
+		store.flipBoard();
+
+		expect(store.upsideDownColor()).toBe('white');
+	});
+
+	it('keeps every piece upright against the machine', () => {
+		const store = createStore();
+
+		expect(store.upsideDownColor()).toBeUndefined();
+	});
+
+	it('hands the draw offer to the other side with the board as it is laid out', async () => {
+		const { store, opponent } = createLocalStore();
+
+		store.playNotation('e4');
+		await store.offerDraw();
+
+		expect(opponent.offerDraw).toHaveBeenCalledTimes(1);
+		expect(opponent.offerDraw.mock.calls[0]?.[0].position.turn).toBe('black');
+		expect(opponent.offerDraw.mock.calls[0]?.[0].orientation).toBe('white');
+		expect(store.status()).toBe('playing');
+		expect(store.isDrawDeclined()).toBe(true);
+	});
+
+	it('ends the game when the other side accepts the draw', async () => {
+		const { store } = createLocalStore(true);
+
+		await store.offerDraw();
+
+		expect(store.status()).toBe('agreed');
+	});
+
+	it('drops an answer to a draw offer once the game has moved on', async () => {
+		const { store, opponent } = createLocalStore();
+		const answers: ((isAccepted: boolean) => void)[] = [];
+
+		opponent.offerDraw.mockImplementationOnce(
+			() =>
+				new Promise<boolean>((resolve) => {
+					answers.push(resolve);
+				}),
+		);
+
+		const offer = store.offerDraw();
+
+		store.playNotation('e4');
+		answers[0]?.(true);
+		await offer;
+
+		expect(store.status()).toBe('playing');
+		expect(store.isDrawDeclined()).toBe(false);
 	});
 });

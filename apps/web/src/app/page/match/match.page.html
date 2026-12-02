@@ -44,7 +44,7 @@
 							[attr.aria-label]="I18n.common.BOARD_GIVE_UP | i18n"
 							[class.active]="'resigned' === store.status()"
 							[disabled]="!store.canResign()"
-							(click)="store.resign()"
+							(click)="resign()"
 						></button>
 
 						<button
@@ -99,7 +99,7 @@
 							[attr.aria-label]="I18n.match.OFFER_DRAW | i18n"
 							[class.active]="'agreed' === store.status()"
 							[disabled]="!store.canOfferDraw()"
-							(click)="store.offerDraw()"
+							(click)="offerDraw()"
 						></button>
 					</div>
 
