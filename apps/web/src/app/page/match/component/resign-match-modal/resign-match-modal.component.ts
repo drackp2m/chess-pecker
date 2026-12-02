@@ -1,6 +1,5 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
-import { PieceColor } from '@app/definition/chess.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
 import { Modal } from '@app/model/modal.model';
@@ -18,8 +17,6 @@ export class ResignMatchModalComponent extends Modal<boolean> {
 	private readonly i18n = inject(I18nService);
 
 	readonly TITLE = this.i18n.translate(I18n.common.BOARD_GIVE_UP);
-
-	readonly side = input<PieceColor | 'player'>('player');
 
 	confirm(): void {
 		this.close(true);

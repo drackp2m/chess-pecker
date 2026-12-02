@@ -27,7 +27,6 @@ import {
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { SETTING_SCOPE } from '@app/definition/model/setting/setting-scope.constant';
 import { Setting } from '@app/model/setting.model';
-import { CURRENT_MATCH } from '@app/repository/definition/match-schema.interface';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
@@ -213,23 +212,27 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	intro: settingFixture(
 		() => new Setting({ type: 'INTRO', payload: { step: 3, isCompleted: true } }),
 	),
-	match: {
+	game: {
 		pieces: 1,
 		write: async (db) => {
-			await db.upsert('match', {
-				id: CURRENT_MATCH,
+			await db.upsert('game', {
+				uuid: 'game-1',
+				kind: 'engine',
 				startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 				moves: ['e2e4'],
+				status: 'playing',
+				result: null,
+				termination: null,
 				playerColor: 'white',
+				orientation: 'white',
+				showAnalysis: false,
 				opponentModel: 'stockfish',
 				stockfishElo: 1500,
-				showAnalysis: false,
-				orientation: 'white',
-				status: 'playing',
+				createdAt: NOW,
 				updatedAt: NOW,
 			});
 		},
-		present: (db) => has(db.find('match', CURRENT_MATCH)),
+		present: (db) => has(db.find('game', 'game-1')),
 	},
 	library: {
 		pieces: 1,

@@ -1,3 +1,4 @@
+import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 
@@ -45,11 +46,11 @@ function describeFreePlay(store: PuzzleStore): string {
 		return I18n.common.STALEMATE;
 	}
 
-	if ('draw' === status) {
-		return I18n.common.DRAWN_POSITION;
+	if (undefined === status || 'playing' === status || 'idle' === status) {
+		return I18n.common.FREE_PLAY_HEADLINE;
 	}
 
-	return I18n.common.FREE_PLAY_HEADLINE;
+	return DRAW_HEADLINE[status];
 }
 
 function describeSolved(store: PuzzleStore): string {

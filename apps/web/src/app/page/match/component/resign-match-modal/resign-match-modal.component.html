@@ -1,7 +1,5 @@
 <div class="flex-col gap-4">
-	<p class="fs-sm color-contrast-mid">
-		{{ I18n.match.RESIGN_CONFIRM_MESSAGE | i18n: { side: side() } }}
-	</p>
+	<p class="fs-sm color-contrast-mid">{{ I18n.match.RESIGN_CONFIRM_MESSAGE | i18n }}</p>
 
 	<div class="flex-row gap-2">
 		<button appThemed class="flex-grow" (click)="dismiss()">

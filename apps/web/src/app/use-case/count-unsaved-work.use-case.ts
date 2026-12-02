@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 
 import { UnsavedEntity } from '@app/definition/entity-policy.constant';
 import { isAccountSetting } from '@app/definition/model/setting/setting-scope.constant';
+import { GameRepository } from '@app/repository/game.repository';
 import { LocalDataRepository, sumUnsaved } from '@app/repository/local-data.repository';
-import { MatchRepository } from '@app/repository/match.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { isPending as isBookmarkPending } from '@app/util/bookmark-merge';
@@ -18,13 +18,13 @@ export class CountUnsavedWorkUseCase {
 	private readonly localDataRepository = inject(LocalDataRepository);
 	private readonly bookmarkRepository = inject(PuzzleBookmarkRepository);
 	private readonly settingRepository = inject(SettingRepository);
-	private readonly matchRepository = inject(MatchRepository);
+	private readonly gameRepository = inject(GameRepository);
 
 	private readonly counters: Readonly<Record<UnsavedEntity, () => Promise<number>>> = {
 		training: () => this.countTraining(),
 		bookmark: () => this.countBookmarks(),
 		accountSetting: () => this.countAccountSettings(),
-		match: () => this.countMatches(),
+		game: () => this.gameRepository.count('game'),
 		library: () => this.localDataRepository.count('puzzleSet'),
 	};
 
@@ -55,9 +55,5 @@ export class CountUnsavedWorkUseCase {
 		);
 
 		return pending.length;
-	}
-
-	private async countMatches(): Promise<number> {
-		return 'playing' === (await this.matchRepository.findCurrent())?.status ? 1 : 0;
 	}
 }

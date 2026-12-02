@@ -1,11 +1,19 @@
 import { DBSchema } from 'idb';
 
-import { MatchSnapshot } from '@app/definition/match.type';
-
 export const CURRENT_MATCH = 'current';
 
-export interface MatchRow extends MatchSnapshot {
+type MatchRowColor = 'white' | 'black';
+
+export interface MatchRow {
 	readonly id: typeof CURRENT_MATCH;
+	readonly startFen: string;
+	readonly moves: readonly string[];
+	readonly playerColor: MatchRowColor;
+	readonly opponentModel: 'legacy' | 'stockfish';
+	readonly stockfishElo: number;
+	readonly showAnalysis: boolean | undefined;
+	readonly orientation: MatchRowColor;
+	readonly status: 'idle' | 'playing' | 'checkmate' | 'stalemate' | 'draw' | 'resigned' | 'agreed';
 	readonly updatedAt: Date;
 }
 

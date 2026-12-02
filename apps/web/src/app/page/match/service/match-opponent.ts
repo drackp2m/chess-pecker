@@ -1,9 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
 import { ChessMoveRecord, ChessPosition, PieceColor } from '@app/definition/chess.type';
-import { MatchSnapshot } from '@app/definition/match.type';
-
-export type MatchOpponentKind = 'engine' | 'local';
+import { GameKind, MatchSnapshot } from '@app/definition/match.type';
 
 export interface OpponentTurn {
 	readonly start: ChessPosition;
@@ -13,7 +11,7 @@ export interface OpponentTurn {
 }
 
 export interface MatchOpponent {
-	readonly kind: MatchOpponentKind;
+	readonly kind: GameKind;
 	readonly allowsAssistance: boolean;
 
 	start?(game: MatchSnapshot): void;

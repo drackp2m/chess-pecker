@@ -8,6 +8,7 @@ import {
 import {
 	ChessMove,
 	ChessPosition,
+	DrawReason,
 	MatchStatus,
 	Piece,
 	PieceColor,
@@ -65,12 +66,22 @@ export abstract class ChessMoveGenerator {
 			return this.isInCheck(position, position.turn) ? 'checkmate' : 'stalemate';
 		}
 
-		const isDrawn =
-			ChessBoard.hasInsufficientMaterial(position) ||
-			100 <= position.halfmoveClock ||
-			ChessBoard.isThreefoldRepetition(position, history);
+		return this.drawReason(position, history) ?? 'playing';
+	}
 
-		return isDrawn ? 'draw' : 'playing';
+	static drawReason(
+		position: ChessPosition,
+		history: readonly ChessPosition[],
+	): DrawReason | undefined {
+		if (ChessBoard.hasInsufficientMaterial(position)) {
+			return 'insufficient-material';
+		}
+
+		if (100 <= position.halfmoveClock) {
+			return 'fifty-move';
+		}
+
+		return ChessBoard.isThreefoldRepetition(position, history) ? 'threefold-repetition' : undefined;
 	}
 
 	static pseudoLegalMoves(position: ChessPosition): ChessMove[] {

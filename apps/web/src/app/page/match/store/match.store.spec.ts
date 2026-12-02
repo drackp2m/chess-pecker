@@ -67,6 +67,25 @@ describe('MatchStore', () => {
 		expect(store.selected()).toBeUndefined();
 	});
 
+	it('gives each game it begins a uuid of its own, and none to an empty board', () => {
+		const store = createIdleStore();
+
+		expect(store.snapshot().uuid).toBeUndefined();
+
+		store.startMatch('white');
+		const first = store.snapshot().uuid;
+
+		store.loadPosition('4k3/8/8/8/8/8/8/Q3K3 w - - 0 1');
+		const loaded = store.snapshot().uuid;
+
+		store.newMatch();
+
+		expect(first).toBeDefined();
+		expect(loaded).toBeDefined();
+		expect(loaded).not.toBe(first);
+		expect(store.snapshot().uuid).toBeUndefined();
+	});
+
 	it('starts the player as white with an untouched board', () => {
 		const store = createStore();
 
@@ -358,6 +377,7 @@ describe('MatchStore', () => {
 		store.newMatch();
 		store.restore(snapshot);
 
+		expect(store.uuid()).toBe(snapshot.uuid);
 		expect(store.moves()).toHaveLength(2);
 		expect(store.status()).toBe('playing');
 		expect(store.isPlayerTurn()).toBe(true);

@@ -56,7 +56,7 @@ export class MatchStore
 
 	startMatch(playerColor: PieceColor): void {
 		this.reset(playerColor, this.showAnalysis());
-		patchState(this, { status: 'playing' });
+		patchState(this, { uuid: crypto.randomUUID(), status: 'playing' });
 		this.scheduleOpponentMove();
 	}
 
@@ -97,6 +97,7 @@ export class MatchStore
 		this.opponentRequest += 1;
 		patchState(this, {
 			...buildInitialState(position.turn, position),
+			uuid: crypto.randomUUID(),
 			opponentModel: this.opponentModel(),
 			stockfishElo: this.stockfishElo(),
 			showAnalysis: this.showAnalysis(),

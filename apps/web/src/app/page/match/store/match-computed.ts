@@ -156,6 +156,7 @@ function matchComputed(store: MatchState) {
 		...presenterComputed(store, turn),
 		snapshot: computed<MatchSnapshot>(() =>
 			snapshotOf({
+				uuid: store.uuid(),
 				positions: store.positions(),
 				moves: store.moves(),
 				playerColor: store.playerColor(),

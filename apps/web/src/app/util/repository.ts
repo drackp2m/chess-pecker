@@ -8,6 +8,7 @@ import {
 	AppSchemaV17,
 	AppSchemaV26,
 	AppSchemaV27,
+	AppSchemaV28,
 	AppSchemaV3,
 	AppSchemaV4,
 	AppSchemaV5,
@@ -34,6 +35,7 @@ import { createMatchStoreMigration } from '@app/repository/migration/v25_create-
 import { indexClientRefMigration } from '@app/repository/migration/v26_index-client-ref.migration';
 import { listSetAndCycleOrderMigration } from '@app/repository/migration/v27_list-set-and-cycle-order.migration';
 import { listRoundDealtMigration } from '@app/repository/migration/v28_list-round-dealt.migration';
+import { moveMatchToGameMigration } from '@app/repository/migration/v29_move-match-to-game.migration';
 import { rekeySettingStoreMigration } from '@app/repository/migration/v2_rekey-setting-store.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
@@ -52,6 +54,7 @@ export abstract class Repository {
 		| Migration<AppSchemaV17>
 		| Migration<AppSchemaV26>
 		| Migration<AppSchemaV27>
+		| Migration<AppSchemaV28>
 		| Migration<AppSchemaV3>
 		| Migration<AppSchemaV4>
 		| Migration<AppSchemaV5>
@@ -85,6 +88,7 @@ export abstract class Repository {
 		indexClientRefMigration,
 		listSetAndCycleOrderMigration,
 		listRoundDealtMigration,
+		moveMatchToGameMigration,
 	];
 
 	static getLatestVersion(): number {
