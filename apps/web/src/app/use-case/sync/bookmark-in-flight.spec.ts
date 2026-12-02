@@ -86,7 +86,7 @@ function settled(): BookmarkRow {
 }
 
 async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(PuzzleBookmarkRepository).list('bookmark')).some(isPending);
+	return (await TestBed.inject(PuzzleBookmarkRepository).list('puzzleBookmark')).some(isPending);
 }
 
 function configure() {
@@ -133,7 +133,7 @@ function configure() {
 }
 
 async function current(local: PuzzleBookmarkRepository): Promise<BookmarkRow> {
-	const row = await local.find('bookmark', LICHESS_ID);
+	const row = await local.find('puzzleBookmark', LICHESS_ID);
 
 	if (undefined === row) {
 		throw new Error('The exercise is not filed on this device');
@@ -170,7 +170,7 @@ describe('the bookmark use cases, while a trip to the account is in flight', () 
 			trip = gate<PuzzleBookmark>();
 			remote.upsert.mockImplementationOnce(() => trip.promise);
 
-			await local.upsert('bookmark', pending());
+			await local.upsert('puzzleBookmark', pending());
 
 			pushing = pushBookmarks.execute();
 
@@ -224,7 +224,7 @@ describe('the bookmark use cases, while a trip to the account is in flight', () 
 			remote.list.mockImplementationOnce(() => lists.promise);
 			remote.upsert.mockRejectedValue(new Error('offline'));
 
-			await local.upsert('bookmark', settled());
+			await local.upsert('puzzleBookmark', settled());
 
 			const pulling = pullBookmarks.execute();
 

@@ -28,7 +28,7 @@ export class PushBookmarksUseCase {
 			return { settled: [], isChanged: false };
 		}
 
-		const pending = rows ?? (await this.repository.list('bookmark')).filter(isPending);
+		const pending = rows ?? (await this.repository.list('puzzleBookmark')).filter(isPending);
 		const pushed = await Promise.all(
 			pending.map(async (row) => ({ row, sealed: await this.pushRow(row) })),
 		);
@@ -59,12 +59,12 @@ export class PushBookmarksUseCase {
 			}
 
 			stored = await this.sendEvent(row.lichessId, event);
-			await this.repository.update('bookmark', row.lichessId, (current) =>
+			await this.repository.update('puzzleBookmark', row.lichessId, (current) =>
 				markSynced(current, event),
 			);
 		}
 
-		const sealed = await this.repository.update('bookmark', row.lichessId, (current) =>
+		const sealed = await this.repository.update('puzzleBookmark', row.lichessId, (current) =>
 			adoptRemote(markSent(current, row.updatedAt), stored),
 		);
 

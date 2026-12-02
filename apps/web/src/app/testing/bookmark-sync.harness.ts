@@ -100,7 +100,7 @@ export function remoteBookmark(over: Partial<PuzzleBookmark> = {}): PuzzleBookma
 }
 
 export async function hasPending(): Promise<boolean> {
-	return (await TestBed.inject(PuzzleBookmarkRepository).list('bookmark')).some(isPending);
+	return (await TestBed.inject(PuzzleBookmarkRepository).list('puzzleBookmark')).some(isPending);
 }
 
 function updateStored(

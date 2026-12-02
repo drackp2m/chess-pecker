@@ -13,7 +13,7 @@ export class ListBookmarksUseCase {
 	private readonly attemptRepository = inject(PuzzleAttemptRepository);
 
 	async execute(): Promise<readonly BookmarkRow[]> {
-		const rows = await this.repository.list('bookmark');
+		const rows = await this.repository.list('puzzleBookmark');
 		const updated: BookmarkRow[] = [];
 
 		for (const row of rows) {
@@ -27,7 +27,7 @@ export class ListBookmarksUseCase {
 			const event = toHistoryEvent(row.type, row.updatedAt, attempt?.uuid);
 			const backfilled = { ...row, history: [event] };
 
-			await this.repository.upsert('bookmark', backfilled);
+			await this.repository.upsert('puzzleBookmark', backfilled);
 			updated.push(backfilled);
 		}
 

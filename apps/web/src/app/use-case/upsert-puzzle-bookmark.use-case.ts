@@ -32,7 +32,7 @@ export class UpsertPuzzleBookmarkUseCase {
 			history: [...(current?.history ?? []), toHistoryEvent(type, now, attemptUuid)],
 		};
 
-		await this.repository.upsert('bookmark', row);
+		await this.repository.upsert('puzzleBookmark', row);
 
 		const { settled } = await this.pushBookmarksUseCase.execute([row]);
 

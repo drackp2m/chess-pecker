@@ -16,7 +16,10 @@ import {
 	AttemptSchemaV4,
 	AttemptSchemaV5,
 } from '@app/repository/definition/attempt-schema.interface';
-import { BookmarkSchema } from '@app/repository/definition/bookmark-schema.interface';
+import {
+	BookmarkSchema,
+	BookmarkSchemaV29,
+} from '@app/repository/definition/bookmark-schema.interface';
 import { CatalogCursorSchemaV16 } from '@app/repository/definition/catalog-cursor-schema.interface';
 import { CycleSchema } from '@app/repository/definition/cycle-schema.interface';
 import { GameSchema } from '@app/repository/definition/game-schema.interface';
@@ -49,12 +52,26 @@ export interface AppSchema
 		SyncCursorSchema,
 		TrainingSchema {}
 
+export interface AppSchemaV29
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchema,
+		AttemptSchema,
+		BookmarkSchemaV29,
+		GameSchema,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchema {}
+
 export interface AppSchemaV28
 	extends
 		AttemptCursorSchema,
 		AttemptDraftSchema,
 		AttemptSchema,
-		BookmarkSchema,
+		BookmarkSchemaV29,
 		MatchSchema,
 		PuzzleSchema,
 		PuzzleSetSchema,
@@ -68,7 +85,7 @@ export interface AppSchemaV27
 		AttemptCursorSchema,
 		AttemptDraftSchema,
 		AttemptSchemaV27,
-		BookmarkSchema,
+		BookmarkSchemaV29,
 		MatchSchema,
 		PuzzleSchema,
 		PuzzleSetSchema,
@@ -82,7 +99,7 @@ export interface AppSchemaV26
 		AttemptCursorSchema,
 		AttemptDraftSchemaV26,
 		AttemptSchemaV26,
-		BookmarkSchema,
+		BookmarkSchemaV29,
 		MatchSchema,
 		PuzzleSchema,
 		PuzzleSetSchema,
