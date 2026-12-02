@@ -13,6 +13,7 @@
 		"paths": {
 			"@app/package": ["../../package.json"],
 			"@app/tools/*": ["../../tools/*"],
+			"@chesspecker/api-definitions": ["../../libs/api-definitions/src/index.ts"],
 
 			"@app/app.config": ["./src/app/app.config.ts"],
 			"@app/app.routes": ["./src/app/app.routes.ts"],
