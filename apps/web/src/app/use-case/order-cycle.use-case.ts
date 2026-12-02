@@ -56,7 +56,7 @@ export class OrderCycleUseCase {
 	}
 
 	private async bookmarks(): Promise<ReadonlyMap<string, PuzzleBookmarkType>> {
-		const rows = await this.repository.list('bookmark');
+		const rows = await this.repository.list('puzzleBookmark');
 
 		return new Map(
 			rows.filter((row) => undefined === row.removedAt).map((row) => [row.lichessId, row.type]),

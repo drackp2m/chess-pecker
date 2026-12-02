@@ -45,7 +45,7 @@ export class CountUnsavedWorkUseCase {
 	}
 
 	private async countBookmarks(): Promise<number> {
-		return (await this.bookmarkRepository.list('bookmark')).filter(isBookmarkPending).length;
+		return (await this.bookmarkRepository.list('puzzleBookmark')).filter(isBookmarkPending).length;
 	}
 
 	private async countAccountSettings(): Promise<number> {

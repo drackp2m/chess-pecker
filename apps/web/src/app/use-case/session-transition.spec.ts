@@ -173,16 +173,16 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 	bookmark: {
 		pieces: 1,
 		write: async (db) => {
-			await db.upsert('bookmark', {
+			await db.upsert('puzzleBookmark', {
 				lichessId: 'AbCd1',
 				type: 'favorite',
 				createdAt: NOW,
 				updatedAt: NOW,
 			});
 		},
-		present: (db) => has(db.find('bookmark', 'AbCd1')),
+		present: (db) => has(db.find('puzzleBookmark', 'AbCd1')),
 		push: async (db) => {
-			await db.upsert('bookmark', {
+			await db.upsert('puzzleBookmark', {
 				lichessId: 'AbCd1',
 				type: 'favorite',
 				createdAt: NOW,

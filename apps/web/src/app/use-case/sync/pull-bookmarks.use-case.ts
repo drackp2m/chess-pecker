@@ -21,7 +21,7 @@ export class PullBookmarksUseCase {
 	private readonly pushBookmarksUseCase = inject(PushBookmarksUseCase);
 
 	async execute(): Promise<SyncPull<BookmarkRow>> {
-		const local = await this.repository.list('bookmark');
+		const local = await this.repository.list('puzzleBookmark');
 		// Uncancellable: the lists are pulled as a session opens, and logging in navigates right
 		// after, which would cut the trip off before it started.
 		const remote = await this.apiSdk.GET.puzzleBookmark('', { cancellable: false });
@@ -37,7 +37,7 @@ export class PullBookmarksUseCase {
 		const pushed = await this.pushBookmarksUseCase.execute(push);
 
 		return {
-			rows: await this.repository.list('bookmark'),
+			rows: await this.repository.list('puzzleBookmark'),
 			isChanged: isWritten || pushed.isChanged,
 		};
 	}
@@ -46,8 +46,8 @@ export class PullBookmarksUseCase {
 		rows: readonly BookmarkRow[],
 		before: ReadonlyMap<string, BookmarkRow>,
 	): Promise<boolean> {
-		return this.repository.transaction(['bookmark'], 'readwrite', async (transaction) => {
-			const bookmarks = transaction.table('bookmark');
+		return this.repository.transaction(['puzzleBookmark'], 'readwrite', async (transaction) => {
+			const bookmarks = transaction.table('puzzleBookmark');
 			let isWritten = false;
 
 			for (const next of rows) {

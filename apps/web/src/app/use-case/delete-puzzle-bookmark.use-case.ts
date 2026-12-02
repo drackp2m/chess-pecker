@@ -26,7 +26,7 @@ export class DeletePuzzleBookmarkUseCase {
 			history: [...(current.history ?? []), toHistoryEvent(null, now, attemptUuid)],
 		};
 
-		await this.repository.upsert('bookmark', tombstone);
+		await this.repository.upsert('puzzleBookmark', tombstone);
 		await this.pushBookmarksUseCase.execute([tombstone]);
 	}
 }
