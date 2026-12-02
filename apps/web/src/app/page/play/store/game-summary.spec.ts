@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+
+import { I18n } from '@app/i18n';
+import { latestFirst, outcomeLabel } from '@app/page/play/store/game-summary';
+import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
+
+const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+const PLAYING: GameOutcome = { status: 'playing', result: null, termination: null };
+
+const WHITE_WINS: GameOutcome = { status: 'over', result: '1-0', termination: 'checkmate' };
+
+const BLACK_WINS: GameOutcome = { status: 'over', result: '0-1', termination: 'resignation' };
+
+const DRAWN: GameOutcome = { status: 'over', result: '1/2-1/2', termination: 'agreement' };
+
+function game(uuid: string, outcome: GameOutcome, kind: GameRow['kind'] = 'engine'): GameRow {
+	return {
+		uuid,
+		kind,
+		createdAt: new Date('2026-12-01T10:00:00.000Z'),
+		updatedAt: new Date('2026-12-01T10:00:00.000Z'),
+		...outcome,
+		startFen: INITIAL,
+		moves: [],
+		playerColor: 'white',
+		orientation: 'white',
+		showAnalysis: undefined,
+		opponentModel: 'legacy',
+		stockfishElo: 1500,
+	};
+}
+
+describe('latestFirst', () => {
+	it('puts the game touched last at the top without reordering the input', () => {
+		const older = { ...game('older', PLAYING), updatedAt: new Date('2026-12-01T09:00:00.000Z') };
+		const newer = { ...game('newer', PLAYING), updatedAt: new Date('2026-12-02T09:00:00.000Z') };
+		const games = [older, newer];
+
+		expect(latestFirst(games).map(({ uuid }) => uuid)).toEqual(['newer', 'older']);
+		expect(games.map(({ uuid }) => uuid)).toEqual(['older', 'newer']);
+	});
+});
+
+describe('outcomeLabel', () => {
+	it('marks a game still being played', () => {
+		expect(outcomeLabel(game('a', PLAYING))).toEqual({ key: I18n.match.ONGOING });
+	});
+
+	it('calls a draw a draw, against the machine or face to face', () => {
+		expect(outcomeLabel(game('a', DRAWN))).toEqual({ key: I18n.match.RESULT_DRAWN });
+		expect(outcomeLabel(game('a', DRAWN, 'local'))).toEqual({ key: I18n.match.RESULT_DRAWN });
+	});
+
+	it('tells the player whether they won or lost against the machine', () => {
+		expect(outcomeLabel(game('a', WHITE_WINS))).toEqual({ key: I18n.match.RESULT_WON });
+		expect(outcomeLabel(game('a', BLACK_WINS))).toEqual({ key: I18n.match.RESULT_LOST });
+	});
+
+	it('names the winning side of a face-to-face game', () => {
+		expect(outcomeLabel(game('a', BLACK_WINS, 'local'))).toEqual({
+			key: I18n.match.LOCAL_WINNER,
+			params: { side: 'black' },
+		});
+	});
+});

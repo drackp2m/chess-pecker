@@ -46,7 +46,7 @@ function describeFreePlay(store: PuzzleStore): string {
 		return I18n.common.STALEMATE;
 	}
 
-	if (undefined === status || 'playing' === status || 'idle' === status) {
+	if (undefined === status || 'playing' === status) {
 		return I18n.common.FREE_PLAY_HEADLINE;
 	}
 

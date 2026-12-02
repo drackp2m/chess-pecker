@@ -1,12 +1,12 @@
 # match
 
-Una partida de ajedrez normal contra el motor de la máquina, sin ejercicios de por medio. Es lo que en la navegación se llama «Jugar». La palabra «partida» aquí es siempre la partida de ajedrez: nunca una coincidencia de búsqueda ni un emparejamiento entre jugadores.
+Una partida de ajedrez normal, sin ejercicios de por medio: contra el motor de la máquina o cara a cara, dos personas en el mismo móvil. Es lo que en la navegación se llama «Jugar». La palabra «partida» aquí es siempre la partida de ajedrez: nunca una coincidencia de búsqueda ni un emparejamiento entre jugadores.
 
-Los textos son etiquetas de controles junto al tablero y avisos de estado de una línea.
+Los textos son etiquetas de controles junto al tablero, avisos de estado de una línea, la página donde se configura una partida nueva y la lista de partidas.
 
 ## AGAINST_*
 
-El título de la página. `AGAINST_MACHINE` se ve mientras se elige rival y bando; `AGAINST_OPPONENT` una vez empezada, con `{opponent}` como nombre del rival elegido (por ejemplo «Stockfish 18 Lite» o el de `LEGACY_ENGINE`), que se copia tal cual.
+El título de una partida contra la máquina, en su tablero y en la lista de partidas: `AGAINST_OPPONENT`, con `{opponent}` como nombre del rival elegido (por ejemplo «Stockfish 18 Lite» o el de `LEGACY_ENGINE`), que se copia tal cual.
 
 ## CHECK
 
@@ -14,7 +14,7 @@ El jaque de ajedrez. Nunca «comprobar», «marcar» ni «revisar»: es el térm
 
 ## CHECKMATE_*
 
-El resultado de la partida visto desde el jugador: ha ganado o ha perdido él, no las blancas o las negras. El tono es seco, sin celebración ni consuelo.
+El resultado de la partida contra la máquina visto desde el jugador: ha ganado o ha perdido él, no las blancas o las negras. El tono es seco, sin celebración ni consuelo.
 
 ## YOUR_MOVE
 
@@ -26,15 +26,15 @@ El motor está calculando su jugada. «La máquina» es el rival de silicio: se 
 
 ## SIDE*
 
-El bando con el que se juega: blancas o negras. `SIDE` es la etiqueta del grupo de botones que empieza la partida con ese bando.
-
-## CHOOSE_SIDE
-
-Estado antes de empezar: el jugador tiene que elegir el rival y con qué bando juega. Muy corto, cabe en una tira estrecha.
+El bando con el que se juega contra la máquina: blancas o negras. `SIDE` es el título del selector, y `WHITE` y `BLACK` sus dos opciones, en plural como se nombran los bandos en ajedrez.
 
 ## OPPONENT
 
-La etiqueta del selector del rival de la partida.
+La etiqueta del selector del rival de la partida. Sus opciones son `ENGINE_OPPONENT`, la máquina, y `LOCAL_OPPONENT`, dos personas en el mismo dispositivo; `ENGINE` es el selector del motor concreto cuando se juega contra la máquina.
+
+## LOCAL_*
+
+La partida cara a cara: dos personas juegan en el mismo móvil, puesto entre las dos, así que los textos no hablan al jugador sino a los bandos («mueven las blancas», «las negras abandonan»). `LOCAL_GAME` es su título; `LOCAL_INTRO` explica, al configurarla, que las piezas negras se ven del revés para quien se sienta enfrente.
 
 ## LEGACY_ENGINE
 
@@ -66,7 +66,7 @@ Llevar el tablero a la posición inicial de la partida para repasarla. No deshac
 
 ## NEW_MATCH
 
-Volver a elegir rival y bando para empezar otra partida. Sólo se puede cuando la actual ha terminado o el jugador todavía no ha movido.
+Ir a configurar otra partida. Es también el botón principal del inicio de la sección. La partida que se deja queda guardada en la lista.
 
 ## EVALUATION
 
@@ -78,11 +78,11 @@ La etiqueta accesible de la fila de piezas que un bando le ha comido al otro. «
 
 ## SHOW_ANALYSIS
 
-Casilla que se marca al elegir rival y bando: si esa partida lleva encima del tablero la barra de evaluación del motor. Viene marcada según el ajuste del mismo nombre, y cambiarla aquí solo afecta a la partida que empieza.
+Casilla de la página de partida nueva: si esa partida lleva encima del tablero la barra de evaluación del motor. Viene marcada según el ajuste del mismo nombre, y cambiarla aquí solo afecta a la partida que empieza.
 
-## EXERCISE_POSITION
+## START_POSITION*
 
-Se puede cargar en la partida la posición de un ejercicio para seguir jugándola. `LOAD_POSITION` es el botón que lo hace.
+La posición desde la que empieza la partida nueva, pegada como FEN; si se deja vacía, se empieza desde la posición inicial. `START_POSITION_INTRO` es la explicación bajo el título.
 
 ## FEN_UNREADABLE
 
@@ -91,3 +91,11 @@ El FEN pegado no se pudo interpretar. «FEN» no se traduce ni se explica.
 ## ILLEGAL_MOVE
 
 `{notation}` es la jugada en notación algebraica, tal como se escribe en el tablero: se copia sin traducir ni transliterar. Las comillas del original son parte del texto y se sustituyen por las que use el idioma de destino.
+
+## UNFINISHED_*
+
+Las partidas empezadas y no terminadas, en el inicio de la sección «Jugar». `UNFINISHED_NONE` es el aviso cuando no hay ninguna.
+
+## RESULT_*
+
+La etiqueta con el resultado de una partida terminada en la lista de partidas, visto desde el jugador: ganada, perdida o tablas. `LOCAL_WINNER` es su equivalente cara a cara, que dice qué bando ganó.

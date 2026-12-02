@@ -1,0 +1,34 @@
+<ul class="flex-col gap-2">
+	@for (game of games(); track game.uuid) {
+		@let outcomeRef = outcome(game);
+
+		<li>
+			<a class="game flex-row gap-3 align-center p-3 br-1" [appRouterLink]="link(game)">
+				<app-chess-piece class="pawn" type="pawn" [color]="game.playerColor" />
+
+				<span class="summary flex-col gap-1">
+					<span class="fw-lg">
+						@if ('local' === game.kind) {
+							{{ I18n.match.LOCAL_GAME | i18n }}
+						} @else {
+							@let opponent =
+								'stockfish' === game.opponentModel
+									? 'Stockfish 18 Lite · ' + game.stockfishElo.toString()
+									: (I18n.match.LEGACY_ENGINE | i18n);
+
+							{{ I18n.match.AGAINST_OPPONENT | i18n: { opponent: opponent } }}
+						}
+					</span>
+
+					<span class="fs-sm color-contrast-mid">
+						{{ I18n.match.MOVE_COUNT | i18n: { moves: game.moves.length } }} · {{ date(game) }}
+					</span>
+				</span>
+
+				<span class="outcome fs-sm" [class.ongoing]="'playing' === game.status">
+					{{ outcomeRef.key | i18n: outcomeRef.params }}
+				</span>
+			</a>
+		</li>
+	}
+</ul>
