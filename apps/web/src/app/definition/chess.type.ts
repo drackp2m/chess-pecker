@@ -12,9 +12,9 @@ export type Square = `${ChessFile}${ChessRank}`;
 
 export type CastlingSide = 'king' | 'queen';
 
-// ToDo => `'draw'` swallows dead position, fifty-move and threefold, so both boards print
-// "Drawn position". `ChessMoveGenerator.status` knows which and throws it away.
-export type MatchStatus = 'idle' | 'playing' | 'checkmate' | 'stalemate' | 'draw';
+export type DrawReason = 'insufficient-material' | 'fifty-move' | 'threefold-repetition';
+
+export type MatchStatus = 'idle' | 'playing' | 'checkmate' | 'stalemate' | DrawReason;
 
 export interface Piece {
 	readonly type: PieceType;

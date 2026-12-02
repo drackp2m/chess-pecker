@@ -11,7 +11,7 @@ const NOTHING: UnsavedWorkCount = {
 	training: 0,
 	bookmark: 0,
 	accountSetting: 0,
-	match: 0,
+	game: 0,
 	library: 0,
 };
 

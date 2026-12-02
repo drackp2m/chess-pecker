@@ -55,7 +55,7 @@ export const ENTITY_POLICY = {
 		onRegister: 'none',
 		onLogout: 'keep',
 	},
-	match: {
+	game: {
 		localData: 'indexed-db',
 		write: 'local-only',
 		conflict: 'none',
@@ -133,7 +133,7 @@ export const LOCAL_STORE_ENTITY = {
 	bookmark: 'bookmark',
 	calibrationRound: 'training',
 	cycle: 'training',
-	match: 'match',
+	game: 'game',
 	puzzle: 'catalog',
 	puzzleSet: 'library',
 	share: 'sentShare',

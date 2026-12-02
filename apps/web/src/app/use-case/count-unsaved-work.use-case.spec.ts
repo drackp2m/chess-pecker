@@ -2,17 +2,16 @@ import { TestBed } from '@angular/core/testing';
 import type { SyncEntity } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MatchPhase } from '@app/definition/match.type';
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { Setting } from '@app/model/setting.model';
 import { BookmarkRow } from '@app/repository/definition/bookmark-schema.interface';
+import { GameRepository } from '@app/repository/game.repository';
 import {
 	LocalDataRepository,
 	NO_UNSAVED,
 	UnsavedByEntity,
 	UnsavedCount,
 } from '@app/repository/local-data.repository';
-import { MatchRepository } from '@app/repository/match.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
@@ -28,7 +27,7 @@ interface Options {
 	readonly training?: UnsavedByEntity;
 	readonly bookmarks?: readonly BookmarkRow[];
 	readonly settings?: readonly Setting[];
-	readonly match?: MatchPhase;
+	readonly games?: number;
 	readonly puzzleSets?: number;
 	readonly countFails?: boolean;
 }
@@ -75,11 +74,8 @@ function configure(options: Options = {}) {
 				useValue: { list: () => Promise.resolve(options.settings ?? []) },
 			},
 			{
-				provide: MatchRepository,
-				useValue: {
-					findCurrent: () =>
-						Promise.resolve(undefined === options.match ? undefined : { status: options.match }),
-				},
+				provide: GameRepository,
+				useValue: { count: () => Promise.resolve(options.games ?? 0) },
 			},
 		],
 	});
@@ -101,7 +97,7 @@ describe('CountUnsavedWorkUseCase', () => {
 			training: 0,
 			bookmark: 0,
 			accountSetting: 0,
-			match: 0,
+			game: 0,
 			library: 0,
 		});
 	});
@@ -140,12 +136,8 @@ describe('CountUnsavedWorkUseCase', () => {
 		expect((await countUnsavedWork.execute()).accountSetting).toBe(0);
 	});
 
-	it('counts a match still being played', async () => {
-		expect((await configure({ match: 'playing' }).execute()).match).toBe(1);
-	});
-
-	it('leaves out a match that is over', async () => {
-		expect((await configure({ match: 'checkmate' }).execute()).match).toBe(0);
+	it('counts every game, being played or over, which never leaves the device', async () => {
+		expect((await configure({ games: 3 }).execute()).game).toBe(3);
 	});
 
 	it('counts an imported library, which never leaves the device', async () => {

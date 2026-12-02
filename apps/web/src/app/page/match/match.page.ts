@@ -5,6 +5,7 @@ import { ChessBoardComponent } from '@app/component/chess-board/chess-board.comp
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { PieceColor } from '@app/definition/chess.type';
+import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import { MatchOpponentModel } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
@@ -69,7 +70,9 @@ export class MatchPage implements OnInit {
 			return I18n.match.REVIEWING;
 		}
 
-		switch (this.store.status()) {
+		const status = this.store.status();
+
+		switch (status) {
 			case 'idle':
 				return I18n.match.CHOOSE_SIDE;
 			case 'checkmate':
@@ -78,8 +81,10 @@ export class MatchPage implements OnInit {
 					: I18n.match.CHECKMATE_WON;
 			case 'stalemate':
 				return I18n.common.STALEMATE;
-			case 'draw':
-				return I18n.common.DRAWN_POSITION;
+			case 'insufficient-material':
+			case 'fifty-move':
+			case 'threefold-repetition':
+				return DRAW_HEADLINE[status];
 			case 'resigned':
 				return I18n.match.RESIGNED;
 			case 'agreed':
@@ -113,12 +118,9 @@ export class MatchPage implements OnInit {
 	}
 
 	async resign(): Promise<void> {
-		const side = this.store.isFaceToFace ? this.store.livePosition().turn : 'player';
 		const modal = await this.modalStore.open(ResignMatchModalComponent, {
-			isUpsideDown: side === this.store.upsideDownColor(),
+			isUpsideDown: this.store.livePosition().turn === this.store.upsideDownColor(),
 		});
-
-		modal.setInput('side', side);
 
 		if (await firstValueFrom(modal.instance.onClose$)) {
 			this.store.resign();

@@ -27,6 +27,7 @@ export interface MatchLine {
 }
 
 export interface MatchStoreProps {
+	uuid: string | undefined;
 	positions: readonly ChessPosition[];
 	moves: readonly ChessMoveRecord[];
 	cursor: number;
@@ -53,6 +54,7 @@ export function buildInitialState(
 	start: ChessPosition = ChessFen.initial(),
 ): MatchStoreProps {
 	return {
+		uuid: undefined,
 		positions: [start],
 		moves: [],
 		cursor: 0,
@@ -123,6 +125,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 
 	return {
 		...buildInitialState(snapshot.playerColor, start),
+		uuid: snapshot.uuid,
 		positions: line.positions,
 		moves: line.moves,
 		cursor: line.moves.length,
@@ -135,6 +138,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 }
 
 export function snapshotOf(state: {
+	readonly uuid: string | undefined;
 	readonly positions: readonly ChessPosition[];
 	readonly moves: readonly ChessMoveRecord[];
 	readonly playerColor: PieceColor;
@@ -145,6 +149,7 @@ export function snapshotOf(state: {
 	readonly status: MatchPhase;
 }): MatchSnapshot {
 	return {
+		uuid: state.uuid,
 		startFen: ChessFen.serialize(state.positions[0] ?? ChessFen.initial()),
 		moves: state.moves.map((move) => ChessNotation.describeLong(move)),
 		playerColor: state.playerColor,

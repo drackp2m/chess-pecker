@@ -13,7 +13,7 @@ const ITEM: Readonly<Record<UnsavedEntity, (count: number) => TranslationRef>> =
 	training: (count) => i18nRef(I18n.common.UNSAVED_WORK_TRAINING, { count }),
 	bookmark: (count) => i18nRef(I18n.common.UNSAVED_WORK_BOOKMARK, { count }),
 	accountSetting: (count) => i18nRef(I18n.common.UNSAVED_WORK_SETTING, { count }),
-	match: () => i18nRef(I18n.common.UNSAVED_WORK_MATCH),
+	game: (count) => i18nRef(I18n.common.UNSAVED_WORK_GAME, { count }),
 	library: (count) => i18nRef(I18n.common.UNSAVED_WORK_LIBRARY, { count }),
 };
 

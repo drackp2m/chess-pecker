@@ -40,12 +40,15 @@ function play(position: ChessPosition, notations: readonly string[]): ChessPosit
 }
 
 /** Replays a line the way the match store does: keeping every position behind it. */
-function replay(notations: readonly string[]): {
+function replay(
+	notations: readonly string[],
+	start: ChessPosition = ChessFen.initial(),
+): {
 	position: ChessPosition;
 	history: ChessPosition[];
 } {
 	const history: ChessPosition[] = [];
-	let position = ChessFen.initial();
+	let position = start;
 
 	for (const notation of notations) {
 		history.push(position);
@@ -168,7 +171,7 @@ describe('draws', () => {
 		['bishops of both sides on dark squares', '4kb2/8/8/8/8/8/8/2B1K3 w - - 0 1'],
 		['two bishops of one side on dark squares', '4k3/8/8/8/8/8/8/B1B1K3 w - - 0 1'],
 	])('calls a position with %s dead', (_case, fen) => {
-		expect(ChessMoveGenerator.status(ChessFen.parse(fen), [])).toBe('draw');
+		expect(ChessMoveGenerator.status(ChessFen.parse(fen), [])).toBe('insufficient-material');
 	});
 
 	it.each([
@@ -186,7 +189,7 @@ describe('draws', () => {
 		const line = ['e4', 'Nf6', 'Nf3', 'Ng8', 'Ng1', 'Nf6', 'Nf3', 'Ng8', 'Ng1'];
 		const third = replay(line);
 
-		expect(ChessMoveGenerator.status(third.position, third.history)).toBe('draw');
+		expect(ChessMoveGenerator.status(third.position, third.history)).toBe('threefold-repetition');
 	});
 
 	it('draws only on the third occurrence of a position', () => {
@@ -200,7 +203,29 @@ describe('draws', () => {
 		expect(second.position.halfmoveClock).toBe(4);
 		expect(ChessMoveGenerator.status(second.position, second.history)).toBe('playing');
 
-		expect(ChessMoveGenerator.status(third.position, third.history)).toBe('draw');
+		expect(ChessMoveGenerator.status(third.position, third.history)).toBe('threefold-repetition');
+	});
+
+	it('draws once fifty moves go by without a capture or a pawn move', () => {
+		const start = ChessFen.parse('4k3/8/8/8/8/8/8/R3K3 w - - 99 80');
+		const fiftieth = replay(['Ra2'], start);
+
+		expect(ChessMoveGenerator.status(start, [])).toBe('playing');
+		expect(ChessMoveGenerator.status(fiftieth.position, fiftieth.history)).toBe('fifty-move');
+	});
+
+	it('names the dead position before the fifty moves when both hold', () => {
+		const position = ChessFen.parse('4k3/8/8/8/8/8/8/4K3 w - - 100 80');
+
+		expect(ChessMoveGenerator.status(position, [])).toBe('insufficient-material');
+	});
+
+	it('names the fifty moves before the repetition when both hold', () => {
+		const shuffle = ['Ra2', 'Kd8', 'Ra1', 'Ke8', 'Ra2', 'Kd8', 'Ra1', 'Ke8'];
+		const third = replay(shuffle, ChessFen.parse('4k3/8/8/8/8/8/8/R3K3 w - - 92 80'));
+
+		expect(ChessBoard.isThreefoldRepetition(third.position, third.history)).toBe(true);
+		expect(ChessMoveGenerator.status(third.position, third.history)).toBe('fifty-move');
 	});
 });
 
