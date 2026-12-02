@@ -1,4 +1,5 @@
 import { SelectStore } from '@app/directive/select/select.store';
+import { settleTransitions } from '@app/util/settle-transitions';
 
 export interface SelectShellLayoutElements {
 	wrapper: () => HTMLElement | undefined;
@@ -29,6 +30,10 @@ export class SelectShellLayout {
 
 		wrapperElement.style.setProperty('--label-width', `${labelWidth.toString()}px`);
 		wrapperElement.style.setProperty('--input-height', `${wrapperHeight.toString()}px`);
+
+		if (0 < wrapperHeight) {
+			settleTransitions(wrapperElement);
+		}
 	}
 
 	/**
