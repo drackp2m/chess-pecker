@@ -15,6 +15,10 @@
 		height: 100%;
 	}
 
+	&.upside-down svg {
+		rotate: 180deg;
+	}
+
 	// The outline is the artwork's own edge, stroked underneath the fill so only its outer
 	// half shows, instead of a silhouette padded out with shadows.
 	path {

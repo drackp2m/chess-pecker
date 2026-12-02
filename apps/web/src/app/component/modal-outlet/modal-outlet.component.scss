@@ -35,6 +35,17 @@
 		}
 	}
 
+	&.upside-down .wrapper {
+		position: absolute;
+		inset: 0 0 auto;
+
+		.container {
+			top: auto;
+			bottom: 0;
+			rotate: 180deg;
+		}
+	}
+
 	// Fully closed: hide the (transparent) overlay so it stops catching pointer events.
 	&[data-state='closed'] {
 		visibility: hidden;

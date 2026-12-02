@@ -13,7 +13,7 @@ import {
 
 import { ButtonDirective } from '@app/directive/button.directive';
 import { Modal } from '@app/model/modal.model';
-import { ModalStore } from '@app/store/modal.store';
+import { ModalOptions, ModalStore } from '@app/store/modal.store';
 import { Async } from '@app/util/async';
 
 @Component({
@@ -35,6 +35,7 @@ export class ModalOutletComponent implements AfterViewInit {
 	readonly modalState = signal<'hidden' | 'transitioning' | 'visible'>('hidden');
 	readonly title = signal('');
 	readonly isInTransition = signal(false);
+	readonly isUpsideDown = signal(false);
 
 	// Single source of truth for the template: one enumerated state (reflected as
 	// `data-state`) drives every CSS transition, instead of stacking booleans.
@@ -60,8 +61,12 @@ export class ModalOutletComponent implements AfterViewInit {
 		return this.modalContent();
 	}
 
-	async open<T>(component: Type<Modal<T>>): Promise<ComponentRef<Modal<T>>> {
+	async open<T>(
+		component: Type<Modal<T>>,
+		options: ModalOptions = {},
+	): Promise<ComponentRef<Modal<T>>> {
 		this.modalState.set('transitioning');
+		this.isUpsideDown.set(options.isUpsideDown ?? false);
 
 		await Async.waitForFrames();
 

@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
 import { ChessBoardComponent } from '@app/component/chess-board/chess-board.component';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
@@ -11,6 +12,9 @@ import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-chec
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { MatchAnalysisComponent } from '@app/page/match/component/match-analysis/match-analysis.component';
+import { ResignMatchModalComponent } from '@app/page/match/component/resign-match-modal/resign-match-modal.component';
+import { EngineOpponent } from '@app/page/match/service/engine-opponent';
+import { MATCH_OPPONENT } from '@app/page/match/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/match/service/match-persistence.service';
 import { PositionAnalysisService } from '@app/page/match/service/position-analysis.service';
 import { STOCKFISH_ELO_LEVELS } from '@app/page/match/service/stockfish-opponent.service';
@@ -18,6 +22,7 @@ import type { StockfishElo } from '@app/page/match/service/stockfish-opponent.se
 import { MatchStore } from '@app/page/match/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
+import { ModalStore } from '@app/store/modal.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 
 @Component({
@@ -35,6 +40,7 @@ import { PageLoadStore } from '@app/store/page-load.store';
 	],
 	providers: [
 		provideI18nScope('match'),
+		{ provide: MATCH_OPPONENT, useClass: EngineOpponent },
 		MatchStore,
 		MatchPersistenceService,
 		PositionAnalysisService,
@@ -50,6 +56,7 @@ export class MatchPage implements OnInit {
 
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly pageLoad = inject(PageLoadStore);
+	private readonly modalStore = inject(ModalStore);
 
 	readonly fenDraft = signal('');
 
@@ -103,6 +110,23 @@ export class MatchPage implements OnInit {
 		if (this.store.loadPosition(this.fenDraft().trim())) {
 			this.fenDraft.set('');
 		}
+	}
+
+	async resign(): Promise<void> {
+		const side = this.store.isFaceToFace ? this.store.livePosition().turn : 'player';
+		const modal = await this.modalStore.open(ResignMatchModalComponent, {
+			isUpsideDown: side === this.store.upsideDownColor(),
+		});
+
+		modal.setInput('side', side);
+
+		if (await firstValueFrom(modal.instance.onClose$)) {
+			this.store.resign();
+		}
+	}
+
+	offerDraw(): void {
+		void this.store.offerDraw();
 	}
 
 	updateFenDraft(event: Event): void {
