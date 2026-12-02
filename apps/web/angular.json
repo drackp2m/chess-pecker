@@ -108,7 +108,10 @@
 						"ssl": true,
 						"sslCert": "../../.cert/cert.pem",
 						"sslKey": "../../.cert/key.pem",
-						"allowedHosts": ["marcbook-air.local", "localhost"]
+						"allowedHosts": ["marcbook-air.local", "localhost"],
+						"prebundle": {
+							"exclude": ["@chesspecker/api-definitions"]
+						}
 					},
 					"configurations": {
 						"production": {
