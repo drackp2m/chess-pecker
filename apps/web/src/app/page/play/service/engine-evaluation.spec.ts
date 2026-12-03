@@ -1,7 +1,7 @@
+import { ChessFen } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import { readEvaluation } from '@app/page/play/service/engine-evaluation';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 

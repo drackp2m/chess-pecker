@@ -1,6 +1,6 @@
 import { InjectionToken } from '@angular/core';
+import { ChessMoveRecord, ChessPosition, PieceColor } from '@chesspecker/chess';
 
-import { ChessMoveRecord, ChessPosition, PieceColor } from '@app/definition/chess.type';
 import { GameKind, MatchSnapshot } from '@app/definition/match.type';
 
 export interface OpponentTurn {

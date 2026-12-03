@@ -1,10 +1,14 @@
+import { ChessAttack } from './chess-attack';
+import { ChessBoard } from './chess-board';
+import { ChessCastling } from './chess-castling';
+import { ChessSquare } from './chess-square';
 import {
 	DIAGONAL_VECTORS,
 	KNIGHT_VECTORS,
 	PROMOTION_PIECES,
 	QUEEN_VECTORS,
 	STRAIGHT_VECTORS,
-} from '@app/definition/chess.constant';
+} from './chess.constant';
 import {
 	ChessMove,
 	ChessPosition,
@@ -13,11 +17,7 @@ import {
 	Piece,
 	PieceColor,
 	Square,
-} from '@app/definition/chess.type';
-import { ChessAttack } from '@app/util/chess/chess-attack';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessCastling } from '@app/util/chess/chess-castling';
-import { ChessSquare } from '@app/util/chess/chess-square';
+} from './chess.type';
 
 type Vectors = readonly (readonly [number, number])[];
 

@@ -1,6 +1,4 @@
 import { InjectionToken, Signal } from '@angular/core';
-
-import { BoardTransition } from '@app/definition/board-animation.type';
 import {
 	ChessMove,
 	ChessMoveRecord,
@@ -8,7 +6,9 @@ import {
 	PieceColor,
 	PromotionPieceType,
 	Square,
-} from '@app/definition/chess.type';
+} from '@chesspecker/chess';
+
+import { BoardTransition } from '@app/definition/board-animation.type';
 
 export interface PendingPromotion {
 	readonly from: Square;

@@ -1,7 +1,7 @@
 import type { PuzzleAttemptClosure, PuzzleAttemptKind } from '@chesspecker/api-definitions';
+import { PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
-import { PieceColor } from '@app/definition/chess.type';
 import { FreePlayRun, PuzzleClosure, PuzzleEvent } from '@app/definition/puzzle.type';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 

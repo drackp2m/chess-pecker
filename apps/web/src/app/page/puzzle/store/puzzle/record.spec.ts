@@ -1,10 +1,8 @@
+import { ChessFen, ChessMove, ChessNotation } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { ChessMove } from '@app/definition/chess.type';
 import { PuzzleClosure } from '@app/definition/puzzle.type';
 import { HINT, RecordState, append, blankRecord } from '@app/page/puzzle/store/puzzle/record';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 const FEN = '5r2/pp6/2p3k1/2R1p2n/8/1BP5/Pr4PP/5R1K w - - 0 27';
 

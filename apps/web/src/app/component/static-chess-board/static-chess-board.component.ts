@@ -1,12 +1,9 @@
 import { Component, computed, input } from '@angular/core';
+import { ChessFen, ChessNotation, ChessSquare, SQUARE_COUNT } from '@chesspecker/chess';
+import type { ChessMove, ChessPosition, Piece, PieceColor } from '@chesspecker/chess';
 
 import { indexAtOrder } from '@app/component/chess-board/board-geometry';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
-import { SQUARE_COUNT } from '@app/definition/chess.constant';
-import type { ChessMove, ChessPosition, Piece, PieceColor } from '@app/definition/chess.type';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
-import { ChessSquare } from '@app/util/chess/chess-square';
 
 interface StaticSquare {
 	readonly piece: Piece | undefined;

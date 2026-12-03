@@ -1,5 +1,4 @@
-import { PIECE_VALUE } from '@app/definition/chess.constant';
-import { ChessPosition, PieceColor } from '@app/definition/chess.type';
+import { ChessPosition, PIECE_VALUE, PieceColor } from '@chesspecker/chess';
 
 const EVEN_DRAW_MIN_PLIES = 60;
 

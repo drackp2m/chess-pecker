@@ -1,4 +1,7 @@
-import { BOARD_SIZE } from '@app/definition/chess.constant';
+import { ChessCastling } from './chess-castling';
+import { ChessFen } from './chess-fen';
+import { ChessSquare } from './chess-square';
+import { BOARD_SIZE } from './chess.constant';
 import {
 	CastlingRights,
 	CastlingSide,
@@ -6,10 +9,7 @@ import {
 	ChessPosition,
 	Piece,
 	Square,
-} from '@app/definition/chess.type';
-import { ChessCastling } from '@app/util/chess/chess-castling';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessSquare } from '@app/util/chess/chess-square';
+} from './chess.type';
 
 /** A piece together with the square it stands on. */
 interface PlacedPiece {

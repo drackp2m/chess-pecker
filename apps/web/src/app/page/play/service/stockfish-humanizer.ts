@@ -1,6 +1,5 @@
-import type { ChessPosition } from '@app/definition/chess.type';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
+import { ChessMoveGenerator, ChessNotation } from '@chesspecker/chess';
+import type { ChessPosition } from '@chesspecker/chess';
 
 export const NATIVE_ELO_FLOOR = 1320;
 

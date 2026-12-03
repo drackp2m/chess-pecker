@@ -1,11 +1,11 @@
+import { ChessSquare } from './chess-square';
 import {
 	DIAGONAL_VECTORS,
 	KNIGHT_VECTORS,
 	QUEEN_VECTORS,
 	STRAIGHT_VECTORS,
-} from '@app/definition/chess.constant';
-import { Piece, PieceColor } from '@app/definition/chess.type';
-import { ChessSquare } from '@app/util/chess/chess-square';
+} from './chess.constant';
+import { Piece, PieceColor } from './chess.type';
 
 type Board = readonly (Piece | undefined)[];
 

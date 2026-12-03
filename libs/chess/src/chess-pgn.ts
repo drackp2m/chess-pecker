@@ -1,0 +1,208 @@
+import { ChessBoard } from './chess-board';
+import { ChessFen } from './chess-fen';
+import { ChessNotation } from './chess-notation';
+import { INITIAL_FEN } from './chess.constant';
+import { ChessMoveRecord, ChessPosition, PgnEntry, PgnHeaders, PgnResult } from './chess.type';
+
+const SKIPPED: readonly RegExp[] = [
+	/\s+/y,
+	/\{[^}]*\}?/y,
+	/[;%][^\n]*/y,
+	/\$\d+|[!?]+/y,
+	/\d+(?:\.+|(?=[\s(){};]|$))/y,
+];
+const HEADER = /\[\s*(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]/y;
+const RESULT = /(?:1-0|0-1|1\/2-1\/2|\*)(?=[\s(){}[\];]|$)/y;
+const SYMBOL = /[^\s(){}[\];]+|[\s\S]/y;
+const RESULTS: readonly string[] = ['1-0', '0-1', '1/2-1/2', '*'];
+
+type PgnToken =
+	| { readonly kind: 'header'; readonly name: string; readonly value: string }
+	| { readonly kind: 'open' }
+	| { readonly kind: 'close' }
+	| { readonly kind: 'result'; readonly value: PgnResult }
+	| { readonly kind: 'symbol'; readonly value: string };
+
+interface PgnRead {
+	readonly token: PgnToken | undefined;
+	readonly length: number;
+}
+
+interface PgnDraft {
+	readonly headers: Record<string, string>;
+	readonly moves: string[];
+	result: PgnResult | undefined;
+	depth: number;
+}
+
+interface PgnPlay {
+	readonly moves: ChessMoveRecord[];
+	readonly illegal: string | undefined;
+}
+
+export abstract class ChessPgn {
+	static read(pgn: string): PgnEntry[] {
+		const drafts: PgnDraft[] = [];
+		let draft = this.emptyDraft();
+
+		for (const token of this.tokenize(pgn)) {
+			if ('header' === token.kind && 0 < draft.moves.length) {
+				drafts.push(draft);
+				draft = this.emptyDraft();
+			}
+
+			this.absorb(draft, token);
+
+			if (undefined !== draft.result) {
+				drafts.push(draft);
+				draft = this.emptyDraft();
+			}
+		}
+
+		if (0 < draft.moves.length || 0 < Object.keys(draft.headers).length) {
+			drafts.push(draft);
+		}
+
+		return drafts.map((finished) => this.resolve(finished));
+	}
+
+	private static emptyDraft(): PgnDraft {
+		return {
+			headers: Object.create(null) as Record<string, string>,
+			moves: [],
+			result: undefined,
+			depth: 0,
+		};
+	}
+
+	private static *tokenize(pgn: string): Generator<PgnToken> {
+		let index = 0;
+
+		while (index < pgn.length) {
+			const read = this.readToken(pgn, index);
+
+			index += read.length;
+
+			if (undefined !== read.token) {
+				yield read.token;
+			}
+		}
+	}
+
+	private static readToken(pgn: string, index: number): PgnRead {
+		for (const pattern of SKIPPED) {
+			const skipped = this.match(pattern, pgn, index);
+
+			if (undefined !== skipped) {
+				return { token: undefined, length: skipped[0].length };
+			}
+		}
+
+		const header = this.match(HEADER, pgn, index);
+
+		if (undefined !== header) {
+			const value = (header[2] ?? '').replace(/\\(["\\])/g, '$1');
+
+			return { token: { kind: 'header', name: header[1] ?? '', value }, length: header[0].length };
+		}
+
+		return this.readMovetext(pgn, index);
+	}
+
+	private static readMovetext(pgn: string, index: number): PgnRead {
+		const char = pgn.charAt(index);
+
+		if ('(' === char) {
+			return { token: { kind: 'open' }, length: 1 };
+		}
+
+		if (')' === char) {
+			return { token: { kind: 'close' }, length: 1 };
+		}
+
+		const result = this.match(RESULT, pgn, index);
+
+		if (undefined !== result) {
+			return { token: { kind: 'result', value: result[0] as PgnResult }, length: result[0].length };
+		}
+
+		const symbol = this.match(SYMBOL, pgn, index)?.[0] ?? char;
+
+		return { token: { kind: 'symbol', value: symbol }, length: symbol.length };
+	}
+
+	private static match(pattern: RegExp, text: string, index: number): RegExpExecArray | undefined {
+		pattern.lastIndex = index;
+
+		return pattern.exec(text) ?? undefined;
+	}
+
+	private static absorb(draft: PgnDraft, token: PgnToken): void {
+		if ('header' === token.kind) {
+			draft.headers[token.name] = token.value;
+		} else if ('open' === token.kind) {
+			draft.depth += 1;
+		} else if ('close' === token.kind) {
+			draft.depth = Math.max(0, draft.depth - 1);
+		} else if (0 === draft.depth && 'result' === token.kind) {
+			draft.result = token.value;
+		} else if (0 === draft.depth && 'symbol' === token.kind) {
+			draft.moves.push(token.value);
+		}
+	}
+
+	private static resolve(draft: PgnDraft): PgnEntry {
+		const headers: PgnHeaders = { ...draft.headers };
+		const fen = headers['FEN'] ?? INITIAL_FEN;
+
+		if (!ChessFen.isValid(fen)) {
+			return { kind: 'failure', headers, reason: 'invalid-fen', token: fen };
+		}
+
+		const start = ChessFen.parse(fen);
+		const { moves, illegal } = this.play(start, draft.moves);
+
+		if (undefined !== illegal) {
+			return { kind: 'failure', headers, reason: 'illegal-move', token: illegal };
+		}
+
+		return {
+			kind: 'game',
+			headers,
+			startFen: ChessFen.serialize(start),
+			moves,
+			result: draft.result ?? this.headerResult(headers),
+		};
+	}
+
+	private static play(start: ChessPosition, notations: readonly string[]): PgnPlay {
+		const moves: ChessMoveRecord[] = [];
+		let position = start;
+		let illegal: string | undefined;
+
+		for (const notation of notations) {
+			const move = ChessNotation.parse(position, notation);
+
+			if (undefined === move) {
+				illegal = notation;
+
+				break;
+			}
+
+			moves.push({
+				...move,
+				san: ChessNotation.describe(position, move),
+				fullmoveNumber: position.fullmoveNumber,
+			});
+			position = ChessBoard.apply(position, move);
+		}
+
+		return { moves, illegal };
+	}
+
+	private static headerResult(headers: PgnHeaders): PgnResult {
+		const result = headers['Result'];
+
+		return undefined !== result && RESULTS.includes(result) ? (result as PgnResult) : '*';
+	}
+}

@@ -1,6 +1,4 @@
-import { ChessMove, ChessPosition } from '@app/definition/chess.type';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
+import { ChessFen, ChessMove, ChessNotation, ChessPosition } from '@chesspecker/chess';
 
 export const STOCKFISH_URL = '/stockfish/stockfish-18-lite-single.js';
 

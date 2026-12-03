@@ -1,4 +1,4 @@
-import { ChessPosition } from '@app/definition/chess.type';
+import { ChessPosition } from '@chesspecker/chess';
 
 const INFO_PATTERN = /^info depth (\d+) .*?\bscore (cp|mate) (-?\d+)(?!\d| (?:lower|upper)bound)/;
 

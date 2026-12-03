@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, ChessPosition, PieceColor } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createBoardPlayback } from '@app/component/chess-board/board-playback';
@@ -10,7 +11,6 @@ import {
 	BoardTransitionKind,
 	MoveAnimation,
 } from '@app/definition/board-animation.type';
-import { ChessPosition, PieceColor } from '@app/definition/chess.type';
 import {
 	DEFAULT_MOVE_SPEED,
 	MoveSpeed,
@@ -19,7 +19,6 @@ import {
 } from '@app/definition/move-speed.type';
 import { MoveSound } from '@app/definition/sound.type';
 import { SoundService } from '@app/service/sound.service';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 /** The board an en passant retreat leaves behind: nothing else ever holds it. */
 const INTERMEDIATE = ChessFen.parse('4k3/8/3p4/4P3/8/8/8/4K3 w - - 0 2');

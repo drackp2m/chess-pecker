@@ -1,8 +1,8 @@
+import { ChessFen } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import { Puzzle } from '@app/definition/puzzle.type';
 import { foldFreePlayRun, foldOrBlank, foldRecord } from '@app/page/puzzle/store/puzzle/replay';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 const FEN = '5r2/pp6/2p3k1/2R1p2n/8/1BP5/Pr4PP/5R1K w - - 0 27';
 

@@ -1,8 +1,15 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
+import {
+	ChessBoard,
+	ChessMove,
+	ChessNotation,
+	ChessPosition,
+	PromotionPieceType,
+	Square,
+} from '@chesspecker/chess';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { BoardPresenter } from '@app/definition/board-presenter.interface';
-import { ChessMove, ChessPosition, PromotionPieceType, Square } from '@app/definition/chess.type';
 import { MatchSnapshot } from '@app/definition/match.type';
 import { ANNOUNCE_DELAY, THINK_DELAY, scaleForSpeed } from '@app/definition/move-speed.type';
 import { I18n, i18nRef } from '@app/i18n';
@@ -18,8 +25,6 @@ import {
 } from '@app/page/play/store/match-state';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 import { ScheduledAction } from '@app/util/scheduled-action';
 
 @Injectable()

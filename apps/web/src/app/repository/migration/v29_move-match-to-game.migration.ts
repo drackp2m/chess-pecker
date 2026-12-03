@@ -1,15 +1,17 @@
+import {
+	ChessBoard,
+	ChessFen,
+	ChessMoveGenerator,
+	ChessNotation,
+	ChessPosition,
+} from '@chesspecker/chess';
 import { IDBPDatabase } from 'idb';
 
-import { ChessPosition } from '@app/definition/chess.type';
 import { GameResult, GameTermination } from '@app/definition/match.type';
 import { AppSchema, AppSchemaV28 } from '@app/repository/definition/app-schema.interface';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
 import { CURRENT_MATCH, MatchRow } from '@app/repository/definition/match-schema.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 type Color = MatchRow['playerColor'];
 

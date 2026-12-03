@@ -1,6 +1,6 @@
+import { ChessFen, ChessMove, ChessNotation } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { ChessMove } from '@app/definition/chess.type';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { foldRecord } from '@app/page/puzzle/store/puzzle/replay';
 import {
@@ -12,8 +12,6 @@ import {
 	restoreFreePlayPatch,
 } from '@app/page/puzzle/store/puzzle/session';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 /** Two white queens; both `Qg7#` and `Qf8#` mate the king on h8, the white king
  * on h6 covering g7 and h7 in either case. */

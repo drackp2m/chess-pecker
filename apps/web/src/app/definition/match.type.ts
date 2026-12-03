@@ -1,4 +1,4 @@
-import { DrawReason, MatchStatus, PieceColor } from '@app/definition/chess.type';
+import { DrawReason, MatchStatus, PieceColor } from '@chesspecker/chess';
 
 export type MatchOpponentModel = 'legacy' | 'stockfish';
 

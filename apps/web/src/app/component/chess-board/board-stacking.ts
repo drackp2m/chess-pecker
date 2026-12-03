@@ -1,4 +1,4 @@
-import { Piece, PieceColor, PieceType } from '@app/definition/chess.type';
+import { Piece, PieceColor, PieceType } from '@chesspecker/chess';
 
 /** Weakest to strongest, which is the order they are stacked in. */
 const BY_FORCE: readonly PieceType[] = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];

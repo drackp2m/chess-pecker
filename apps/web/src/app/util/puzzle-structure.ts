@@ -1,8 +1,11 @@
-import { ChessPosition, PieceType } from '@app/definition/chess.type';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
+import {
+	ChessBoard,
+	ChessFen,
+	ChessMoveGenerator,
+	ChessNotation,
+	ChessPosition,
+	PieceType,
+} from '@chesspecker/chess';
 
 export interface PuzzleStructure {
 	readonly playerMoves: number;

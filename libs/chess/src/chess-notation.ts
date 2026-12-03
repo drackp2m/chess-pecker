@@ -1,13 +1,7 @@
-import { PIECE_BY_LETTER, PIECE_LETTER } from '@app/definition/chess.constant';
-import {
-	ChessMove,
-	ChessPosition,
-	PieceType,
-	PromotionPieceType,
-	Square,
-} from '@app/definition/chess.type';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
+import { ChessBoard } from './chess-board';
+import { ChessMoveGenerator } from './chess-move-generator';
+import { PIECE_BY_LETTER, PIECE_LETTER } from './chess.constant';
+import { ChessMove, ChessPosition, PieceType, PromotionPieceType, Square } from './chess.type';
 
 const SAN_PATTERN = /^([KQRBN])?([a-h])?([1-8])?x?([a-h][1-8])(?:=?([QRBN]))?$/;
 const LONG_PATTERN = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;

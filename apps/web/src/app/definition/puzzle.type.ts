@@ -1,4 +1,4 @@
-import { ChessMoveRecord, PieceColor } from '@app/definition/chess.type';
+import { ChessMoveRecord, PieceColor } from '@chesspecker/chess';
 
 /**
  * One exercise in the Lichess puzzle-database shape: `fen` is the position before the

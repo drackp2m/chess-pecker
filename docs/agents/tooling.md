@@ -23,17 +23,19 @@ Work is committed directly to `dev`; `main` is only updated via PR from `dev` (`
 
 ## CI
 
-`.github/workflows/ci.yml` on **PRs to `main`**: `lint` (definitions typecheck, `test:tools`, `i18n:check`, then ESLint/Stylelint/Prettier), `web` (production build, then Vitest), `api` (typecheck, unit, integration, `nest build`). The compile gate goes before the suites in both, and `pnpm test:lock <package>` right after it, so a tampered test file fails before the suite runs. The `api` job runs a `services: postgres` standing in for `chesspecker-db`, with the full env block declared on the integration step. `.github/workflows/deploy.yml` on **push to `main`** does no checking: semantic-release → build → Pages.
+`.github/workflows/ci.yml` on **PRs to `main`**: `lint` (definitions typecheck, `test:tools`, `i18n:check`, then ESLint/Stylelint/Prettier), `web` (production build, then Vitest), `chess` (typecheck, then Vitest), `api` (both libs built, typecheck, unit, integration, `nest build`). The compile gate goes before the suites in both, and `pnpm test:lock <package>` right after it, so a tampered test file fails before the suite runs. The `api` job runs a `services: postgres` standing in for `chesspecker-db`, with the full env block declared on the integration step. `.github/workflows/deploy.yml` on **push to `main`** does no checking: semantic-release → build → Pages.
 
 Every job writes a step summary through `tools/scripts/*/summary.mjs` (log parsers, no-ops locally, never fail a job).
 
 ## Hooks
 
-Husky's `pre-commit` covers the same ground in order: `pnpm:match`, `lint-staged` (auto-fixes per staged file), `test:lock` (after `lint-staged`, so a formatting fix is already in the file when it is hashed, and ahead of every suite, as in CI), `test:tools` (necessarily before `i18n:check --fix`, which rewrites `params.ts` with the very code those suites cover), `i18n:check --fix`, then the two compile gates (API `typecheck`, web `typecheck`) and only then the suites — API `test` + `test:integration`, web `test`. It needs `chesspecker-db` up.
+Husky's `pre-commit` covers the same ground in order: `pnpm:match`, `lint-staged` (auto-fixes per staged file), `test:lock` (after `lint-staged`, so a formatting fix is already in the file when it is hashed, and ahead of every suite, as in CI), `test:tools` (necessarily before `i18n:check --fix`, which rewrites `params.ts` with the very code those suites cover), `i18n:check --fix`, then the compile gates (API `typecheck`, web `typecheck`, chess `typecheck`) and only then the suites — chess `test`, API `test` + `test:integration`, web `test`. It needs `chesspecker-db` up.
 
 ## TypeScript config
 
-Strict baseline in the root `tsconfig.base.json`, extended by every package. A package that cannot meet the baseline relaxes the specific flag with a TODO — never by dropping the `extends`. `libs/api-definitions` is compiled with `skipLibCheck` off (the `lint` job runs that typecheck).
+Strict baseline in the root `tsconfig.base.json`, extended by every package. A package that cannot meet the baseline relaxes the specific flag with a TODO — never by dropping the `extends`. `libs/api-definitions` is compiled with `skipLibCheck` off (the `lint` job runs that typecheck); `libs/chess` keeps the baseline's, because its specs pull in Vitest's declarations.
+
+Both libs are wired the same way: the web compiles them from source through a `paths` entry in `apps/web/tsconfig.json`, and the API runs their CommonJS build in `dist`, which its scripts produce first with `build:libs`. A new lib needs that entry, `build:libs`, its `package.json` copied in the `deps` stage of the `Dockerfile`, and its `node_modules`/`dist` in `.prettierignore`.
 
 TypeScript 6 no longer auto-includes `@types/*`, so each tsconfig declares `types` explicitly or globals like `expect`/`it` go missing: web splits `tsconfig.app.json` (`[]`) / `tsconfig.spec.json` (`["vitest/globals"]`), api splits `tsconfig.json` (`["node", "vitest/globals"]`) / `tsconfig.build.json` (`["node"]`).
 

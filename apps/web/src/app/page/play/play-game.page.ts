@@ -1,10 +1,10 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
+import { PieceColor } from '@chesspecker/chess';
 import { firstValueFrom } from 'rxjs';
 
 import { ChessBoardComponent } from '@app/component/chess-board/chess-board.component';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
-import { PieceColor } from '@app/definition/chess.type';
 import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ButtonDirective } from '@app/directive/button.directive';

@@ -1,13 +1,15 @@
 import { Signal, computed, inject } from '@angular/core';
-import { StateSignals, signalStoreFeature, type, withComputed } from '@ngrx/signals';
-
 import {
+	ChessFen,
 	ChessMove,
+	ChessMoveGenerator,
 	ChessPosition,
 	MatchStatus,
 	PieceColor,
 	Square,
-} from '@app/definition/chess.type';
+} from '@chesspecker/chess';
+import { StateSignals, signalStoreFeature, type, withComputed } from '@ngrx/signals';
+
 import { Puzzle, PuzzleMove, PuzzleRecord } from '@app/definition/puzzle.type';
 import { Timeline } from '@app/definition/timeline.type';
 import {
@@ -28,8 +30,6 @@ import {
 } from '@app/page/puzzle/store/puzzle/session';
 import { projectTimeline } from '@app/page/puzzle/store/puzzle/timeline';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
 
 interface ScriptInput {
 	readonly positions: Signal<ChessPosition[]>;

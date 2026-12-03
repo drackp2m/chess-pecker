@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ChessMove, ChessPosition } from '@app/definition/chess.type';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
+import { ChessBoard } from './chess-board';
+import { ChessFen } from './chess-fen';
+import { ChessNotation } from './chess-notation';
+import { ChessMove, ChessPosition } from './chess.type';
 
 function requireMove(position: ChessPosition, notation: string): ChessMove {
 	const move = ChessNotation.parse(position, notation);

@@ -8,6 +8,7 @@ import {
 	signal,
 	untracked,
 } from '@angular/core';
+import { ChessPosition, Piece, PieceColor, Square } from '@chesspecker/chess';
 
 import { slideOffset } from '@app/component/chess-board/board-geometry';
 import { PieceSlide } from '@app/component/chess-piece/chess-piece.component';
@@ -17,7 +18,6 @@ import {
 	MoveAnimation,
 	shouldAnimate,
 } from '@app/definition/board-animation.type';
-import { ChessPosition, Piece, PieceColor, Square } from '@app/definition/chess.type';
 import {
 	MoveSpeed,
 	REPLAY_DELAY,

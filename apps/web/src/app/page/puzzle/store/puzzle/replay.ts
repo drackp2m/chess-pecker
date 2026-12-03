@@ -1,4 +1,5 @@
-import { ChessPosition, PieceColor } from '@app/definition/chess.type';
+import { ChessBoard, ChessFen, ChessNotation, ChessPosition, PieceColor } from '@chesspecker/chess';
+
 import { Puzzle, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
 import { HINT, RESTART } from '@app/page/puzzle/store/puzzle/record';
 import {
@@ -9,9 +10,6 @@ import {
 	findDeviation,
 	toRecord,
 } from '@app/page/puzzle/store/puzzle/session';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 export interface FreePlayFold extends LineState {
 	readonly anchor: FreePlayAnchor;

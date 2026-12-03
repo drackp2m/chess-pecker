@@ -1,10 +1,4 @@
-import {
-	CastlingRights,
-	ChessFile,
-	ChessRank,
-	PieceType,
-	PromotionPieceType,
-} from '@app/definition/chess.type';
+import { CastlingRights, ChessFile, ChessRank, PieceType, PromotionPieceType } from './chess.type';
 
 export const BOARD_SIZE = 8;
 

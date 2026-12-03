@@ -28,6 +28,8 @@
 /tools/scripts/i18n/translate/bench-runs
 /libs/api-definitions/node_modules
 /libs/api-definitions/dist
+/libs/chess/node_modules
+/libs/chess/dist
 Dockerfile
 # Read by transloco-ulid as data: Prettier would turn two group patterns in one heading
 # ("## A_*, B_*") into emphasis ("## A__, B__"), and the keys would lose their context.

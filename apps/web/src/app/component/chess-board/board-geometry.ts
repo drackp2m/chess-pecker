@@ -1,6 +1,12 @@
-import { BOARD_SIZE, FILES, SQUARE_COUNT } from '@app/definition/chess.constant';
-import { PieceColor, PromotionPieceType, Square } from '@app/definition/chess.type';
-import { ChessSquare } from '@app/util/chess/chess-square';
+import {
+	BOARD_SIZE,
+	ChessSquare,
+	FILES,
+	PieceColor,
+	PromotionPieceType,
+	SQUARE_COUNT,
+	Square,
+} from '@chesspecker/chess';
 
 /** Pointer distance, in pixels, before a press is treated as a drag and not a click. */
 export const DRAG_THRESHOLD = 6;

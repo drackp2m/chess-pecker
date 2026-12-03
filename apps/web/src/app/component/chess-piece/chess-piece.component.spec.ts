@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { PieceColor, PieceType } from '@chesspecker/chess';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ChessPieceComponent, PieceSlide } from '@app/component/chess-piece/chess-piece.component';
-import { PieceColor, PieceType } from '@app/definition/chess.type';
 import { MoveSpeed, SLIDE_DURATION, scaleForSpeed } from '@app/definition/move-speed.type';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 

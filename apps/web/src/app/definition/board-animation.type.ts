@@ -1,4 +1,5 @@
-import { ChessPosition, Piece, Square } from '@app/definition/chess.type';
+import { ChessPosition, Piece, Square } from '@chesspecker/chess';
+
 import { MoveSound } from '@app/definition/sound.type';
 import { I18n } from '@app/i18n';
 

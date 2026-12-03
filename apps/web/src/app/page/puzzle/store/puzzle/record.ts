@@ -1,6 +1,6 @@
-import { ChessMove } from '@app/definition/chess.type';
+import { ChessMove, ChessNotation } from '@chesspecker/chess';
+
 import { PuzzleClosure, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 /** What a restart looks like in the record, wherever the board was when it happened. */
 export const RESTART = 0;

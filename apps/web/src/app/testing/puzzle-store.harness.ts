@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, ChessNotation, Square } from '@chesspecker/chess';
 import { vi } from 'vitest';
 
-import { Square } from '@app/definition/chess.type';
 import { DEFAULT_MOVE_SPEED, MoveSpeed } from '@app/definition/move-speed.type';
 import {
 	HINT_DELAY_MS,
@@ -17,8 +17,6 @@ import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { GetLastPuzzleSetUseCase } from '@app/use-case/get-last-puzzle-set.use-case';
 import { ImportPuzzleSetUseCase } from '@app/use-case/import-puzzle-set.use-case';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 export const HEADER = 'PuzzleId,FEN,Moves,Rating,Popularity,NbPlays,Themes,GameUrl,SelectedFor';
 export const MATE_IN_3 =

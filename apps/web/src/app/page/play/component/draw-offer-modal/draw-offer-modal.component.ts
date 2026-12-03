@@ -1,6 +1,6 @@
 import { Component, inject, input } from '@angular/core';
+import { PieceColor } from '@chesspecker/chess';
 
-import { PieceColor } from '@app/definition/chess.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
 import { Modal } from '@app/model/modal.model';
