@@ -24,7 +24,7 @@ export class CountUnsavedWorkUseCase {
 		training: () => this.countTraining(),
 		bookmark: () => this.countBookmarks(),
 		accountSetting: () => this.countAccountSettings(),
-		game: () => this.gameRepository.count('game'),
+		game: () => this.countGames(),
 		library: () => this.localDataRepository.count('puzzleSet'),
 	};
 
@@ -40,6 +40,15 @@ export class CountUnsavedWorkUseCase {
 
 	private async countTraining(): Promise<number> {
 		const { pending, rejected } = sumUnsaved(await this.localDataRepository.countUnsavedByEntity());
+
+		return pending + rejected;
+	}
+
+	private async countGames(): Promise<number> {
+		const [pending, rejected] = await Promise.all([
+			this.gameRepository.countBy('game', 'pendingSince'),
+			this.gameRepository.countBy('game', 'rejectedAt'),
+		]);
 
 		return pending + rejected;
 	}

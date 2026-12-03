@@ -24,6 +24,7 @@ function snapshot(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 	return {
 		uuid: 'game-1',
 		startFen: INITIAL,
+		record: ['e2e4', 'e7e5'],
 		moves: ['e2e4', 'e7e5'],
 		playerColor: 'white',
 		opponentModel: 'stockfish',
@@ -43,6 +44,7 @@ describe('gameOf', () => {
 			createdAt: CREATED,
 			updatedAt: UPDATED,
 			startFen: INITIAL,
+			record: ['e2e4', 'e7e5'],
 			moves: ['e2e4', 'e7e5'],
 			status: 'playing',
 			result: null,

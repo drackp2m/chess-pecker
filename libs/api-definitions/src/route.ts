@@ -8,6 +8,7 @@ import type {
 	SendFriendRequest,
 	UserBlock,
 } from './friendship';
+import type { GetSyncGamesRequest, PushGamesRequest, PushGamesResult, SyncGame } from './game';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
@@ -166,11 +167,14 @@ export interface SyncGetRoutes {
 		query: GetSyncTrainingTreeRequest;
 		response: SyncTrainingTree;
 	};
+	'/game': { query: GetSyncGamesRequest; response: readonly SyncGame[] };
+	'/game/:uuid': { path: { uuid: string }; response: SyncGame };
 }
 
 export interface SyncPostRoutes {
 	/** A training's whole tree. Idempotent through `clientRef`. */
 	'/training': { params: PushTrainingRequest; response: PushTrainingResult };
+	'/game': { params: PushGamesRequest; response: PushGamesResult };
 }
 
 export interface TrainingGetRoutes {

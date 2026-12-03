@@ -12,7 +12,7 @@ import {
 } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SyncDiscard } from '@app/definition/sync-discard.type';
+import { SyncDiscard, TrainingDiscard } from '@app/definition/sync-discard.type';
 import {
 	TrainingCycleRow,
 	TrainingRow,
@@ -36,9 +36,9 @@ const SYNCED = new Date('2026-11-20T09:05:00.000Z');
 
 const CLASH: SyncClash = { entity: 'attempt', clientRef: 'local-attempt' };
 
-const DISCARD: SyncDiscard = { trainingUuid: TRAINING, startedAt: CREATED };
+const DISCARD: TrainingDiscard = { trainingUuid: TRAINING, startedAt: CREATED };
 
-const RIVAL: SyncDiscard = { trainingUuid: 'local-training', startedAt: CREATED };
+const RIVAL: TrainingDiscard = { trainingUuid: 'local-training', startedAt: CREATED };
 
 function uploaded(): TrainingRow {
 	return {

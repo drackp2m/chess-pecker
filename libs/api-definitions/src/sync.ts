@@ -239,6 +239,7 @@ export interface SyncSummary {
 	 * without asking, and this is what tells it whether that copy has fallen behind.
 	 */
 	readonly shares: SyncEntitySummary;
+	readonly games: SyncEntitySummary;
 }
 
 export interface SyncCatalogSummary {

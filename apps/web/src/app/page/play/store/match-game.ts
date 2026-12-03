@@ -1,19 +1,21 @@
+import { RECORDED_GAME_KINDS } from '@chesspecker/api-definitions';
 import { ChessFen, PieceColor } from '@chesspecker/chess';
 
 import {
-	GameKind,
 	GameResult,
 	GameTermination,
 	MatchPhase,
 	MatchSnapshot,
+	StoredGameKind,
 } from '@app/definition/match.type';
+import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
 
 type MatchEnding = Exclude<MatchPhase, 'playing'>;
 
 export interface GameIdentity {
 	readonly uuid: string;
-	readonly kind: GameKind;
+	readonly kind: StoredGameKind;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;
 }
@@ -28,7 +30,7 @@ const TERMINATION: Readonly<Record<MatchEnding, GameTermination>> = {
 	agreed: 'agreement',
 };
 
-const ENDING: Readonly<Record<GameTermination, MatchEnding>> = {
+const ENDING: Readonly<Partial<Record<GameTermination, MatchEnding>>> = {
 	checkmate: 'checkmate',
 	stalemate: 'stalemate',
 	'insufficient-material': 'insufficient-material',
@@ -45,6 +47,7 @@ export function gameOf(snapshot: MatchSnapshot, identity: GameIdentity): GameRow
 		...identity,
 		...outcomeOf(snapshot, identity.kind),
 		startFen: snapshot.startFen,
+		...(RECORDED_GAME_KINDS.includes(identity.kind) ? { record: snapshot.record } : {}),
 		moves: snapshot.moves,
 		playerColor: snapshot.playerColor,
 		orientation: snapshot.orientation,
@@ -58,17 +61,22 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 	return {
 		uuid: game.uuid,
 		startFen: game.startFen,
+		record: game.record ?? game.moves,
 		moves: game.moves,
 		playerColor: game.playerColor,
-		opponentModel: game.opponentModel,
-		stockfishElo: game.stockfishElo,
+		opponentModel: game.opponentModel ?? 'legacy',
+		stockfishElo: game.stockfishElo ?? DEFAULT_ELO,
 		showAnalysis: game.showAnalysis,
 		orientation: game.orientation,
-		status: 'playing' === game.status ? 'playing' : ENDING[game.termination],
+		status: endingOf(game),
 	};
 }
 
-function outcomeOf(snapshot: MatchSnapshot, kind: GameKind): GameOutcome {
+function endingOf(game: GameRow): MatchPhase {
+	return null === game.termination ? 'playing' : (ENDING[game.termination] ?? 'playing');
+}
+
+function outcomeOf(snapshot: MatchSnapshot, kind: StoredGameKind): GameOutcome {
 	const { status } = snapshot;
 
 	if ('playing' === status) {
@@ -82,7 +90,7 @@ function outcomeOf(snapshot: MatchSnapshot, kind: GameKind): GameOutcome {
 
 function resultOf(
 	snapshot: MatchSnapshot,
-	kind: GameKind,
+	kind: StoredGameKind,
 	termination: GameTermination,
 ): GameResult {
 	switch (termination) {

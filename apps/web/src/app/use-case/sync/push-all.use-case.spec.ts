@@ -7,6 +7,7 @@ import { LocalDataRepository, NO_PENDING } from '@app/repository/local-data.repo
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { PushAllUseCase } from '@app/use-case/sync/push-all.use-case';
 import { PushBookmarksUseCase } from '@app/use-case/sync/push-bookmarks.use-case';
+import { GamePushReport, PushGamesUseCase } from '@app/use-case/sync/push-games.use-case';
 import { PushSettingsUseCase } from '@app/use-case/sync/push-settings.use-case';
 import { PushTrainingsUseCase, SyncPushReport } from '@app/use-case/sync/push-trainings.use-case';
 
@@ -17,7 +18,9 @@ const PUSHED: SyncPushReport = {
 	interrupted: false,
 };
 
-function configure(pushed: SyncPushReport = PUSHED) {
+const GAMES: GamePushReport = { confirmed: 2, rejected: 1, interrupted: false };
+
+function configure(pushed: SyncPushReport = PUSHED, pushedGames: GamePushReport = GAMES) {
 	const calls: string[] = [];
 	const record = (name: string) =>
 		vi.fn(() => {
@@ -33,12 +36,20 @@ function configure(pushed: SyncPushReport = PUSHED) {
 			return Promise.resolve(pushed);
 		}),
 	};
+	const games = {
+		execute: vi.fn(() => {
+			calls.push('games');
+
+			return Promise.resolve(pushedGames);
+		}),
+	};
 	const bookmarks = { execute: record('bookmarks') };
 	const settings = { execute: record('settings') };
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: PushTrainingsUseCase, useValue: trainings },
+			{ provide: PushGamesUseCase, useValue: games },
 			{ provide: PushBookmarksUseCase, useValue: bookmarks },
 			{ provide: PushSettingsUseCase, useValue: settings },
 			{ provide: ApiSdkService, useValue: { isOutdated } },
@@ -53,6 +64,7 @@ function configure(pushed: SyncPushReport = PUSHED) {
 		calls,
 		isOutdated,
 		trainings,
+		games,
 		bookmarks,
 		settings,
 		pushAll: TestBed.inject(PushAllUseCase),
@@ -105,7 +117,7 @@ describe('PushAllUseCase', () => {
 		});
 
 		await expect(pushAll.execute(() => undefined)).resolves.toBe('outdated');
-		expect(calls).toEqual(['trainings', 'bookmarks']);
+		expect(calls).toEqual(['trainings', 'games', 'bookmarks']);
 	});
 
 	it('still uploads the settings when the bookmarks could not go up', async () => {
@@ -115,7 +127,7 @@ describe('PushAllUseCase', () => {
 		bookmarks.execute.mockRejectedValueOnce(new Error('offline'));
 
 		await expect(pushAll.execute(() => undefined)).resolves.toBe('done');
-		expect(calls).toEqual(['trainings', 'settings']);
+		expect(calls).toEqual(['trainings', 'games', 'settings']);
 		expect(logged).toHaveBeenCalled();
 	});
 
@@ -130,7 +142,7 @@ describe('PushAllUseCase', () => {
 			reports.push(progress);
 		});
 
-		expect(reports.at(-1)).toMatchObject({ uploaded: 3, rejected: 1 });
+		expect(reports.at(-1)).toMatchObject({ uploaded: 5, rejected: 2 });
 	});
 
 	it('says the push was cut when the trainings could not all go up', async () => {
@@ -139,7 +151,38 @@ describe('PushAllUseCase', () => {
 		await expect(pushAll.execute(() => undefined)).resolves.toBe('cut');
 	});
 
-	it('uploads all three and reports what went up and what is still left', async () => {
+	it('says the push was cut when the games could not all go up', async () => {
+		const { pushAll } = configure(PUSHED, { ...GAMES, interrupted: true });
+
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('cut');
+	});
+
+	it('does not upload the games when the trainings met a newer model', async () => {
+		const { pushAll, isOutdated, trainings, games } = configure();
+
+		trainings.execute.mockImplementationOnce(() => {
+			isOutdated.set(true);
+
+			return Promise.resolve(PUSHED);
+		});
+
+		await pushAll.execute(() => undefined);
+
+		expect(games.execute).not.toHaveBeenCalled();
+	});
+
+	it('still uploads the bookmarks when the games could not go up', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { pushAll, games, calls } = configure();
+
+		games.execute.mockRejectedValueOnce(new Error('offline'));
+
+		await expect(pushAll.execute(() => undefined)).resolves.toBe('done');
+		expect(calls).toEqual(['trainings', 'bookmarks', 'settings']);
+		expect(logged).toHaveBeenCalledWith('Could not upload the games', expect.any(Error));
+	});
+
+	it('uploads all four and reports what went up and what is still left', async () => {
 		const { pushAll, calls } = configure();
 		const reports: Partial<SyncProgress>[] = [];
 
@@ -149,10 +192,10 @@ describe('PushAllUseCase', () => {
 			}),
 		).resolves.toBe('done');
 
-		expect(calls).toEqual(['trainings', 'bookmarks', 'settings']);
+		expect(calls).toEqual(['trainings', 'games', 'bookmarks', 'settings']);
 		expect(reports).toEqual([
 			{ phase: 'pushing' },
-			{ uploaded: 3, rejected: 1, pendingByEntity: NO_PENDING, pending: 0 },
+			{ uploaded: 5, rejected: 2, pendingByEntity: NO_PENDING, pending: 0 },
 		]);
 	});
 });

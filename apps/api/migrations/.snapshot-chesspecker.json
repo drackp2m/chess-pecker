@@ -201,6 +201,675 @@
       "comment": null
     },
     {
+      "name": "game",
+      "schema": "public",
+      "columns": {
+        "black_label": {
+          "name": "black_label",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "black_uuid": {
+          "name": "black_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "black_visibility": {
+          "name": "black_visibility",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "nobody",
+            "friends",
+            "everyone"
+          ],
+          "mappedType": "enum"
+        },
+        "board_seed": {
+          "name": "board_seed",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "client_ref": {
+          "name": "client_ref",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": true,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "clocks": {
+          "name": "clocks",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "headers": {
+          "name": "headers",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "import_key": {
+          "name": "import_key",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "engine",
+            "local",
+            "friend",
+            "imported"
+          ],
+          "mappedType": "enum"
+        },
+        "moves": {
+          "name": "moves",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "array"
+        },
+        "opponent_model": {
+          "name": "opponent_model",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "legacy",
+            "stockfish"
+          ],
+          "mappedType": "enum"
+        },
+        "owner_uuid": {
+          "name": "owner_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": true,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "received_at": {
+          "name": "received_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "record": {
+          "name": "record",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "result": {
+          "name": "result",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "1-0",
+            "0-1",
+            "1/2-1/2"
+          ],
+          "mappedType": "enum"
+        },
+        "start_fen": {
+          "name": "start_fen",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "playing",
+            "over"
+          ],
+          "mappedType": "enum"
+        },
+        "stockfish_elo": {
+          "name": "stockfish_elo",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "termination": {
+          "name": "termination",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "checkmate",
+            "stalemate",
+            "insufficient-material",
+            "fifty-move",
+            "threefold-repetition",
+            "resignation",
+            "agreement",
+            "timeout"
+          ],
+          "mappedType": "enum"
+        },
+        "time_control_increment_ms": {
+          "name": "time_control_increment_ms",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "time_control_initial_ms": {
+          "name": "time_control_initial_ms",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "uuid": {
+          "name": "uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "white_label": {
+          "name": "white_label",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "white_uuid": {
+          "name": "white_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "white_visibility": {
+          "name": "white_visibility",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "nobody",
+            "friends",
+            "everyone"
+          ],
+          "mappedType": "enum"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "client_ref"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "game_client_ref_unique",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "owner_uuid",
+            "import_key"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "game_owner_uuid_import_key_unique",
+          "primary": false,
+          "unique": true
+        },
+        {
+          "columnNames": [
+            "owner_uuid",
+            "received_at",
+            "uuid"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "game_owner_uuid_received_at_uuid_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "uuid"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "game_pkey",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "game_black_visibility_check",
+          "expression": "\"black_visibility\" in ('nobody', 'friends', 'everyone')",
+          "definition": "check (\"black_visibility\" in ('nobody', 'friends', 'everyone'))",
+          "columnName": "black_visibility"
+        },
+        {
+          "name": "game_black_visibility_needs_user_check",
+          "expression": "black_visibility is null or black_uuid is not null",
+          "definition": "check (black_visibility is null or black_uuid is not null)"
+        },
+        {
+          "name": "game_clocks_match_moves_check",
+          "expression": "clocks is null or jsonb_array_length(clocks) = cardinality(moves)",
+          "definition": "check (clocks is null or jsonb_array_length(clocks) = cardinality(moves))"
+        },
+        {
+          "name": "game_import_key_only_imported_check",
+          "expression": "import_key is null or kind = 'imported'",
+          "definition": "check (import_key is null or kind = 'imported')"
+        },
+        {
+          "name": "game_kind_check",
+          "expression": "\"kind\" in ('engine', 'local', 'friend', 'imported')",
+          "definition": "check (\"kind\" in ('engine', 'local', 'friend', 'imported'))",
+          "columnName": "kind"
+        },
+        {
+          "name": "game_opponent_model_check",
+          "expression": "\"opponent_model\" in ('legacy', 'stockfish')",
+          "definition": "check (\"opponent_model\" in ('legacy', 'stockfish'))",
+          "columnName": "opponent_model"
+        },
+        {
+          "name": "game_record_only_played_here_check",
+          "expression": "record is null or kind in ('engine', 'local')",
+          "definition": "check (record is null or kind in ('engine', 'local'))"
+        },
+        {
+          "name": "game_result_check",
+          "expression": "\"result\" in ('1-0', '0-1', '1/2-1/2')",
+          "definition": "check (\"result\" in ('1-0', '0-1', '1/2-1/2'))",
+          "columnName": "result"
+        },
+        {
+          "name": "game_result_matches_status_check",
+          "expression": "(status = 'playing') = (result is null)",
+          "definition": "check ((status = 'playing') = (result is null))"
+        },
+        {
+          "name": "game_status_check",
+          "expression": "\"status\" in ('playing', 'over')",
+          "definition": "check (\"status\" in ('playing', 'over'))",
+          "columnName": "status"
+        },
+        {
+          "name": "game_termination_check",
+          "expression": "\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout')",
+          "definition": "check (\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout'))",
+          "columnName": "termination"
+        },
+        {
+          "name": "game_termination_matches_status_check",
+          "expression": "(status = 'playing' and termination is null) or (status = 'over' and (termination is not null or kind = 'imported'))",
+          "definition": "check ((status = 'playing' and termination is null) or (status = 'over' and (termination is not null or kind = 'imported')))"
+        },
+        {
+          "name": "game_time_control_complete_check",
+          "expression": "(time_control_initial_ms is null) = (time_control_increment_ms is null)",
+          "definition": "check ((time_control_initial_ms is null) = (time_control_increment_ms is null))"
+        },
+        {
+          "name": "game_white_visibility_check",
+          "expression": "\"white_visibility\" in ('nobody', 'friends', 'everyone')",
+          "definition": "check (\"white_visibility\" in ('nobody', 'friends', 'everyone'))",
+          "columnName": "white_visibility"
+        },
+        {
+          "name": "game_white_visibility_needs_user_check",
+          "expression": "white_visibility is null or white_uuid is not null",
+          "definition": "check (white_visibility is null or white_uuid is not null)"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "game_black_uuid_foreign": {
+          "columnNames": [
+            "black_uuid"
+          ],
+          "constraintName": "game_black_uuid_foreign",
+          "localTableName": "public.game",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "set null"
+        },
+        "game_owner_uuid_foreign": {
+          "columnNames": [
+            "owner_uuid"
+          ],
+          "constraintName": "game_owner_uuid_foreign",
+          "localTableName": "public.game",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "game_white_uuid_foreign": {
+          "columnNames": [
+            "white_uuid"
+          ],
+          "constraintName": "game_white_uuid_foreign",
+          "localTableName": "public.game",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "set null"
+        }
+      },
+      "comment": null
+    },
+    {
       "name": "puzzle",
       "schema": "public",
       "columns": {

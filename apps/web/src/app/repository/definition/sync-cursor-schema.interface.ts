@@ -3,9 +3,10 @@ import { DBSchema } from 'idb';
 
 /**
  * How a replica cursor is named: the five tree tables as the server's summary names them,
- * plus the daily breakdown, the challenges sent and the catalogue, which belong to nobody.
+ * plus the daily breakdown, the challenges sent, the games and the catalogue, which belongs to
+ * nobody.
  */
-export type SyncCursorKey = SyncEntity | 'catalog' | 'share';
+export type SyncCursorKey = SyncEntity | 'catalog' | 'share' | 'game';
 
 export interface SyncCursorRow {
 	readonly key: SyncCursorKey;

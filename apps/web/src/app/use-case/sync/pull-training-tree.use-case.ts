@@ -7,7 +7,7 @@ import type {
 } from '@chesspecker/api-definitions';
 import { StoreNames } from 'idb';
 
-import { SyncDiscard } from '@app/definition/sync-discard.type';
+import { TrainingDiscard } from '@app/definition/sync-discard.type';
 import { TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { AppSchema } from '@app/repository/definition/app-schema.interface';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
@@ -31,7 +31,7 @@ export type TreeDiscard = 'on-clash' | 'always';
 
 export interface TreePull {
 	readonly rows: number;
-	readonly discarded: readonly SyncDiscard[];
+	readonly discarded: readonly TrainingDiscard[];
 }
 
 const TREE_STORES: StoreNames<AppSchema>[] = [...TREE_SYNC_ENTITIES];
@@ -204,11 +204,11 @@ export class PullTrainingTreeUseCase {
 	}
 }
 
-function toDiscard(training: TrainingRow): SyncDiscard {
+function toDiscard(training: TrainingRow): TrainingDiscard {
 	return { trainingUuid: training.uuid, startedAt: training.createdAt };
 }
 
-function treeDiscard(tree: SyncTrainingTree): SyncDiscard {
+function treeDiscard(tree: SyncTrainingTree): TrainingDiscard {
 	return { trainingUuid: tree.training.uuid, startedAt: new Date(tree.training.createdAt) };
 }
 

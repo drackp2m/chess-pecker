@@ -27,7 +27,7 @@ interface Options {
 	readonly training?: UnsavedByEntity;
 	readonly bookmarks?: readonly BookmarkRow[];
 	readonly settings?: readonly Setting[];
-	readonly games?: number;
+	readonly games?: UnsavedCount;
 	readonly puzzleSets?: number;
 	readonly countFails?: boolean;
 }
@@ -75,7 +75,14 @@ function configure(options: Options = {}) {
 			},
 			{
 				provide: GameRepository,
-				useValue: { count: () => Promise.resolve(options.games ?? 0) },
+				useValue: {
+					countBy: (_store: string, index: 'pendingSince' | 'rejectedAt') =>
+						Promise.resolve(
+							'pendingSince' === index
+								? (options.games?.pending ?? 0)
+								: (options.games?.rejected ?? 0),
+						),
+				},
 			},
 		],
 	});
@@ -136,8 +143,8 @@ describe('CountUnsavedWorkUseCase', () => {
 		expect((await countUnsavedWork.execute()).accountSetting).toBe(0);
 	});
 
-	it('counts every game, being played or over, which never leaves the device', async () => {
-		expect((await configure({ games: 3 }).execute()).game).toBe(3);
+	it('counts the games left to push and those the server refused', async () => {
+		expect((await configure({ games: { pending: 2, rejected: 1 } }).execute()).game).toBe(3);
 	});
 
 	it('counts an imported library, which never leaves the device', async () => {

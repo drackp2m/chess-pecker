@@ -9,6 +9,7 @@ import { databaseConfig } from '../../shared/module/config/register/database-con
 import { jwtConfig } from '../../shared/module/config/register/jwt-config';
 import { AuthModule } from '../auth/auth.module';
 import { FriendshipModule } from '../friendship/friendship.module';
+import { GameModule } from '../game/game.module';
 import { NotificationModule } from '../notification/notification.module';
 import { PuzzleModule } from '../puzzle/puzzle.module';
 import { PuzzleBookmarkModule } from '../puzzle-bookmark/puzzle-bookmark.module';
@@ -37,6 +38,7 @@ import { AppController } from './app.controller';
 		PuzzleModule,
 		PuzzleBookmarkModule,
 		TrainingModule,
+		GameModule,
 		SyncModule,
 		NotificationModule,
 		PuzzleShareModule,

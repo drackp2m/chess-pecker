@@ -10,7 +10,7 @@ export const resolveGame: ResolveFn<GameRow | RedirectCommand> = async (route) =
 	const repository = inject(GameRepository);
 	const router = inject(Router);
 	const uuid = route.paramMap.get('uuid') ?? '';
-	const game = await repository.find('game', uuid).catch(() => undefined);
+	const game = await repository.findByRef(uuid).catch(() => undefined);
 
 	return game ?? new RedirectCommand(router.parseUrl('/play'));
 };

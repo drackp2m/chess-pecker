@@ -1,0 +1,282 @@
+import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
+import { EntityManager } from '@mikro-orm/core';
+import { HttpStatus } from '@nestjs/common';
+import { TestingModule } from '@nestjs/testing';
+
+import { BadRequestException } from '../../../shared/exception/bad-request.exception';
+import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
+import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
+import { AppModule } from '../../app/app.module';
+import { Game } from '../../game/game.entity';
+import { User } from '../../user/user.entity';
+import { GameSyncClashException } from '../definition/game-sync-clash.exception';
+import { SyncModule } from '../sync.module';
+import { FOOLS_MATE, gameNode, importedNode } from '../test/game.fixture';
+import { LATER, resetTrainingFixtures, seedUser } from '../test/training-tree.fixture';
+
+import { PushGamesUseCase } from './push-games.use-case';
+
+const FUTURE = new Date('2099-01-01T00:00:00.000Z');
+
+describe('PushGamesUseCase', () => {
+	let module: TestingModule;
+	let entityManager: EntityManager;
+	let useCase: PushGamesUseCase;
+	let user: User;
+
+	async function storedGames(): Promise<Game[]> {
+		return entityManager.fork().find(Game, {}, { orderBy: { createdAt: 'asc' } });
+	}
+
+	async function clashOf(push: Promise<unknown>): Promise<GameSyncClashException> {
+		const error: unknown = await push.catch((caught: unknown) => caught);
+
+		if (!(error instanceof GameSyncClashException)) {
+			throw new Error(`expected a clash, got ${String(error)}`);
+		}
+
+		return error;
+	}
+
+	beforeAll(async () => {
+		module = await createIntegrationTestingModule({ imports: [AppModule, SyncModule] });
+
+		entityManager = module.get(EntityManager);
+		useCase = module.get(PushGamesUseCase);
+	});
+
+	afterAll(async () => {
+		await module.close();
+	});
+
+	beforeEach(async () => {
+		user = await resetTrainingFixtures(entityManager);
+	});
+
+	describe('the request', () => {
+		it('refuses a request that lists the same game twice', async () => {
+			const node = gameNode();
+
+			await expect(useCase.execute(user, { games: [node, node] })).rejects.toThrow(
+				BadRequestException,
+			);
+			expect(await storedGames()).toHaveLength(0);
+		});
+	});
+
+	describe('a game that cannot be stored', () => {
+		it('is refused with its reason while the rest of the request goes up', async () => {
+			const broken = gameNode({ record: ['e2e4', 'e2e4'], moves: ['e2e4', 'e2e4'] });
+			const fine = gameNode();
+
+			const result = await useCase.execute(user, { games: [broken, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: broken.clientRef, reason: 'illegal-move at 1' },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
+			expect(await storedGames()).toHaveLength(1);
+		});
+	});
+
+	describe('a game that is already there', () => {
+		it('refuses a game that belongs to somebody else', async () => {
+			const node = gameNode();
+			const other = await seedUser(entityManager, 'other');
+
+			await useCase.execute(other, { games: [node] });
+
+			await expect(useCase.execute(user, { games: [node] })).rejects.toThrow(ForbiddenException);
+		});
+
+		it('clashes when the record went another way, and keeps nothing of the request', async () => {
+			const node = gameNode();
+			const { uuids } = await useCase.execute(user, { games: [node] });
+			const fresh = gameNode();
+
+			const clash = await clashOf(
+				useCase.execute(user, {
+					games: [fresh, { ...node, record: ['e2e4', 'c7c5'], moves: ['e2e4', 'c7c5'] }],
+				}),
+			);
+
+			expect(clash.getStatus()).toBe(HttpStatus.CONFLICT);
+			expect(clash.getResponse()).toStrictEqual({
+				message: SYNC_CLASH_REASON,
+				statusCode: HttpStatus.CONFLICT,
+				clash: { entity: 'game', clientRef: node.clientRef, uuid: uuids[node.clientRef] },
+			});
+			expect((await storedGames()).map((game) => game.clientRef)).toStrictEqual([node.clientRef]);
+		});
+
+		it('clashes when moves arrive for a game that was resigned elsewhere', async () => {
+			const node = gameNode();
+
+			await useCase.execute(user, {
+				games: [{ ...node, status: 'over', result: '0-1', termination: 'resignation' }],
+			});
+
+			const longer = ['e2e4', 'e7e5', 'g1f3'];
+
+			await expect(
+				useCase.execute(user, { games: [{ ...node, record: longer, moves: longer }] }),
+			).rejects.toThrow(GameSyncClashException);
+		});
+
+		it('refuses a longer record dated in the future, and leaves the game as it was', async () => {
+			const node = gameNode();
+
+			await useCase.execute(user, { games: [node] });
+
+			const longer = ['e2e4', 'e7e5', 'g1f3'];
+			const result = await useCase.execute(user, {
+				games: [{ ...node, record: longer, moves: longer, updatedAt: FUTURE }],
+			});
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'updatedAt cannot be in the future' },
+			]);
+			expect((await storedGames())[0]?.moves).toStrictEqual(['e2e4', 'e7e5']);
+		});
+
+		it('takes a longer record, take-backs included, and moves the server mark', async () => {
+			const node = gameNode();
+			const first = await useCase.execute(user, { games: [node] });
+			const record = ['e2e4', 'e7e5', 'g1f3', -1, 'f1c4'];
+
+			const second = await useCase.execute(user, {
+				games: [{ ...node, record, moves: ['e2e4', 'e7e5', 'f1c4'], updatedAt: LATER }],
+			});
+
+			const [game] = await storedGames();
+
+			expect(second.uuids).toStrictEqual(first.uuids);
+			expect(game?.record).toStrictEqual(record);
+			expect(game?.moves).toStrictEqual(['e2e4', 'e7e5', 'f1c4']);
+			expect(game?.updatedAt).toStrictEqual(LATER);
+			expect(game?.receivedAt.toISOString()).toBe(second.receivedAt);
+		});
+
+		it('keeps what it has when a shorter record arrives, and answers with its uuid', async () => {
+			const node = gameNode();
+			const longer = ['e2e4', 'e7e5', 'g1f3'];
+			const first = await useCase.execute(user, {
+				games: [{ ...node, record: longer, moves: longer }],
+			});
+
+			const second = await useCase.execute(user, { games: [node] });
+
+			expect(second.uuids).toStrictEqual(first.uuids);
+			expect((await storedGames())[0]?.moves).toStrictEqual(longer);
+		});
+
+		it('finds a game by the uuid it was given once it went up', async () => {
+			const node = gameNode();
+			const { uuids } = await useCase.execute(user, { games: [node] });
+			const longer = ['e2e4', 'e7e5', 'g1f3'];
+
+			await useCase.execute(user, {
+				games: [{ ...node, uuid: uuids[node.clientRef], record: longer, moves: longer }],
+			});
+
+			expect(await storedGames()).toHaveLength(1);
+			expect((await storedGames())[0]?.moves).toStrictEqual(longer);
+		});
+	});
+
+	describe('an imported game already imported elsewhere', () => {
+		it('clashes with the copy that went up first', async () => {
+			const first = importedNode();
+			const { uuids } = await useCase.execute(user, { games: [first] });
+			const second = importedNode({ importKey: first.importKey });
+
+			const clash = await clashOf(useCase.execute(user, { games: [second] }));
+
+			expect(clash.clash).toStrictEqual({
+				entity: 'game',
+				clientRef: second.clientRef,
+				uuid: uuids[first.clientRef],
+			});
+		});
+
+		it('clashes with a copy earlier in the same request', async () => {
+			const first = importedNode();
+			const second = importedNode({ importKey: first.importKey });
+
+			await expect(useCase.execute(user, { games: [first, second] })).rejects.toThrow(
+				GameSyncClashException,
+			);
+			expect(await storedGames()).toHaveLength(0);
+		});
+
+		it('does not clash with the same key in somebody else’s account', async () => {
+			const node = importedNode();
+			const other = await seedUser(entityManager, 'other');
+
+			await useCase.execute(other, { games: [node] });
+			const result = await useCase.execute(user, {
+				games: [importedNode({ importKey: node.importKey })],
+			});
+
+			expect(Object.keys(result.uuids)).toHaveLength(1);
+		});
+	});
+
+	describe('a new game', () => {
+		it('is refused when it claims to be born in the future', async () => {
+			const node = gameNode({ createdAt: FUTURE, updatedAt: FUTURE });
+
+			const result = await useCase.execute(user, { games: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'createdAt cannot be in the future' },
+			]);
+			expect(await storedGames()).toHaveLength(0);
+		});
+
+		it('goes up with the owner in the colour they played and a uuid of the server', async () => {
+			const node = gameNode({ playerColor: 'black' });
+
+			const result = await useCase.execute(user, { games: [node] });
+
+			const [game] = await storedGames();
+
+			expect(result.uuids).toStrictEqual({ [node.clientRef]: game?.uuid });
+			expect(game?.uuid).not.toBe(node.clientRef);
+			expect(game?.clientRef).toBe(node.clientRef);
+			expect(game?.owner.uuid).toBe(user.uuid);
+			expect(game?.white ?? null).toBeNull();
+			expect(game?.black?.uuid).toBe(user.uuid);
+			expect(game?.receivedAt.toISOString()).toBe(result.receivedAt);
+		});
+
+		it('goes up finished, when the rules finished it', async () => {
+			const node = gameNode({
+				record: FOOLS_MATE,
+				moves: FOOLS_MATE,
+				status: 'over',
+				result: '0-1',
+				termination: 'checkmate',
+			});
+
+			const result = await useCase.execute(user, { games: [node] });
+
+			expect(result.rejected).toStrictEqual([]);
+			expect((await storedGames())[0]?.termination).toBe('checkmate');
+		});
+
+		it('goes up imported, with nobody playing it and its headers', async () => {
+			const node = importedNode();
+
+			await useCase.execute(user, { games: [node] });
+
+			const [game] = await storedGames();
+
+			expect(game?.white ?? null).toBeNull();
+			expect(game?.black ?? null).toBeNull();
+			expect(game?.record ?? null).toBeNull();
+			expect(game?.headers).toStrictEqual(node.headers);
+			expect(game?.importKey).toBe(node.importKey);
+		});
+	});
+});

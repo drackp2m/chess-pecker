@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import {
 	ChessBoard,
+	ChessGameRecord,
 	ChessMove,
 	ChessNotation,
 	ChessPosition,
@@ -260,6 +261,7 @@ export class MatchStore
 		patchState(this, {
 			positions: game.positions,
 			moves: game.moves,
+			record: ChessGameRecord.append(this.record(), from, this.moves().length, move),
 			cursor: isFollowing ? game.cursor : this.cursor(),
 			// The position just left behind is what makes this one a repetition, so the
 			// verdict is read from the history the move produces, not the one it found.
