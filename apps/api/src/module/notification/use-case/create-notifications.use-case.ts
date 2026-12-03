@@ -1,10 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { PuzzleShare } from '../../puzzle-share/puzzle-share.entity';
+import { SocketGateway } from '../../socket/socket.gateway';
 import { User } from '../../user/user.entity';
 import { UserNotificationType } from '../definition/user-notification-type.enum';
 import { UserNotification } from '../user-notification.entity';
 import { UserNotificationRepository } from '../user-notification.repository';
+import { presentNotification } from '../util/user-notification.util';
 
 export interface NotificationDraft {
 	readonly user: User;
@@ -22,11 +24,30 @@ export class CreateNotificationsUseCase {
 	constructor(
 		@Inject(UserNotificationRepository)
 		private readonly userNotificationRepository: UserNotificationRepository,
+		@Inject(SocketGateway)
+		private readonly socketGateway: SocketGateway,
 	) {}
 
 	async execute(drafts: readonly NotificationDraft[]): Promise<void> {
-		await this.userNotificationRepository.insertMany(
-			drafts.map((draft) => new UserNotification({ ...draft })),
-		);
+		const notifications = drafts.map((draft) => new UserNotification({ ...draft }));
+
+		await this.userNotificationRepository.insertMany(notifications);
+
+		for (const notification of notifications) {
+			this.announce(notification);
+		}
+	}
+
+	private announce(notification: UserNotification): void {
+		try {
+			this.socketGateway
+				.toUser(notification.user.uuid)
+				.emit('notification:new', presentNotification(notification));
+		} catch (error) {
+			Logger.warn(
+				`Could not announce notification ${notification.uuid}: ${String(error)}`,
+				CreateNotificationsUseCase.name,
+			);
+		}
 	}
 }

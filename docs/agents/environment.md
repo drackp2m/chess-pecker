@@ -20,3 +20,7 @@ Routes live in the path, not the hash (`SingleEntryLocationStrategy` extends `Pa
 ## HTTP details
 
 The three session calls opt out of cancellation, or the router's first navigation would cut off the boot-time session probe. In-flight reads and writes are counted separately on the SDK and painted by `SyncIndicatorComponent`, the header cloud whose chevrons go down while reading and up while writing.
+
+## WebSocket
+
+`ApiSocketService` (`service/api-socket.service.ts`) owns the only Socket.IO connection, as `ApiSdkService` owns HTTP: nothing else imports `socket.io-client`, which it loads with `import()` once a session exists. The server listens on `<API_PREFIX>/socket.io`, under the access cookie's `Path`, so the handshake carries the session; `SocketGateway` checks it there, joins the socket to `user:<uuid>` and disconnects it with `session:expired` when the token runs out. The Socket.IO CORS and origin check reuse `BootstrapHelper`'s HTTP policy. `start:safari`'s TLS terminator (`local-ssl-proxy`, `ws: true`) already forwards the `Upgrade`. One Render instance keeps the in-memory adapter; more would need the Redis one.
