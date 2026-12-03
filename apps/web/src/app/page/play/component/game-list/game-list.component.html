@@ -13,7 +13,7 @@
 						} @else {
 							@let opponent =
 								'stockfish' === game.opponentModel
-									? 'Stockfish 18 Lite · ' + game.stockfishElo.toString()
+									? 'Stockfish 18 Lite · ' + (game.stockfishElo?.toString() ?? '')
 									: (I18n.match.LEGACY_ENGINE | i18n);
 
 							{{ I18n.match.AGAINST_OPPONENT | i18n: { opponent: opponent } }}

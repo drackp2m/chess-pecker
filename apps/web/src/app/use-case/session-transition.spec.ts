@@ -27,6 +27,7 @@ import {
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { SETTING_SCOPE } from '@app/definition/model/setting/setting-scope.constant';
 import { Setting } from '@app/model/setting.model';
+import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
@@ -116,6 +117,26 @@ const SYNCED_TRAINING: TrainingRow = {
 	createdAt: NOW,
 	updatedAt: NOW,
 	syncedAt: NOW,
+};
+
+const PENDING_GAME: GameRow = {
+	uuid: 'game-1',
+	kind: 'engine',
+	startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+	record: ['e2e4'],
+	moves: ['e2e4'],
+	status: 'playing',
+	result: null,
+	termination: null,
+	playerColor: 'white',
+	orientation: 'white',
+	showAnalysis: false,
+	opponentModel: 'stockfish',
+	stockfishElo: 1500,
+	clientRef: 'game-1',
+	createdAt: NOW,
+	updatedAt: NOW,
+	pendingSince: NOW,
 };
 
 function credentials(username: string): LoginRequest & RegisterRequest {
@@ -213,26 +234,18 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 		() => new Setting({ type: 'INTRO', payload: { step: 3, isCompleted: true } }),
 	),
 	game: {
-		pieces: 1,
+		pieces: 2,
 		write: async (db) => {
-			await db.upsert('game', {
-				uuid: 'game-1',
-				kind: 'engine',
-				startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-				moves: ['e2e4'],
-				status: 'playing',
-				result: null,
-				termination: null,
-				playerColor: 'white',
-				orientation: 'white',
-				showAnalysis: false,
-				opponentModel: 'stockfish',
-				stockfishElo: 1500,
-				createdAt: NOW,
-				updatedAt: NOW,
-			});
+			await db.upsert('game', PENDING_GAME);
+			await db.upsert('syncCursor', { key: 'game', cursor: 'cut', updatedAt: NOW });
 		},
-		present: (db) => has(db.find('game', 'game-1')),
+		present: async (db) =>
+			(await has(db.find('game', 'game-1'))) + (await has(db.find('syncCursor', 'game'))),
+		push: async (db) => {
+			const { pendingSince: _pending, ...synced } = PENDING_GAME;
+
+			await db.upsert('game', { ...synced, syncedAt: NOW });
+		},
 	},
 	library: {
 		pieces: 1,

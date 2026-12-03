@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+
+import { ChessFen } from './chess-fen';
+import { ChessGameRecord } from './chess-game-record';
+import { ChessNotation } from './chess-notation';
+import { INITIAL_FEN } from './chess.constant';
+import { ChessGameLine, ChessGameReplay, ChessMove } from './chess.type';
+
+const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+
+function requireLine(replay: ChessGameReplay): ChessGameLine {
+	if ('line' !== replay.kind) {
+		throw new Error(`expected a line, got ${JSON.stringify(replay)}`);
+	}
+
+	return replay;
+}
+
+function longMoves(replay: ChessGameReplay): string[] {
+	return requireLine(replay).moves.map((move) => ChessNotation.describeLong(move));
+}
+
+function moveOf(notation: string, fen = INITIAL_FEN): ChessMove {
+	const move = ChessNotation.parse(ChessFen.parse(fen), notation);
+
+	if (undefined === move) {
+		throw new Error(`${notation} is not legal`);
+	}
+
+	return move;
+}
+
+describe('ChessGameRecord.append', () => {
+	it('writes the move alone when it is played at the end of the line', () => {
+		expect(ChessGameRecord.append(['e2e4'], 1, 1, moveOf('e7e5', AFTER_E4))).toEqual([
+			'e2e4',
+			'e7e5',
+		]);
+	});
+
+	it('writes how many plies were taken back before a move played inside the line', () => {
+		expect(ChessGameRecord.append(['e2e4', 'e7e5'], 0, 2, moveOf('d2d4'))).toEqual([
+			'e2e4',
+			'e7e5',
+			-2,
+			'd2d4',
+		]);
+	});
+});
+
+describe('ChessGameRecord.replay', () => {
+	it('refuses a starting position that is not a legal one', () => {
+		expect(ChessGameRecord.replay('8/8/8/8/8/8/8/8 w - - 0 1', [])).toEqual({
+			kind: 'failure',
+			reason: 'invalid-fen',
+			at: -1,
+		});
+	});
+
+	it('refuses a move that is not legal where it is played', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e2e4'])).toEqual({
+			kind: 'failure',
+			reason: 'illegal-move',
+			at: 1,
+		});
+	});
+
+	it('refuses a move written in anything but UCI', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e4'])).toEqual({
+			kind: 'failure',
+			reason: 'illegal-move',
+			at: 0,
+		});
+	});
+
+	it('refuses a take-back that is not followed by a move', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', -1])).toEqual({
+			kind: 'failure',
+			reason: 'invalid-step',
+			at: 1,
+		});
+	});
+
+	it('refuses a take-back of more plies than the line has', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', -2, 'd2d4'])).toEqual({
+			kind: 'failure',
+			reason: 'invalid-step',
+			at: 1,
+		});
+	});
+
+	it('refuses a step forward, which is not something a record writes', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 1, 'e7e5'])).toEqual({
+			kind: 'failure',
+			reason: 'invalid-step',
+			at: 1,
+		});
+	});
+
+	it('plays the moves one after the other from the starting position', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3']);
+
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+		expect(requireLine(replay).moves.map((move) => move.san)).toEqual(['e4', 'e5', 'Nf3']);
+		expect(requireLine(replay).positions).toHaveLength(4);
+	});
+
+	it('cuts the line where a take-back lands and goes on from there', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', -1, 'f1c4']);
+
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'f1c4']);
+		expect(requireLine(replay).positions).toHaveLength(4);
+	});
+
+	it('takes the whole line back when the take-back reaches the start', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', -2, 'd2d4']);
+
+		expect(longMoves(replay)).toEqual(['d2d4']);
+	});
+});
+
+describe('ChessGameRecord.status', () => {
+	it('reads the end of the line as the rules see it', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+
+		expect(ChessGameRecord.status(requireLine(replay))).toBe('checkmate');
+	});
+
+	it('reads a line that goes on as one still being played', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4']);
+
+		expect(ChessGameRecord.status(requireLine(replay))).toBe('playing');
+	});
+});

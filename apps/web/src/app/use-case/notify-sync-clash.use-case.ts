@@ -33,8 +33,11 @@ export class NotifySyncClashUseCase {
 			dateStyle: 'medium',
 		}).format(discard.startedAt);
 
-		this.notificationService.notify(i18nRef(I18n.common.SYNC_CLASH_DISCARDED, { date }), {
-			timeout: null,
-		});
+		const key =
+			'gameUuid' in discard
+				? I18n.common.GAME_SYNC_CLASH_DISCARDED
+				: I18n.common.SYNC_CLASH_DISCARDED;
+
+		this.notificationService.notify(i18nRef(key, { date }), { timeout: null });
 	}
 }

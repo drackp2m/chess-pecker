@@ -1,0 +1,166 @@
+import { FOOLS_MATE, gameNode, importedNode } from '../../sync/test/game.fixture';
+
+import { checkGame } from './game-check.util';
+
+const STALEMATE_FEN = '7k/4Q3/6K1/8/8/8/8/8 w - - 0 1';
+
+describe('checkGame', () => {
+	describe('its fields', () => {
+		it('asks a game played here for its record', () => {
+			const { record: _record, ...game } = gameNode();
+
+			expect(checkGame(game)).toBe('record is required');
+		});
+
+		it('refuses a record on an imported game', () => {
+			expect(checkGame(importedNode({ record: ['e2e4'] }))).toBe(
+				'only a game played here has a record',
+			);
+		});
+
+		it('asks a game played here for the colour of its owner', () => {
+			expect(checkGame(gameNode({ playerColor: null }))).toBe('playerColor is required');
+		});
+
+		it('refuses a colour on an imported game', () => {
+			expect(checkGame(importedNode({ playerColor: 'white' }))).toBe(
+				'an imported game has no playerColor',
+			);
+		});
+
+		it('refuses an import key on a game played here', () => {
+			expect(checkGame(gameNode({ importKey: 'key' }))).toBe(
+				'only an imported game has an importKey',
+			);
+		});
+
+		it('refuses clocks that do not go with the moves', () => {
+			expect(checkGame(gameNode({ clocks: [60_000] }))).toBe('clocks do not match the moves');
+		});
+	});
+
+	describe('its outcome', () => {
+		it('refuses a result on a game being played', () => {
+			expect(checkGame(gameNode({ result: '1-0' }))).toBe('a game being played has no result');
+		});
+
+		it('asks a finished game for its result', () => {
+			expect(checkGame(gameNode({ status: 'over', termination: 'resignation' }))).toBe(
+				'a finished game has a result',
+			);
+		});
+
+		it('asks a finished game played here for its termination', () => {
+			expect(checkGame(gameNode({ status: 'over', result: '1-0' }))).toBe(
+				'a finished game has a termination',
+			);
+		});
+
+		it('lets an imported game finish without saying how', () => {
+			expect(checkGame(importedNode({ termination: null }))).toBeUndefined();
+		});
+	});
+
+	describe('its replay', () => {
+		it('refuses a record that does not replay, saying where', () => {
+			expect(checkGame(gameNode({ record: ['e2e4', 'e2e4'], moves: ['e2e4', 'e2e4'] }))).toBe(
+				'illegal-move at 1',
+			);
+		});
+
+		it('refuses a starting position that is not a legal one', () => {
+			expect(checkGame(gameNode({ startFen: '8/8/8/8/8/8/8/8 w - - 0 1' }))).toBe(
+				'invalid-fen at -1',
+			);
+		});
+
+		it('refuses moves that are not the line the record leaves', () => {
+			expect(checkGame(gameNode({ record: ['e2e4', -1, 'd2d4'], moves: ['e2e4'] }))).toBe(
+				'moves do not follow the record',
+			);
+		});
+
+		it('replays an imported game from its moves', () => {
+			expect(checkGame(importedNode({ moves: ['e2e4', 'e2e4'] }))).toBe('illegal-move at 1');
+		});
+	});
+
+	describe('its ending', () => {
+		it('refuses a finish by the rules the position does not reach', () => {
+			expect(
+				checkGame(gameNode({ status: 'over', result: '1/2-1/2', termination: 'stalemate' })),
+			).toBe('the game has not ended by the rules');
+		});
+
+		it('refuses a draw by agreement that is not a draw', () => {
+			expect(checkGame(gameNode({ status: 'over', result: '1-0', termination: 'agreement' }))).toBe(
+				'the game has not ended by the rules',
+			);
+		});
+
+		it('refuses a resignation that is a draw', () => {
+			expect(
+				checkGame(gameNode({ status: 'over', result: '1/2-1/2', termination: 'resignation' })),
+			).toBe('the game has not ended by the rules');
+		});
+
+		it('refuses a game still being played that the rules already finished', () => {
+			expect(checkGame(gameNode({ record: FOOLS_MATE, moves: FOOLS_MATE }))).toBe(
+				'the rules end the game by checkmate',
+			);
+		});
+
+		it('refuses the wrong winner of a checkmate', () => {
+			expect(
+				checkGame(
+					gameNode({
+						record: FOOLS_MATE,
+						moves: FOOLS_MATE,
+						status: 'over',
+						result: '1-0',
+						termination: 'checkmate',
+					}),
+				),
+			).toBe('the rules end the game by checkmate');
+		});
+
+		it('takes a checkmate with its winner', () => {
+			expect(
+				checkGame(
+					gameNode({
+						record: FOOLS_MATE,
+						moves: FOOLS_MATE,
+						status: 'over',
+						result: '0-1',
+						termination: 'checkmate',
+					}),
+				),
+			).toBeUndefined();
+		});
+
+		it('takes a stalemate as a draw', () => {
+			expect(
+				checkGame(
+					gameNode({
+						startFen: STALEMATE_FEN,
+						record: ['e7f7'],
+						moves: ['e7f7'],
+						status: 'over',
+						result: '1/2-1/2',
+						termination: 'stalemate',
+					}),
+				),
+			).toBeUndefined();
+		});
+
+		it('takes a resignation in a position that goes on', () => {
+			expect(
+				checkGame(gameNode({ status: 'over', result: '0-1', termination: 'resignation' })),
+			).toBeUndefined();
+		});
+
+		it('takes a game being played', () => {
+			expect(checkGame(gameNode())).toBeUndefined();
+		});
+	});
+});

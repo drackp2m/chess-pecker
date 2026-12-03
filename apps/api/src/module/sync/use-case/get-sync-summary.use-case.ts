@@ -1,4 +1,4 @@
-import { SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
+import { REPLICA_GAME_KINDS, SYNC_SCHEMA_VERSION } from '@chesspecker/api-definitions';
 import type { SyncEntity, SyncEntitySummary, SyncSummary } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
@@ -35,6 +35,11 @@ const ENTITY_SUMMARY = `with owned as (select uuid from training where user_uuid
 const SHARE_SUMMARY = `select max(updated_at) as cursor, count(*)::int as count
    from puzzle_share where sender_uuid = ?`;
 
+const REPLICA_GAME_KIND_LIST = REPLICA_GAME_KINDS.map((kind) => `'${kind}'`).join(', ');
+
+const GAME_SUMMARY = `select max(received_at) as cursor, count(*)::int as count
+   from game where owner_uuid = ? and kind in (${REPLICA_GAME_KIND_LIST})`;
+
 interface SummaryRow {
 	cursor: Date | string | null;
 	count: number;
@@ -65,6 +70,9 @@ export class GetSyncSummaryUseCase {
 		const shares = (await connection.execute<SummaryRow[]>(SHARE_SUMMARY, [
 			user.uuid,
 		])) as SummaryRow[];
+		const games = (await connection.execute<SummaryRow[]>(GAME_SUMMARY, [
+			user.uuid,
+		])) as SummaryRow[];
 
 		return {
 			serverTime: new GenerateNowDateUseCase().execute().toISOString(),
@@ -75,6 +83,7 @@ export class GetSyncSummaryUseCase {
 				total: await this.puzzleRepository.countAll(),
 			},
 			shares: toSummary(shares[0]),
+			games: toSummary(games[0]),
 		};
 	}
 }

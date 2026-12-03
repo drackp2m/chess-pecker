@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { SyncClash } from '@chesspecker/api-definitions';
 
-import { SyncDiscard } from '@app/definition/sync-discard.type';
+import { TrainingDiscard } from '@app/definition/sync-discard.type';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SyncClashStore } from '@app/store/sync-clash.store';
@@ -12,7 +12,7 @@ import { DISCARD_STORES, dropTree } from '@app/util/sync/discard-pending';
 export type AdoptOutcome = 'adopted' | 'partial' | 'unreachable';
 
 interface Adopted {
-	readonly discarded: readonly SyncDiscard[];
+	readonly discarded: readonly TrainingDiscard[];
 	readonly outcome: AdoptOutcome;
 }
 
@@ -62,7 +62,7 @@ export class AdoptServerTreeUseCase {
 	}
 
 	private async pull(trainingUuid: string): Promise<Adopted | undefined> {
-		let discarded: readonly SyncDiscard[];
+		let discarded: readonly TrainingDiscard[];
 
 		try {
 			discarded = (await this.trees.execute(trainingUuid, undefined, 'always')).discarded;

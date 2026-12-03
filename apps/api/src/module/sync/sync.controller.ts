@@ -1,11 +1,17 @@
 import {
+	getSyncGamesRequestSchema,
 	getSyncTrainingTreeRequestSchema,
+	pushGamesRequestSchema,
 	pushTrainingRequestSchema,
 } from '@chesspecker/api-definitions';
 import type {
+	GetSyncGamesRequestParsed,
 	GetSyncTrainingTreeRequest,
+	PushGamesRequestParsed,
+	PushGamesResult,
 	PushTrainingRequestParsed,
 	PushTrainingResult,
+	SyncGame,
 	SyncSummary,
 } from '@chesspecker/api-definitions';
 import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
@@ -17,7 +23,10 @@ import { User } from '../user/user.entity';
 
 import { SyncTrainingTree } from './definition/sync-training-tree.interface';
 import { GetSyncSummaryUseCase } from './use-case/get-sync-summary.use-case';
+import { GetSyncedGameUseCase } from './use-case/get-synced-game.use-case';
 import { GetTrainingTreeUseCase } from './use-case/get-training-tree.use-case';
+import { ListSyncedGamesUseCase } from './use-case/list-synced-games.use-case';
+import { PushGamesUseCase } from './use-case/push-games.use-case';
 import { PushTrainingTreeUseCase } from './use-case/push-training-tree.use-case';
 
 /**
@@ -35,6 +44,12 @@ export class SyncController {
 		private readonly getTrainingTreeUseCase: GetTrainingTreeUseCase,
 		@Inject(PushTrainingTreeUseCase)
 		private readonly pushTrainingTreeUseCase: PushTrainingTreeUseCase,
+		@Inject(ListSyncedGamesUseCase)
+		private readonly listSyncedGamesUseCase: ListSyncedGamesUseCase,
+		@Inject(GetSyncedGameUseCase)
+		private readonly getSyncedGameUseCase: GetSyncedGameUseCase,
+		@Inject(PushGamesUseCase)
+		private readonly pushGamesUseCase: PushGamesUseCase,
 	) {}
 
 	/** What is here: per table, how far the server clock reaches and how many rows there are. */
@@ -61,5 +76,27 @@ export class SyncController {
 		@Body({ schema: pushTrainingRequestSchema }) pushRequest: PushTrainingRequestParsed,
 	): Promise<PushTrainingResult> {
 		return this.pushTrainingTreeUseCase.execute(user, pushRequest);
+	}
+
+	@Get('game')
+	async listGames(
+		@CurrentUser() user: User,
+		@Query({ schema: getSyncGamesRequestSchema }) query: GetSyncGamesRequestParsed,
+	): Promise<SyncGame[]> {
+		return this.listSyncedGamesUseCase.execute(user, query);
+	}
+
+	@Get('game/:uuid')
+	async getGame(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<SyncGame> {
+		return this.getSyncedGameUseCase.execute(user, uuid);
+	}
+
+	@Post('game')
+	@UseGuards(SyncSchemaGuard)
+	async pushGames(
+		@CurrentUser() user: User,
+		@Body({ schema: pushGamesRequestSchema }) pushRequest: PushGamesRequestParsed,
+	): Promise<PushGamesResult> {
+		return this.pushGamesUseCase.execute(user, pushRequest);
 	}
 }

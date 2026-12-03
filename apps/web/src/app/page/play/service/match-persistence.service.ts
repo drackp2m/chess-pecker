@@ -41,6 +41,13 @@ export class MatchPersistenceService {
 	private save(snapshot: MatchSnapshot, identity: GameIdentity): void {
 		const game = gameOf(snapshot, { ...identity, updatedAt: new Date() });
 
-		void this.repository.upsert('game', game).catch(() => undefined);
+		void this.repository
+			.save(game)
+			.then((saved) => {
+				if ('stale' === saved.kind) {
+					this.store.restore(snapshotOfGame(saved.game));
+				}
+			})
+			.catch(() => undefined);
 	}
 }

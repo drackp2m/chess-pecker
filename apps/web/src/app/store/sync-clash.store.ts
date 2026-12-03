@@ -26,10 +26,9 @@ export class SyncClashStore extends signalStore(
 
 	report(discard: SyncDiscard): void {
 		const onScreen = this.onScreen();
+		const clash = 'trainingUuid' in discard ? discard.clash : undefined;
 		const isOnScreen =
-			null !== onScreen &&
-			'attempt' === discard.clash?.entity &&
-			onScreen === discard.clash.clientRef;
+			null !== onScreen && 'attempt' === clash?.entity && onScreen === clash.clientRef;
 
 		patchState(this, {
 			last: { ...discard, id: (this.last()?.id ?? 0) + 1, isOnScreen },

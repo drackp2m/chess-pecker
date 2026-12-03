@@ -11,6 +11,7 @@ import { SessionStore } from '@app/store/session.store';
 import { GetSyncSummaryUseCase } from '@app/use-case/sync/get-sync-summary.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
+import { PullGamesUseCase } from '@app/use-case/sync/pull-games.use-case';
 import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
 import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
 import { PullTrainingsUseCase } from '@app/use-case/sync/pull-trainings.use-case';
@@ -19,6 +20,8 @@ import { RunSyncUseCase } from '@app/use-case/sync/run-sync.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
 
 const CATALOG = { version: 'v1', total: 2 };
+
+const GAMES = { cursor: '2026-12-03T09:00:00.000Z', count: 4 };
 
 interface Gate {
 	readonly promise: Promise<void>;
@@ -31,6 +34,7 @@ interface Options {
 	readonly pushed?: PushAllOutcome;
 	readonly summary?: () => Promise<unknown>;
 	readonly sweep?: Gate;
+	readonly gamesFail?: boolean;
 }
 
 function gate(): Gate {
@@ -53,7 +57,7 @@ function answeredWith(status: number): HttpErrorResponse {
 
 function syncStatus(canPush: boolean) {
 	return {
-		summary: { catalog: CATALOG, shares: { cursor: null, count: 0 } },
+		summary: { catalog: CATALOG, shares: { cursor: null, count: 0 }, games: GAMES },
 		canPush,
 		behind: ['training'],
 		treeCursor: undefined,
@@ -79,6 +83,13 @@ function configure(options: Options = {}) {
 			return Promise.resolve({ trainings: 0, rows: 0, interrupted: false });
 		}),
 	};
+	const pullGames = {
+		execute: vi.fn((_summary: unknown) => {
+			calls.push('pull-games');
+
+			return true === options.gamesFail ? Promise.reject(new Error('offline')) : Promise.resolve();
+		}),
+	};
 	const countPendingByEntity = vi.fn(() => Promise.resolve(NO_PENDING));
 	const summary = options.summary ?? (() => Promise.resolve(syncStatus(options.canPush ?? true)));
 
@@ -96,6 +107,7 @@ function configure(options: Options = {}) {
 			{ provide: PuzzleRepository, useValue: { countCatalog: () => Promise.resolve(0) } },
 			{ provide: OrphanRepairUseCase, useValue: { execute: () => Promise.resolve(0) } },
 			{ provide: PullSharesUseCase, useValue: { execute: () => Promise.resolve() } },
+			{ provide: PullGamesUseCase, useValue: pullGames },
 			{
 				provide: PullBookmarksUseCase,
 				useValue: { execute: () => Promise.resolve({ rows: [], isChanged: false }) },
@@ -108,6 +120,7 @@ function configure(options: Options = {}) {
 		calls,
 		catalog,
 		pushAll,
+		pullGames,
 		countPendingByEntity,
 		runSync: TestBed.inject(RunSyncUseCase),
 	};
@@ -182,7 +195,23 @@ describe('RunSyncUseCase', () => {
 		const { runSync, calls } = configure();
 
 		await expect(runSync.execute(() => undefined)).resolves.toBe('ready');
-		expect(calls).toEqual(['push', 'pull']);
+		expect(calls).toEqual(['push', 'pull', 'pull-games']);
+	});
+
+	it('pulls the games after the trees, against their line in the summary', async () => {
+		const { runSync, pullGames } = configure();
+
+		await runSync.execute(() => undefined);
+
+		expect(pullGames.execute).toHaveBeenCalledWith(GAMES);
+	});
+
+	it('carries on when the games cannot be pulled', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { runSync } = configure({ gamesFail: true });
+
+		await expect(runSync.execute(() => undefined)).resolves.toBe('ready');
+		expect(logged).toHaveBeenCalledWith('Could not pull the games', expect.any(Error));
 	});
 });
 

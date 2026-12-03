@@ -22,7 +22,7 @@ import {
 } from '@app/repository/definition/bookmark-schema.interface';
 import { CatalogCursorSchemaV16 } from '@app/repository/definition/catalog-cursor-schema.interface';
 import { CycleSchema } from '@app/repository/definition/cycle-schema.interface';
-import { GameSchema } from '@app/repository/definition/game-schema.interface';
+import { GameSchema, GameSchemaV30 } from '@app/repository/definition/game-schema.interface';
 import { MatchSchema } from '@app/repository/definition/match-schema.interface';
 import { PuzzleSchema, PuzzleSchemaV10 } from '@app/repository/definition/puzzle-schema.interface';
 import { PuzzleSetSchema } from '@app/repository/definition/puzzle-set-schema.interface';
@@ -52,13 +52,27 @@ export interface AppSchema
 		SyncCursorSchema,
 		TrainingSchema {}
 
+export interface AppSchemaV30
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchema,
+		AttemptSchema,
+		BookmarkSchema,
+		GameSchemaV30,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchema {}
+
 export interface AppSchemaV29
 	extends
 		AttemptCursorSchema,
 		AttemptDraftSchema,
 		AttemptSchema,
 		BookmarkSchemaV29,
-		GameSchema,
+		GameSchemaV30,
 		PuzzleSchema,
 		PuzzleSetSchema,
 		SettingSchema,

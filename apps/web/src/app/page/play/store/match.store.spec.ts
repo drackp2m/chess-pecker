@@ -30,6 +30,7 @@ function begin(
 	store.restore({
 		uuid: crypto.randomUUID(),
 		startFen,
+		record: [],
 		moves: [],
 		playerColor,
 		opponentModel,

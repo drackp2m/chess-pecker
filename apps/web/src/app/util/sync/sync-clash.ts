@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import type { SyncClash, SyncEntity } from '@chesspecker/api-definitions';
+import type { GameSyncClash, SyncClash, SyncEntity } from '@chesspecker/api-definitions';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 
@@ -17,6 +17,23 @@ export function readSyncClash(error: unknown): SyncClash | undefined {
 	}
 
 	return 'string' === typeof clientRef ? { entity, clientRef } : { entity };
+}
+
+export function readGameSyncClash(error: unknown): GameSyncClash | undefined {
+	if (!(error instanceof HttpErrorResponse)) {
+		return undefined;
+	}
+
+	const clash = readField(error.error, 'clash');
+	const entity = readField(clash, 'entity');
+	const clientRef = readField(clash, 'clientRef');
+	const uuid = readField(clash, 'uuid');
+
+	if ('game' !== entity || 'string' !== typeof clientRef || 'string' !== typeof uuid) {
+		return undefined;
+	}
+
+	return { entity, clientRef, uuid };
 }
 
 function readField(source: unknown, field: string): unknown {

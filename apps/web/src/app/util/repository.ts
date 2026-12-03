@@ -11,6 +11,7 @@ import {
 	AppSchemaV28,
 	AppSchemaV29,
 	AppSchemaV3,
+	AppSchemaV30,
 	AppSchemaV4,
 	AppSchemaV5,
 } from '@app/repository/definition/app-schema.interface';
@@ -39,6 +40,7 @@ import { listRoundDealtMigration } from '@app/repository/migration/v28_list-roun
 import { moveMatchToGameMigration } from '@app/repository/migration/v29_move-match-to-game.migration';
 import { rekeySettingStoreMigration } from '@app/repository/migration/v2_rekey-setting-store.migration';
 import { renameBookmarkStoreMigration } from '@app/repository/migration/v30_rename-bookmark-store.migration';
+import { markGamesPendingMigration } from '@app/repository/migration/v31_mark-games-pending.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
 import { recordAttemptSolveMigration } from '@app/repository/migration/v5_record-attempt-solve.migration';
@@ -59,6 +61,7 @@ export abstract class Repository {
 		| Migration<AppSchemaV28>
 		| Migration<AppSchemaV29>
 		| Migration<AppSchemaV3>
+		| Migration<AppSchemaV30>
 		| Migration<AppSchemaV4>
 		| Migration<AppSchemaV5>
 		| Migration<SettingSchemaV1>
@@ -93,6 +96,7 @@ export abstract class Repository {
 		listRoundDealtMigration,
 		moveMatchToGameMigration,
 		renameBookmarkStoreMigration,
+		markGamesPendingMigration,
 	];
 
 	static getLatestVersion(): number {

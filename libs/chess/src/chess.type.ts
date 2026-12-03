@@ -80,3 +80,19 @@ export interface PgnFailure {
 }
 
 export type PgnEntry = PgnGame | PgnFailure;
+
+export type ChessGameEvent = string | number;
+
+export interface ChessGameLine {
+	readonly kind: 'line';
+	readonly positions: readonly ChessPosition[];
+	readonly moves: readonly ChessMoveRecord[];
+}
+
+export interface ChessGameRecordFailure {
+	readonly kind: 'failure';
+	readonly reason: 'invalid-fen' | 'illegal-move' | 'invalid-step';
+	readonly at: number;
+}
+
+export type ChessGameReplay = ChessGameLine | ChessGameRecordFailure;

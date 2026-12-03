@@ -94,7 +94,7 @@ export class PlayNewPage implements OnInit {
 		this.isStarting.set(true);
 
 		try {
-			await this.repository.upsert('game', game);
+			await this.repository.save(game);
 		} catch {
 			this.isStarting.set(false);
 

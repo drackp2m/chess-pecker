@@ -22,9 +22,9 @@ export interface GameBirth {
 
 export function setupAfter(latest: GameRow | undefined): GameSetup {
 	return {
-		kind: latest?.kind ?? 'engine',
+		kind: 'local' === latest?.kind ? 'local' : 'engine',
 		opponentModel: latest?.opponentModel ?? 'legacy',
-		stockfishElo: undefined === latest ? DEFAULT_ELO : normalizeElo(latest.stockfishElo),
+		stockfishElo: normalizeElo(latest?.stockfishElo ?? DEFAULT_ELO),
 		showAnalysis: latest?.showAnalysis,
 		playerColor: 'white',
 		fen: '',
@@ -50,6 +50,7 @@ export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undef
 		{
 			uuid: birth.uuid,
 			startFen: ChessFen.serialize(start),
+			record: [],
 			moves: [],
 			playerColor,
 			opponentModel: setup.opponentModel,

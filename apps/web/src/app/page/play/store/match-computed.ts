@@ -160,6 +160,7 @@ function matchComputed(store: MatchState) {
 				uuid: store.uuid(),
 				positions: store.positions(),
 				moves: store.moves(),
+				record: store.record(),
 				playerColor: store.playerColor(),
 				opponentModel: store.opponentModel(),
 				stockfishElo: store.stockfishElo(),

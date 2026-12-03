@@ -81,6 +81,20 @@ describe('NotifySyncClashUseCase', () => {
 		expect(notifications.notify.mock.calls[0]?.[1]?.timeout).toBeNull();
 	});
 
+	it('names the game by the day it started', () => {
+		const { clashes, notifications } = configure();
+		const startedAt = new Date('2026-12-01T09:00:00.000Z');
+		const date = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' }).format(startedAt);
+
+		clashes.report({ gameUuid: 'server-game', startedAt });
+		TestBed.tick();
+
+		expect(notifications.notify.mock.calls[0]?.[0]).toEqual({
+			key: I18n.common.GAME_SYNC_CLASH_DISCARDED,
+			params: { date },
+		});
+	});
+
 	it('tells of an attempt that clashed once its exercise left the screen', () => {
 		const { clashes, notifications } = configure();
 
