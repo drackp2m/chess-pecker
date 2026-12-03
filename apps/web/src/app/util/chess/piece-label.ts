@@ -1,4 +1,5 @@
-import { PieceColor, PieceType } from '@app/definition/chess.type';
+import { PieceColor, PieceType } from '@chesspecker/chess';
+
 import { I18n } from '@app/i18n';
 
 export const PIECE_LABEL_KEY = {

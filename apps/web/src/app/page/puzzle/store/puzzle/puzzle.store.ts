@@ -1,8 +1,8 @@
 import { Injectable, inject } from '@angular/core';
+import { ChessMove, ChessNotation, PromotionPieceType, Square } from '@chesspecker/chess';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { BoardPresenter } from '@app/definition/board-presenter.interface';
-import { ChessMove, PromotionPieceType, Square } from '@app/definition/chess.type';
 import {
 	Puzzle,
 	PuzzleClosure,
@@ -41,7 +41,6 @@ import {
 } from '@app/page/puzzle/store/puzzle/session';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 @Injectable()
 export class PuzzleStore

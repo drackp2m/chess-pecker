@@ -1,18 +1,7 @@
-import {
-	BOARD_SIZE,
-	INITIAL_FEN,
-	PIECE_BY_LETTER,
-	SQUARE_COUNT,
-} from '@app/definition/chess.constant';
-import {
-	CastlingRights,
-	ChessPosition,
-	Piece,
-	PieceColor,
-	Square,
-} from '@app/definition/chess.type';
-import { ChessAttack } from '@app/util/chess/chess-attack';
-import { ChessSquare } from '@app/util/chess/chess-square';
+import { ChessAttack } from './chess-attack';
+import { ChessSquare } from './chess-square';
+import { BOARD_SIZE, INITIAL_FEN, PIECE_BY_LETTER, SQUARE_COUNT } from './chess.constant';
+import { CastlingRights, ChessPosition, Piece, PieceColor, Square } from './chess.type';
 
 /**
  * Reads and writes Forsyth–Edwards Notation. `parse` is strict because it is the door a

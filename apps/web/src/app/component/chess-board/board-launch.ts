@@ -1,8 +1,9 @@
+import { Square } from '@chesspecker/chess';
+
 import { Point } from '@app/component/chess-board/board-geometry';
 import { BoardSlide } from '@app/component/chess-board/board-playback';
 import { PieceFlight } from '@app/component/chess-piece/chess-piece.component';
 import { BoardTransition } from '@app/definition/board-animation.type';
-import { Square } from '@app/definition/chess.type';
 
 interface LaunchedMove {
 	readonly from: Square | undefined;

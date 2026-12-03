@@ -8,6 +8,19 @@ import {
 	untracked,
 	viewChild,
 } from '@angular/core';
+import {
+	BOARD_SIZE,
+	ChessBoard,
+	ChessMoveGenerator,
+	ChessSquare,
+	FILES,
+	PROMOTION_PIECES,
+	Piece,
+	PromotionPieceType,
+	RANKS,
+	SQUARE_COUNT,
+	Square,
+} from '@chesspecker/chess';
 
 import { BoardDragGesture } from '@app/component/chess-board/board-drag';
 import {
@@ -23,22 +36,11 @@ import { createBoardPlayback } from '@app/component/chess-board/board-playback';
 import { squareElevation } from '@app/component/chess-board/board-stacking';
 import { ChessPieceComponent, PieceSlide } from '@app/component/chess-piece/chess-piece.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
-import {
-	BOARD_SIZE,
-	FILES,
-	PROMOTION_PIECES,
-	RANKS,
-	SQUARE_COUNT,
-} from '@app/definition/chess.constant';
-import { Piece, PromotionPieceType, Square } from '@app/definition/chess.type';
 import { PixelGridDirective } from '@app/directive/pixel-grid.directive';
 import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { I18nService } from '@app/service/i18n.service';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessSquare } from '@app/util/chess/chess-square';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
 
 interface HeldPick {

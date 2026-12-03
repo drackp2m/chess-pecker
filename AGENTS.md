@@ -21,6 +21,7 @@ pnpm workspace monorepo. Package-scoped scripts run as `pnpm --filter @chesspeck
 - `apps/web` (`@chesspecker/web`) — Angular 22 (standalone components, signals), `@ngrx/signals` stores, RxJS, IndexedDB via `idb`, Vitest through Angular's native builder.
 - `apps/api` (`@chesspecker/api`) — NestJS + MikroORM + Postgres.
 - `libs/api-definitions` (`@chesspecker/api-definitions`) — the shapes crossing the HTTP boundary: requests, responses, state unions, route table and runtime Zod schemas. Import types with `import type` and schemas as value imports.
+- `libs/chess` (`@chesspecker/chess`) — the chess rules shared by both apps: positions, FEN, move generation, notation and the PGN reader, with its own Vitest suite (`pnpm --filter @chesspecker/chess test`). Inside a lib, imports are relative.
 
 ## Code style
 

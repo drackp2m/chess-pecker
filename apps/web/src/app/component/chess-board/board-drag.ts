@@ -1,11 +1,11 @@
 import { Signal, computed, signal } from '@angular/core';
+import { Piece, Square } from '@chesspecker/chess';
 
 import {
 	Point,
 	hasPassedThreshold,
 	resolveRelease,
 } from '@app/component/chess-board/board-geometry';
-import { Piece, Square } from '@app/definition/chess.type';
 
 /** The piece riding the pointer, drawn over the board it was lifted from. */
 export interface DragGhost {

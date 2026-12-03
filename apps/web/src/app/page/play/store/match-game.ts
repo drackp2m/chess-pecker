@@ -1,4 +1,5 @@
-import { PieceColor } from '@app/definition/chess.type';
+import { ChessFen, PieceColor } from '@chesspecker/chess';
+
 import {
 	GameKind,
 	GameResult,
@@ -7,7 +8,6 @@ import {
 	MatchSnapshot,
 } from '@app/definition/match.type';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 type MatchEnding = Exclude<MatchPhase, 'playing'>;
 

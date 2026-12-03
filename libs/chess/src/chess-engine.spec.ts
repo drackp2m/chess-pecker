@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ChessMove, ChessPosition, Square } from '@app/definition/chess.type';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
-import { ChessSquare } from '@app/util/chess/chess-square';
+import { ChessBoard } from './chess-board';
+import { ChessFen } from './chess-fen';
+import { ChessMoveGenerator } from './chess-move-generator';
+import { ChessNotation } from './chess-notation';
+import { ChessSquare } from './chess-square';
+import { ChessMove, ChessPosition, Square } from './chess.type';
 
 /** Counts every leaf node of the move tree: the standard move-generation benchmark. */
 function perft(position: ChessPosition, depth: number): number {

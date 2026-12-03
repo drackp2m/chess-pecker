@@ -1,4 +1,5 @@
 import { DestroyRef, Signal, inject } from '@angular/core';
+import { ChessMove, ChessPosition } from '@chesspecker/chess';
 import {
 	StateSignals,
 	WritableStateSource,
@@ -8,7 +9,6 @@ import {
 	withMethods,
 } from '@ngrx/signals';
 
-import { ChessMove, ChessPosition } from '@app/definition/chess.type';
 import { MoveSpeed, scaleForSpeed } from '@app/definition/move-speed.type';
 import { HINT_DELAY_MS, Puzzle, PuzzleOutcome } from '@app/definition/puzzle.type';
 import { append } from '@app/page/puzzle/store/puzzle/record';

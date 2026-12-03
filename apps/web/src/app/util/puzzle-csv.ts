@@ -1,5 +1,6 @@
+import { ChessFen } from '@chesspecker/chess';
+
 import { Puzzle, PuzzleParseResult } from '@app/definition/puzzle.type';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 /** Column order of the published Lichess database, used when a file has no header. */
 const DEFAULT_COLUMNS = [

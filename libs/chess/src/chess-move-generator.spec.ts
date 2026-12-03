@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
+import { ChessBoard } from './chess-board';
+import { ChessFen } from './chess-fen';
+import { ChessMoveGenerator } from './chess-move-generator';
 
 describe('ChessMoveGenerator.status', () => {
 	afterEach(() => {

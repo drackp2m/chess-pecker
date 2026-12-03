@@ -59,3 +59,24 @@ export interface ChessPosition {
 	readonly halfmoveClock: number;
 	readonly fullmoveNumber: number;
 }
+
+export type PgnResult = '1-0' | '0-1' | '1/2-1/2' | '*';
+
+export type PgnHeaders = Readonly<Record<string, string>>;
+
+export interface PgnGame {
+	readonly kind: 'game';
+	readonly headers: PgnHeaders;
+	readonly startFen: string;
+	readonly moves: readonly ChessMoveRecord[];
+	readonly result: PgnResult;
+}
+
+export interface PgnFailure {
+	readonly kind: 'failure';
+	readonly headers: PgnHeaders;
+	readonly reason: 'invalid-fen' | 'illegal-move';
+	readonly token: string;
+}
+
+export type PgnEntry = PgnGame | PgnFailure;

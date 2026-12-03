@@ -1,12 +1,15 @@
 import { Injectable } from '@angular/core';
+import {
+	ChessAttack,
+	ChessBoard,
+	ChessMove,
+	ChessMoveGenerator,
+	ChessNotation,
+	ChessPosition,
+	ChessSquare,
+	PIECE_VALUE,
+} from '@chesspecker/chess';
 
-import { PIECE_VALUE } from '@app/definition/chess.constant';
-import { ChessMove, ChessPosition } from '@app/definition/chess.type';
-import { ChessAttack } from '@app/util/chess/chess-attack';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
-import { ChessSquare } from '@app/util/chess/chess-square';
 import { Generate } from '@app/util/generate';
 
 const CHECKMATE_SCORE = 1000;

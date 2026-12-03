@@ -1,7 +1,14 @@
 import { Signal, computed, inject } from '@angular/core';
+import {
+	ChessFen,
+	ChessMove,
+	ChessMoveGenerator,
+	ChessMoveRecord,
+	ChessPosition,
+	PieceColor,
+} from '@chesspecker/chess';
 import { StateSignals, signalStoreFeature, type, withComputed, withProps } from '@ngrx/signals';
 
-import { ChessMove, ChessMoveRecord, ChessPosition, PieceColor } from '@app/definition/chess.type';
 import { MatchSnapshot } from '@app/definition/match.type';
 import { MATCH_OPPONENT } from '@app/page/play/service/match-opponent';
 import {
@@ -11,8 +18,6 @@ import {
 	positionAt,
 	snapshotOf,
 } from '@app/page/play/store/match-state';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
 
 type MatchState = StateSignals<MatchStoreProps> & { readonly isFaceToFace: boolean };
 

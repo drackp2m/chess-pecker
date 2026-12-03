@@ -1,4 +1,12 @@
-import { ChessMove, ChessPosition, PieceColor } from '@app/definition/chess.type';
+import {
+	ChessBoard,
+	ChessFen,
+	ChessMove,
+	ChessNotation,
+	ChessPosition,
+	PieceColor,
+} from '@chesspecker/chess';
+
 import {
 	FreePlayRun,
 	Puzzle,
@@ -14,9 +22,6 @@ import {
 	findDeviation,
 	toRecord,
 } from '@app/page/puzzle/store/puzzle/session';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 export interface TimelineInput {
 	readonly fen: string;

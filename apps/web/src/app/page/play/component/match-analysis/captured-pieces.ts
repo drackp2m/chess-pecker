@@ -1,5 +1,4 @@
-import { PIECE_VALUE } from '@app/definition/chess.constant';
-import { ChessMoveRecord, PieceColor, PieceType } from '@app/definition/chess.type';
+import { ChessMoveRecord, PIECE_VALUE, PieceColor, PieceType } from '@chesspecker/chess';
 
 const PIECE_ORDER: readonly PieceType[] = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 

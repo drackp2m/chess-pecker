@@ -1,5 +1,5 @@
-import { BOARD_SIZE, FILES, RANKS, SQUARE_COUNT } from '@app/definition/chess.constant';
-import { ChessFile, ChessRank, PieceColor, Square } from '@app/definition/chess.type';
+import { BOARD_SIZE, FILES, RANKS, SQUARE_COUNT } from './chess.constant';
+import { ChessFile, ChessRank, PieceColor, Square } from './chess.type';
 
 /**
  * Translates between algebraic squares (`e4`) and board indexes.

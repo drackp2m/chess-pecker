@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { PieceColor } from '@chesspecker/chess';
 
-import { PieceColor } from '@app/definition/chess.type';
 import { GameKind, MatchOpponentModel } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';

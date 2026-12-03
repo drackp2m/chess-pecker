@@ -1,3 +1,4 @@
+import { Piece, PieceColor, PieceType } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -5,7 +6,6 @@ import {
 	pieceElevation,
 	squareElevation,
 } from '@app/component/chess-board/board-stacking';
-import { Piece, PieceColor, PieceType } from '@app/definition/chess.type';
 
 const TYPES: readonly PieceType[] = ['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'];
 const COLORS: readonly PieceColor[] = ['white', 'black'];

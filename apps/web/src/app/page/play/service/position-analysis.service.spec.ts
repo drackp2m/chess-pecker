@@ -1,12 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, ChessPosition } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ChessPosition } from '@app/definition/chess.type';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { UciGame } from '@app/page/play/service/uci-engine';
 import { positionAt, replayLine } from '@app/page/play/store/match-state';
 import { FakeUciWorker, settleEngine } from '@app/testing/uci-worker.harness';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DEPTH = 12;

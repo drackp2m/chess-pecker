@@ -1,4 +1,5 @@
 import { DestroyRef, Signal, inject } from '@angular/core';
+import { ChessPosition } from '@chesspecker/chess';
 import {
 	StateSignals,
 	WritableStateSource,
@@ -10,7 +11,6 @@ import {
 } from '@ngrx/signals';
 
 import { BoardTransition, BoardTransitionKind } from '@app/definition/board-animation.type';
-import { ChessPosition } from '@app/definition/chess.type';
 import {
 	ANNOUNCE_DELAY,
 	MoveSpeed,

@@ -1,4 +1,14 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+	BOARD_SIZE,
+	ChessSquare,
+	FILES,
+	Piece,
+	PieceColor,
+	RANKS,
+	SQUARE_COUNT,
+	Square,
+} from '@chesspecker/chess';
 
 import { BoardDragGesture } from '@app/component/chess-board/board-drag';
 import { Point, dropOffset } from '@app/component/chess-board/board-geometry';
@@ -6,8 +16,6 @@ import { PieceLaunch, describeLaunch, launchSlides } from '@app/component/chess-
 import { createBoardPlayback } from '@app/component/chess-board/board-playback';
 import { squareElevation } from '@app/component/chess-board/board-stacking';
 import { ChessPieceComponent, PieceSlide } from '@app/component/chess-piece/chess-piece.component';
-import { BOARD_SIZE, FILES, RANKS, SQUARE_COUNT } from '@app/definition/chess.constant';
-import { Piece, PieceColor, Square } from '@app/definition/chess.type';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
@@ -16,7 +24,6 @@ import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { I18nService } from '@app/service/i18n.service';
-import { ChessSquare } from '@app/util/chess/chess-square';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
 
 /** Board index of a1: the strip draws the first rank, which is the last row of all. */

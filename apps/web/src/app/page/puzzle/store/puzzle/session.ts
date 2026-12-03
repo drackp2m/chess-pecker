@@ -1,12 +1,17 @@
-import { BoardTransition } from '@app/definition/board-animation.type';
-import { PendingPromotion } from '@app/definition/board-presenter.interface';
 import {
+	ChessBoard,
+	ChessFen,
 	ChessMove,
+	ChessMoveGenerator,
+	ChessNotation,
 	ChessPosition,
 	PieceColor,
 	PromotionPieceType,
 	Square,
-} from '@app/definition/chess.type';
+} from '@chesspecker/chess';
+
+import { BoardTransition } from '@app/definition/board-animation.type';
+import { PendingPromotion } from '@app/definition/board-presenter.interface';
 import { PlaybackTag } from '@app/definition/playback.type';
 import {
 	Puzzle,
@@ -21,10 +26,6 @@ import {
 } from '@app/definition/puzzle.type';
 import { blankRecord } from '@app/page/puzzle/store/puzzle/record';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 /**
  * What the exercise holds that the log cannot say. The line, the positions and the cursor

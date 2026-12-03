@@ -1,3 +1,4 @@
+import { ChessBoard, ChessFen, ChessNotation } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -7,9 +8,6 @@ import {
 } from '@app/definition/board-animation.type';
 import { MoveSound } from '@app/definition/sound.type';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 /** Bare kings and rooks, every castling right alive and no square in the way. */
 const CASTLING = 'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1';

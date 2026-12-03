@@ -1,6 +1,6 @@
+import { PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
-import { PieceColor } from '@app/definition/chess.type';
 import {
 	GameKind,
 	GameResult,

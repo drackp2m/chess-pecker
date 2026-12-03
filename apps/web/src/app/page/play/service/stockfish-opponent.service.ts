@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
+import type { ChessPosition } from '@chesspecker/chess';
 
-import type { ChessPosition } from '@app/definition/chess.type';
 import {
 	NATIVE_ELO_FLOOR,
 	humanizedProfile,

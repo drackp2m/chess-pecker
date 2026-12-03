@@ -1,6 +1,6 @@
+import { ChessMoveRecord, PieceColor, PieceType } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { ChessMoveRecord, PieceColor, PieceType } from '@app/definition/chess.type';
 import { capturedBy, materialOf } from '@app/page/play/component/match-analysis/captured-pieces';
 
 function move(color: PieceColor, captured: PieceType | undefined): ChessMoveRecord {

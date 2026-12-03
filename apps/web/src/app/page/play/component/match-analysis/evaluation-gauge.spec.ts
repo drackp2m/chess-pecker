@@ -1,8 +1,8 @@
+import { ChessFen } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import { readGauge } from '@app/page/play/component/match-analysis/evaluation-gauge';
 import { EngineEvaluation, EngineScore } from '@app/page/play/service/engine-evaluation';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 const POSITION = ChessFen.initial();
 

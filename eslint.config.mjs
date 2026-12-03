@@ -69,7 +69,7 @@ export default defineConfig(
 			parserOptions: {
 				projectService: {
 					// Files that no tsconfig `include` picks up: root-level ambient
-					// declarations belong to no workspace package, and both `vitest.config.ts`
+					// declarations belong to no workspace package, and every `vitest.config.ts`
 					// sit outside their package's `rootDir` of `src`, so adding them to the include
 					// would break `nest build` with TS6059. Type them against the default project
 					// instead of adding a root tsconfig just to satisfy the parser.
@@ -77,6 +77,7 @@ export default defineConfig(
 						'.env.d.ts',
 						'apps/api/vitest.config.ts',
 						'apps/web/vitest.config.ts',
+						'libs/chess/vitest.config.ts',
 					],
 				},
 				tsconfigRootDir: import.meta.dirname,

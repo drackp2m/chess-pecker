@@ -1,16 +1,21 @@
 import {
+	BOARD_SIZE,
+	CastlingSide,
+	ChessBoard,
+	ChessCastling,
+	ChessMove,
+	ChessMoveGenerator,
+	ChessPosition,
+	ChessSquare,
+} from '@chesspecker/chess';
+
+import {
 	BoardSlideStep,
 	BoardStage,
 	BoardTransition,
 	BoardTransitionKind,
 } from '@app/definition/board-animation.type';
-import { BOARD_SIZE } from '@app/definition/chess.constant';
-import { CastlingSide, ChessMove, ChessPosition } from '@app/definition/chess.type';
 import { MoveSound } from '@app/definition/sound.type';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessCastling } from '@app/util/chess/chess-castling';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessSquare } from '@app/util/chess/chess-square';
 
 /** A stage before it knows which way it runs, or which tick it will be given. */
 type StagePlan = Pick<BoardStage, 'slides' | 'board' | 'sound'>;

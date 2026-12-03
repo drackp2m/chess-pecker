@@ -1,4 +1,4 @@
-import { PieceType } from '@app/definition/chess.type';
+import { PieceType } from '@chesspecker/chess';
 
 export const PIECE_SHAPE: Record<PieceType, readonly string[]> = {
 	pawn: [

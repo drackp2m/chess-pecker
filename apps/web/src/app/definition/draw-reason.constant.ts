@@ -1,4 +1,5 @@
-import { DrawReason } from '@app/definition/chess.type';
+import { DrawReason } from '@chesspecker/chess';
+
 import { I18n } from '@app/i18n';
 
 export const DRAW_HEADLINE = {

@@ -1,4 +1,5 @@
-import { ChessPosition, MatchStatus, PieceColor } from '@app/definition/chess.type';
+import { ChessPosition, MatchStatus, PieceColor } from '@chesspecker/chess';
+
 import { EngineEvaluation } from '@app/page/play/service/engine-evaluation';
 
 const EVEN_SHARE = 50;

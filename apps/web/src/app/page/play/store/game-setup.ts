@@ -1,10 +1,10 @@
-import { PieceColor } from '@app/definition/chess.type';
+import { ChessFen, PieceColor } from '@chesspecker/chess';
+
 import { GameKind, MatchOpponentModel } from '@app/definition/match.type';
 import type { StockfishElo } from '@app/page/play/service/stockfish-opponent.service';
 import { gameOf } from '@app/page/play/store/match-game';
 import { DEFAULT_ELO, lineStatus, normalizeElo } from '@app/page/play/store/match-state';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 export interface GameSetup {
 	readonly kind: GameKind;

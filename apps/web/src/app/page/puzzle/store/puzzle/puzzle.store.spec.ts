@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, Square } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardTransition, BoardTransitionKind } from '@app/definition/board-animation.type';
-import { Square } from '@app/definition/chess.type';
 import {
 	ANNOUNCE_DELAY,
 	DEFAULT_MOVE_SPEED,
@@ -32,7 +32,6 @@ import {
 	replayRecord,
 	snapshot,
 } from '@app/testing/puzzle-store.harness';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 /** What the board is about to slide, flattened to the one beat a plain move takes. */
 interface FlatSlide {

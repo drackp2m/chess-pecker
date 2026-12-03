@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, ChessNotation, ChessPosition, PieceColor } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ChessPosition, PieceColor } from '@app/definition/chess.type';
 import { MatchOpponentModel } from '@app/definition/match.type';
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { I18n } from '@app/i18n';
@@ -14,8 +14,6 @@ import { UciGame } from '@app/page/play/service/uci-engine';
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 /** Long enough for both beats: the machine thinks, lights its piece up, then moves. */
 const OPPONENT_DELAY = 1500;

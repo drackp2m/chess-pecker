@@ -1,13 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessFen, PieceColor } from '@chesspecker/chess';
 import { of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PieceColor } from '@app/definition/chess.type';
 import { DrawOfferModalComponent } from '@app/page/play/component/draw-offer-modal/draw-offer-modal.component';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { OpponentTurn } from '@app/page/play/service/match-opponent';
 import { ModalStore } from '@app/store/modal.store';
-import { ChessFen } from '@app/util/chess/chess-fen';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 

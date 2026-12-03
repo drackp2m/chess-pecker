@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, effect, inject, input } from '@angular/core';
+import { PieceColor, PieceType } from '@chesspecker/chess';
 
 import { PIECE_SHAPE } from '@app/definition/chess-piece.constant';
-import { PieceColor, PieceType } from '@app/definition/chess.type';
 import { SLIDE_DURATION, scaleForSpeed } from '@app/definition/move-speed.type';
 import {
 	LIFT_DURATION,

@@ -1,7 +1,7 @@
-import { BOARD_SIZE } from '@app/definition/chess.constant';
-import { CastlingSide, ChessMove, ChessPosition, Piece } from '@app/definition/chess.type';
-import { ChessAttack } from '@app/util/chess/chess-attack';
-import { ChessSquare } from '@app/util/chess/chess-square';
+import { ChessAttack } from './chess-attack';
+import { ChessSquare } from './chess-square';
+import { BOARD_SIZE } from './chess.constant';
+import { CastlingSide, ChessMove, ChessPosition, Piece } from './chess.type';
 
 /** The board indexes the rook travels between while the king castles. */
 export interface CastlingRookMove {

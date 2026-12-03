@@ -1,6 +1,19 @@
 import { WritableSignal, computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import {
+	ChessBoard,
+	ChessFen,
+	ChessMove,
+	ChessMoveGenerator,
+	ChessMoveRecord,
+	ChessNotation,
+	ChessPosition,
+	ChessSquare,
+	PieceColor,
+	PromotionPieceType,
+	Square,
+} from '@chesspecker/chess';
 import { vi } from 'vitest';
 
 import { indexAtOrder } from '@app/component/chess-board/board-geometry';
@@ -13,25 +26,12 @@ import {
 	BoardPresenter,
 	PendingPromotion,
 } from '@app/definition/board-presenter.interface';
-import {
-	ChessMove,
-	ChessMoveRecord,
-	ChessPosition,
-	PieceColor,
-	PromotionPieceType,
-	Square,
-} from '@app/definition/chess.type';
 import { DEFAULT_MOVE_SPEED, MoveSpeed } from '@app/definition/move-speed.type';
 import { DEFAULT_MOVE_LIFT } from '@app/definition/piece-lift.constant';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 import { nextTransition } from '@app/util/chess/board-transition';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
-import { ChessSquare } from '@app/util/chess/chess-square';
 
 /** One piece on its way, as the board asked the browser to run it. */
 export interface SlideReading {

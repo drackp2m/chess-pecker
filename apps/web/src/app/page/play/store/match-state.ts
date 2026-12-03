@@ -1,19 +1,20 @@
-import { BoardTransition } from '@app/definition/board-animation.type';
 import {
+	ChessBoard,
+	ChessFen,
 	ChessMove,
+	ChessMoveGenerator,
 	ChessMoveRecord,
+	ChessNotation,
 	ChessPosition,
 	PieceColor,
 	Square,
-} from '@app/definition/chess.type';
+} from '@chesspecker/chess';
+
+import { BoardTransition } from '@app/definition/board-animation.type';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { MatchOpponentModel, MatchPhase, MatchSnapshot } from '@app/definition/match.type';
 import { STOCKFISH_ELO_LEVELS } from '@app/page/play/service/stockfish-opponent.service';
 import type { StockfishElo } from '@app/page/play/service/stockfish-opponent.service';
-import { ChessBoard } from '@app/util/chess/chess-board';
-import { ChessFen } from '@app/util/chess/chess-fen';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
-import { ChessNotation } from '@app/util/chess/chess-notation';
 
 export interface PendingPromotion {
 	readonly from: Square;

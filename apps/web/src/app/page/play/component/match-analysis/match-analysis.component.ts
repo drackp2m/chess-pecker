@@ -1,8 +1,8 @@
 import { Component, DestroyRef, computed, effect, inject, input } from '@angular/core';
+import { ChessMoveGenerator, PieceColor } from '@chesspecker/chess';
 
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import { MoveHistoryComponent } from '@app/component/move-history/move-history.component';
-import { PieceColor } from '@app/definition/chess.type';
 import { I18n } from '@app/i18n';
 import {
 	CapturedGroup,
@@ -14,7 +14,6 @@ import { PositionAnalysisService } from '@app/page/play/service/position-analysi
 import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
-import { ChessMoveGenerator } from '@app/util/chess/chess-move-generator';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
 
 const FULL_SHARE = 100;
