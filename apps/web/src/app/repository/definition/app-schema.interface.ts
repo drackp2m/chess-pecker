@@ -24,6 +24,7 @@ import { CatalogCursorSchemaV16 } from '@app/repository/definition/catalog-curso
 import { CycleSchema } from '@app/repository/definition/cycle-schema.interface';
 import { GameSchema, GameSchemaV30 } from '@app/repository/definition/game-schema.interface';
 import { MatchSchema } from '@app/repository/definition/match-schema.interface';
+import { PositionSchema } from '@app/repository/definition/position-schema.interface';
 import { PuzzleSchema, PuzzleSchemaV10 } from '@app/repository/definition/puzzle-schema.interface';
 import { PuzzleSetSchema } from '@app/repository/definition/puzzle-set-schema.interface';
 import { SettingSchema } from '@app/repository/definition/setting-schema.interface';
@@ -39,6 +40,21 @@ import {
 } from '@app/repository/definition/training-schema.interface';
 
 export interface AppSchema
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchema,
+		AttemptSchema,
+		BookmarkSchema,
+		GameSchema,
+		PositionSchema,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchema {}
+
+export interface AppSchemaV31
 	extends
 		AttemptCursorSchema,
 		AttemptDraftSchema,

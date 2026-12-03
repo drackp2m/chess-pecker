@@ -12,6 +12,7 @@ import {
 	UnsavedByEntity,
 	UnsavedCount,
 } from '@app/repository/local-data.repository';
+import { PositionRepository } from '@app/repository/position.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
@@ -28,6 +29,7 @@ interface Options {
 	readonly bookmarks?: readonly BookmarkRow[];
 	readonly settings?: readonly Setting[];
 	readonly games?: UnsavedCount;
+	readonly positions?: UnsavedCount;
 	readonly puzzleSets?: number;
 	readonly countFails?: boolean;
 }
@@ -84,6 +86,17 @@ function configure(options: Options = {}) {
 						),
 				},
 			},
+			{
+				provide: PositionRepository,
+				useValue: {
+					countBy: (_store: string, index: 'pendingSince' | 'rejectedAt') =>
+						Promise.resolve(
+							'pendingSince' === index
+								? (options.positions?.pending ?? 0)
+								: (options.positions?.rejected ?? 0),
+						),
+				},
+			},
 		],
 	});
 
@@ -105,6 +118,7 @@ describe('CountUnsavedWorkUseCase', () => {
 			bookmark: 0,
 			accountSetting: 0,
 			game: 0,
+			position: 0,
 			library: 0,
 		});
 	});
@@ -145,6 +159,12 @@ describe('CountUnsavedWorkUseCase', () => {
 
 	it('counts the games left to push and those the server refused', async () => {
 		expect((await configure({ games: { pending: 2, rejected: 1 } }).execute()).game).toBe(3);
+	});
+
+	it('counts the positions left to push and those the server refused', async () => {
+		const countUnsavedWork = configure({ positions: { pending: 1, rejected: 2 } });
+
+		expect((await countUnsavedWork.execute()).position).toBe(3);
 	});
 
 	it('counts an imported library, which never leaves the device', async () => {

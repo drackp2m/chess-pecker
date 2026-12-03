@@ -1,4 +1,4 @@
-import type { GetSyncGamesRequestParsed, SyncGame } from '@chesspecker/api-definitions';
+import type { SyncGame, SyncPageRequestParsed } from '@chesspecker/api-definitions';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { GameRepository } from '../../game/game.repository';
@@ -14,7 +14,7 @@ export class ListSyncedGamesUseCase {
 		private readonly gameRepository: GameRepository,
 	) {}
 
-	async execute(user: User, request: GetSyncGamesRequestParsed): Promise<SyncGame[]> {
+	async execute(user: User, request: SyncPageRequestParsed): Promise<SyncGame[]> {
 		const games = await this.gameRepository.getManyChangedSince(user.uuid, {
 			since: request.since,
 			after: request.after,

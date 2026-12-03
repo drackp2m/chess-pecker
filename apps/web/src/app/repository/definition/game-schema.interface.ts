@@ -27,6 +27,7 @@ export type GameRow = LocalRecord &
 		readonly uuid: string;
 		readonly kind: StoredGameKind;
 		readonly startFen: string;
+		readonly startPositionUuid?: string;
 		readonly record?: readonly GameEvent[];
 		readonly moves: readonly string[];
 		readonly playerColor: PieceColor;

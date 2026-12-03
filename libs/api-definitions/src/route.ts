@@ -8,12 +8,13 @@ import type {
 	SendFriendRequest,
 	UserBlock,
 } from './friendship';
-import type { GetSyncGamesRequest, PushGamesRequest, PushGamesResult, SyncGame } from './game';
+import type { PushGamesRequest, SyncGame } from './game';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
 	UserNotification,
 } from './notification';
+import type { PushPositionsRequest, SyncPosition } from './position';
 import type {
 	ApiPuzzle,
 	GetPuzzleCatalogRequest,
@@ -35,8 +36,10 @@ import type {
 } from './puzzle-share';
 import type {
 	GetSyncTrainingTreeRequest,
+	PushBatchResult,
 	PushTrainingRequest,
 	PushTrainingResult,
+	SyncPageRequest,
 	SyncSummary,
 	SyncTrainingTree,
 } from './sync';
@@ -167,14 +170,16 @@ export interface SyncGetRoutes {
 		query: GetSyncTrainingTreeRequest;
 		response: SyncTrainingTree;
 	};
-	'/game': { query: GetSyncGamesRequest; response: readonly SyncGame[] };
+	'/game': { query: SyncPageRequest; response: readonly SyncGame[] };
 	'/game/:uuid': { path: { uuid: string }; response: SyncGame };
+	'/position': { query: SyncPageRequest; response: readonly SyncPosition[] };
 }
 
 export interface SyncPostRoutes {
 	/** A training's whole tree. Idempotent through `clientRef`. */
 	'/training': { params: PushTrainingRequest; response: PushTrainingResult };
-	'/game': { params: PushGamesRequest; response: PushGamesResult };
+	'/game': { params: PushGamesRequest; response: PushBatchResult };
+	'/position': { params: PushPositionsRequest; response: PushBatchResult };
 }
 
 export interface TrainingGetRoutes {

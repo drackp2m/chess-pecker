@@ -11,6 +11,7 @@ import { AuthModule } from '../auth/auth.module';
 import { FriendshipModule } from '../friendship/friendship.module';
 import { GameModule } from '../game/game.module';
 import { NotificationModule } from '../notification/notification.module';
+import { PositionModule } from '../position/position.module';
 import { PuzzleModule } from '../puzzle/puzzle.module';
 import { PuzzleBookmarkModule } from '../puzzle-bookmark/puzzle-bookmark.module';
 import { PuzzleShareModule } from '../puzzle-share/puzzle-share.module';
@@ -39,6 +40,7 @@ import { AppController } from './app.controller';
 		PuzzleBookmarkModule,
 		TrainingModule,
 		GameModule,
+		PositionModule,
 		SyncModule,
 		NotificationModule,
 		PuzzleShareModule,

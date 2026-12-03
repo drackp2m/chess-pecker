@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { SyncGame } from '@chesspecker/api-definitions';
+import type { SyncGame, SyncPosition } from '@chesspecker/api-definitions';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -13,7 +13,9 @@ import {
 } from 'fake-indexeddb';
 
 import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { PositionRow } from '@app/repository/definition/position-schema.interface';
 import { GameRepository } from '@app/repository/game.repository';
+import { PositionRepository } from '@app/repository/position.repository';
 
 export const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -24,6 +26,10 @@ export const GAME_UPDATED = new Date('2026-12-02T18:00:00.000Z');
 export const GAME_RECEIVED = '2026-12-02T19:00:00.000Z';
 
 export const SERVER_GAME = '0b3e9d2c-5f1a-4c7e-9a8b-1d2e3f4a5b6c';
+
+export const SERVER_POSITION = '5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a';
+
+export const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
 
 export function gameRow(over: Partial<GameRow> = {}): GameRow {
 	return {
@@ -69,6 +75,32 @@ export function syncGame(over: Partial<SyncGame> = {}): SyncGame {
 	};
 }
 
+export function positionRow(over: Partial<PositionRow> = {}): PositionRow {
+	return {
+		uuid: 'position-1',
+		clientRef: 'position-1',
+		fen: AFTER_E4_E5,
+		visibility: null,
+		createdAt: GAME_UPDATED,
+		updatedAt: GAME_UPDATED,
+		pendingSince: GAME_UPDATED,
+		...over,
+	};
+}
+
+export function syncPosition(over: Partial<SyncPosition> = {}): SyncPosition {
+	return {
+		uuid: SERVER_POSITION,
+		clientRef: 'position-1',
+		fen: AFTER_E4_E5,
+		visibility: null,
+		createdAt: GAME_UPDATED.toISOString(),
+		updatedAt: GAME_UPDATED.toISOString(),
+		receivedAt: GAME_RECEIVED,
+		...over,
+	};
+}
+
 export function configureGameDatabase(providers: Provider[] = []): GameRepository {
 	Object.assign(globalThis, {
 		indexedDB: new IDBFactory(),
@@ -91,4 +123,8 @@ export async function seedGames(
 	rows: readonly GameRow[],
 ): Promise<void> {
 	await repository.upsertMany('game', [...rows]);
+}
+
+export async function seedPositions(rows: readonly PositionRow[]): Promise<void> {
+	await TestBed.inject(PositionRepository).upsertMany('position', [...rows]);
 }

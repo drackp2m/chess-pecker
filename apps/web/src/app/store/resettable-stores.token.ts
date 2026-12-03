@@ -27,6 +27,7 @@ export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABL
 		lastSeenVersion: [],
 		intro: [],
 		game: [],
+		position: [],
 		library: [],
 		sentShare: [inject(ShareStore)],
 		receivedShare: [inject(ReceivedShareStore)],

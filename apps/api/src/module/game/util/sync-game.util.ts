@@ -1,32 +1,34 @@
 import type { GameColor, GameTimeControl, SyncGame } from '@chesspecker/api-definitions';
 
+import { optionalField } from '../../../shared/util/optional-field';
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Game } from '../game.entity';
 
 export function toSyncGame(game: Game): SyncGame {
 	return {
 		uuid: game.uuid,
-		...optional('clientRef', game.clientRef),
+		...optionalField('clientRef', game.clientRef),
 		createdAt: toIsoDate(game.createdAt),
 		updatedAt: toIsoDate(game.updatedAt),
 		receivedAt: toIsoDate(game.receivedAt),
 		kind: game.kind as SyncGame['kind'],
 		playerColor: ownerColor(game),
-		...optional('whiteLabel', game.whiteLabel),
-		...optional('blackLabel', game.blackLabel),
+		...optionalField('whiteLabel', game.whiteLabel),
+		...optionalField('blackLabel', game.blackLabel),
 		startFen: game.startFen,
-		...optional('record', game.record),
+		...optionalField('startPositionUuid', game.startPosition?.uuid),
+		...optionalField('record', game.record),
 		moves: game.moves,
-		...optional('clocks', game.clocks),
+		...optionalField('clocks', game.clocks),
 		status: game.status,
 		result: game.result ?? null,
 		termination: game.termination ?? null,
-		...optional('timeControl', timeControlOf(game)),
-		...optional('boardSeed', game.boardSeed),
-		...optional('headers', game.headers),
-		...optional('importKey', game.importKey),
-		...optional('opponentModel', game.opponentModel),
-		...optional('stockfishElo', game.stockfishElo),
+		...optionalField('timeControl', timeControlOf(game)),
+		...optionalField('boardSeed', game.boardSeed),
+		...optionalField('headers', game.headers),
+		...optionalField('importKey', game.importKey),
+		...optionalField('opponentModel', game.opponentModel),
+		...optionalField('stockfishElo', game.stockfishElo),
 	};
 }
 
@@ -45,8 +47,4 @@ function timeControlOf(game: Game): GameTimeControl | undefined {
 	return undefined === initialMs || undefined === incrementMs
 		? undefined
 		: { initialMs, incrementMs };
-}
-
-function optional<K extends string, V>(key: K, value: V | null | undefined): Partial<Record<K, V>> {
-	return null === value || undefined === value ? {} : ({ [key]: value } as Record<K, V>);
 }

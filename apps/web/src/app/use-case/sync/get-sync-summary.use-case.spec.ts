@@ -28,6 +28,7 @@ function summary(
 		catalog: { version: 'v1', total: 0 },
 		shares: EMPTY,
 		games: EMPTY,
+		positions: EMPTY,
 	};
 }
 

@@ -1,17 +1,20 @@
 import {
-	getSyncGamesRequestSchema,
 	getSyncTrainingTreeRequestSchema,
 	pushGamesRequestSchema,
+	pushPositionsRequestSchema,
 	pushTrainingRequestSchema,
+	syncPageRequestSchema,
 } from '@chesspecker/api-definitions';
 import type {
-	GetSyncGamesRequestParsed,
 	GetSyncTrainingTreeRequest,
+	PushBatchResult,
 	PushGamesRequestParsed,
-	PushGamesResult,
+	PushPositionsRequestParsed,
 	PushTrainingRequestParsed,
 	PushTrainingResult,
 	SyncGame,
+	SyncPageRequestParsed,
+	SyncPosition,
 	SyncSummary,
 } from '@chesspecker/api-definitions';
 import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
@@ -26,7 +29,9 @@ import { GetSyncSummaryUseCase } from './use-case/get-sync-summary.use-case';
 import { GetSyncedGameUseCase } from './use-case/get-synced-game.use-case';
 import { GetTrainingTreeUseCase } from './use-case/get-training-tree.use-case';
 import { ListSyncedGamesUseCase } from './use-case/list-synced-games.use-case';
+import { ListSyncedPositionsUseCase } from './use-case/list-synced-positions.use-case';
 import { PushGamesUseCase } from './use-case/push-games.use-case';
+import { PushPositionsUseCase } from './use-case/push-positions.use-case';
 import { PushTrainingTreeUseCase } from './use-case/push-training-tree.use-case';
 
 /**
@@ -50,6 +55,10 @@ export class SyncController {
 		private readonly getSyncedGameUseCase: GetSyncedGameUseCase,
 		@Inject(PushGamesUseCase)
 		private readonly pushGamesUseCase: PushGamesUseCase,
+		@Inject(ListSyncedPositionsUseCase)
+		private readonly listSyncedPositionsUseCase: ListSyncedPositionsUseCase,
+		@Inject(PushPositionsUseCase)
+		private readonly pushPositionsUseCase: PushPositionsUseCase,
 	) {}
 
 	/** What is here: per table, how far the server clock reaches and how many rows there are. */
@@ -81,7 +90,7 @@ export class SyncController {
 	@Get('game')
 	async listGames(
 		@CurrentUser() user: User,
-		@Query({ schema: getSyncGamesRequestSchema }) query: GetSyncGamesRequestParsed,
+		@Query({ schema: syncPageRequestSchema }) query: SyncPageRequestParsed,
 	): Promise<SyncGame[]> {
 		return this.listSyncedGamesUseCase.execute(user, query);
 	}
@@ -96,7 +105,24 @@ export class SyncController {
 	async pushGames(
 		@CurrentUser() user: User,
 		@Body({ schema: pushGamesRequestSchema }) pushRequest: PushGamesRequestParsed,
-	): Promise<PushGamesResult> {
+	): Promise<PushBatchResult> {
 		return this.pushGamesUseCase.execute(user, pushRequest);
+	}
+
+	@Get('position')
+	async listPositions(
+		@CurrentUser() user: User,
+		@Query({ schema: syncPageRequestSchema }) query: SyncPageRequestParsed,
+	): Promise<SyncPosition[]> {
+		return this.listSyncedPositionsUseCase.execute(user, query);
+	}
+
+	@Post('position')
+	@UseGuards(SyncSchemaGuard)
+	async pushPositions(
+		@CurrentUser() user: User,
+		@Body({ schema: pushPositionsRequestSchema }) pushRequest: PushPositionsRequestParsed,
+	): Promise<PushBatchResult> {
+		return this.pushPositionsUseCase.execute(user, pushRequest);
 	}
 }

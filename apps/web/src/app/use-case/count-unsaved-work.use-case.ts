@@ -4,6 +4,7 @@ import { UnsavedEntity } from '@app/definition/entity-policy.constant';
 import { isAccountSetting } from '@app/definition/model/setting/setting-scope.constant';
 import { GameRepository } from '@app/repository/game.repository';
 import { LocalDataRepository, sumUnsaved } from '@app/repository/local-data.repository';
+import { PositionRepository } from '@app/repository/position.repository';
 import { PuzzleBookmarkRepository } from '@app/repository/puzzle-bookmark.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { isPending as isBookmarkPending } from '@app/util/bookmark-merge';
@@ -19,12 +20,14 @@ export class CountUnsavedWorkUseCase {
 	private readonly bookmarkRepository = inject(PuzzleBookmarkRepository);
 	private readonly settingRepository = inject(SettingRepository);
 	private readonly gameRepository = inject(GameRepository);
+	private readonly positionRepository = inject(PositionRepository);
 
 	private readonly counters: Readonly<Record<UnsavedEntity, () => Promise<number>>> = {
 		training: () => this.countTraining(),
 		bookmark: () => this.countBookmarks(),
 		accountSetting: () => this.countAccountSettings(),
 		game: () => this.countGames(),
+		position: () => this.countPositions(),
 		library: () => this.localDataRepository.count('puzzleSet'),
 	};
 
@@ -48,6 +51,15 @@ export class CountUnsavedWorkUseCase {
 		const [pending, rejected] = await Promise.all([
 			this.gameRepository.countBy('game', 'pendingSince'),
 			this.gameRepository.countBy('game', 'rejectedAt'),
+		]);
+
+		return pending + rejected;
+	}
+
+	private async countPositions(): Promise<number> {
+		const [pending, rejected] = await Promise.all([
+			this.positionRepository.countBy('position', 'pendingSince'),
+			this.positionRepository.countBy('position', 'rejectedAt'),
 		]);
 
 		return pending + rejected;

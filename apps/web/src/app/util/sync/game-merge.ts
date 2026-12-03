@@ -5,7 +5,7 @@ import { GameDiscard } from '@app/definition/sync-discard.type';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameTable, findGameByRef, versionOf } from '@app/repository/game.repository';
 import { GameMapper } from '@app/util/game-mapper';
-import { replaceGame } from '@app/util/sync/game-settlement';
+import { replaceRow } from '@app/util/sync/row-settlement';
 
 export type GameMerge =
 	| { readonly kind: 'keep' }
@@ -54,7 +54,7 @@ export async function applyRemoteGame(
 		return undefined;
 	}
 
-	await replaceGame(table, local, merge.row);
+	await replaceRow(table, local, merge.row);
 
 	return 'adopt' === merge.kind
 		? { gameUuid: merge.row.uuid, startedAt: merge.discarded.createdAt }

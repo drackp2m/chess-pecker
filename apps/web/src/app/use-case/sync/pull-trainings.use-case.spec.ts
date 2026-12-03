@@ -38,6 +38,7 @@ function summary(): SyncSummary {
 		catalog: { version: '2026-08-01T09:00:00.000Z', total: 10 },
 		shares: NOTHING,
 		games: NOTHING,
+		positions: NOTHING,
 	};
 }
 
