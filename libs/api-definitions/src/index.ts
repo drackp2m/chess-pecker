@@ -6,6 +6,7 @@ export * from './puzzle';
 export * from './puzzle-bookmark';
 export * from './puzzle-share';
 export * from './route';
+export * from './socket';
 export * from './sync';
 export * from './training';
 export * from './user';

@@ -1,6 +1,8 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 
+import { SocketModule } from '../socket/socket.module';
+
 import { NotificationController } from './notification.controller';
 import { CreateNotificationsUseCase } from './use-case/create-notifications.use-case';
 import { ListNotificationsUseCase } from './use-case/list-notifications.use-case';
@@ -12,7 +14,7 @@ import { UserNotification } from './user-notification.entity';
  * means, while listing and marking read belong to the inbox alone.
  */
 @Module({
-	imports: [MikroOrmModule.forFeature([UserNotification])],
+	imports: [MikroOrmModule.forFeature([UserNotification]), SocketModule],
 	providers: [CreateNotificationsUseCase, ListNotificationsUseCase, ReadNotificationsUseCase],
 	exports: [CreateNotificationsUseCase],
 	controllers: [NotificationController],

@@ -16,6 +16,7 @@ usage() {
   echo ""
   echo "TLS is terminated with the mkcert pair in .cert and forwarded as HTTP/1.1,"
   echo "which is what Safari needs when the server behind speaks HTTP/2."
+  echo "WebSocket upgrades (the API's Socket.IO) are forwarded too."
   exit 1
 }
 

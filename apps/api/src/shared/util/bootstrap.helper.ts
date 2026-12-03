@@ -40,25 +40,35 @@ export class BootstrapHelper {
 	};
 
 	static readonly corsOptions = (appConfig: ApiConfig): CorsOptions => {
-		const allowedDomains = appConfig.corsAllowedDomains;
-		const allowAnyOrigin = 'production' !== appConfig.environment;
-
 		return {
 			credentials: true,
-			origin: (
-				origin: string | undefined,
-				callback: (error: Error | null, allowed: boolean) => void,
-			) => {
-				if (origin === undefined || allowAnyOrigin || allowedDomains.includes(origin)) {
-					callback(null, true);
-				} else {
-					Logger.warn(`Origin ${origin} not allowed by CORS policy`);
-					callback(null, false);
-				}
-			},
+			origin: BootstrapHelper.corsOrigin(appConfig),
 			methods: 'GET,POST,PUT,PATCH,DELETE',
 			maxAge: 86400,
 		};
+	};
+
+	static readonly corsOrigin = (
+		appConfig: ApiConfig,
+	): ((
+		origin: string | undefined,
+		callback: (error: Error | null, allowed: boolean) => void,
+	) => void) => {
+		return (origin, callback) => {
+			callback(null, BootstrapHelper.isAllowedOrigin(appConfig, origin));
+		};
+	};
+
+	static readonly isAllowedOrigin = (appConfig: ApiConfig, origin: string | undefined): boolean => {
+		const allowAnyOrigin = 'production' !== appConfig.environment;
+
+		if (undefined === origin || allowAnyOrigin || appConfig.corsAllowedDomains.includes(origin)) {
+			return true;
+		}
+
+		Logger.warn(`Origin ${origin} not allowed by CORS policy`);
+
+		return false;
 	};
 
 	static readonly payloadFilter = (

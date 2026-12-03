@@ -1,0 +1,204 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import type { UserNotification } from '@chesspecker/api-definitions';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiSdkService } from '@app/service/api-sdk.service';
+import { ApiSocketService } from '@app/service/api-socket.service';
+import { NotificationService } from '@app/service/notification.service';
+import { NotificationStore } from '@app/store/notification.store';
+import { SessionStore } from '@app/store/session.store';
+
+const POLL_INTERVAL_MS = 2 * 60 * 1000;
+
+function notice(uuid: string, readAt: string | null = null): UserNotification {
+	return {
+		uuid,
+		type: 'puzzle-share-received',
+		actor: { uuid: 'ada', username: 'ada' },
+		shareUuid: 'share-uuid',
+		readAt,
+		createdAt: '2026-12-02T10:00:00.000Z',
+	};
+}
+
+function setup() {
+	let pushed: ((notification: UserNotification) => void) | undefined;
+
+	const list = vi.fn((): Promise<UserNotification[]> => Promise.resolve([]));
+	const markRead = vi.fn(() => Promise.resolve());
+	const notify = vi.fn();
+	const sessionStore = { isAuthenticated: signal(false) };
+	const apiSocket = {
+		isConnected: signal(false),
+		on: vi.fn((_event: string, listener: (notification: UserNotification) => void) => {
+			pushed = listener;
+
+			return () => undefined;
+		}),
+	};
+
+	TestBed.configureTestingModule({
+		providers: [
+			{
+				provide: ApiSdkService,
+				useValue: { GET: { notification: list }, POST: { notification: markRead } },
+			},
+			{ provide: ApiSocketService, useValue: apiSocket },
+			{ provide: NotificationService, useValue: { notify } },
+			{ provide: SessionStore, useValue: sessionStore },
+		],
+	});
+
+	const store = TestBed.inject(NotificationStore);
+
+	const flush = async (): Promise<void> => {
+		TestBed.tick();
+		await vi.advanceTimersByTimeAsync(0);
+	};
+
+	const push = async (notification: UserNotification): Promise<void> => {
+		pushed?.(notification);
+		await flush();
+	};
+
+	return { store, list, markRead, notify, sessionStore, apiSocket, flush, push };
+}
+
+describe('NotificationStore', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		TestBed.resetTestingModule();
+		vi.useRealTimers();
+	});
+
+	it('asks nothing while nobody is signed in', async () => {
+		const { list, flush } = setup();
+
+		await flush();
+		await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+		expect(list).not.toHaveBeenCalled();
+	});
+
+	it('catches up when the session opens and polls while the socket is down', async () => {
+		const { list, sessionStore, flush } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+
+		expect(list).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+		expect(list).toHaveBeenCalledTimes(2);
+	});
+
+	it('catches up once the socket connects, and stops polling', async () => {
+		const { list, sessionStore, apiSocket, flush } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		apiSocket.isConnected.set(true);
+		await flush();
+
+		expect(list).toHaveBeenCalledTimes(2);
+
+		await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3);
+
+		expect(list).toHaveBeenCalledTimes(2);
+	});
+
+	it('catches up and polls again when the socket drops', async () => {
+		const { list, sessionStore, apiSocket, flush } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		apiSocket.isConnected.set(true);
+		await flush();
+		apiSocket.isConnected.set(false);
+		await flush();
+
+		expect(list).toHaveBeenCalledTimes(2);
+
+		await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+		expect(list).toHaveBeenCalledTimes(3);
+	});
+
+	it('asks once more for a catch-up requested while another is out', async () => {
+		const { list, sessionStore, apiSocket, flush } = setup();
+		let answer!: (notifications: UserNotification[]) => void;
+
+		list.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		apiSocket.isConnected.set(true);
+		await flush();
+
+		expect(list).toHaveBeenCalledTimes(1);
+
+		answer([]);
+		await flush();
+
+		expect(list).toHaveBeenCalledTimes(2);
+	});
+
+	it('ignores a notice pushed with nobody signed in', async () => {
+		const { store, notify, push } = setup();
+
+		await push(notice('first'));
+
+		expect(store.notifications()).toEqual([]);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('lists and announces a notice pushed over the socket, then marks it read', async () => {
+		const { store, notify, markRead, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(notice('first'));
+
+		expect(store.notifications()).toEqual([notice('first')]);
+		expect(notify).toHaveBeenCalledTimes(1);
+		expect(markRead).toHaveBeenCalledWith('/read', { params: { uuids: ['first'] } });
+	});
+
+	it('announces a notice only once when a catch-up brings it back unread', async () => {
+		const { list, notify, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(notice('first'));
+		list.mockResolvedValueOnce([notice('first')]);
+		await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
+
+		expect(notify).toHaveBeenCalledTimes(1);
+	});
+
+	it('forgets what it announced when the session ends', async () => {
+		const { store, notify, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(notice('first'));
+		sessionStore.isAuthenticated.set(false);
+		await flush();
+
+		expect(store.notifications()).toEqual([]);
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(notice('first'));
+
+		expect(notify).toHaveBeenCalledTimes(2);
+	});
+});

@@ -6,14 +6,11 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { Resettable } from '@app/definition/resettable.interface';
 import { I18n, i18nRef } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
-/**
- * How often the account is asked what happened. A challenge is not a chat, so minutes are
- * the right unit: a socket would buy nothing but a connection to keep alive.
- */
 const POLL_INTERVAL_MS = 2 * 60 * 1000;
 
 /**
@@ -33,9 +30,9 @@ const initialState: NotificationStoreProps = {
 };
 
 /**
- * The account's inbox, polled while a session is open. Announcing one marks it read, so the
- * toast is not shown twice; the row stays on the server, which is where a screen listing
- * the history will read it from.
+ * The account's inbox, pushed over the socket and polled only while it is down. Announcing
+ * one marks it read, so the toast is not shown twice; the row stays on the server, which is
+ * where a screen listing the history will read it from.
  */
 @Injectable({
 	providedIn: 'root',
@@ -49,25 +46,38 @@ export class NotificationStore
 	);
 
 	private readonly apiSdk = inject(ApiSdkService);
+	private readonly apiSocket = inject(ApiSocketService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
 
+	private readonly announced = new Set<string>();
+
 	private ticker: ReturnType<typeof setInterval> | undefined;
+	private isPollQueued = false;
 
 	constructor() {
 		super();
 
-		this.watchSession();
+		this.watchTransport();
+		this.watchSocket();
 		this.watchVisibility();
 	}
 
 	reset(): void {
 		this.stopPolling();
+		this.isPollQueued = false;
+		this.announced.clear();
 		patchState(this, initialState);
 	}
 
 	async poll(): Promise<void> {
-		if (!this.sessionStore.isAuthenticated() || this.isLoading()) {
+		if (!this.sessionStore.isAuthenticated()) {
+			return;
+		}
+
+		if (this.isLoading()) {
+			this.isPollQueued = true;
+
 			return;
 		}
 
@@ -88,26 +98,69 @@ export class NotificationStore
 			}
 		} finally {
 			patchState(this, { isLoading: false });
+			this.pollQueued();
 		}
 	}
 
 	/**
 	 * Polling belongs to the session: nothing goes out while nobody is signed in. Only the
-	 * session is watched — the first poll runs inside `untracked`, or the effect would come
-	 * to depend on the very flags that poll writes and fire itself forever.
+	 * session and the socket are watched — the poll runs inside `untracked`, or the effect
+	 * would come to depend on the very flags that poll writes and fire itself forever.
 	 */
-	private watchSession(): void {
+	private watchTransport(): void {
 		effect(() => {
 			const isAuthenticated = this.sessionStore.isAuthenticated();
+			const isConnected = this.apiSocket.isConnected();
 
 			untracked(() => {
-				if (isAuthenticated) {
-					this.startPolling();
-				} else {
-					this.reset();
-				}
+				this.follow(isAuthenticated, isConnected);
 			});
 		});
+	}
+
+	private follow(isAuthenticated: boolean, isConnected: boolean): void {
+		if (!isAuthenticated) {
+			this.reset();
+
+			return;
+		}
+
+		if (isConnected) {
+			this.stopPolling();
+		} else {
+			this.startPolling();
+		}
+
+		void this.poll();
+	}
+
+	private watchSocket(): void {
+		this.apiSocket.on('notification:new', (notification) => {
+			void this.receive(notification);
+		});
+	}
+
+	private async receive(notification: UserNotification): Promise<void> {
+		if (!this.sessionStore.isAuthenticated()) {
+			return;
+		}
+
+		patchState(this, ({ notifications }) => ({
+			notifications: [
+				notification,
+				...notifications.filter((known) => known.uuid !== notification.uuid),
+			],
+		}));
+		await this.announce([notification]);
+	}
+
+	private pollQueued(): void {
+		if (!this.isPollQueued) {
+			return;
+		}
+
+		this.isPollQueued = false;
+		void this.poll();
 	}
 
 	/**
@@ -130,8 +183,6 @@ export class NotificationStore
 		this.ticker = setInterval(() => {
 			void this.poll();
 		}, POLL_INTERVAL_MS);
-
-		void this.poll();
 	}
 
 	private stopPolling(): void {
@@ -147,6 +198,7 @@ export class NotificationStore
 	private async announce(notifications: readonly UserNotification[]): Promise<void> {
 		const fresh = notifications
 			.filter((notification) => null === notification.readAt)
+			.filter((notification) => !this.announced.has(notification.uuid))
 			.slice(0, ANNOUNCE_BATCH)
 			.reverse();
 
@@ -155,6 +207,7 @@ export class NotificationStore
 		}
 
 		for (const notification of fresh) {
+			this.announced.add(notification.uuid);
 			this.notificationService.notify(describeNotification(notification));
 		}
 
