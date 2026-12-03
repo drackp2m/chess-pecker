@@ -67,25 +67,31 @@ describe('SocketGateway', () => {
 			return call[0];
 		}
 
-		it('refuses the handshake as unauthorized when the session does not check out', () => {
+		it('refuses the handshake as unauthorized when the session does not check out', async () => {
 			const socket = mock<AppSocket>({ handshake: { headers: {} } });
 			const next = vi.fn();
 
-			authenticateSocket.execute.mockImplementation(() => {
-				throw new UnauthorizedException('missing access token', 'socket');
-			});
+			authenticateSocket.execute.mockRejectedValue(
+				new UnauthorizedException('missing access token', 'socket'),
+			);
 			installedMiddleware()(socket, next);
+			await vi.waitFor(() => {
+				expect(next).toHaveBeenCalled();
+			});
 
 			expect(next).toHaveBeenCalledWith(new Error('unauthorized'));
 		});
 
-		it('lets the handshake through with whoever owns the cookie', () => {
+		it('lets the handshake through with whoever owns the cookie', async () => {
 			const socket = mock<AppSocket>({ handshake: { headers: { cookie: 'session' } } });
 			const next = vi.fn();
 			const data: SocketData = { userUuid: 'ada', expiresAt: NOW.getTime() + 1000 };
 
-			authenticateSocket.execute.mockReturnValue(data);
+			authenticateSocket.execute.mockResolvedValue(data);
 			installedMiddleware()(socket, next);
+			await vi.waitFor(() => {
+				expect(next).toHaveBeenCalled();
+			});
 
 			expect(authenticateSocket.execute).toHaveBeenCalledWith('session');
 			expect(socket.data).toEqual(data);

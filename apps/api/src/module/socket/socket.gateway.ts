@@ -25,12 +25,15 @@ export class SocketGateway implements OnGatewayInit<AppServer>, OnGatewayConnect
 
 	afterInit(server: AppServer): void {
 		server.use((socket, next) => {
-			try {
-				socket.data = this.authenticateSocket.execute(socket.handshake.headers.cookie);
-				next();
-			} catch {
-				next(new Error(SOCKET_UNAUTHORIZED));
-			}
+			this.authenticateSocket
+				.execute(socket.handshake.headers.cookie)
+				.then((data) => {
+					socket.data = data;
+					next();
+				})
+				.catch(() => {
+					next(new Error(SOCKET_UNAUTHORIZED));
+				});
 		});
 	}
 
