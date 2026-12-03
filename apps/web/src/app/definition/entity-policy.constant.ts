@@ -62,6 +62,13 @@ export const ENTITY_POLICY = {
 		onRegister: 'adopt',
 		onLogout: 'push-and-clear',
 	},
+	position: {
+		localData: 'indexed-db',
+		write: 'local-first',
+		conflict: 'newest',
+		onRegister: 'adopt',
+		onLogout: 'push-and-clear',
+	},
 	library: {
 		localData: 'indexed-db',
 		write: 'local-only',
@@ -133,6 +140,7 @@ export const LOCAL_STORE_ENTITY = {
 	calibrationRound: 'training',
 	cycle: 'training',
 	game: 'game',
+	position: 'position',
 	puzzle: 'catalog',
 	puzzleBookmark: 'bookmark',
 	puzzleSet: 'library',
@@ -169,6 +177,7 @@ export const SYNC_CURSOR_ENTITY = {
 	catalog: 'catalog',
 	share: 'sentShare',
 	game: 'game',
+	position: 'position',
 } as const satisfies Readonly<Record<SyncCursorKey, Entity>>;
 
 type Policies = typeof ENTITY_POLICY;

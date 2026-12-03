@@ -11,10 +11,17 @@ import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 import { GameSyncClashException } from '../definition/game-sync-clash.exception';
 import { SyncModule } from '../sync.module';
-import { FOOLS_MATE, gameNode, importedNode } from '../test/game.fixture';
+import {
+	AFTER_E4_E5,
+	FOOLS_MATE,
+	gameNode,
+	importedNode,
+	positionNode,
+} from '../test/game.fixture';
 import { LATER, resetTrainingFixtures, seedUser } from '../test/training-tree.fixture';
 
 import { PushGamesUseCase } from './push-games.use-case';
+import { PushPositionsUseCase } from './push-positions.use-case';
 
 const FUTURE = new Date('2099-01-01T00:00:00.000Z');
 
@@ -22,6 +29,7 @@ describe('PushGamesUseCase', () => {
 	let module: TestingModule;
 	let entityManager: EntityManager;
 	let useCase: PushGamesUseCase;
+	let pushPositionsUseCase: PushPositionsUseCase;
 	let user: User;
 
 	async function storedGames(): Promise<Game[]> {
@@ -43,6 +51,7 @@ describe('PushGamesUseCase', () => {
 
 		entityManager = module.get(EntityManager);
 		useCase = module.get(PushGamesUseCase);
+		pushPositionsUseCase = module.get(PushPositionsUseCase);
 	});
 
 	afterAll(async () => {
@@ -219,6 +228,55 @@ describe('PushGamesUseCase', () => {
 			});
 
 			expect(Object.keys(result.uuids)).toHaveLength(1);
+		});
+	});
+
+	describe('a new game that starts from a position', () => {
+		async function savedPosition(owner: User): Promise<string> {
+			const node = positionNode();
+			const { uuids } = await pushPositionsUseCase.execute(owner, { positions: [node] });
+
+			return uuids[node.clientRef] ?? '';
+		}
+
+		function fromPosition(startPositionUuid: string) {
+			return gameNode({
+				startPositionUuid,
+				startFen: AFTER_E4_E5,
+				record: ['g1f3'],
+				moves: ['g1f3'],
+			});
+		}
+
+		it('is refused when the position belongs to somebody else', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const node = fromPosition(await savedPosition(other));
+
+			const result = await useCase.execute(user, { games: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'startPositionUuid is not a position of yours' },
+			]);
+			expect(await storedGames()).toHaveLength(0);
+		});
+
+		it('is refused when it does not start where its position stands', async () => {
+			const node = gameNode({ startPositionUuid: await savedPosition(user) });
+
+			const result = await useCase.execute(user, { games: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'startFen is not the fen of startPositionUuid' },
+			]);
+		});
+
+		it('goes up linked to the position it starts from', async () => {
+			const start = await savedPosition(user);
+
+			const result = await useCase.execute(user, { games: [fromPosition(start)] });
+
+			expect(result.rejected).toStrictEqual([]);
+			expect((await storedGames())[0]?.startPosition?.uuid).toBe(start);
 		});
 	});
 

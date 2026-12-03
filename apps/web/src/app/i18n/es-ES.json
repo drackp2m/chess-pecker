@@ -197,5 +197,6 @@
 	"01M8W9KMGPW5KNJ71K0GN1T0V9": "Tablas por triple repetición",
 	"01M8WDS7Q8XTFE8XCTP2KHJ2J9": "Nueva partida",
 	"01M8WDS8C9898THZBVEDPVX0DF": "Partidas",
-	"01M8XZ0X5VQ4EXNK6E72KWSXY9": "Otro dispositivo subió antes su versión de la partida que empezaste el {date}, así que se han descartado los cambios que este dispositivo aún no había subido."
+	"01M8XZ0X5VQ4EXNK6E72KWSXY9": "Otro dispositivo subió antes su versión de la partida que empezaste el {date}, así que se han descartado los cambios que este dispositivo aún no había subido.",
+	"01M8YD4E9VH3XP2BH51YTMQSDM": "{count, plural, one {# posición} other {# posiciones}}"
 }

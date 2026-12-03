@@ -18,7 +18,7 @@ type GameExtras = Pick<
 >;
 
 export abstract class GameMapper {
-	static toNode(row: GameRow): PushGameNode {
+	static toNode(row: GameRow, startPositionUuid?: string): PushGameNode {
 		return {
 			clientRef: row.clientRef ?? row.uuid,
 			...(undefined === row.syncedAt ? {} : { uuid: row.uuid }),
@@ -27,6 +27,7 @@ export abstract class GameMapper {
 			kind: row.kind,
 			playerColor: 'imported' === row.kind ? null : row.playerColor,
 			startFen: row.startFen,
+			...(undefined === startPositionUuid ? {} : { startPositionUuid }),
 			moves: row.moves,
 			status: row.status,
 			result: row.result,
@@ -43,6 +44,9 @@ export abstract class GameMapper {
 			...(undefined === game.clientRef ? {} : { clientRef: game.clientRef }),
 			kind: game.kind,
 			startFen: game.startFen,
+			...(undefined === game.startPositionUuid
+				? {}
+				: { startPositionUuid: game.startPositionUuid }),
 			moves: game.moves,
 			...outcomeOf(game),
 			playerColor,

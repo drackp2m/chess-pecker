@@ -14,6 +14,7 @@ const NOTHING: UnsavedWorkCount = {
 	bookmark: 0,
 	accountSetting: 0,
 	game: 0,
+	position: 0,
 	library: 0,
 };
 
@@ -70,7 +71,14 @@ describe('UnsavedWorkListComponent', () => {
 
 	it('names everything the device would lose, one line each', async () => {
 		const items = await render(() =>
-			Promise.resolve({ training: 3, bookmark: 1, accountSetting: 2, game: 1, library: 1 }),
+			Promise.resolve({
+				training: 3,
+				bookmark: 1,
+				accountSetting: 2,
+				game: 1,
+				position: 2,
+				library: 1,
+			}),
 		);
 
 		expect(items).toEqual([
@@ -78,6 +86,7 @@ describe('UnsavedWorkListComponent', () => {
 			I18n.common.UNSAVED_WORK_BOOKMARK,
 			I18n.common.UNSAVED_WORK_SETTING,
 			I18n.common.UNSAVED_WORK_GAME,
+			I18n.common.UNSAVED_WORK_POSITION,
 			I18n.common.UNSAVED_WORK_LIBRARY,
 		]);
 	});

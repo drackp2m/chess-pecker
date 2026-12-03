@@ -40,6 +40,9 @@ const REPLICA_GAME_KIND_LIST = REPLICA_GAME_KINDS.map((kind) => `'${kind}'`).joi
 const GAME_SUMMARY = `select max(received_at) as cursor, count(*)::int as count
    from game where owner_uuid = ? and kind in (${REPLICA_GAME_KIND_LIST})`;
 
+const POSITION_SUMMARY = `select max(received_at) as cursor, count(*)::int as count
+   from "position" where owner_uuid = ?`;
+
 interface SummaryRow {
 	cursor: Date | string | null;
 	count: number;
@@ -73,6 +76,9 @@ export class GetSyncSummaryUseCase {
 		const games = (await connection.execute<SummaryRow[]>(GAME_SUMMARY, [
 			user.uuid,
 		])) as SummaryRow[];
+		const positions = (await connection.execute<SummaryRow[]>(POSITION_SUMMARY, [
+			user.uuid,
+		])) as SummaryRow[];
 
 		return {
 			serverTime: new GenerateNowDateUseCase().execute().toISOString(),
@@ -84,6 +90,7 @@ export class GetSyncSummaryUseCase {
 			},
 			shares: toSummary(shares[0]),
 			games: toSummary(games[0]),
+			positions: toSummary(positions[0]),
 		};
 	}
 }

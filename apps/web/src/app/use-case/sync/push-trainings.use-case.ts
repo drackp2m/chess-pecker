@@ -1,4 +1,3 @@
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { PushTrainingResult, SyncClash } from '@chesspecker/api-definitions';
 
@@ -14,9 +13,9 @@ import { ConfirmPushUseCase } from '@app/use-case/sync/confirm-push.use-case';
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { RejectPushUseCase } from '@app/use-case/sync/reject-push.use-case';
 import { RekeyUseCase } from '@app/use-case/sync/rekey.use-case';
-import { HttpError } from '@app/util/http-error';
 import { NOTHING_SETTLED, SyncConfirmCount, addSettled } from '@app/util/sync/push-settlement';
 import { readSyncClash } from '@app/util/sync/sync-clash';
+import { SyncPushAnswer, sendSyncPush } from '@app/util/sync/sync-send';
 
 export interface SyncPushReport {
 	readonly confirmed: number;
@@ -27,12 +26,7 @@ export interface SyncPushReport {
 	readonly interrupted: boolean;
 }
 
-type PushAnswer =
-	| { readonly kind: 'answered'; readonly result: PushTrainingResult }
-	| { readonly kind: 'refused'; readonly reason: string }
-	| { readonly kind: 'clash'; readonly clash: SyncClash | undefined }
-	| { readonly kind: 'outdated' }
-	| { readonly kind: 'unreachable' };
+type PushAnswer = SyncPushAnswer<PushTrainingResult, SyncClash>;
 
 interface PushOutcome {
 	readonly settled: SyncConfirmCount;
@@ -44,13 +38,6 @@ interface PushPass extends PushOutcome {
 	/** The training's final uuid, when this request is the one that just gave it one. */
 	readonly trainingUuid: string | undefined;
 }
-
-/**
- * A 4xx over the whole tree is not a data clash but a request the server will never accept,
- * and retrying it would spin in place forever. A 413 is one of them: with the byte budget the
- * tree already fits, so being over the ceiling means one row is too big on its own.
- */
-const REFUSING_STATUS = new Set([400, 403, 413, 422]);
 
 /**
  * Everything written here and not up there, pushed on its own. The unit is a training's tree,
@@ -177,56 +164,9 @@ export class PushTrainingsUseCase {
 	}
 
 	private async send(push: TrainingTreePush): Promise<PushAnswer> {
-		for (let attempt = 0; attempt <= SyncPolicy.retryBackoffMs.length; attempt += 1) {
-			try {
-				const result = await this.apiSdk.POST.sync('/training', { params: push.request });
-
-				return { kind: 'answered', result };
-			} catch (error) {
-				const answer = toFinalAnswer(error);
-
-				if (undefined !== answer) {
-					return answer;
-				}
-
-				const backoff = SyncPolicy.retryBackoffMs[attempt];
-
-				if (undefined !== backoff) {
-					await wait(backoff);
-				}
-			}
-		}
-
-		return { kind: 'unreachable' };
+		return sendSyncPush(
+			() => this.apiSdk.POST.sync('/training', { params: push.request }),
+			readSyncClash,
+		);
 	}
-}
-
-function toFinalAnswer(error: unknown): PushAnswer | undefined {
-	if (HttpError.hasStatus(error, HttpStatusCode.UpgradeRequired)) {
-		return { kind: 'outdated' };
-	}
-
-	if (HttpError.hasStatus(error, HttpStatusCode.Conflict)) {
-		return { kind: 'clash', clash: readSyncClash(error) };
-	}
-
-	const reason = toRefusal(error);
-
-	return undefined === reason ? undefined : { kind: 'refused', reason };
-}
-
-function toRefusal(error: unknown): string | undefined {
-	if (!(error instanceof HttpErrorResponse) || !REFUSING_STATUS.has(error.status)) {
-		return undefined;
-	}
-
-	return HttpError.toFailure(error) ?? `HTTP ${error.status.toString()}`;
-}
-
-function wait(delay: number): Promise<void> {
-	return new Promise((resolve) => {
-		setTimeout(() => {
-			resolve();
-		}, delay);
-	});
 }

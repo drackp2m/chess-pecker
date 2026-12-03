@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { syncDateSchema } from './sync';
 import type { SYNC_CLASH_REASON, SyncNode } from './sync';
 
 export const GAME_KINDS = ['engine', 'local', 'friend', 'imported'] as const;
@@ -43,10 +44,6 @@ export const ACTION_TERMINATIONS: readonly GameTermination[] = [
 	'timeout',
 ];
 
-export const GAME_VISIBILITIES = ['nobody', 'friends', 'everyone'] as const;
-
-export type GameVisibility = (typeof GAME_VISIBILITIES)[number];
-
 export const GAME_OPPONENT_MODELS = ['legacy', 'stockfish'] as const;
 
 export type GameOpponentModel = (typeof GAME_OPPONENT_MODELS)[number];
@@ -64,6 +61,7 @@ export interface GameFields {
 	readonly whiteLabel?: string;
 	readonly blackLabel?: string;
 	readonly startFen: string;
+	readonly startPositionUuid?: string;
 	readonly record?: readonly GameEvent[];
 	readonly moves: readonly string[];
 	readonly clocks?: readonly number[];
@@ -86,8 +84,6 @@ export interface PushGamesRequest<TDate = string> {
 	games: PushGameNode<TDate>[];
 }
 
-const isoDateSchema = z.iso.datetime().transform((value) => new Date(value));
-
 const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 
 const gameEventSchema = z.union([uciSchema, z.number().int().negative()]);
@@ -97,13 +93,14 @@ const labelSchema = z.string().min(1).max(200);
 export const pushGameNodeSchema = z.object({
 	clientRef: z.uuid(),
 	uuid: z.uuid().optional(),
-	createdAt: isoDateSchema.optional(),
-	updatedAt: isoDateSchema.optional(),
+	createdAt: syncDateSchema.optional(),
+	updatedAt: syncDateSchema.optional(),
 	kind: z.enum(REPLICA_GAME_KINDS),
 	playerColor: z.enum(GAME_COLORS).nullable(),
 	whiteLabel: labelSchema.optional(),
 	blackLabel: labelSchema.optional(),
 	startFen: z.string().min(1).max(100),
+	startPositionUuid: z.uuid().optional(),
 	record: z.array(gameEventSchema).max(20_000).optional(),
 	moves: z.array(uciSchema).max(6_000),
 	clocks: z.array(z.number().int().nonnegative()).max(6_000).optional(),
@@ -131,17 +128,6 @@ export const pushGamesRequestSchema = z.object({
 
 export type PushGamesRequestParsed = z.output<typeof pushGamesRequestSchema>;
 
-export interface GameRejection {
-	readonly clientRef: string;
-	readonly reason: string;
-}
-
-export interface PushGamesResult {
-	readonly receivedAt: string;
-	readonly uuids: Readonly<Record<string, string>>;
-	readonly rejected: readonly GameRejection[];
-}
-
 export interface GameSyncClash {
 	readonly entity: 'game';
 	readonly clientRef: string;
@@ -161,20 +147,6 @@ export interface SyncGame extends GameFields {
 	readonly updatedAt: string;
 	readonly receivedAt: string;
 }
-
-export interface GetSyncGamesRequest<TDate = string> {
-	since?: TDate;
-	after?: string;
-	limit?: number;
-}
-
-export const getSyncGamesRequestSchema = z.object({
-	since: z.coerce.date().optional(),
-	after: z.uuid().optional(),
-	limit: z.coerce.number().int().min(1).max(200).optional(),
-});
-
-export type GetSyncGamesRequestParsed = z.output<typeof getSyncGamesRequestSchema>;
 
 export interface GameSyncVersion {
 	readonly record?: readonly GameEvent[] | undefined;

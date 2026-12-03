@@ -11,6 +11,11 @@ export type GameSave =
 
 export type GameTable<M extends 'readonly' | 'readwrite'> = RepositoryTable<GameSchema, 'game', M>;
 
+export interface GameLookup {
+	find(key: string): Promise<GameRow | undefined>;
+	findBy(indexName: 'clientRef', value: string): Promise<GameRow | undefined>;
+}
+
 type LocalChange = 'forward' | 'same' | 'stale';
 
 const SAVED: GameSave = { kind: 'saved' };
@@ -35,10 +40,6 @@ export class GameRepository extends GenericRepository<GameSchema> {
 		return this.transaction(['game'], 'readonly', (transaction) =>
 			findGameByRef(transaction.table('game'), ref),
 		);
-	}
-
-	async listPending(): Promise<GameRow[]> {
-		return this.listBy('game', 'pendingSince');
 	}
 
 	async save(game: GameRow): Promise<GameSave> {
@@ -91,10 +92,7 @@ export function isSameVersion(left: GameRow, right: GameRow): boolean {
 	);
 }
 
-export async function findGameByRef<M extends 'readonly' | 'readwrite'>(
-	table: GameTable<M>,
-	ref: string,
-): Promise<GameRow | undefined> {
+export async function findGameByRef(table: GameLookup, ref: string): Promise<GameRow | undefined> {
 	return (await table.find(ref)) ?? table.findBy('clientRef', ref);
 }
 

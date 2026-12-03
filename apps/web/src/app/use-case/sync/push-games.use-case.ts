@@ -1,192 +1,103 @@
-import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { GameSyncClash, PushGamesResult } from '@chesspecker/api-definitions';
+import type { GameSyncClash, PushBatchResult, PushGameNode } from '@chesspecker/api-definitions';
 
-import { SyncPolicy } from '@app/definition/sync-policy.constant';
-import { GameRepository } from '@app/repository/game.repository';
+import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { LocalDataRepository } from '@app/repository/local-data.repository';
+import { findPositionByRef } from '@app/repository/position.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { AdoptServerGameUseCase } from '@app/use-case/sync/adopt-server-game.use-case';
-import { HttpError } from '@app/util/http-error';
-import { GameBatch, nextGameBatch } from '@app/util/sync/game-batch';
-import { refuseGame, sealGame } from '@app/util/sync/game-settlement';
-import { NOTHING_SETTLED, SyncConfirmCount, addSettled } from '@app/util/sync/push-settlement';
+import { GameMapper } from '@app/util/game-mapper';
+import { SyncConfirmCount } from '@app/util/sync/push-settlement';
+import { RowBatch, nextRowBatch } from '@app/util/sync/row-batch';
+import {
+	CARRY_ON,
+	INTERRUPTED,
+	RowPushPass,
+	RowPushReport,
+	STOPPED,
+	progressed,
+	pushRowBatches,
+} from '@app/util/sync/row-push';
+import { refuseBatch, settleBatch } from '@app/util/sync/row-settlement';
 import { readGameSyncClash } from '@app/util/sync/sync-clash';
+import { linkParents, linkedNode } from '@app/util/sync/sync-parent';
+import { sendSyncPush } from '@app/util/sync/sync-send';
 
-export interface GamePushReport extends SyncConfirmCount {
-	readonly interrupted: boolean;
-}
+type GameBatch = RowBatch<GameRow, PushGameNode>;
 
-type GamePushAnswer =
-	| { readonly kind: 'answered'; readonly result: PushGamesResult }
-	| { readonly kind: 'refused'; readonly reason: string }
-	| { readonly kind: 'clash'; readonly clash: GameSyncClash | undefined }
-	| { readonly kind: 'outdated' }
-	| { readonly kind: 'unreachable' };
-
-interface GamePushPass {
-	readonly settled: SyncConfirmCount;
-	readonly interrupted: boolean;
-	readonly isOver: boolean;
-}
-
-export const NOTHING_PUSHED: GamePushReport = { ...NOTHING_SETTLED, interrupted: false };
-
-const REFUSING_STATUS = new Set([400, 403, 413, 422]);
-
-const STOPPED: GamePushPass = { settled: NOTHING_SETTLED, interrupted: false, isOver: true };
+const ORPHAN_REASON = 'its start position was refused';
 
 @Injectable({
 	providedIn: 'root',
 })
 export class PushGamesUseCase {
-	private readonly repository = inject(GameRepository);
+	private readonly repository = inject(LocalDataRepository);
 	private readonly apiSdk = inject(ApiSdkService);
 	private readonly adoptServerGameUseCase = inject(AdoptServerGameUseCase);
 
-	async execute(): Promise<GamePushReport> {
-		let settled = NOTHING_SETTLED;
-
-		for (let request = 0; request < SyncPolicy.maxRequestsPerRun; request += 1) {
-			const batch = nextGameBatch(await this.repository.listPending());
-
-			if (0 === batch.rows.length) {
-				break;
-			}
-
-			const pass = await this.pushBatch(batch);
-
-			settled = addSettled(settled, pass.settled);
-
-			if (pass.interrupted || pass.isOver) {
-				return { ...settled, interrupted: pass.interrupted };
-			}
-		}
-
-		return { ...settled, interrupted: false };
+	async execute(): Promise<RowPushReport> {
+		return pushRowBatches({
+			next: () => this.nextBatch(),
+			orphan: (rows) => this.refuse(rows, ORPHAN_REASON),
+			push: (batch) => this.pushBatch(batch),
+		});
 	}
 
-	private async pushBatch(batch: GameBatch): Promise<GamePushPass> {
-		const answer = await this.send(batch);
+	private async nextBatch(): Promise<GameBatch> {
+		return this.repository.transaction(['game', 'position'], 'readonly', async (transaction) => {
+			const pending = await transaction.table('game').listBy('pendingSince');
+			const links = await linkParents(
+				pending,
+				(game) => game.startPositionUuid,
+				(ref) => findPositionByRef(transaction.table('position'), ref),
+			);
+
+			return nextRowBatch(pending, (game) => linkedNode(links, game, GameMapper.toNode));
+		});
+	}
+
+	private async pushBatch(batch: GameBatch): Promise<RowPushPass> {
+		const answer = await sendSyncPush(
+			() => this.apiSdk.POST.sync('/game', { params: { games: [...batch.nodes] } }),
+			readGameSyncClash,
+		);
 
 		switch (answer.kind) {
 			case 'answered':
-				return progressed(await this.settle(batch, answer.result));
+				return progressed(await this.settle(batch.rows, answer.result));
 			case 'refused':
-				return progressed(await this.refuse(batch, answer.reason));
+				return progressed(await this.refuse(batch.rows, answer.reason));
 			case 'clash':
 				return this.adopt(answer.clash);
 			case 'unreachable':
-				return { ...STOPPED, interrupted: true };
+				return INTERRUPTED;
 			case 'outdated':
 				return STOPPED;
 		}
 	}
 
-	private async adopt(clash: GameSyncClash | undefined): Promise<GamePushPass> {
+	private async adopt(clash: GameSyncClash | undefined): Promise<RowPushPass> {
 		if (undefined === clash) {
 			return STOPPED;
 		}
 
 		const outcome = await this.adoptServerGameUseCase.execute(clash);
 
-		return 'unreachable' === outcome
-			? { ...STOPPED, interrupted: true }
-			: { settled: NOTHING_SETTLED, interrupted: false, isOver: false };
+		return 'unreachable' === outcome ? INTERRUPTED : CARRY_ON;
 	}
 
-	private async settle(batch: GameBatch, result: PushGamesResult): Promise<SyncConfirmCount> {
-		const syncedAt = new Date(result.receivedAt);
-		const rejectedAt = new Date();
-		const reasons = new Map(
-			result.rejected.map((rejection) => [rejection.clientRef, rejection.reason]),
+	private async settle(
+		rows: readonly GameRow[],
+		result: PushBatchResult,
+	): Promise<SyncConfirmCount> {
+		return this.repository.transaction(['game'], 'readwrite', (transaction) =>
+			settleBatch(transaction.table('game'), rows, result),
 		);
-
-		return this.repository.transaction(['game'], 'readwrite', async (transaction) => {
-			const table = transaction.table('game');
-			let settled = NOTHING_SETTLED;
-
-			for (const sent of batch.rows) {
-				const clientRef = sent.clientRef ?? sent.uuid;
-				const reason = reasons.get(clientRef);
-				const uuid = result.uuids[clientRef];
-
-				if (undefined !== reason) {
-					settled = addSettled(settled, await refuseGame(table, sent, rejectedAt, reason));
-				} else if (undefined !== uuid) {
-					settled = addSettled(settled, await sealGame(table, sent, uuid, syncedAt));
-				}
-			}
-
-			return settled;
-		});
 	}
 
-	private async refuse(batch: GameBatch, reason: string): Promise<SyncConfirmCount> {
-		const rejectedAt = new Date();
-
-		return this.repository.transaction(['game'], 'readwrite', async (transaction) => {
-			const table = transaction.table('game');
-			let settled = NOTHING_SETTLED;
-
-			for (const sent of batch.rows) {
-				settled = addSettled(settled, await refuseGame(table, sent, rejectedAt, reason));
-			}
-
-			return settled;
-		});
+	private async refuse(rows: readonly GameRow[], reason: string): Promise<SyncConfirmCount> {
+		return this.repository.transaction(['game'], 'readwrite', (transaction) =>
+			refuseBatch(transaction.table('game'), rows, reason),
+		);
 	}
-
-	private async send(batch: GameBatch): Promise<GamePushAnswer> {
-		for (let attempt = 0; attempt <= SyncPolicy.retryBackoffMs.length; attempt += 1) {
-			try {
-				const result = await this.apiSdk.POST.sync('/game', { params: batch.request });
-
-				return { kind: 'answered', result };
-			} catch (error) {
-				const answer = toFinalAnswer(error);
-
-				if (undefined !== answer) {
-					return answer;
-				}
-
-				const backoff = SyncPolicy.retryBackoffMs[attempt];
-
-				if (undefined !== backoff) {
-					await wait(backoff);
-				}
-			}
-		}
-
-		return { kind: 'unreachable' };
-	}
-}
-
-function progressed(settled: SyncConfirmCount): GamePushPass {
-	return { settled, interrupted: false, isOver: 0 === settled.confirmed + settled.rejected };
-}
-
-function toFinalAnswer(error: unknown): GamePushAnswer | undefined {
-	if (HttpError.hasStatus(error, HttpStatusCode.UpgradeRequired)) {
-		return { kind: 'outdated' };
-	}
-
-	if (HttpError.hasStatus(error, HttpStatusCode.Conflict)) {
-		return { kind: 'clash', clash: readGameSyncClash(error) };
-	}
-
-	if (!(error instanceof HttpErrorResponse) || !REFUSING_STATUS.has(error.status)) {
-		return undefined;
-	}
-
-	const reason = HttpError.toFailure(error) ?? `HTTP ${error.status.toString()}`;
-
-	return { kind: 'refused', reason };
-}
-
-function wait(delay: number): Promise<void> {
-	return new Promise((resolve) => {
-		setTimeout(() => {
-			resolve();
-		}, delay);
-	});
 }

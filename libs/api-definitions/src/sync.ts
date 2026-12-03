@@ -29,6 +29,8 @@ const syncTimestampsSchema = z.object({
 		.optional(),
 });
 
+export const syncDateSchema = z.iso.datetime().transform((value) => new Date(value));
+
 const syncNodeSchema = syncTimestampsSchema.extend({
 	clientRef: z.uuid().optional(),
 	uuid: z.uuid().optional(),
@@ -240,6 +242,7 @@ export interface SyncSummary {
 	 */
 	readonly shares: SyncEntitySummary;
 	readonly games: SyncEntitySummary;
+	readonly positions: SyncEntitySummary;
 }
 
 export interface SyncCatalogSummary {
@@ -267,6 +270,31 @@ export interface SyncClashResponse {
 	readonly statusCode: 409;
 	readonly clash: SyncClash;
 }
+
+export interface SyncBatchRejection {
+	readonly clientRef: string;
+	readonly reason: string;
+}
+
+export interface PushBatchResult {
+	readonly receivedAt: string;
+	readonly uuids: Readonly<Record<string, string>>;
+	readonly rejected: readonly SyncBatchRejection[];
+}
+
+export interface SyncPageRequest<TDate = string> {
+	since?: TDate;
+	after?: string;
+	limit?: number;
+}
+
+export const syncPageRequestSchema = z.object({
+	since: z.coerce.date().optional(),
+	after: z.uuid().optional(),
+	limit: z.coerce.number().int().min(1).max(200).optional(),
+});
+
+export type SyncPageRequestParsed = z.output<typeof syncPageRequestSchema>;
 
 export const SYNC_SCHEMA_VERSION = 2;
 

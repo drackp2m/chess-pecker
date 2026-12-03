@@ -99,6 +99,7 @@ describe('GetSyncSummaryUseCase', () => {
 				attempt: NOTHING,
 			});
 			expect(summary.games).toStrictEqual(NOTHING);
+			expect(summary.positions).toStrictEqual(NOTHING);
 			expect(summary.catalog.total).toStrictEqual(CATALOG.length);
 		});
 	});

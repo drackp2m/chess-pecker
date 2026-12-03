@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type {
 	GameSyncClash,
+	PushBatchResult,
 	PushGamesRequest,
-	PushGamesResult,
 } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,9 +14,12 @@ import { ApiSdkService } from '@app/service/api-sdk.service';
 import {
 	GAME_RECEIVED,
 	SERVER_GAME,
+	SERVER_POSITION,
 	configureGameDatabase,
 	gameRow,
+	positionRow,
 	seedGames,
+	seedPositions,
 } from '@app/testing/game.harness';
 import {
 	AdoptServerGameUseCase,
@@ -32,7 +35,7 @@ const OTHER_SERVER_GAME = '7c6b5a4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
 
 const CLASH: GameSyncClash = { entity: 'game', clientRef: 'game-1', uuid: SERVER_GAME };
 
-type Send = (request: PushGamesRequest) => Promise<PushGamesResult>;
+type Send = (request: PushGamesRequest) => Promise<PushBatchResult>;
 
 interface Options {
 	readonly games?: readonly GameRow[];
@@ -40,15 +43,15 @@ interface Options {
 	readonly adopted?: GameAdoptOutcome;
 }
 
-function pushed(confirmed: number, rejected: number, interrupted = false) {
-	return { confirmed, rejected, interrupted };
+function pushed(confirmed: number, rejected: number, interrupted = false, waiting = 0) {
+	return { confirmed, rejected, interrupted, waiting };
 }
 
 function answeredWith(status: number, error: unknown = null): HttpErrorResponse {
 	return new HttpErrorResponse({ status, error });
 }
 
-function accepted(uuids: Record<string, string>, rejected: PushGamesResult['rejected'] = []) {
+function accepted(uuids: Record<string, string>, rejected: PushBatchResult['rejected'] = []) {
 	return { receivedAt: GAME_RECEIVED, uuids, rejected };
 }
 
@@ -85,6 +88,64 @@ describe('PushGamesUseCase', () => {
 
 		await expect(push.execute()).resolves.toEqual(pushed(0, 0));
 		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('holds back, and counts, a game whose start position has not gone up yet', async () => {
+		const { push, post } = await configure({
+			games: [gameRow({ startPositionUuid: 'position-1' })],
+		});
+
+		await seedPositions([positionRow()]);
+
+		await expect(push.execute()).resolves.toEqual(pushed(0, 0, false, 1));
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('refuses here a game whose start position the server refused', async () => {
+		const { push, post, repository } = await configure({
+			games: [gameRow({ startPositionUuid: 'position-1' })],
+		});
+		const { pendingSince: _pending, ...refused } = positionRow({
+			rejectedAt: LATER,
+			rejectedReason: 'fen is not a valid position',
+		});
+
+		await seedPositions([refused]);
+
+		await expect(push.execute()).resolves.toEqual(pushed(0, 1));
+		expect(post).not.toHaveBeenCalled();
+		await expect(repository.find('game', 'game-1')).resolves.toMatchObject({
+			rejectedReason: 'its start position was refused',
+		});
+	});
+
+	it('names the start position by the uuid the server gave it', async () => {
+		const { pendingSince: _pending, ...synced } = positionRow({
+			uuid: SERVER_POSITION,
+			syncedAt: new Date(GAME_RECEIVED),
+		});
+		const { push, post } = await configure({
+			games: [gameRow({ startPositionUuid: 'position-1' })],
+		});
+
+		await seedPositions([synced]);
+		await push.execute();
+
+		expect(post.mock.calls[0]?.[1].params.games).toEqual([
+			expect.objectContaining({ startPositionUuid: SERVER_POSITION }),
+		]);
+	});
+
+	it('sends the start position as it is when it is not on this device', async () => {
+		const { push, post } = await configure({
+			games: [gameRow({ startPositionUuid: SERVER_POSITION })],
+		});
+
+		await push.execute();
+
+		expect(post.mock.calls[0]?.[1].params.games).toEqual([
+			expect.objectContaining({ startPositionUuid: SERVER_POSITION }),
+		]);
 	});
 
 	it('leaves the games waiting when the server cannot be reached, after the backoff', async () => {

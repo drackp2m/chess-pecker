@@ -1,21 +1,21 @@
 import { gameSyncTransition } from '@chesspecker/api-definitions';
 import type {
+	PushBatchResult,
 	PushGameNodeParsed,
 	PushGamesRequestParsed,
-	PushGamesResult,
 } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import type { EntityData } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { Game } from '../../game/game.entity';
 import { checkGame } from '../../game/util/game-check.util';
+import { Position } from '../../position/position.entity';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
-import { GamePushOutcome } from '../definition/game-push-outcome';
+import { BatchPushOutcome, assertDistinct } from '../definition/batch-push-outcome';
 import { GameSyncClashException } from '../definition/game-sync-clash.exception';
 import { GameIndex, loadGameIndex } from '../util/game-index.util';
 import { lockUserPushes } from '../util/sync-push-lock.util';
@@ -23,9 +23,9 @@ import { lockUserPushes } from '../util/sync-push-lock.util';
 interface GamePushContext {
 	readonly entityManager: EntityManager;
 	readonly user: User;
-	readonly receivedAt: Date;
 	readonly stored: GameIndex;
-	readonly outcome: GamePushOutcome;
+	readonly starts: ReadonlyMap<string, Position>;
+	readonly outcome: BatchPushOutcome;
 }
 
 @Injectable()
@@ -37,19 +37,21 @@ export class PushGamesUseCase {
 		private readonly applySyncTimestampsUseCase: ApplySyncTimestampsUseCase,
 	) {}
 
-	async execute(user: User, request: PushGamesRequestParsed): Promise<PushGamesResult> {
-		assertDistinct(request.games);
+	async execute(user: User, request: PushGamesRequestParsed): Promise<PushBatchResult> {
+		assertDistinct(request.games, 'game');
 
 		const outcome = await this.entityManager.transactional(async (entityManager) => {
 			await lockUserPushes(entityManager, user);
 
-			const receivedAt = new GenerateNowDateUseCase().execute();
 			const context: GamePushContext = {
 				entityManager,
 				user,
-				receivedAt,
 				stored: await loadGameIndex(entityManager, user, request.games),
-				outcome: new GamePushOutcome(receivedAt),
+				starts: await loadStarts(entityManager, user, request.games),
+				outcome: new BatchPushOutcome(
+					new GenerateNowDateUseCase().execute(),
+					this.applySyncTimestampsUseCase,
+				),
 			};
 
 			for (const node of request.games) {
@@ -85,7 +87,15 @@ export class PushGamesUseCase {
 			throw new GameSyncClashException(node.clientRef, twin.uuid);
 		}
 
-		this.insertGame(context, node);
+		const startReason = checkStart(context, node);
+
+		if (undefined !== startReason) {
+			context.outcome.reject(node.clientRef, startReason);
+
+			return;
+		}
+
+		this.insertGame(context, node, startOf(context, node));
 	}
 
 	private async refreshGame(
@@ -125,7 +135,7 @@ export class PushGamesUseCase {
 	): Promise<boolean> {
 		const stamped = new Game({ createdAt: game.createdAt, updatedAt: game.updatedAt });
 
-		if (!this.stamp(context, stamped, { updatedAt: node.updatedAt }, node.clientRef)) {
+		if (!context.outcome.stamp(stamped, { updatedAt: node.updatedAt }, node.clientRef)) {
 			return false;
 		}
 
@@ -140,51 +150,76 @@ export class PushGamesUseCase {
 				result: node.result,
 				termination: node.termination,
 				updatedAt: stamped.updatedAt,
-				receivedAt: context.receivedAt,
+				receivedAt: context.outcome.receivedAt,
 			},
 		);
 
 		return true;
 	}
 
-	private insertGame(context: GamePushContext, node: PushGameNodeParsed): void {
-		const game = new Game(buildGame(context.user, node));
+	private insertGame(
+		context: GamePushContext,
+		node: PushGameNodeParsed,
+		start: Position | undefined,
+	): void {
+		const game = new Game(buildGame(context.user, node, start));
 
-		if (!this.stamp(context, game, node, node.clientRef)) {
+		if (!context.outcome.stamp(game, node, node.clientRef)) {
 			return;
 		}
 
 		game.clientRef = node.clientRef;
-		game.receivedAt = context.receivedAt;
+		game.receivedAt = context.outcome.receivedAt;
 
 		context.entityManager.persist(game);
 		context.stored.add(game);
 		context.outcome.keep(node.clientRef, game.uuid);
 	}
-
-	private stamp(
-		context: GamePushContext,
-		game: Game,
-		timestamps: Pick<PushGameNodeParsed, 'createdAt' | 'updatedAt'>,
-		clientRef: string,
-	): boolean {
-		try {
-			this.applySyncTimestampsUseCase.execute(game, timestamps);
-
-			return true;
-		} catch (error) {
-			if (!(error instanceof BadRequestException)) {
-				throw error;
-			}
-
-			context.outcome.reject(clientRef, describeRefusal(error));
-
-			return false;
-		}
-	}
 }
 
-function buildGame(user: User, node: PushGameNodeParsed): EntityData<Game> {
+function checkStart(context: GamePushContext, node: PushGameNodeParsed): string | undefined {
+	if (undefined === node.startPositionUuid) {
+		return undefined;
+	}
+
+	const start = context.starts.get(node.startPositionUuid);
+
+	if (undefined === start) {
+		return 'startPositionUuid is not a position of yours';
+	}
+
+	return start.fen === node.startFen ? undefined : 'startFen is not the fen of startPositionUuid';
+}
+
+function startOf(context: GamePushContext, node: PushGameNodeParsed): Position | undefined {
+	return undefined === node.startPositionUuid
+		? undefined
+		: context.starts.get(node.startPositionUuid);
+}
+
+async function loadStarts(
+	entityManager: EntityManager,
+	user: User,
+	nodes: readonly PushGameNodeParsed[],
+): Promise<ReadonlyMap<string, Position>> {
+	const uuids = nodes.flatMap((node) =>
+		undefined === node.startPositionUuid ? [] : [node.startPositionUuid],
+	);
+
+	if (0 === uuids.length) {
+		return new Map();
+	}
+
+	const positions = await entityManager.find(Position, { uuid: { $in: uuids }, owner: user });
+
+	return new Map(positions.map((position) => [position.uuid, position]));
+}
+
+function buildGame(
+	user: User,
+	node: PushGameNodeParsed,
+	start: Position | undefined,
+): EntityData<Game> {
 	return {
 		owner: user,
 		kind: node.kind,
@@ -193,6 +228,7 @@ function buildGame(user: User, node: PushGameNodeParsed): EntityData<Game> {
 		whiteLabel: node.whiteLabel ?? null,
 		blackLabel: node.blackLabel ?? null,
 		startFen: node.startFen,
+		startPosition: start ?? null,
 		record: node.record ?? null,
 		moves: node.moves,
 		clocks: node.clocks ?? null,
@@ -207,24 +243,4 @@ function buildGame(user: User, node: PushGameNodeParsed): EntityData<Game> {
 		opponentModel: node.opponentModel ?? null,
 		stockfishElo: node.stockfishElo ?? null,
 	};
-}
-
-function describeRefusal(error: BadRequestException): string {
-	const response = error.getResponse();
-
-	if ('string' === typeof response) {
-		return response;
-	}
-
-	return Object.entries(response)
-		.map(([field, detail]) => `${field} ${String(detail)}`)
-		.join(', ');
-}
-
-function assertDistinct(nodes: readonly PushGameNodeParsed[]): void {
-	const clientRefs = new Set(nodes.map((node) => node.clientRef));
-
-	if (clientRefs.size !== nodes.length) {
-		throw new BadRequestException('lists a game twice', 'games');
-	}
 }

@@ -11,6 +11,7 @@ import { GetSyncSummaryUseCase, SyncStatus } from '@app/use-case/sync/get-sync-s
 import { OrphanRepairUseCase } from '@app/use-case/sync/orphan-repair.use-case';
 import { PullBookmarksUseCase } from '@app/use-case/sync/pull-bookmarks.use-case';
 import { PullGamesUseCase } from '@app/use-case/sync/pull-games.use-case';
+import { PullPositionsUseCase } from '@app/use-case/sync/pull-positions.use-case';
 import { PullPuzzleCatalogUseCase } from '@app/use-case/sync/pull-puzzle-catalog.use-case';
 import { PullSharesUseCase } from '@app/use-case/sync/pull-shares.use-case';
 import { PullTrainingsUseCase, SyncPullReport } from '@app/use-case/sync/pull-trainings.use-case';
@@ -48,6 +49,7 @@ export class RunSyncUseCase {
 	private readonly pullSharesUseCase = inject(PullSharesUseCase);
 	private readonly pullBookmarksUseCase = inject(PullBookmarksUseCase);
 	private readonly pullGamesUseCase = inject(PullGamesUseCase);
+	private readonly pullPositionsUseCase = inject(PullPositionsUseCase);
 	private readonly localData = inject(LocalDataRepository);
 	private readonly catalogCursors = inject(CatalogCursorRepository);
 	private readonly puzzles = inject(PuzzleRepository);
@@ -114,6 +116,7 @@ export class RunSyncUseCase {
 
 		if (isCurrent) {
 			await this.pullGames(status);
+			await this.pullPositions(status);
 		}
 
 		await this.pullBookmarks();
@@ -155,6 +158,14 @@ export class RunSyncUseCase {
 			await this.pullGamesUseCase.execute(status.summary.games);
 		} catch (error) {
 			console.error('Could not pull the games', error);
+		}
+	}
+
+	private async pullPositions(status: SyncStatus): Promise<void> {
+		try {
+			await this.pullPositionsUseCase.execute(status.summary.positions);
+		} catch (error) {
+			console.error('Could not pull the positions', error);
 		}
 	}
 

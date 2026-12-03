@@ -1,0 +1,227 @@
+import { EntityManager } from '@mikro-orm/core';
+import { TestingModule } from '@nestjs/testing';
+
+import { BadRequestException } from '../../../shared/exception/bad-request.exception';
+import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
+import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
+import { AppModule } from '../../app/app.module';
+import { Position } from '../../position/position.entity';
+import { User } from '../../user/user.entity';
+import { SyncModule } from '../sync.module';
+import { AFTER_E4, gameNode, positionNode } from '../test/game.fixture';
+import { CLOSED, LATER, resetTrainingFixtures, seedUser } from '../test/training-tree.fixture';
+
+import { PushGamesUseCase } from './push-games.use-case';
+import { PushPositionsUseCase } from './push-positions.use-case';
+
+const FUTURE = new Date('2099-01-01T00:00:00.000Z');
+
+describe('PushPositionsUseCase', () => {
+	let module: TestingModule;
+	let entityManager: EntityManager;
+	let useCase: PushPositionsUseCase;
+	let pushGamesUseCase: PushGamesUseCase;
+	let user: User;
+
+	async function storedPositions(): Promise<Position[]> {
+		return entityManager.fork().find(Position, {}, { orderBy: { createdAt: 'asc' } });
+	}
+
+	async function pushedGame(owner: User): Promise<string> {
+		const node = gameNode();
+		const { uuids } = await pushGamesUseCase.execute(owner, { games: [node] });
+
+		return uuids[node.clientRef] ?? '';
+	}
+
+	beforeAll(async () => {
+		module = await createIntegrationTestingModule({ imports: [AppModule, SyncModule] });
+
+		entityManager = module.get(EntityManager);
+		useCase = module.get(PushPositionsUseCase);
+		pushGamesUseCase = module.get(PushGamesUseCase);
+	});
+
+	afterAll(async () => {
+		await module.close();
+	});
+
+	beforeEach(async () => {
+		user = await resetTrainingFixtures(entityManager);
+	});
+
+	describe('the request', () => {
+		it('refuses a request that lists the same position twice', async () => {
+			const node = positionNode();
+
+			await expect(useCase.execute(user, { positions: [node, node] })).rejects.toThrow(
+				BadRequestException,
+			);
+			expect(await storedPositions()).toHaveLength(0);
+		});
+	});
+
+	describe('a position that is already there', () => {
+		it('refuses a position that belongs to somebody else', async () => {
+			const node = positionNode();
+			const other = await seedUser(entityManager, 'other');
+
+			await useCase.execute(other, { positions: [node] });
+
+			await expect(useCase.execute(user, { positions: [node] })).rejects.toThrow(
+				ForbiddenException,
+			);
+		});
+
+		it('refuses a newer visibility dated in the future, and keeps the one it has', async () => {
+			const node = positionNode();
+
+			await useCase.execute(user, { positions: [node] });
+
+			const result = await useCase.execute(user, {
+				positions: [{ ...node, visibility: 'everyone', updatedAt: FUTURE }],
+			});
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'updatedAt cannot be in the future' },
+			]);
+			expect((await storedPositions())[0]?.visibility ?? null).toBeNull();
+		});
+
+		it('takes a newer visibility and moves the server mark', async () => {
+			const node = positionNode();
+			const first = await useCase.execute(user, { positions: [node] });
+
+			const second = await useCase.execute(user, {
+				positions: [{ ...node, visibility: 'nobody', updatedAt: LATER }],
+			});
+
+			const [position] = await storedPositions();
+
+			expect(second.uuids).toStrictEqual(first.uuids);
+			expect(position?.visibility).toBe('nobody');
+			expect(position?.updatedAt).toStrictEqual(LATER);
+			expect(position?.receivedAt.toISOString()).toBe(second.receivedAt);
+		});
+
+		it('keeps the visibility it has against an older one', async () => {
+			const node = positionNode();
+
+			await useCase.execute(user, {
+				positions: [{ ...node, visibility: 'friends', updatedAt: LATER }],
+			});
+			await useCase.execute(user, { positions: [{ ...node, visibility: 'everyone' }] });
+
+			expect((await storedPositions())[0]?.visibility).toBe('friends');
+		});
+
+		it('changes nothing else, whatever comes with the newer visibility', async () => {
+			const node = positionNode();
+
+			await useCase.execute(user, { positions: [node] });
+
+			await useCase.execute(user, {
+				positions: [
+					{ ...node, fen: AFTER_E4, title: 'Otra', visibility: 'everyone', updatedAt: LATER },
+				],
+			});
+
+			const [position] = await storedPositions();
+
+			expect(position?.visibility).toBe('everyone');
+			expect(position?.fen).toBe(node.fen);
+			expect(position?.title ?? null).toBeNull();
+		});
+
+		it('finds a position by the uuid it was given once it went up', async () => {
+			const node = positionNode();
+			const { uuids } = await useCase.execute(user, { positions: [node] });
+
+			await useCase.execute(user, {
+				positions: [
+					{ ...node, uuid: uuids[node.clientRef], visibility: 'everyone', updatedAt: LATER },
+				],
+			});
+
+			expect(await storedPositions()).toHaveLength(1);
+			expect((await storedPositions())[0]?.visibility).toBe('everyone');
+		});
+	});
+
+	describe('a new position', () => {
+		it('is refused when its fen is not a position, while the rest goes up', async () => {
+			const broken = positionNode({ fen: '8/8/8/8/8/8/8/8 w - - 0 1' });
+			const fine = positionNode();
+
+			const result = await useCase.execute(user, { positions: [broken, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: broken.clientRef, reason: 'fen is not a valid position' },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
+			expect(await storedPositions()).toHaveLength(1);
+		});
+
+		it('is refused when its game belongs to somebody else', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const node = positionNode({ sourceGameUuid: await pushedGame(other), sourcePly: 2 });
+
+			const result = await useCase.execute(user, { positions: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'sourceGameUuid is not a game of yours' },
+			]);
+		});
+
+		it('is refused when its game does not reach it at that ply', async () => {
+			const node = positionNode({ sourceGameUuid: await pushedGame(user), sourcePly: 1 });
+
+			const result = await useCase.execute(user, { positions: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'fen is not the source game at sourcePly' },
+			]);
+		});
+
+		it('is refused when it claims to be born in the future', async () => {
+			const node = positionNode({ createdAt: FUTURE, updatedAt: FUTURE });
+
+			const result = await useCase.execute(user, { positions: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'createdAt cannot be in the future' },
+			]);
+			expect(await storedPositions()).toHaveLength(0);
+		});
+
+		it('goes up on its own, with a uuid of the server', async () => {
+			const node = positionNode({ title: 'Italiana', visibility: 'friends' });
+
+			const result = await useCase.execute(user, { positions: [node] });
+
+			const [position] = await storedPositions();
+
+			expect(result.uuids).toStrictEqual({ [node.clientRef]: position?.uuid });
+			expect(position?.uuid).not.toBe(node.clientRef);
+			expect(position?.clientRef).toBe(node.clientRef);
+			expect(position?.owner.uuid).toBe(user.uuid);
+			expect(position?.title).toBe('Italiana');
+			expect(position?.visibility).toBe('friends');
+			expect(position?.sourceGame ?? null).toBeNull();
+			expect(position?.updatedAt).toStrictEqual(CLOSED);
+			expect(position?.receivedAt.toISOString()).toBe(result.receivedAt);
+		});
+
+		it('goes up linked to the game and the ply it was saved at', async () => {
+			const game = await pushedGame(user);
+			const node = positionNode({ sourceGameUuid: game, sourcePly: 2 });
+
+			await useCase.execute(user, { positions: [node] });
+
+			const [position] = await storedPositions();
+
+			expect(position?.sourceGame?.uuid).toBe(game);
+			expect(position?.sourcePly).toBe(2);
+		});
+	});
+});

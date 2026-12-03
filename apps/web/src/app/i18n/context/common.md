@@ -118,7 +118,7 @@ Diálogo que sale al cerrar sesión si este dispositivo guarda algo que se va a 
 
 ## UNSAVED_WORK_*
 
-Las líneas de la lista que sale en `PENDING_LOCAL_*` y en `DISCARD_LOCAL_*`: cada una es una cosa de este dispositivo que se perderá. Son fragmentos sueltos, sin punto final, y sólo sale cada uno si hay algo que contar. `{count}` es cuántos hay. «Sin subir» es que todavía no llegó al servidor. Un conjunto importado es una lista de ejercicios que se trajo de fuera y que nunca sale del dispositivo, igual que las partidas: todas, en curso o terminadas, contra la máquina o entre dos personas en el mismo dispositivo.
+Las líneas de la lista que sale en `PENDING_LOCAL_*` y en `DISCARD_LOCAL_*`: cada una es una cosa de este dispositivo que se perderá. Son fragmentos sueltos, sin punto final, y sólo sale cada uno si hay algo que contar. `{count}` es cuántos hay. «Sin subir» es que todavía no llegó al servidor. Un conjunto importado es una lista de ejercicios que se trajo de fuera y que nunca sale del dispositivo. Las partidas (en curso o terminadas, contra la máquina o entre dos personas en el mismo dispositivo) y las posiciones (un momento de una partida, o una posición pegada a mano, que se guarda para volver a ella) sí suben a la cuenta: sólo se cuentan las que aún no llegaron o el servidor rechazó.
 
 ## SYNC_*
 

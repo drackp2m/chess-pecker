@@ -1,10 +1,14 @@
-import type { PushGameNodeParsed } from '@chesspecker/api-definitions';
+import type { PushGameNodeParsed, PushPositionNodeParsed } from '@chesspecker/api-definitions';
 
 import { BORN, CLOSED, PlainNode, uuid } from './training-tree.fixture';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 export const FOOLS_MATE = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];
+
+export const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
+
+export const AFTER_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2';
 
 export function gameNode(
 	overrides: Partial<PlainNode<PushGameNodeParsed>> = {},
@@ -44,6 +48,19 @@ export function importedNode(
 		termination: null,
 		headers: { Event: 'Casual', White: 'Ada', Black: 'Bob' },
 		importKey: uuid(),
+		...overrides,
+	};
+}
+
+export function positionNode(
+	overrides: Partial<PlainNode<PushPositionNodeParsed>> = {},
+): PlainNode<PushPositionNodeParsed> {
+	return {
+		clientRef: uuid(),
+		createdAt: BORN,
+		updatedAt: CLOSED,
+		fen: AFTER_E4_E5,
+		visibility: null,
 		...overrides,
 	};
 }

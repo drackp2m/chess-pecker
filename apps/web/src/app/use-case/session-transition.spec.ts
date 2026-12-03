@@ -28,6 +28,7 @@ import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { SETTING_SCOPE } from '@app/definition/model/setting/setting-scope.constant';
 import { Setting } from '@app/model/setting.model';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { PositionRow } from '@app/repository/definition/position-schema.interface';
 import { TrainingRow } from '@app/repository/definition/training-schema.interface';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { SettingRepository } from '@app/repository/setting.repository';
@@ -139,6 +140,16 @@ const PENDING_GAME: GameRow = {
 	pendingSince: NOW,
 };
 
+const PENDING_POSITION: PositionRow = {
+	uuid: 'position-1',
+	clientRef: 'position-1',
+	fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+	visibility: null,
+	createdAt: NOW,
+	updatedAt: NOW,
+	pendingSince: NOW,
+};
+
 function credentials(username: string): LoginRequest & RegisterRequest {
 	return { username, password: 'secret42' };
 }
@@ -245,6 +256,21 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 			const { pendingSince: _pending, ...synced } = PENDING_GAME;
 
 			await db.upsert('game', { ...synced, syncedAt: NOW });
+		},
+	},
+	position: {
+		pieces: 2,
+		write: async (db) => {
+			await db.upsert('position', PENDING_POSITION);
+			await db.upsert('syncCursor', { key: 'position', cursor: 'cut', updatedAt: NOW });
+		},
+		present: async (db) =>
+			(await has(db.find('position', 'position-1'))) +
+			(await has(db.find('syncCursor', 'position'))),
+		push: async (db) => {
+			const { pendingSince: _pending, ...synced } = PENDING_POSITION;
+
+			await db.upsert('position', { ...synced, syncedAt: NOW });
 		},
 	},
 	library: {

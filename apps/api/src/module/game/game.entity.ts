@@ -4,7 +4,7 @@ import {
 	GAME_RESULTS,
 	GAME_STATUSES,
 	GAME_TERMINATIONS,
-	GAME_VISIBILITIES,
+	VISIBILITIES,
 } from '@chesspecker/api-definitions';
 import type {
 	GameEvent,
@@ -13,7 +13,7 @@ import type {
 	GameResult,
 	GameStatus,
 	GameTermination,
-	GameVisibility,
+	Visibility,
 } from '@chesspecker/api-definitions';
 import {
 	Check,
@@ -26,6 +26,7 @@ import {
 } from '@mikro-orm/decorators/legacy';
 
 import { SyncableBaseEntity } from '../../shared/util/syncable-base.entity';
+import { Position } from '../position/position.entity';
 import { User } from '../user/user.entity';
 
 import { GameRepository } from './game.repository';
@@ -78,11 +79,11 @@ export class Game extends SyncableBaseEntity<Game> {
 	@ManyToOne(() => User, { deleteRule: 'set null', nullable: true })
 	black?: User | null;
 
-	@Enum({ items: [...GAME_VISIBILITIES], nullable: true })
-	whiteVisibility?: GameVisibility | null;
+	@Enum({ items: [...VISIBILITIES], nullable: true })
+	whiteVisibility?: Visibility | null;
 
-	@Enum({ items: [...GAME_VISIBILITIES], nullable: true })
-	blackVisibility?: GameVisibility | null;
+	@Enum({ items: [...VISIBILITIES], nullable: true })
+	blackVisibility?: Visibility | null;
 
 	@Property({ type: 'string', nullable: true })
 	whiteLabel?: string | null;
@@ -92,6 +93,9 @@ export class Game extends SyncableBaseEntity<Game> {
 
 	@Property({ type: 'string' })
 	startFen!: string;
+
+	@ManyToOne(() => Position, { nullable: true })
+	startPosition?: Position | null;
 
 	@Property({ type: 'json', nullable: true })
 	record?: GameEvent[] | null;
