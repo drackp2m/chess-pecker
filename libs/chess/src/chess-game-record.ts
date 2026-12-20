@@ -22,8 +22,8 @@ interface ReplayCursor {
 
 /**
  * What happened to a game, in the order it happened: a UCI move is played where the line
- * stands, and a negative number takes that many plies back before the move that follows it.
- * The record only grows, so taking a move back never rewrites what was already written.
+ * stands, and a number walks the line that many plies, back or forward. The record only
+ * grows, so taking a move back never rewrites what was already written.
  */
 export abstract class ChessGameRecord {
 	static append(
@@ -46,9 +46,7 @@ export abstract class ChessGameRecord {
 
 		for (const [at, event] of record.entries()) {
 			const isApplied =
-				'string' === typeof event
-					? this.play(state, event)
-					: this.step(state, event, record[at + 1]);
+				'string' === typeof event ? this.play(state, event) : this.step(state, event);
 
 			if (!isApplied) {
 				return {
@@ -59,7 +57,29 @@ export abstract class ChessGameRecord {
 			}
 		}
 
-		return { kind: 'line', positions: state.positions, moves: state.moves };
+		return { kind: 'line', positions: state.positions, moves: state.moves, cursor: state.cursor };
+	}
+
+	static units(record: readonly ChessGameEvent[]): number {
+		return record.reduce<number>((total, event) => total + this.unitsOf(event), 0);
+	}
+
+	static cut(record: readonly ChessGameEvent[], units: number): ChessGameEvent[] {
+		const kept: ChessGameEvent[] = [];
+		let left = units;
+
+		for (const event of record) {
+			if (0 >= left) {
+				break;
+			}
+
+			const size = this.unitsOf(event);
+
+			kept.push('number' === typeof event && left < size ? Math.sign(event) * left : event);
+			left -= size;
+		}
+
+		return kept;
 	}
 
 	static status(line: ChessGameLine): MatchStatus {
@@ -92,19 +112,20 @@ export abstract class ChessGameRecord {
 		return true;
 	}
 
-	private static step(
-		state: ReplayCursor,
-		event: number,
-		next: ChessGameEvent | undefined,
-	): boolean {
-		const isTakeBack = Number.isInteger(event) && 0 > event && 0 <= state.cursor + event;
+	private static step(state: ReplayCursor, event: number): boolean {
+		const target = state.cursor + event;
+		const isWalk = Number.isInteger(event) && 0 !== event && 0 <= target;
 
-		if (!isTakeBack || 'string' !== typeof next) {
+		if (!isWalk || state.positions.length <= target) {
 			return false;
 		}
 
-		state.cursor += event;
+		state.cursor = target;
 
 		return true;
+	}
+
+	private static unitsOf(event: ChessGameEvent): number {
+		return 'number' === typeof event && 0 !== event ? Math.abs(event) : 1;
 	}
 }

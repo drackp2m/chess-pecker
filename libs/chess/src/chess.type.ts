@@ -87,6 +87,7 @@ export interface ChessGameLine {
 	readonly kind: 'line';
 	readonly positions: readonly ChessPosition[];
 	readonly moves: readonly ChessMoveRecord[];
+	readonly cursor: number;
 }
 
 export interface ChessGameRecordFailure {

@@ -73,27 +73,35 @@ describe('ChessGameRecord.replay', () => {
 		});
 	});
 
-	it('refuses a take-back that is not followed by a move', () => {
-		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', -1])).toEqual({
+	it('refuses a step back past the start of the line', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', -2])).toEqual({
 			kind: 'failure',
 			reason: 'invalid-step',
 			at: 1,
 		});
 	});
 
-	it('refuses a take-back of more plies than the line has', () => {
-		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', -2, 'd2d4'])).toEqual({
+	it('refuses a step forward past the end of the line', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', -2, 3])).toEqual({
+			kind: 'failure',
+			reason: 'invalid-step',
+			at: 3,
+		});
+	});
+
+	it('refuses a step of no plies', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 0])).toEqual({
 			kind: 'failure',
 			reason: 'invalid-step',
 			at: 1,
 		});
 	});
 
-	it('refuses a step forward, which is not something a record writes', () => {
-		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 1, 'e7e5'])).toEqual({
+	it('refuses a step that is not a whole number of plies', () => {
+		expect(ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', -1.5])).toEqual({
 			kind: 'failure',
 			reason: 'invalid-step',
-			at: 1,
+			at: 2,
 		});
 	});
 
@@ -103,6 +111,22 @@ describe('ChessGameRecord.replay', () => {
 		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'g1f3']);
 		expect(requireLine(replay).moves.map((move) => move.san)).toEqual(['e4', 'e5', 'Nf3']);
 		expect(requireLine(replay).positions).toHaveLength(4);
+		expect(requireLine(replay).cursor).toBe(3);
+	});
+
+	it('walks the line both ways without cutting it, leaving the cursor where it stops', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', -3, 2]);
+
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+		expect(requireLine(replay).positions).toHaveLength(4);
+		expect(requireLine(replay).cursor).toBe(2);
+	});
+
+	it('plays a move where the steps left the cursor, cutting what came after it', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', 'g1f3', -3, 2, 'f1c4']);
+
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'f1c4']);
+		expect(requireLine(replay).cursor).toBe(3);
 	});
 
 	it('cuts the line where a take-back lands and goes on from there', () => {
@@ -133,6 +157,51 @@ describe('ChessGameRecord.replay', () => {
 		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', -2, 'd2d4']);
 
 		expect(longMoves(replay)).toEqual(['d2d4']);
+	});
+});
+
+describe('ChessGameRecord.units', () => {
+	it('counts nothing in an empty record', () => {
+		expect(ChessGameRecord.units([])).toBe(0);
+	});
+
+	it('counts a step of several plies as that many and every other event as one', () => {
+		expect(ChessGameRecord.units(['e2e4', 'e7e5', -2, 1, 'd2d4', 0, '?'])).toBe(8);
+	});
+});
+
+describe('ChessGameRecord.cut', () => {
+	it('keeps nothing for no units', () => {
+		expect(ChessGameRecord.cut(['e2e4', 'e7e5'], 0)).toEqual([]);
+	});
+
+	it('keeps whole events while they fit in the count', () => {
+		expect(ChessGameRecord.cut(['e2e4', 'e7e5', -2, 'd2d4'], 4)).toEqual(['e2e4', 'e7e5', -2]);
+	});
+
+	it('stops halfway through a step back, keeping the plies the count reaches', () => {
+		expect(ChessGameRecord.cut(['e2e4', 'e7e5', 'g1f3', -3, 'd2d4'], 5)).toEqual([
+			'e2e4',
+			'e7e5',
+			'g1f3',
+			-2,
+		]);
+	});
+
+	it('stops halfway through a step forward, keeping the plies the count reaches', () => {
+		expect(ChessGameRecord.cut(['e2e4', 'e7e5', -2, 2], 5)).toEqual(['e2e4', 'e7e5', -2, 1]);
+	});
+
+	it('keeps the whole record when the count goes past its end', () => {
+		expect(ChessGameRecord.cut(['e2e4', -1], 5)).toEqual(['e2e4', -1]);
+	});
+
+	it('reaches the board a step went through on its way, even after later steps added to it', () => {
+		const record = ['e2e4', 'e7e5', 'g1f3', 'b8c6', -4];
+		const replay = ChessGameRecord.replay(INITIAL_FEN, ChessGameRecord.cut(record, 6));
+
+		expect(requireLine(replay).cursor).toBe(2);
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'g1f3', 'b8c6']);
 	});
 });
 
