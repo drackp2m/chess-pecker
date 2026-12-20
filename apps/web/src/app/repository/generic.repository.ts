@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { inject } from '@angular/core';
 import {
 	DBSchema,
 	IDBPDatabase,
@@ -9,10 +9,9 @@ import {
 	StoreKey,
 	StoreNames,
 	StoreValue,
-	openDB,
 } from 'idb';
 
-import { Repository } from '@app/util/repository';
+import { IndexedDbConnection, abortTransaction } from '@app/repository/indexed-db.connection';
 
 export type TransactionMode = 'readonly' | 'readwrite';
 
@@ -146,13 +145,9 @@ export class RepositoryTransaction<T extends DBSchema, M extends TransactionMode
  * so one cannot be kept in a field: `transaction` is the only way to span operations.
  */
 export class GenericRepository<T extends DBSchema> {
-	private readonly dbName = 'chess-pecker';
-	private readonly blockedUpgrade = signal(false);
+	private readonly connection = inject(IndexedDbConnection);
 
-	readonly isUpgradeBlocked = this.blockedUpgrade.asReadonly();
-
-	/** Opened on first use and reopened if the browser drops the connection. */
-	private database: Promise<IDBPDatabase<T>> | undefined;
+	readonly isUpgradeBlocked = this.connection.isUpgradeBlocked;
 
 	/**
 	 * Runs several operations as one unit. The callback may only await database requests, or
@@ -172,7 +167,7 @@ export class GenericRepository<T extends DBSchema> {
 			result = await operation(new RepositoryTransaction(transaction, hydrate));
 		} catch (error) {
 			void transaction.done.catch(() => undefined);
-			this.abort(transaction);
+			abortTransaction(transaction);
 
 			throw error;
 		}
@@ -296,89 +291,9 @@ export class GenericRepository<T extends DBSchema> {
 		return value;
 	}
 
-	private getDatabase(): Promise<IDBPDatabase<T>> {
-		const opened = this.database;
+	private async getDatabase(): Promise<IDBPDatabase<T>> {
+		const database = await this.connection.open();
 
-		if (undefined !== opened) {
-			return opened;
-		}
-
-		const connection = this.open().catch((error: unknown) => {
-			// A failed open is not cached: a later attempt may well succeed, and leaving
-			// a rejected promise in the field would fail every future call with it.
-			this.database = undefined;
-
-			throw new Error(`Could not open the \`${this.dbName}\` database`, { cause: error });
-		});
-
-		this.database = connection;
-
-		return connection;
-	}
-
-	private async open(): Promise<IDBPDatabase<T>> {
-		let migrations: Promise<void> | undefined;
-
-		const opening = openDB<T>(this.dbName, Repository.getLatestVersion(), {
-			upgrade: (database, oldVersion, newVersion, transaction) => {
-				migrations = this.migrate(database, oldVersion, newVersion, transaction);
-
-				void migrations.catch(() => undefined);
-			},
-
-			// Another tab still holds an older version open, so the upgrade cannot run.
-			blocked: (currentVersion, blockedVersion) => {
-				this.blockedUpgrade.set(true);
-
-				console.warn(
-					`IndexedDB upgrade from ${currentVersion.toString()} to ${String(blockedVersion)} is blocked by another tab.`,
-				);
-			},
-
-			// This tab holds the version another one is trying to upgrade past. Letting
-			// go unblocks it; this connection reopens on its next use.
-			blocking: (_currentVersion, _blockedVersion, event) => {
-				(event.target as IDBDatabase | null)?.close();
-				this.database = undefined;
-			},
-
-			// The browser dropped the connection (storage eviction, a crashed backend).
-			terminated: () => {
-				this.database = undefined;
-			},
-		});
-
-		try {
-			return await opening;
-		} finally {
-			this.blockedUpgrade.set(false);
-
-			await migrations;
-		}
-	}
-
-	private async migrate(
-		database: IDBPDatabase<T>,
-		oldVersion: number,
-		newVersion: number | null,
-		transaction: IndexedDbTransaction<T, 'versionchange'>,
-	): Promise<void> {
-		try {
-			await Repository.applyMigrations(database, oldVersion, newVersion, transaction);
-		} catch (error) {
-			void transaction.done.catch(() => undefined);
-			this.abort(transaction);
-
-			throw error;
-		}
-	}
-
-	/** Aborting a transaction that already settled throws; that case is not an error. */
-	private abort<M extends IDBTransactionMode>(transaction: IndexedDbTransaction<T, M>): void {
-		try {
-			transaction.abort();
-		} catch {
-			return;
-		}
+		return database as IDBPDatabase<T>;
 	}
 }
