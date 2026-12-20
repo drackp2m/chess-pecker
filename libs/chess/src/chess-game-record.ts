@@ -1,5 +1,5 @@
-import { ChessBoard } from './chess-board';
 import { ChessFen } from './chess-fen';
+import { ChessLineWalker } from './chess-line-walk';
 import { ChessMoveGenerator } from './chess-move-generator';
 import { ChessNotation } from './chess-notation';
 import {
@@ -7,18 +7,8 @@ import {
 	ChessGameLine,
 	ChessGameReplay,
 	ChessMove,
-	ChessMoveRecord,
-	ChessPosition,
 	MatchStatus,
 } from './chess.type';
-
-const UCI_PATTERN = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-
-interface ReplayCursor {
-	readonly positions: ChessPosition[];
-	readonly moves: ChessMoveRecord[];
-	cursor: number;
-}
 
 /**
  * What happened to a game, in the order it happened: a UCI move is played where the line
@@ -42,11 +32,13 @@ export abstract class ChessGameRecord {
 			return { kind: 'failure', reason: 'invalid-fen', at: -1 };
 		}
 
-		const state: ReplayCursor = { positions: [ChessFen.parse(startFen)], moves: [], cursor: 0 };
+		const state = ChessLineWalker.start(ChessFen.parse(startFen));
 
 		for (const [at, event] of record.entries()) {
 			const isApplied =
-				'string' === typeof event ? this.play(state, event) : this.step(state, event);
+				'string' === typeof event
+					? ChessLineWalker.play(state, event)
+					: ChessLineWalker.step(state, event);
 
 			if (!isApplied) {
 				return {
@@ -86,43 +78,6 @@ export abstract class ChessGameRecord {
 		const last = line.positions.at(-1) ?? ChessFen.initial();
 
 		return ChessMoveGenerator.status(last, line.positions.slice(0, -1));
-	}
-
-	private static play(state: ReplayCursor, notation: string): boolean {
-		const position = state.positions[state.cursor];
-		const move =
-			undefined !== position && UCI_PATTERN.test(notation)
-				? ChessNotation.parse(position, notation)
-				: undefined;
-
-		if (undefined === position || undefined === move) {
-			return false;
-		}
-
-		state.positions.length = state.cursor + 1;
-		state.moves.length = state.cursor;
-		state.positions.push(ChessBoard.apply(position, move));
-		state.moves.push({
-			...move,
-			san: ChessNotation.describe(position, move),
-			fullmoveNumber: position.fullmoveNumber,
-		});
-		state.cursor += 1;
-
-		return true;
-	}
-
-	private static step(state: ReplayCursor, event: number): boolean {
-		const target = state.cursor + event;
-		const isWalk = Number.isInteger(event) && 0 !== event && 0 <= target;
-
-		if (!isWalk || state.positions.length <= target) {
-			return false;
-		}
-
-		state.cursor = target;
-
-		return true;
 	}
 
 	private static unitsOf(event: ChessGameEvent): number {

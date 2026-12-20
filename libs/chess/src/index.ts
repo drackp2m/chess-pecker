@@ -2,6 +2,7 @@ export * from './chess-attack';
 export * from './chess-board';
 export * from './chess-castling';
 export * from './chess-fen';
+export * from './chess-free-play-record';
 export * from './chess-game-record';
 export * from './chess-move-generator';
 export * from './chess-notation';

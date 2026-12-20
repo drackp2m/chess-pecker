@@ -97,3 +97,13 @@ export interface ChessGameRecordFailure {
 }
 
 export type ChessGameReplay = ChessGameLine | ChessGameRecordFailure;
+
+export interface ChessFreePlayRun {
+	readonly at: number;
+	readonly events: readonly ChessGameEvent[];
+}
+
+export interface ChessFreePlayRepair {
+	readonly runs: ChessFreePlayRun[];
+	readonly dropped: number;
+}
