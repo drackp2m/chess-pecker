@@ -84,7 +84,7 @@ export type PuzzleEvent = string | number;
 
 /** A visit to free play: where the main line stood, and what was played inside. */
 export interface FreePlayRun {
-	/** How many events of the main line had happened at the moment it was entered. */
+	/** How far the main line had walked when it was entered, each ply of a step counting one. */
 	readonly at: number;
 	/** The events inside, encoded exactly like the ones outside. */
 	readonly events: readonly PuzzleEvent[];

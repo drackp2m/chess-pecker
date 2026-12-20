@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessGameRecord } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FreePlayRun, PuzzleEvent } from '@app/definition/puzzle.type';
@@ -40,10 +41,10 @@ const TAKEN_BACK = [...MISTAKEN, -1];
 const REVIEWED = [...TAKEN_BACK, 1];
 
 /**
- * Where each free-play run hangs off the main record: the events written at that moment,
- * which is what makes `record.slice(0, at)` the board it was handed.
+ * Where each free-play run hangs off the main record: how far it had walked at that moment,
+ * which is what makes `ChessGameRecord.cut(record, at)` the board it was handed.
  */
-const ANCHORS = [THREE_PLY.length, LOOKED_BACK.length, REVIEWED.length];
+const ANCHORS = [THREE_PLY, LOOKED_BACK, REVIEWED].map((record) => ChessGameRecord.units(record));
 
 /** The three of them once they are finished, for the beats that read them back. */
 const FIRST = [0, -1, 3, 'h5g3', 'h2g3', -2, 'b1d1'];
@@ -1186,7 +1187,9 @@ function beatAt(press: string): number {
 function replayFreePlayRun(store: PuzzleStore, index: number) {
 	const run = store.freePlayRuns()[index] ?? { at: 0, events: [] };
 
-	return replayRecord(MATE_IN_3_FEN, [...store.record().slice(0, run.at), ...run.events]);
+	const opened = ChessGameRecord.cut(store.record(), run.at);
+
+	return replayRecord(MATE_IN_3_FEN, [...opened, ...run.events]);
 }
 
 describe('free play', () => {
@@ -1230,7 +1233,7 @@ describe('free play', () => {
 
 			store.toggleFreePlay();
 
-			expect(store.freePlayRuns()).toEqual([{ at: record.length, events: [] }]);
+			expect(store.freePlayRuns()).toEqual([{ at: ChessGameRecord.units(record), events: [] }]);
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
 		});
@@ -1259,7 +1262,7 @@ describe('free play', () => {
 
 			expect(store.cursor()).toBe(1);
 			expect(sanHistory(store)).toEqual(['a3']);
-			expect(store.freePlayRuns()).toEqual([{ at: 6, events: ['a2a3'] }]);
+			expect(store.freePlayRuns()).toEqual([{ at: 10, events: ['a2a3'] }]);
 		});
 	});
 
@@ -1309,7 +1312,7 @@ describe('free play', () => {
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
 			expect(store.freePlayRuns().at(-1)).toEqual({
-				at: record.length,
+				at: ChessGameRecord.units(record),
 				events: [0, 'b2c2'],
 			});
 		});

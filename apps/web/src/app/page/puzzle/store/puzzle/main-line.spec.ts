@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessGameRecord } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
@@ -868,14 +869,14 @@ describe('the main line', () => {
 
 		expect(store.record()).toEqual([...FIVE_PLY, -2, 1, 0]);
 		expect(store.freePlayRuns()).toEqual([
-			{ at: 6, events: ['a7a6'] },
-			{ at: 8, events: [] },
+			{ at: 7, events: ['a7a6'] },
+			{ at: 9, events: [] },
 		]);
 
 		for (const [index, entry] of entries.entries()) {
-			expect(replayRecord(MATE_IN_3_FEN, store.record().slice(0, anchors[index]))).toEqual(
-				describeLine(entry),
-			);
+			const opened = ChessGameRecord.cut(store.record(), anchors[index] ?? 0);
+
+			expect(replayRecord(MATE_IN_3_FEN, opened)).toEqual(describeLine(entry));
 		}
 	});
 });

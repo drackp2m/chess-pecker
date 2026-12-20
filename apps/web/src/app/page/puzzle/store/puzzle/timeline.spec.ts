@@ -133,6 +133,17 @@ describe('projectTimeline', () => {
 		expect(timeline.head).toEqual({ line: 1, ply: 3 });
 	});
 
+	it('hangs a free-play run partway through a step that kept growing after it', () => {
+		const timeline = projectTimeline(
+			timelineInput(['f1f8', 'b2b1', 'b3d1', -2], [{ at: 4, events: ['f8f1'] }], {
+				freePlayIndex: 0,
+			}),
+		);
+
+		expect(timeline.lines[1]).toMatchObject({ parent: 0, at: 2, kind: 'freePlay', run: 0 });
+		expect(headPath(timeline)).toEqual(['Rxf8', 'Rb1+', 'Rf1']);
+	});
+
 	it('leaves the head on the main line when the free-play run is not the open one', () => {
 		const timeline = projectTimeline(
 			timelineInput(['f1f8', 'b2b1'], [{ at: 2, events: ['f8f1'] }]),
@@ -240,6 +251,11 @@ describe('the head path', () => {
 		'a free-play run restarted from inside': timelineInput(
 			['f1f8', 'b2b1'],
 			[{ at: 2, events: [0, 'b2c2'] }],
+			{ freePlayIndex: 0 },
+		),
+		'a free-play run partway through a step': timelineInput(
+			['f1f8', 'b2b1', 'b3d1', -2],
+			[{ at: 4, events: ['f8f1'] }],
 			{ freePlayIndex: 0 },
 		),
 		'a free-play run stepping along the main line': timelineInput(

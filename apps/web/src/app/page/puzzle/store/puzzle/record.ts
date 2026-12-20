@@ -1,4 +1,4 @@
-import { ChessMove, ChessNotation } from '@chesspecker/chess';
+import { ChessGameRecord, ChessMove, ChessNotation } from '@chesspecker/chess';
 
 import { PuzzleClosure, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
 
@@ -90,6 +90,16 @@ function appendClosed(state: RecordState, action: PuzzleAction): RecordWrite {
 	return undefined === write ? keep(state) : { ...keep(state), freePlayScratch: write(scratch) };
 }
 
+function enter(state: RecordState): RecordWrite {
+	const run = { at: ChessGameRecord.units(state.record), events: [] };
+
+	return {
+		record: state.record,
+		freePlayRuns: [...state.freePlayRuns, run],
+		freePlayScratch: undefined,
+	};
+}
+
 /**
  * Writes where the exercise is recording now: the open free-play run, the main line otherwise,
  * the sandbox once closed. Entering free play opens that target, so it is handled first.
@@ -100,11 +110,7 @@ export function append(state: RecordState, action: PuzzleAction): RecordWrite {
 	}
 
 	if ('entry' === action.kind) {
-		return {
-			record: state.record,
-			freePlayRuns: [...state.freePlayRuns, { at: state.record.length, events: [] }],
-			freePlayScratch: undefined,
-		};
+		return enter(state);
 	}
 
 	const write = writeAction(action);

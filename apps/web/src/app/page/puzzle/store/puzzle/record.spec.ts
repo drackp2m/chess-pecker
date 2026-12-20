@@ -61,11 +61,11 @@ describe('append', () => {
 		expect(append(before, { kind: 'step', step: 0 }).record).toEqual(['f1f8']);
 	});
 
-	it('opens a free-play run anchored to the length the main line had reached', () => {
-		const entered = append(state({ record: ['f1f8', 'b2b1'] }), { kind: 'entry' });
+	it('opens a free-play run anchored to how far the main line had walked, ply by ply', () => {
+		const entered = append(state({ record: ['f1f8', 'b2b1', -2] }), { kind: 'entry' });
 
-		expect(entered.freePlayRuns).toEqual([{ at: 2, events: [] }]);
-		expect(entered.record).toEqual(['f1f8', 'b2b1']);
+		expect(entered.freePlayRuns).toEqual([{ at: 4, events: [] }]);
+		expect(entered.record).toEqual(['f1f8', 'b2b1', -2]);
 	});
 
 	it('writes into the open free-play run while free play is on', () => {

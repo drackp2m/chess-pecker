@@ -1,4 +1,11 @@
-import { ChessBoard, ChessFen, ChessNotation, ChessPosition, PieceColor } from '@chesspecker/chess';
+import {
+	ChessBoard,
+	ChessFen,
+	ChessGameRecord,
+	ChessNotation,
+	ChessPosition,
+	PieceColor,
+} from '@chesspecker/chess';
 
 import { Puzzle, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
 import { HINT, RESTART } from '@app/page/puzzle/store/puzzle/record';
@@ -29,6 +36,18 @@ function restartFloor(state: LineState, floor: LineState | undefined): LineState
 	};
 }
 
+function walkLine(state: LineState, step: number): LineState {
+	const cursor = state.cursor + step;
+
+	if (0 > cursor || state.line.length < cursor) {
+		const ply = state.cursor.toString();
+
+		throw new SyntaxError(`the record does not replay: ${step.toString()} at ply ${ply}`);
+	}
+
+	return { ...state, cursor };
+}
+
 /**
  * One event of a record played back onto a board. A `0` is a restart, which walks the cursor
  * back without unwriting anything; the hint marker moves nothing at all.
@@ -44,9 +63,7 @@ function foldStep(
 	}
 
 	if ('number' === typeof event) {
-		return RESTART === event
-			? restartFloor(state, floor)
-			: { ...state, cursor: state.cursor + event };
+		return RESTART === event ? restartFloor(state, floor) : walkLine(state, event);
 	}
 
 	const position = state.positions[state.cursor];
@@ -154,7 +171,8 @@ export function foldFreePlayRun(
 	}
 
 	const position = ChessFen.parse(fen);
-	const entered = foldEvents(startLine(position), state.record.slice(0, run.at), position.turn);
+	const opened = ChessGameRecord.cut(state.record, run.at);
+	const entered = foldEvents(startLine(position), opened, position.turn);
 	const anchor = anchorFreePlay(entered, findDeviation(entered, puzzle));
 
 	return {

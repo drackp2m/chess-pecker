@@ -1332,7 +1332,7 @@ describe('PuzzleStore', () => {
 			expect(store.freePlayRuns()).toEqual([{ at: 1, events: ['a7a6', 0] }]);
 		});
 
-		it('anchors a free-play run to the length the main line had reached', () => {
+		it('anchors a free-play run to how far the main line had walked, ply by ply', () => {
 			const store = createStore(`${HEADER}\n${MATE_IN_3}`);
 
 			playFivePlyLine(store);
@@ -1350,8 +1350,8 @@ describe('PuzzleStore', () => {
 
 			expect(store.record()).toEqual([...FIVE_PLY, -3]);
 			expect(store.freePlayRuns()).toEqual([
-				{ at: 6, events: ['f8f1', -1] },
-				{ at: 6, events: [] },
+				{ at: 8, events: ['f8f1', -1] },
+				{ at: 8, events: [] },
 			]);
 		});
 	});

@@ -42,6 +42,14 @@ describe('foldRecord', () => {
 	it('throws on an event that does not replay', () => {
 		expect(() => foldRecord(FEN, ['a1a2'])).toThrow();
 	});
+
+	it('throws on a step back past the board the exercise opened on', () => {
+		expect(() => foldRecord(FEN, ['f1f8', -2])).toThrow();
+	});
+
+	it('throws on a step forward past the end of the line', () => {
+		expect(() => foldRecord(FEN, ['f1f8', 'b2b1', -1, 2])).toThrow();
+	});
 });
 
 describe('foldOrBlank', () => {
@@ -71,6 +79,19 @@ describe('foldFreePlayRun', () => {
 		expect(fold?.anchor.cursor).toBe(2);
 		expect(fold?.anchor.line).toHaveLength(2);
 		expect(fold?.anchor.deviation).toBeUndefined();
+	});
+
+	it('hangs it partway through a step that kept growing after it was entered', () => {
+		const record = {
+			record: ['f1f8', 'b2b1', 'b3d1', -2],
+			freePlayRuns: [{ at: 4, events: ['f8f1'] }],
+		};
+
+		const fold = foldFreePlayRun(FEN, record, 0, PUZZLE);
+
+		expect(fold?.anchor.cursor).toBe(2);
+		expect(fold?.anchor.line).toHaveLength(3);
+		expect(fold?.line.map((move) => move.san)).toEqual(['Rxf8', 'Rb1+', 'Rf1']);
 	});
 
 	it('works the deviation out again from the line the anchor holds', () => {

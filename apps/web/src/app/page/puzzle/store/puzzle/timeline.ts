@@ -325,6 +325,14 @@ function foldRun(draft: Draft, run: FreePlayRun, index: number): Cursor | undefi
 	return left;
 }
 
+function plyByPly(events: readonly PuzzleEvent[]): PuzzleEvent[] {
+	return events.flatMap((event) =>
+		'number' === typeof event && RESTART !== event
+			? Array.from({ length: Math.abs(event) }, () => Math.sign(event))
+			: [event],
+	);
+}
+
 function foldLog(draft: Draft, record: PuzzleRecord): (Cursor | undefined)[] {
 	const left: (Cursor | undefined)[] = [];
 	let pending = 0;
@@ -339,7 +347,7 @@ function foldLog(draft: Draft, record: PuzzleRecord): (Cursor | undefined)[] {
 		}
 	};
 
-	record.record.forEach((event, index) => {
+	plyByPly(record.record).forEach((event, index) => {
 		openPending(index);
 		foldEvent(draft, event, undefined);
 	});
