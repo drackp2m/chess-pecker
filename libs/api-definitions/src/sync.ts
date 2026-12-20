@@ -271,6 +271,10 @@ export interface SyncClashResponse {
 	readonly clash: SyncClash;
 }
 
+export const syncBatchNodeSchema = z.looseObject({ clientRef: z.uuid() });
+
+export type SyncBatchNodeParsed = z.output<typeof syncBatchNodeSchema>;
+
 export interface SyncBatchRejection {
 	readonly clientRef: string;
 	readonly reason: string;

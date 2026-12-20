@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { syncDateSchema } from './sync';
+import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SyncNode } from './sync';
 import { VISIBILITIES } from './visibility';
 import type { Visibility } from './visibility';
@@ -36,7 +36,7 @@ export const pushPositionNodeSchema = z.object({
 export type PushPositionNodeParsed = z.output<typeof pushPositionNodeSchema>;
 
 export const pushPositionsRequestSchema = z.object({
-	positions: z.array(pushPositionNodeSchema).min(1).max(200),
+	positions: z.array(syncBatchNodeSchema).min(1).max(200),
 });
 
 export type PushPositionsRequestParsed = z.output<typeof pushPositionsRequestSchema>;

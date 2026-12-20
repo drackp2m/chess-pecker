@@ -77,8 +77,8 @@ describe('ListSyncedGamesUseCase', () => {
 		expect(game).toStrictEqual({
 			uuid: result.uuids[node.clientRef],
 			clientRef: node.clientRef,
-			createdAt: node.createdAt?.toISOString(),
-			updatedAt: node.updatedAt?.toISOString(),
+			createdAt: node.createdAt,
+			updatedAt: node.updatedAt,
 			receivedAt: result.receivedAt,
 			kind: 'engine',
 			playerColor: 'black',

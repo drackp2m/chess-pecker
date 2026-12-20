@@ -1,4 +1,4 @@
-import { REPLICA_GAME_KINDS } from '@chesspecker/api-definitions';
+import { REPLICA_GAME_KINDS, pushPositionNodeSchema } from '@chesspecker/api-definitions';
 import type {
 	PushBatchResult,
 	PushPositionNodeParsed,
@@ -7,7 +7,6 @@ import type {
 import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { Game } from '../../game/game.entity';
 import { Position } from '../../position/position.entity';
@@ -45,18 +44,20 @@ export class PushPositionsUseCase {
 		const outcome = await this.entityManager.transactional(async (entityManager) => {
 			await lockUserPushes(entityManager, user);
 
+			const batch = new BatchPushOutcome(
+				new GenerateNowDateUseCase().execute(),
+				this.applySyncTimestampsUseCase,
+			);
+			const positions = batch.parse(request.positions, pushPositionNodeSchema);
 			const context: PositionPushContext = {
 				entityManager,
 				user,
-				stored: await loadPositions(entityManager, request.positions),
-				sources: await loadSources(entityManager, user, request.positions),
-				outcome: new BatchPushOutcome(
-					new GenerateNowDateUseCase().execute(),
-					this.applySyncTimestampsUseCase,
-				),
+				stored: await loadPositions(entityManager, positions),
+				sources: await loadSources(entityManager, user, positions),
+				outcome: batch,
 			};
 
-			for (const node of request.positions) {
+			for (const node of positions) {
 				await this.pushPosition(context, node);
 			}
 
@@ -95,7 +96,9 @@ export class PushPositionsUseCase {
 		node: PushPositionNodeParsed,
 	): Promise<void> {
 		if (position.owner.uuid !== context.user.uuid) {
-			throw new ForbiddenException('not allowed', 'position');
+			context.outcome.reject(node.clientRef, 'not a position of yours');
+
+			return;
 		}
 
 		if (

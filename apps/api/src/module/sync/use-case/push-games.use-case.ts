@@ -1,4 +1,4 @@
-import { gameSyncTransition } from '@chesspecker/api-definitions';
+import { gameSyncTransition, pushGameNodeSchema } from '@chesspecker/api-definitions';
 import type {
 	PushBatchResult,
 	PushGameNodeParsed,
@@ -8,7 +8,6 @@ import { EntityManager } from '@mikro-orm/core';
 import type { EntityData } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { Game } from '../../game/game.entity';
 import { checkGame } from '../../game/util/game-check.util';
@@ -43,18 +42,20 @@ export class PushGamesUseCase {
 		const outcome = await this.entityManager.transactional(async (entityManager) => {
 			await lockUserPushes(entityManager, user);
 
+			const batch = new BatchPushOutcome(
+				new GenerateNowDateUseCase().execute(),
+				this.applySyncTimestampsUseCase,
+			);
+			const games = batch.parse(request.games, pushGameNodeSchema);
 			const context: GamePushContext = {
 				entityManager,
 				user,
-				stored: await loadGameIndex(entityManager, user, request.games),
-				starts: await loadStarts(entityManager, user, request.games),
-				outcome: new BatchPushOutcome(
-					new GenerateNowDateUseCase().execute(),
-					this.applySyncTimestampsUseCase,
-				),
+				stored: await loadGameIndex(entityManager, user, games),
+				starts: await loadStarts(entityManager, user, games),
+				outcome: batch,
 			};
 
-			for (const node of request.games) {
+			for (const node of games) {
 				await this.pushGame(context, node);
 			}
 
@@ -104,7 +105,9 @@ export class PushGamesUseCase {
 		node: PushGameNodeParsed,
 	): Promise<void> {
 		if (game.owner.uuid !== context.user.uuid) {
-			throw new ForbiddenException('not allowed', 'game');
+			context.outcome.reject(node.clientRef, 'not a game of yours');
+
+			return;
 		}
 
 		const transition = gameSyncTransition(

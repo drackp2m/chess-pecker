@@ -5,6 +5,7 @@ import { GameDiscard } from '@app/definition/sync-discard.type';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameTable, findGameByRef, versionOf } from '@app/repository/game.repository';
 import { GameMapper } from '@app/util/game-mapper';
+import { isRejected } from '@app/util/sync/local-record';
 import { replaceRow } from '@app/util/sync/row-settlement';
 
 export type GameMerge =
@@ -17,11 +18,17 @@ const KEEP: GameMerge = { kind: 'keep' };
 export function mergeRemoteGame(local: GameRow | undefined, remote: SyncGame): GameMerge {
 	const row = GameMapper.toRow(remote, local);
 
-	if (undefined === local?.pendingSince) {
+	if (undefined === local || (undefined === local.pendingSince && !isRejected(local))) {
 		return { kind: 'write', row };
 	}
 
 	const transition = gameSyncTransition(versionOf(row), versionOf(local));
+
+	if (isRejected(local)) {
+		return 'still' === transition
+			? { kind: 'write', row }
+			: { kind: 'adopt', row, discarded: local };
+	}
 
 	if ('forward' === transition) {
 		return KEEP;

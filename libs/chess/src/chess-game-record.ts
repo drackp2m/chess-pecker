@@ -15,9 +15,9 @@ import {
 const UCI_PATTERN = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 
 interface ReplayCursor {
-	readonly positions: readonly ChessPosition[];
-	readonly moves: readonly ChessMoveRecord[];
-	readonly cursor: number;
+	readonly positions: ChessPosition[];
+	readonly moves: ChessMoveRecord[];
+	cursor: number;
 }
 
 /**
@@ -42,23 +42,21 @@ export abstract class ChessGameRecord {
 			return { kind: 'failure', reason: 'invalid-fen', at: -1 };
 		}
 
-		let state: ReplayCursor = { positions: [ChessFen.parse(startFen)], moves: [], cursor: 0 };
+		const state: ReplayCursor = { positions: [ChessFen.parse(startFen)], moves: [], cursor: 0 };
 
 		for (const [at, event] of record.entries()) {
-			const next =
+			const isApplied =
 				'string' === typeof event
 					? this.play(state, event)
 					: this.step(state, event, record[at + 1]);
 
-			if (undefined === next) {
+			if (!isApplied) {
 				return {
 					kind: 'failure',
 					reason: 'string' === typeof event ? 'illegal-move' : 'invalid-step',
 					at,
 				};
 			}
-
-			state = next;
 		}
 
 		return { kind: 'line', positions: state.positions, moves: state.moves };
@@ -70,7 +68,7 @@ export abstract class ChessGameRecord {
 		return ChessMoveGenerator.status(last, line.positions.slice(0, -1));
 	}
 
-	private static play(state: ReplayCursor, notation: string): ReplayCursor | undefined {
+	private static play(state: ReplayCursor, notation: string): boolean {
 		const position = state.positions[state.cursor];
 		const move =
 			undefined !== position && UCI_PATTERN.test(notation)
@@ -78,33 +76,35 @@ export abstract class ChessGameRecord {
 				: undefined;
 
 		if (undefined === position || undefined === move) {
-			return undefined;
+			return false;
 		}
 
-		const record: ChessMoveRecord = {
+		state.positions.length = state.cursor + 1;
+		state.moves.length = state.cursor;
+		state.positions.push(ChessBoard.apply(position, move));
+		state.moves.push({
 			...move,
 			san: ChessNotation.describe(position, move),
 			fullmoveNumber: position.fullmoveNumber,
-		};
+		});
+		state.cursor += 1;
 
-		return {
-			positions: [...state.positions.slice(0, state.cursor + 1), ChessBoard.apply(position, move)],
-			moves: [...state.moves.slice(0, state.cursor), record],
-			cursor: state.cursor + 1,
-		};
+		return true;
 	}
 
 	private static step(
 		state: ReplayCursor,
 		event: number,
 		next: ChessGameEvent | undefined,
-	): ReplayCursor | undefined {
+	): boolean {
 		const isTakeBack = Number.isInteger(event) && 0 > event && 0 <= state.cursor + event;
 
 		if (!isTakeBack || 'string' !== typeof next) {
-			return undefined;
+			return false;
 		}
 
-		return { ...state, cursor: state.cursor + event };
+		state.cursor += event;
+
+		return true;
 	}
 }

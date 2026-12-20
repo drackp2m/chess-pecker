@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { syncDateSchema } from './sync';
+import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SYNC_CLASH_REASON, SyncNode } from './sync';
 
 export const GAME_KINDS = ['engine', 'local', 'friend', 'imported'] as const;
@@ -123,7 +123,7 @@ export const pushGameNodeSchema = z.object({
 export type PushGameNodeParsed = z.output<typeof pushGameNodeSchema>;
 
 export const pushGamesRequestSchema = z.object({
-	games: z.array(pushGameNodeSchema).min(1).max(200),
+	games: z.array(syncBatchNodeSchema).min(1).max(200),
 });
 
 export type PushGamesRequestParsed = z.output<typeof pushGamesRequestSchema>;

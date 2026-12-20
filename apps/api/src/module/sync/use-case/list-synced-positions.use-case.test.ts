@@ -64,8 +64,8 @@ describe('ListSyncedPositionsUseCase', () => {
 		expect(position).toStrictEqual({
 			uuid: result.uuids[node.clientRef],
 			clientRef: node.clientRef,
-			createdAt: node.createdAt?.toISOString(),
-			updatedAt: node.updatedAt?.toISOString(),
+			createdAt: node.createdAt,
+			updatedAt: node.updatedAt,
 			receivedAt: result.receivedAt,
 			fen: node.fen,
 			title: 'Italiana',
@@ -83,8 +83,8 @@ describe('ListSyncedPositionsUseCase', () => {
 			{
 				uuid: result.uuids[node.clientRef],
 				clientRef: node.clientRef,
-				createdAt: node.createdAt?.toISOString(),
-				updatedAt: node.updatedAt?.toISOString(),
+				createdAt: node.createdAt,
+				updatedAt: node.updatedAt,
 				receivedAt: result.receivedAt,
 				fen: node.fen,
 				visibility: null,

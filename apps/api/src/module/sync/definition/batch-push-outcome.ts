@@ -1,8 +1,10 @@
 import type {
 	PushBatchResult,
+	SyncBatchNodeParsed,
 	SyncBatchRejection,
 	SyncTimestamps,
 } from '@chesspecker/api-definitions';
+import type { z } from 'zod';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { CustomBaseEntity } from '../../../shared/util/custom-base.entity';
@@ -24,6 +26,20 @@ export class BatchPushOutcome {
 
 	reject(clientRef: string, reason: string): void {
 		this.rejected.push({ clientRef, reason });
+	}
+
+	parse<T>(nodes: readonly SyncBatchNodeParsed[], schema: z.ZodType<T>): T[] {
+		return nodes.flatMap((node) => {
+			const parsed = schema.safeParse(node);
+
+			if (parsed.success) {
+				return [parsed.data];
+			}
+
+			this.reject(node.clientRef, describeIssues(parsed.error));
+
+			return [];
+		});
 	}
 
 	stamp<T extends CustomBaseEntity<T>>(
@@ -75,5 +91,15 @@ function describeRefusal(error: BadRequestException): string {
 
 	return Object.entries(response)
 		.map(([field, detail]) => `${field} ${String(detail)}`)
+		.join(', ');
+}
+
+function describeIssues(error: z.ZodError): string {
+	return error.issues
+		.map((issue) =>
+			0 === issue.path.length
+				? issue.message
+				: `${issue.path.map(String).join('.')} ${issue.message}`,
+		)
 		.join(', ');
 }

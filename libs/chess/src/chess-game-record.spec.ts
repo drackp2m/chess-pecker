@@ -112,6 +112,23 @@ describe('ChessGameRecord.replay', () => {
 		expect(requireLine(replay).positions).toHaveLength(4);
 	});
 
+	it('cuts the line again at every take-back, without keeping what each one left behind', () => {
+		const replay = ChessGameRecord.replay(INITIAL_FEN, [
+			'e2e4',
+			'e7e5',
+			'g1f3',
+			'b8c6',
+			-2,
+			'f1c4',
+			'g8f6',
+			-1,
+			'b8c6',
+		]);
+
+		expect(longMoves(replay)).toEqual(['e2e4', 'e7e5', 'f1c4', 'b8c6']);
+		expect(requireLine(replay).positions).toHaveLength(5);
+	});
+
 	it('takes the whole line back when the take-back reaches the start', () => {
 		const replay = ChessGameRecord.replay(INITIAL_FEN, ['e2e4', 'e7e5', -2, 'd2d4']);
 

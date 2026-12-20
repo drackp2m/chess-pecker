@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+
+import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { SERVER_GAME, gameRow, syncGame } from '@app/testing/game.harness';
+import { GameMerge, mergeRemoteGame } from '@app/util/sync/game-merge';
+
+const REFUSED_AT = new Date('2026-12-02T18:30:00.000Z');
+
+function settled(over: Partial<GameRow> = {}): GameRow {
+	const { pendingSince: _pending, ...row } = gameRow(over);
+
+	return row;
+}
+
+function refused(over: Partial<GameRow> = {}): GameRow {
+	return settled({ rejectedAt: REFUSED_AT, rejectedReason: 'illegal-move at 2', ...over });
+}
+
+function writtenRow(merge: GameMerge): GameRow {
+	if ('keep' === merge.kind) {
+		throw new Error('expected a row to write');
+	}
+
+	return merge.row;
+}
+
+describe('mergeRemoteGame', () => {
+	it('writes a game it did not have', () => {
+		const merge = mergeRemoteGame(undefined, syncGame());
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge)).toMatchObject({ uuid: SERVER_GAME, moves: ['e2e4', 'e7e5'] });
+	});
+
+	it('writes over a game with nothing of its own waiting to go up', () => {
+		const merge = mergeRemoteGame(
+			settled(),
+			syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).moves).toStrictEqual(['e2e4', 'e7e5', 'g1f3']);
+	});
+
+	it('writes over a refused game without a word when the server one already holds it', () => {
+		const merge = mergeRemoteGame(
+			refused(),
+			syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge)).not.toHaveProperty('rejectedAt');
+		expect(writtenRow(merge)).not.toHaveProperty('rejectedReason');
+	});
+
+	it('adopts the server game over a refused one that went further, and says so', () => {
+		const local = refused({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] });
+
+		const merge = mergeRemoteGame(local, syncGame());
+
+		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
+		expect(writtenRow(merge)).not.toHaveProperty('rejectedAt');
+	});
+
+	it('adopts the server game over a refused one that went another way, and says so', () => {
+		const local = refused({ record: ['d2d4'], moves: ['d2d4'] });
+
+		const merge = mergeRemoteGame(local, syncGame());
+
+		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
+	});
+
+	it('keeps a game that is ahead here, still waiting to go up', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] }),
+			syncGame(),
+		);
+
+		expect(merge).toStrictEqual({ kind: 'keep' });
+	});
+
+	it('adopts the server game when a pending one went another way, and says so', () => {
+		const local = gameRow({ record: ['d2d4'], moves: ['d2d4'] });
+
+		const merge = mergeRemoteGame(local, syncGame());
+
+		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
+	});
+
+	it('writes the server game over a pending one it already holds, sealed', () => {
+		const merge = mergeRemoteGame(gameRow(), syncGame());
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge)).not.toHaveProperty('pendingSince');
+	});
+});

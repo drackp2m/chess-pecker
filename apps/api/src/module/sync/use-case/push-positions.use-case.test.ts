@@ -2,7 +2,6 @@ import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { Position } from '../../position/position.entity';
@@ -14,7 +13,9 @@ import { CLOSED, LATER, resetTrainingFixtures, seedUser } from '../test/training
 import { PushGamesUseCase } from './push-games.use-case';
 import { PushPositionsUseCase } from './push-positions.use-case';
 
-const FUTURE = new Date('2099-01-01T00:00:00.000Z');
+const FUTURE = '2099-01-01T00:00:00.000Z';
+
+const LATER_STAMP = LATER.toISOString();
 
 describe('PushPositionsUseCase', () => {
 	let module: TestingModule;
@@ -61,16 +62,35 @@ describe('PushPositionsUseCase', () => {
 		});
 	});
 
+	describe('a position that cannot be read', () => {
+		it('is refused for what breaks its shape while the rest of the request goes up', async () => {
+			const broken = { ...positionNode(), title: '', visibility: 'public' };
+			const fine = positionNode();
+
+			const result = await useCase.execute(user, { positions: [broken, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: broken.clientRef, reason: expect.stringMatching(/^title .+, visibility /u) },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
+			expect(await storedPositions()).toHaveLength(1);
+		});
+	});
+
 	describe('a position that is already there', () => {
-		it('refuses a position that belongs to somebody else', async () => {
+		it('refuses a position of somebody else while the rest of the request goes up', async () => {
 			const node = positionNode();
+			const fine = positionNode();
 			const other = await seedUser(entityManager, 'other');
 
 			await useCase.execute(other, { positions: [node] });
 
-			await expect(useCase.execute(user, { positions: [node] })).rejects.toThrow(
-				ForbiddenException,
-			);
+			const result = await useCase.execute(user, { positions: [node, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'not a position of yours' },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
 		});
 
 		it('refuses a newer visibility dated in the future, and keeps the one it has', async () => {
@@ -93,7 +113,7 @@ describe('PushPositionsUseCase', () => {
 			const first = await useCase.execute(user, { positions: [node] });
 
 			const second = await useCase.execute(user, {
-				positions: [{ ...node, visibility: 'nobody', updatedAt: LATER }],
+				positions: [{ ...node, visibility: 'nobody', updatedAt: LATER_STAMP }],
 			});
 
 			const [position] = await storedPositions();
@@ -108,7 +128,7 @@ describe('PushPositionsUseCase', () => {
 			const node = positionNode();
 
 			await useCase.execute(user, {
-				positions: [{ ...node, visibility: 'friends', updatedAt: LATER }],
+				positions: [{ ...node, visibility: 'friends', updatedAt: LATER_STAMP }],
 			});
 			await useCase.execute(user, { positions: [{ ...node, visibility: 'everyone' }] });
 
@@ -122,7 +142,7 @@ describe('PushPositionsUseCase', () => {
 
 			await useCase.execute(user, {
 				positions: [
-					{ ...node, fen: AFTER_E4, title: 'Otra', visibility: 'everyone', updatedAt: LATER },
+					{ ...node, fen: AFTER_E4, title: 'Otra', visibility: 'everyone', updatedAt: LATER_STAMP },
 				],
 			});
 
@@ -139,7 +159,7 @@ describe('PushPositionsUseCase', () => {
 
 			await useCase.execute(user, {
 				positions: [
-					{ ...node, uuid: uuids[node.clientRef], visibility: 'everyone', updatedAt: LATER },
+					{ ...node, uuid: uuids[node.clientRef], visibility: 'everyone', updatedAt: LATER_STAMP },
 				],
 			});
 

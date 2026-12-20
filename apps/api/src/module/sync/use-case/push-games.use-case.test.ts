@@ -4,7 +4,6 @@ import { HttpStatus } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { Game } from '../../game/game.entity';
@@ -23,7 +22,9 @@ import { LATER, resetTrainingFixtures, seedUser } from '../test/training-tree.fi
 import { PushGamesUseCase } from './push-games.use-case';
 import { PushPositionsUseCase } from './push-positions.use-case';
 
-const FUTURE = new Date('2099-01-01T00:00:00.000Z');
+const FUTURE = '2099-01-01T00:00:00.000Z';
+
+const LATER_STAMP = LATER.toISOString();
 
 describe('PushGamesUseCase', () => {
 	let module: TestingModule;
@@ -74,6 +75,19 @@ describe('PushGamesUseCase', () => {
 	});
 
 	describe('a game that cannot be stored', () => {
+		it('is refused for what breaks its shape while the rest of the request goes up', async () => {
+			const broken = { ...gameNode(), kind: 'friend', moves: ['e2e4', 'e7'] };
+			const fine = gameNode();
+
+			const result = await useCase.execute(user, { games: [broken, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: broken.clientRef, reason: expect.stringMatching(/^kind .+, moves\.1 /u) },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
+			expect(await storedGames()).toHaveLength(1);
+		});
+
 		it('is refused with its reason while the rest of the request goes up', async () => {
 			const broken = gameNode({ record: ['e2e4', 'e2e4'], moves: ['e2e4', 'e2e4'] });
 			const fine = gameNode();
@@ -89,13 +103,19 @@ describe('PushGamesUseCase', () => {
 	});
 
 	describe('a game that is already there', () => {
-		it('refuses a game that belongs to somebody else', async () => {
+		it('refuses a game of somebody else while the rest of the request goes up', async () => {
 			const node = gameNode();
+			const fine = gameNode();
 			const other = await seedUser(entityManager, 'other');
 
 			await useCase.execute(other, { games: [node] });
 
-			await expect(useCase.execute(user, { games: [node] })).rejects.toThrow(ForbiddenException);
+			const result = await useCase.execute(user, { games: [node, fine] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'not a game of yours' },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
 		});
 
 		it('clashes when the record went another way, and keeps nothing of the request', async () => {
@@ -154,7 +174,7 @@ describe('PushGamesUseCase', () => {
 			const record = ['e2e4', 'e7e5', 'g1f3', -1, 'f1c4'];
 
 			const second = await useCase.execute(user, {
-				games: [{ ...node, record, moves: ['e2e4', 'e7e5', 'f1c4'], updatedAt: LATER }],
+				games: [{ ...node, record, moves: ['e2e4', 'e7e5', 'f1c4'], updatedAt: LATER_STAMP }],
 			});
 
 			const [game] = await storedGames();
