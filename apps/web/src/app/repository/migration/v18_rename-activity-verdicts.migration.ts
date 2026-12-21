@@ -8,6 +8,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const renameActivityVerdictsMigration: Migration<AppSchemaV17> = {
 	version: 18,
+	kind: 'data',
 	description: 'drop the cached daily breakdown so it comes back with the renamed verdicts',
 	apply: async ({ transaction }) => {
 		await transaction.objectStore('activityDay').clear();

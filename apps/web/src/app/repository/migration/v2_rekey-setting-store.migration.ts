@@ -19,6 +19,7 @@ function latestByType(settings: Setting[]): Setting[] {
 
 export const rekeySettingStoreMigration: Migration<AppSchema> = {
 	version: 2,
+	kind: 'data',
 	description: 'rekey setting store by type',
 	apply: async ({ database, transaction }) => {
 		const stored = await transaction.objectStore('setting').getAll();

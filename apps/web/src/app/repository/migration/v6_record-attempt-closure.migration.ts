@@ -21,6 +21,7 @@ function closeAsGraded(solved: boolean | undefined): Closure {
 
 export const recordAttemptClosureMigration: Migration<AppSchemaV14> = {
 	version: 6,
+	kind: 'data',
 	description: 'record how the attempt was closed, apart from how it was graded',
 	apply: async ({ transaction }) => {
 		const store = transaction.objectStore('attempt');

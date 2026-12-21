@@ -3,6 +3,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
 
 export const createLocalTrainingStoresMigration: Migration<AppSchemaV26> = {
 	version: 11,
+	kind: 'schema',
 	description: 'create the local training stores and index puzzles by rating',
 	apply: ({ database, transaction }) => {
 		transaction.objectStore('puzzle').createIndex('rating', 'rating');

@@ -42,6 +42,7 @@ const UNPLACED_REASON = 'its round slot is not on this device';
 
 export const listRoundDealtMigration: Migration<AppSchemaV27> = {
 	version: 28,
+	kind: 'data',
 	description: 'list what each calibration round dealt, and place its attempts by position',
 	apply: async ({ database, transaction }) => {
 		const rounds = await listDealt(transaction);

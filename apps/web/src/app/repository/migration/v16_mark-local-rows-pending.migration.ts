@@ -23,6 +23,7 @@ const LOCAL_STORES: StoreNames<AppSchemaV26>[] = [
  */
 export const markLocalRowsPendingMigration: Migration<AppSchemaV26> = {
 	version: 16,
+	kind: 'data',
 	description: 'give every unsynced training row its retry key and its pending mark',
 	apply: async ({ transaction }) => {
 		for (const store of LOCAL_STORES) {

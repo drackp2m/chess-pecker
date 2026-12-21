@@ -26,6 +26,7 @@ const TERMINATION: Readonly<Record<MatchEnding, GameTermination>> = {
 
 export const moveMatchToGameMigration: Migration<AppSchemaV28> = {
 	version: 29,
+	kind: 'data',
 	description: 'keep each game in a row of its own, starting with the one already begun',
 	apply: async ({ database, transaction }) => {
 		const games = (database as unknown as IDBPDatabase<AppSchema>).createObjectStore('game', {

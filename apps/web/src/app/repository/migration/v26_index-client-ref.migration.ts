@@ -19,6 +19,7 @@ const SYNC_STORES: StoreNames<AppSchemaV26>[] = [
 
 export const indexClientRefMigration: Migration<AppSchemaV26> = {
 	version: 26,
+	kind: 'schema',
 	description: 'index the uuid each row was born with, so a rekeyed row still answers to it',
 	apply: ({ transaction }) => {
 		for (const name of SYNC_STORES) {

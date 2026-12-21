@@ -19,6 +19,7 @@ const SYNC_STORES: StoreNames<AppSchemaV26>[] = [
 
 export const indexRejectedRowsMigration: Migration<AppSchemaV26> = {
 	version: 20,
+	kind: 'schema',
 	description: 'index the rows the server refused, so logging out can count them',
 	apply: ({ transaction }) => {
 		for (const name of SYNC_STORES) {

@@ -8,6 +8,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const recordAttemptSolveMigration: Migration<AppSchemaV5> = {
 	version: 5,
+	kind: 'data',
 	description: 'replace the attempt move count with the solve record',
 	apply: async ({ transaction }) => {
 		const store = transaction.objectStore('attempt');

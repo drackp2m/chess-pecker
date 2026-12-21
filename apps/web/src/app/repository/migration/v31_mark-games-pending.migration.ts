@@ -7,6 +7,7 @@ import { PendingStore } from '@app/repository/definition/pending-schema.interfac
 
 export const markGamesPendingMigration: Migration<AppSchemaV30> = {
 	version: 31,
+	kind: 'data',
 	description: 'index the games for sync and leave every one waiting to go up, with its record',
 	apply: async ({ transaction }) => {
 		const store = transaction.objectStore('game') as unknown as PendingStore<'versionchange'>;

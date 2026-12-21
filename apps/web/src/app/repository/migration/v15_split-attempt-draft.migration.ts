@@ -20,6 +20,7 @@ type AttemptStoreV14 = IDBPObjectStore<
  */
 export const splitAttemptDraftMigration: Migration<AppSchemaV26> = {
 	version: 15,
+	kind: 'data',
 	description: 'move the open attempt to its own draft store and index what is pending',
 	apply: async ({ database, transaction }) => {
 		database.createObjectStore('attemptDraft', { keyPath: 'slotId' });

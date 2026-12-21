@@ -16,7 +16,11 @@ import {
 	AppSchemaV4,
 	AppSchemaV5,
 } from '@app/repository/definition/app-schema.interface';
-import { Migration } from '@app/repository/definition/migration.interface';
+import {
+	Migration,
+	MigrationKind,
+	MigrationReport,
+} from '@app/repository/definition/migration.interface';
 import { SettingSchemaV1 } from '@app/repository/definition/setting-schema.interface';
 import { createCatalogCursorStoreMigration } from '@app/repository/migration/v10_create-catalog-cursor-store.migration';
 import { createLocalTrainingStoresMigration } from '@app/repository/migration/v11_create-training-stores.migration';
@@ -124,17 +128,24 @@ export abstract class Repository {
 		return maxVersion;
 	}
 
+	static kindOf(oldVersion: number, newVersion: number | null): MigrationKind {
+		const pending = this.pending(oldVersion, newVersion);
+
+		return pending.some((migration) => 'data' === migration.kind) ? 'data' : 'schema';
+	}
+
 	static async applyMigrations<T>(
 		database: IDBPDatabase<T>,
 		oldVersion: number,
 		newVersion: number | null,
 		transaction: IDBPTransaction<T, StoreNames<T>[], 'versionchange'>,
-	): Promise<void> {
-		const migrations = this.migrations as unknown as Migration<T>[];
-		const pending = migrations.filter(
-			(migration) =>
-				migration.version > oldVersion && (null === newVersion || migration.version <= newVersion),
-		);
+	): Promise<MigrationReport> {
+		const pending = this.pending<T>(oldVersion, newVersion);
+		let droppedFreePlayRuns = 0;
+
+		const report = (note: MigrationReport): void => {
+			droppedFreePlayRuns += note.droppedFreePlayRuns;
+		};
 
 		if (0 < pending.length && 'undefined' !== typeof APP_DEBUG && APP_DEBUG) {
 			const target = newVersion ?? oldVersion;
@@ -144,8 +155,19 @@ export abstract class Repository {
 		}
 
 		for (const migration of pending) {
-			await applyMigration(migration, { database, oldVersion, newVersion, transaction });
+			await applyMigration(migration, { database, oldVersion, newVersion, transaction, report });
 		}
+
+		return { droppedFreePlayRuns };
+	}
+
+	private static pending<T>(oldVersion: number, newVersion: number | null): Migration<T>[] {
+		const migrations = this.migrations as unknown as Migration<T>[];
+
+		return migrations.filter(
+			(migration) =>
+				migration.version > oldVersion && (null === newVersion || migration.version <= newVersion),
+		);
 	}
 }
 

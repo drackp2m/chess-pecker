@@ -9,6 +9,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const unifySyncCursorsMigration: Migration<AppSchemaV16> = {
 	version: 17,
+	kind: 'data',
 	description: 'gather the replica cursors into one store keyed by entity',
 	apply: async ({ database, transaction }) => {
 		const cursors = (database as unknown as IDBPDatabase<AppSchemaV17>).createObjectStore(

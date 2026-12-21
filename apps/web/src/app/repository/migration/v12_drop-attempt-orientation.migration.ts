@@ -7,6 +7,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const dropAttemptOrientationMigration: Migration<AppSchemaV14> = {
 	version: 12,
+	kind: 'data',
 	description: 'drop the stored board orientation from the attempts',
 	apply: async ({ transaction }) => {
 		const store = transaction.objectStore('attempt');

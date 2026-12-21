@@ -18,6 +18,7 @@ interface RowWithExplorations {
  */
 export const renameFreePlayRunsMigration: Migration<AppSchema> = {
 	version: 19,
+	kind: 'data',
 	description: 'rename the stored free-play runs, calibration kinds and cancelled statuses',
 	apply: async ({ transaction }) => {
 		await renameRuns(transaction, 'attempt');

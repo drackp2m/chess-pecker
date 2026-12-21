@@ -148,3 +148,13 @@ describe('the migrations that open the database', () => {
 		await expect(repository.list('training')).resolves.toEqual([]);
 	});
 });
+
+describe('what kind of upgrade is about to run', () => {
+	it('calls it a structure upgrade when every migration only builds stores and indexes', () => {
+		expect(Repository.kindOf(31, 32)).toBe('schema');
+	});
+
+	it('calls it a data migration as soon as one of them touches the rows', () => {
+		expect(Repository.kindOf(30, 32)).toBe('data');
+	});
+});

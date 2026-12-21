@@ -3,6 +3,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
 
 export const rekeyAttemptStoreMigration: Migration<AppSchemaV4> = {
 	version: 4,
+	kind: 'schema',
 	description: 'rekey attempt store by the run slot the attempt belongs to',
 	apply: ({ database }) => {
 		database.deleteObjectStore('attempt');

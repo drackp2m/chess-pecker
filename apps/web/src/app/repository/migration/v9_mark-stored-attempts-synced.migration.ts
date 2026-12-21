@@ -7,6 +7,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const markStoredAttemptsSyncedMigration: Migration<AppSchemaV10> = {
 	version: 9,
+	kind: 'data',
 	description: 'mark the attempts already sent to the API as synced',
 	apply: async ({ transaction }) => {
 		const store = transaction.objectStore('attempt');

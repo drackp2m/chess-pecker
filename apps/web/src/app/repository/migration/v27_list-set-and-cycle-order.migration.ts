@@ -39,6 +39,7 @@ const UNPLACED_REASON = 'its cycle slot is not on this device';
 
 export const listSetAndCycleOrderMigration: Migration<AppSchemaV26> = {
 	version: 27,
+	kind: 'data',
 	description: 'list the set and each cycle order, and place attempts by cycle and position',
 	apply: async ({ database, transaction }) => {
 		await listSets(transaction);

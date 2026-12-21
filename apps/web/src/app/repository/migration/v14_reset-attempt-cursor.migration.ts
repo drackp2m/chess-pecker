@@ -7,6 +7,7 @@ import { Migration } from '@app/repository/definition/migration.interface';
  */
 export const resetAttemptCursorMigration: Migration<AppSchema> = {
 	version: 14,
+	kind: 'data',
 	description: 'forget the restore cursor so the history comes back once with its positions',
 	apply: async ({ transaction }) => {
 		await transaction.objectStore('attemptCursor').clear();

@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { IDBPDatabase, IDBPTransaction, StoreNames, openDB } from 'idb';
 
+import { DatabaseUpgrade } from '@app/definition/database-upgrade.type';
 import { Repository } from '@app/util/repository';
 
 type VersionChange = IDBPTransaction<unknown, StoreNames<unknown>[], 'versionchange'>;
@@ -20,8 +21,10 @@ export function abortTransaction(transaction: Pick<IDBTransaction, 'abort'>): vo
 export class IndexedDbConnection {
 	private readonly dbName = 'chess-pecker';
 	private readonly blockedUpgrade = signal(false);
+	private readonly upgradeState = signal<DatabaseUpgrade>({ status: 'idle' });
 
 	readonly isUpgradeBlocked = this.blockedUpgrade.asReadonly();
+	readonly upgrade = this.upgradeState.asReadonly();
 
 	/** Opened on first use and reopened if the browser drops the connection. */
 	private database: Promise<IDBPDatabase> | undefined;
@@ -93,11 +96,30 @@ export class IndexedDbConnection {
 		newVersion: number | null,
 		transaction: VersionChange,
 	): Promise<void> {
+		const kind = Repository.kindOf(oldVersion, newVersion);
+		const isFresh = 0 === oldVersion;
+
+		if (!isFresh) {
+			this.upgradeState.set({ status: 'running', kind });
+		}
+
 		try {
-			await Repository.applyMigrations(database, oldVersion, newVersion, transaction);
+			const report = await Repository.applyMigrations(
+				database,
+				oldVersion,
+				newVersion,
+				transaction,
+			);
+
+			await transaction.done;
+
+			if (!isFresh) {
+				this.upgradeState.set({ status: 'done', kind, ...report });
+			}
 		} catch (error) {
 			void transaction.done.catch(() => undefined);
 			abortTransaction(transaction);
+			this.upgradeState.set({ status: 'failed', kind });
 
 			throw error;
 		}
