@@ -18,7 +18,12 @@ import { I18n, i18nRef } from '@app/i18n';
 import { MATCH_OPPONENT, OpponentTurn } from '@app/page/play/service/match-opponent';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { withMatchComputed } from '@app/page/play/store/match-computed';
-import { playRecord } from '@app/page/play/store/match-record';
+import {
+	EventWrite,
+	exploreFurther,
+	openExploration,
+	playRecord,
+} from '@app/page/play/store/match-record';
 import {
 	MatchStoreProps,
 	buildInitialState,
@@ -151,15 +156,19 @@ export class MatchStore
 
 	toggleExploration(): void {
 		const game = this.game();
+		const isEntering = !this.isExploring();
 
 		patchState(this, {
-			exploration: this.isExploring()
-				? undefined
-				: {
+			exploration: isEntering
+				? {
 						positions: game.positions.slice(0, game.cursor + 1),
 						moves: game.moves.slice(0, game.cursor),
 						cursor: game.cursor,
-					},
+					}
+				: undefined,
+			...(isEntering && this.isRecording()
+				? { explorations: openExploration(this.record(), this.explorations()) }
+				: {}),
 			selected: undefined,
 			pendingPromotion: undefined,
 			transition: undefined,
@@ -213,11 +222,11 @@ export class MatchStore
 
 	private patchCursor(cursor: number): void {
 		const exploration = this.exploration();
+		const step = cursor - this.line().cursor;
 
 		patchState(this, {
-			...(undefined === exploration
-				? { cursor, ...this.walkedRecord(cursor - this.cursor()) }
-				: { exploration: { ...exploration, cursor } }),
+			...(undefined === exploration ? { cursor } : { exploration: { ...exploration, cursor } }),
+			...this.logged((events) => ChessGameRecord.walk(events, step)),
 			selected: undefined,
 			pendingPromotion: undefined,
 		});
@@ -251,6 +260,7 @@ export class MatchStore
 
 		patchState(this, {
 			exploration: playOnLine(exploration, move),
+			...this.logged((events) => ChessGameRecord.append(events, 0, move)),
 			selected: undefined,
 			pendingPromotion: undefined,
 			transition: nextTransition(positionAt(exploration), move, 'played'),
@@ -287,18 +297,24 @@ export class MatchStore
 		this.scheduleOpponentMove();
 	}
 
+	private isRecording(): boolean {
+		return 'playing' === this.status();
+	}
+
 	private playedRecord(from: number, move: ChessMove, back: number | undefined): GameEvent[] {
-		const stood = 'playing' === this.status() ? this.cursor() : this.moves().length;
+		const stood = this.isRecording() ? this.cursor() : this.moves().length;
 
 		return playRecord(this.record(), move, { from, stood, back });
 	}
 
-	private walkedRecord(step: number): Partial<MatchStoreProps> {
-		if ('playing' !== this.status()) {
+	private logged(write: EventWrite): Partial<MatchStoreProps> {
+		if (!this.isRecording()) {
 			return {};
 		}
 
-		return { record: ChessGameRecord.walk(this.record(), step) };
+		return this.isExploring()
+			? { explorations: exploreFurther(this.explorations(), write) }
+			: { record: write(this.record()) };
 	}
 
 	/** Hands the turn to the machine, which answers in notation after a short pause. */

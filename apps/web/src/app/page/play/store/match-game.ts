@@ -47,7 +47,9 @@ export function gameOf(snapshot: MatchSnapshot, identity: GameIdentity): GameRow
 		...identity,
 		...outcomeOf(snapshot, identity.kind),
 		startFen: snapshot.startFen,
-		...(RECORDED_GAME_KINDS.includes(identity.kind) ? { record: snapshot.record } : {}),
+		...(RECORDED_GAME_KINDS.includes(identity.kind)
+			? { record: snapshot.record, explorations: snapshot.explorations }
+			: {}),
 		moves: snapshot.moves,
 		playerColor: snapshot.playerColor,
 		orientation: snapshot.orientation,
@@ -62,6 +64,7 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 		uuid: game.uuid,
 		startFen: game.startFen,
 		record: game.record ?? game.moves,
+		explorations: game.explorations ?? [],
 		moves: game.moves,
 		playerColor: game.playerColor,
 		opponentModel: game.opponentModel ?? 'legacy',

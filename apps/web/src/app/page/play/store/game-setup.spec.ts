@@ -84,6 +84,7 @@ describe('gameOfSetup', () => {
 			updatedAt: BORN.at,
 			startFen: INITIAL,
 			record: [],
+			explorations: [],
 			moves: [],
 			status: 'playing',
 			result: null,

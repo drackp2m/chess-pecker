@@ -20,11 +20,14 @@ const ENGINE: GameIdentity = {
 
 const LOCAL: GameIdentity = { ...ENGINE, kind: 'local' };
 
+const IMPORTED: GameIdentity = { ...ENGINE, kind: 'imported' };
+
 function snapshot(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 	return {
 		uuid: 'game-1',
 		startFen: INITIAL,
 		record: ['e2e4', 'e7e5'],
+		explorations: [],
 		moves: ['e2e4', 'e7e5'],
 		playerColor: 'white',
 		opponentModel: 'stockfish',
@@ -45,6 +48,7 @@ describe('gameOf', () => {
 			updatedAt: UPDATED,
 			startFen: INITIAL,
 			record: ['e2e4', 'e7e5'],
+			explorations: [],
 			moves: ['e2e4', 'e7e5'],
 			status: 'playing',
 			result: null,
@@ -55,6 +59,19 @@ describe('gameOf', () => {
 			opponentModel: 'stockfish',
 			stockfishElo: 1500,
 		});
+	});
+
+	it('keeps what was explored in a game played here', () => {
+		const explorations = [{ at: 1, events: ['c7c5', -1, 'e7e6'] }];
+
+		expect(gameOf(snapshot({ explorations }), LOCAL).explorations).toEqual(explorations);
+	});
+
+	it('keeps neither the record nor the explorations of an imported game', () => {
+		const game = gameOf(snapshot({ explorations: [{ at: 1, events: ['c7c5'] }] }), IMPORTED);
+
+		expect(game).not.toHaveProperty('record');
+		expect(game).not.toHaveProperty('explorations');
 	});
 
 	it('gives the win to white when black is mated', () => {
@@ -116,6 +133,19 @@ describe('gameOf', () => {
 describe('snapshotOfGame', () => {
 	it('gives back the snapshot a game being played was made from', () => {
 		expect(snapshotOfGame(gameOf(snapshot(), ENGINE))).toEqual(snapshot());
+	});
+
+	it('gives back what was explored in it', () => {
+		const explored = snapshot({ explorations: [{ at: 2, events: ['g1f3'] }] });
+
+		expect(snapshotOfGame(gameOf(explored, ENGINE))).toEqual(explored);
+	});
+
+	it('reads a game stored with no record from its moves, with nothing explored', () => {
+		expect(snapshotOfGame(gameOf(snapshot(), IMPORTED))).toMatchObject({
+			record: ['e2e4', 'e7e5'],
+			explorations: [],
+		});
 	});
 
 	it.each([

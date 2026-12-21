@@ -1,4 +1,4 @@
-import type { GameEvent } from '@chesspecker/api-definitions';
+import type { GameEvent, GameExploration } from '@chesspecker/api-definitions';
 import {
 	ChessBoard,
 	ChessFen,
@@ -34,6 +34,7 @@ export interface MatchStoreProps {
 	positions: readonly ChessPosition[];
 	moves: readonly ChessMoveRecord[];
 	record: readonly GameEvent[];
+	explorations: readonly GameExploration[];
 	cursor: number;
 	exploration: MatchLine | undefined;
 	playerColor: PieceColor;
@@ -62,6 +63,7 @@ export function buildInitialState(
 		positions: [start],
 		moves: [],
 		record: [],
+		explorations: [],
 		cursor: 0,
 		exploration: undefined,
 		playerColor,
@@ -133,6 +135,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 		positions: line.positions,
 		moves: line.moves,
 		record,
+		explorations: snapshot.explorations,
 		cursor: line.cursor,
 		opponentModel: snapshot.opponentModel,
 		stockfishElo: normalizeElo(snapshot.stockfishElo),
@@ -165,6 +168,7 @@ export function snapshotOf(state: {
 	readonly positions: readonly ChessPosition[];
 	readonly moves: readonly ChessMoveRecord[];
 	readonly record: readonly GameEvent[];
+	readonly explorations: readonly GameExploration[];
 	readonly playerColor: PieceColor;
 	readonly opponentModel: MatchOpponentModel;
 	readonly stockfishElo: StockfishElo;
@@ -176,6 +180,7 @@ export function snapshotOf(state: {
 		uuid: state.uuid,
 		startFen: ChessFen.serialize(state.positions[0] ?? ChessFen.initial()),
 		record: state.record,
+		explorations: state.explorations,
 		moves: state.moves.map((move) => ChessNotation.describeLong(move)),
 		playerColor: state.playerColor,
 		opponentModel: state.opponentModel,

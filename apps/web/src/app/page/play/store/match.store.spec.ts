@@ -1,6 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ChessFen, ChessNotation, ChessPosition, PieceColor } from '@chesspecker/chess';
+import {
+	ChessFen,
+	ChessGameRecord,
+	ChessNotation,
+	ChessPosition,
+	PieceColor,
+} from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MatchOpponentModel, MatchSnapshot } from '@app/definition/match.type';
@@ -20,11 +26,14 @@ const OPPONENT_DELAY = 1500;
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+const BEFORE_SCHOLAR_MATE = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
+
 function savedGame(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 	return {
 		uuid: crypto.randomUUID(),
 		startFen: INITIAL_FEN,
 		record: [],
+		explorations: [],
 		moves: [],
 		playerColor: 'white',
 		opponentModel: 'legacy',
@@ -257,7 +266,7 @@ describe('MatchStore', () => {
 		const store = createStore();
 
 		// Scholar's mate, with the machine forced into the losing side.
-		begin(store, 'white', 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4');
+		begin(store, 'white', BEFORE_SCHOLAR_MATE);
 		store.playNotation('Qxf7');
 
 		expect(store.status()).toBe('checkmate');
@@ -272,7 +281,7 @@ describe('MatchStore', () => {
 	it('leaves the record alone looking back on a mate, and walks it with the next move', () => {
 		const store = createStore();
 
-		begin(store, 'white', 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4');
+		begin(store, 'white', BEFORE_SCHOLAR_MATE);
 		store.playNotation('Qxf7');
 		store.stepBackward();
 
@@ -283,6 +292,21 @@ describe('MatchStore', () => {
 
 		expect(store.record()).toEqual(['f3f7', -1, 'c4f7']);
 		expect(store.status()).toBe('playing');
+	});
+
+	it('writes no exploration once the game is over', () => {
+		const store = createStore();
+
+		begin(store, 'white', BEFORE_SCHOLAR_MATE);
+		store.playNotation('Qxf7');
+		store.toggleExploration();
+		store.stepBackward();
+		store.selectSquare('c4');
+		store.selectSquare('f7');
+
+		expect(store.history().map((move) => move.san)).toEqual(['Bxf7+']);
+		expect(store.explorations()).toEqual([]);
+		expect(store.record()).toEqual(['f3f7']);
 	});
 
 	it('steps back through the game without undoing it', async () => {
@@ -394,6 +418,20 @@ describe('MatchStore', () => {
 		expect(store.history().map((move) => move.san)).toEqual(['e4']);
 		expect(store.isLive()).toBe(false);
 	});
+
+	it('opens a saved game with what was explored in it and nothing open', () => {
+		const store = createEmptyStore();
+		const explorations = [{ at: 1, events: ['c7c5'] }];
+
+		store.restore(savedGame({ record: ['e2e4', 'e7e5'], moves: ['e2e4', 'e7e5'], explorations }));
+
+		expect(store.isExploring()).toBe(false);
+		expect(store.snapshot().explorations).toEqual(explorations);
+
+		store.toggleExploration();
+
+		expect(store.explorations()).toEqual([...explorations, { at: 2, events: [] }]);
+	});
 });
 
 describe('MatchStore against Stockfish', () => {
@@ -493,6 +531,19 @@ describe('MatchStore against Stockfish', () => {
 
 		expect(store.status()).toBe('checkmate');
 		expect(store.record()).toEqual(['g2g4', -1, 1, 'd8h4']);
+	});
+
+	it('keeps writing its reply into the game while the player explores', async () => {
+		const { store } = createStockfishStore();
+
+		begin(store, 'white', INITIAL_FEN, 'stockfish');
+		store.playNotation('e4');
+		store.stepBackward();
+		store.toggleExploration();
+		await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
+
+		expect(store.record()).toEqual(['e2e4', -1, 1, 'e7e5', -2]);
+		expect(store.explorations()).toEqual([{ at: 2, events: [] }]);
 	});
 
 	it('starts from the loaded position, not from the usual one', async () => {
@@ -686,5 +737,55 @@ describe('MatchStore face to face', () => {
 
 		expect(store.record()).toEqual(['e2e4', 'e7e5', -2, 'd2d4']);
 		expect(store.moves().map((move) => move.san)).toEqual(['d4']);
+	});
+
+	it('opens an exploration where the record stands and writes what is done in it', () => {
+		const { store } = createLocalStore();
+
+		store.playNotation('e4');
+		store.playNotation('e5');
+		store.stepBackward();
+		store.toggleExploration();
+		store.selectSquare('c7');
+		store.selectSquare('c5');
+		store.stepBackward();
+		store.stepBackward();
+		store.selectSquare('d2');
+		store.selectSquare('d4');
+
+		expect(store.explorations()).toEqual([{ at: 3, events: ['c7c5', -2, 'd2d4'] }]);
+		expect(store.record()).toEqual(['e2e4', 'e7e5', -1]);
+	});
+
+	it('adds the step after leaving an exploration to the one before it', () => {
+		const { store } = createLocalStore();
+
+		store.playNotation('e4');
+		store.playNotation('e5');
+		store.stepBackward();
+		store.toggleExploration();
+		store.toggleExploration();
+		store.stepBackward();
+
+		expect(store.record()).toEqual(['e2e4', 'e7e5', -2]);
+		expect(store.explorations()).toEqual([{ at: 3, events: [] }]);
+		expect(ChessGameRecord.cut(store.record(), 3)).toEqual(['e2e4', 'e7e5', -1]);
+	});
+
+	it('opens another exploration each time, even on the same board', () => {
+		const { store } = createLocalStore();
+
+		store.playNotation('e4');
+		store.playNotation('e5');
+		store.toggleExploration();
+		store.selectSquare('g1');
+		store.selectSquare('f3');
+		store.toggleExploration();
+		store.toggleExploration();
+
+		expect(store.explorations()).toEqual([
+			{ at: 2, events: ['g1f3'] },
+			{ at: 2, events: [] },
+		]);
 	});
 });

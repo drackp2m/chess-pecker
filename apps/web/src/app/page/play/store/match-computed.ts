@@ -161,6 +161,7 @@ function matchComputed(store: MatchState) {
 				positions: store.positions(),
 				moves: store.moves(),
 				record: store.record(),
+				explorations: store.explorations(),
 				playerColor: store.playerColor(),
 				opponentModel: store.opponentModel(),
 				stockfishElo: store.stockfishElo(),
