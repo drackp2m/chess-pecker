@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { gameSyncTransition } from '@chesspecker/api-definitions';
+import { gameSyncTransition, isSameGameVersion } from '@chesspecker/api-definitions';
 import type { GameSyncVersion } from '@chesspecker/api-definitions';
 
 import { GameRow, GameSchema } from '@app/repository/definition/game-schema.interface';
@@ -74,22 +74,11 @@ export class GameRepository extends GenericRepository<GameSchema> {
 export function versionOf(game: GameRow): GameSyncVersion {
 	return {
 		record: game.record,
+		explorations: game.explorations,
 		moves: game.moves,
 		result: game.result,
 		termination: game.termination,
 	};
-}
-
-export function isSameVersion(left: GameRow, right: GameRow): boolean {
-	const leftLog = left.record ?? left.moves;
-	const rightLog = right.record ?? right.moves;
-
-	return (
-		'still' === gameSyncTransition(versionOf(left), versionOf(right)) &&
-		leftLog.length === rightLog.length &&
-		left.result === right.result &&
-		left.termination === right.termination
-	);
 }
 
 export async function findGameByRef(table: GameLookup, ref: string): Promise<GameRow | undefined> {
@@ -101,7 +90,7 @@ function localChange(current: GameRow, game: GameRow): LocalChange {
 		return 'forward';
 	}
 
-	return isSameVersion(current, game) ? 'same' : 'stale';
+	return isSameGameVersion(versionOf(current), versionOf(game)) ? 'same' : 'stale';
 }
 
 function merge(current: GameRow, game: GameRow, change: Exclude<LocalChange, 'stale'>): GameRow {

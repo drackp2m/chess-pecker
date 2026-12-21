@@ -186,6 +186,47 @@ describe('PushGamesUseCase', () => {
 			expect(game?.receivedAt.toISOString()).toBe(second.receivedAt);
 		});
 
+		it('takes a record that walks the line both ways, with its explorations', async () => {
+			const node = gameNode();
+
+			await useCase.execute(user, { games: [node] });
+
+			const record = ['e2e4', 'e7e5', -2, 2, 'g1f3'];
+			const explorations = [
+				{ at: 3, events: ['c7c5'] },
+				{ at: 4, events: ['d2d4', -1, 'c2c4'] },
+			];
+			const second = await useCase.execute(user, {
+				games: [
+					{
+						...node,
+						record,
+						explorations,
+						moves: ['e2e4', 'e7e5', 'g1f3'],
+						updatedAt: LATER_STAMP,
+					},
+				],
+			});
+
+			const [game] = await storedGames();
+
+			expect(second.rejected).toStrictEqual([]);
+			expect(game?.record).toStrictEqual(record);
+			expect(game?.explorations).toStrictEqual(explorations);
+		});
+
+		it('clashes when an exploration went another way', async () => {
+			const node = gameNode({ explorations: [{ at: 2, events: ['g1f3'] }] });
+
+			await useCase.execute(user, { games: [node] });
+
+			await expect(
+				useCase.execute(user, {
+					games: [{ ...node, explorations: [{ at: 2, events: ['d2d4'] }] }],
+				}),
+			).rejects.toThrow(GameSyncClashException);
+		});
+
 		it('keeps what it has when a shorter record arrives, and answers with its uuid', async () => {
 			const node = gameNode();
 			const longer = ['e2e4', 'e7e5', 'g1f3'];

@@ -85,6 +85,54 @@ describe('checkGame', () => {
 		});
 	});
 
+	describe('its explorations', () => {
+		const STEPPED_BACK = { record: ['e2e4', 'e7e5', -2], moves: ['e2e4', 'e7e5'] };
+
+		it('refuses them on an imported game', () => {
+			expect(checkGame(importedNode({ explorations: [] }))).toBe(
+				'only a game played here has explorations',
+			);
+		});
+
+		it('refuses one that opens past the record', () => {
+			expect(checkGame(gameNode({ explorations: [{ at: 3, events: [] }] }))).toBe(
+				'exploration 0 opens past the record',
+			);
+		});
+
+		it('refuses one that opens before the one before it', () => {
+			const explorations = [
+				{ at: 2, events: [] },
+				{ at: 1, events: [] },
+			];
+
+			expect(checkGame(gameNode({ explorations }))).toBe(
+				'exploration 1 opens before the one before it',
+			);
+		});
+
+		it('refuses one that does not replay from where it opened, saying where', () => {
+			expect(
+				checkGame(gameNode({ ...STEPPED_BACK, explorations: [{ at: 3, events: ['d2d4'] }] })),
+			).toBe('exploration 0 illegal-move at 0');
+		});
+
+		it('refuses a step that leaves the line', () => {
+			expect(checkGame(gameNode({ explorations: [{ at: 2, events: ['g1f3', -1, 2] }] }))).toBe(
+				'exploration 0 invalid-step at 2',
+			);
+		});
+
+		it('takes the ones that replay from where they opened, halfway through a step', () => {
+			const explorations = [
+				{ at: 3, events: ['c7c5'] },
+				{ at: 4, events: ['d2d4', -1, 'c2c4'] },
+			];
+
+			expect(checkGame(gameNode({ ...STEPPED_BACK, explorations }))).toBeUndefined();
+		});
+	});
+
 	describe('its ending', () => {
 		it('refuses a finish by the rules the position does not reach', () => {
 			expect(

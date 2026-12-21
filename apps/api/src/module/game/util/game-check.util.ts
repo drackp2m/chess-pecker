@@ -1,5 +1,11 @@
 import { RECORDED_GAME_KINDS, isEndedByAction } from '@chesspecker/api-definitions';
-import type { GameResult, GameTermination, PushGameNodeParsed } from '@chesspecker/api-definitions';
+import type {
+	GameEvent,
+	GameExploration,
+	GameResult,
+	GameTermination,
+	PushGameNodeParsed,
+} from '@chesspecker/api-definitions';
 import { ChessGameLine, ChessGameRecord, ChessNotation, MatchStatus } from '@chesspecker/chess';
 
 type GameShape = Pick<
@@ -8,6 +14,7 @@ type GameShape = Pick<
 	| 'playerColor'
 	| 'startFen'
 	| 'record'
+	| 'explorations'
 	| 'moves'
 	| 'clocks'
 	| 'status'
@@ -17,7 +24,7 @@ type GameShape = Pick<
 >;
 
 export function checkGame(game: GameShape): string | undefined {
-	return checkFields(game) ?? checkOutcome(game) ?? checkReplay(game);
+	return checkFields(game) ?? checkOutcome(game) ?? checkReplay(game) ?? checkExplorations(game);
 }
 
 function checkFields(game: GameShape): string | undefined {
@@ -25,6 +32,10 @@ function checkFields(game: GameShape): string | undefined {
 
 	if (isRecorded !== (undefined !== game.record)) {
 		return isRecorded ? 'record is required' : 'only a game played here has a record';
+	}
+
+	if (undefined !== game.explorations && !isRecorded) {
+		return 'only a game played here has explorations';
 	}
 
 	if (isRecorded === (null === game.playerColor)) {
@@ -114,4 +125,44 @@ function expectedOutcome(
 	const loser = line.positions.at(-1)?.turn;
 
 	return { termination: 'checkmate', result: 'white' === loser ? '0-1' : '1-0' };
+}
+
+function checkExplorations(game: GameShape): string | undefined {
+	const record = game.record ?? [];
+	const units = ChessGameRecord.units(record);
+	let opened = 0;
+
+	for (const [index, exploration] of (game.explorations ?? []).entries()) {
+		const reason = checkExploration(game.startFen, record, exploration, { opened, units });
+
+		if (undefined !== reason) {
+			return `exploration ${index.toString()} ${reason}`;
+		}
+
+		opened = exploration.at;
+	}
+
+	return undefined;
+}
+
+function checkExploration(
+	startFen: string,
+	record: readonly GameEvent[],
+	exploration: GameExploration,
+	bounds: { readonly opened: number; readonly units: number },
+): string | undefined {
+	if (exploration.at < bounds.opened) {
+		return 'opens before the one before it';
+	}
+
+	if (bounds.units < exploration.at) {
+		return 'opens past the record';
+	}
+
+	const entered = ChessGameRecord.cut(record, exploration.at);
+	const replay = ChessGameRecord.replay(startFen, [...entered, ...exploration.events]);
+
+	return 'failure' === replay.kind
+		? `${replay.reason} at ${(replay.at - entered.length).toString()}`
+		: undefined;
 }

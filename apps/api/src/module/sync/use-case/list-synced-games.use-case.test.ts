@@ -69,7 +69,7 @@ describe('ListSyncedGamesUseCase', () => {
 	});
 
 	it('answers each game as the device wrote it, with the colour of its owner', async () => {
-		const node = gameNode({ playerColor: 'black' });
+		const node = gameNode({ playerColor: 'black', explorations: [{ at: 1, events: ['c7c5'] }] });
 		const result = await pushUseCase.execute(user, { games: [node] });
 
 		const [game] = await useCase.execute(user, {});
@@ -84,6 +84,7 @@ describe('ListSyncedGamesUseCase', () => {
 			playerColor: 'black',
 			startFen: node.startFen,
 			record: node.record,
+			explorations: node.explorations,
 			moves: node.moves,
 			status: 'playing',
 			result: null,

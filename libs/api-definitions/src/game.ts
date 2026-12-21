@@ -50,6 +50,11 @@ export type GameOpponentModel = (typeof GAME_OPPONENT_MODELS)[number];
 
 export type GameEvent = string | number;
 
+export interface GameExploration {
+	readonly at: number;
+	readonly events: readonly GameEvent[];
+}
+
 export interface GameTimeControl {
 	readonly initialMs: number;
 	readonly incrementMs: number;
@@ -63,6 +68,7 @@ export interface GameFields {
 	readonly startFen: string;
 	readonly startPositionUuid?: string;
 	readonly record?: readonly GameEvent[];
+	readonly explorations?: readonly GameExploration[];
 	readonly moves: readonly string[];
 	readonly clocks?: readonly number[];
 	readonly status: GameStatus;
@@ -86,7 +92,27 @@ export interface PushGamesRequest<TDate = string> {
 
 const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 
-const gameEventSchema = z.union([uciSchema, z.number().int().negative()]);
+const MAX_GAME_EVENTS = 20_000;
+
+const MAX_GAME_EXPLORATIONS = 2_000;
+
+const gameEventSchema = z.union([
+	uciSchema,
+	z.number().int().negative(),
+	z.number().int().positive(),
+]);
+
+const gameExplorationSchema = z.object({
+	at: z.number().int().nonnegative(),
+	events: z.array(gameEventSchema),
+});
+
+const gameExplorationsSchema = z
+	.array(gameExplorationSchema)
+	.max(MAX_GAME_EXPLORATIONS)
+	.refine((explorations) => exploredEvents(explorations) <= MAX_GAME_EVENTS, {
+		message: `hold more than ${MAX_GAME_EVENTS.toString()} events`,
+	});
 
 const labelSchema = z.string().min(1).max(200);
 
@@ -101,7 +127,8 @@ export const pushGameNodeSchema = z.object({
 	blackLabel: labelSchema.optional(),
 	startFen: z.string().min(1).max(100),
 	startPositionUuid: z.uuid().optional(),
-	record: z.array(gameEventSchema).max(20_000).optional(),
+	record: z.array(gameEventSchema).max(MAX_GAME_EVENTS).optional(),
+	explorations: gameExplorationsSchema.optional(),
 	moves: z.array(uciSchema).max(6_000),
 	clocks: z.array(z.number().int().nonnegative()).max(6_000).optional(),
 	status: z.enum(GAME_STATUSES),
@@ -150,6 +177,7 @@ export interface SyncGame extends GameFields {
 
 export interface GameSyncVersion {
 	readonly record?: readonly GameEvent[] | undefined;
+	readonly explorations?: readonly GameExploration[] | undefined;
 	readonly moves: readonly string[];
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
@@ -157,33 +185,116 @@ export interface GameSyncVersion {
 
 export type GameSyncTransition = 'forward' | 'still' | 'clash';
 
+type GameSyncOrder = 'same' | 'ahead' | 'behind' | 'apart';
+
 export function gameSyncTransition(
 	stored: GameSyncVersion,
 	incoming: GameSyncVersion,
 ): GameSyncTransition {
-	const storedLog = stored.record ?? stored.moves;
-	const incomingLog = incoming.record ?? incoming.moves;
-	const shared = sharedLength(storedLog, incomingLog);
-
-	if (shared < storedLog.length && shared < incomingLog.length) {
-		return 'clash';
-	}
-
-	if (storedLog.length !== incomingLog.length) {
-		const isLonger = storedLog.length < incomingLog.length;
-
-		if (isEndedByAction(isLonger ? stored : incoming)) {
+	switch (versionOrder(stored, incoming)) {
+		case 'apart':
 			return 'clash';
-		}
-
-		return isLonger ? 'forward' : 'still';
+		case 'ahead':
+			return isEndedByAction(stored) ? 'clash' : 'forward';
+		case 'behind':
+			return isEndedByAction(incoming) ? 'clash' : 'still';
+		case 'same':
+			return endingTransition(stored, incoming);
 	}
+}
 
-	return endingTransition(stored, incoming);
+export function isSameGameVersion(left: GameSyncVersion, right: GameSyncVersion): boolean {
+	return (
+		'same' === versionOrder(left, right) &&
+		left.result === right.result &&
+		left.termination === right.termination
+	);
 }
 
 export function isEndedByAction(version: GameSyncVersion): boolean {
 	return null !== version.termination && ACTION_TERMINATIONS.includes(version.termination);
+}
+
+function exploredEvents(explorations: readonly GameExploration[]): number {
+	return explorations.reduce((total, exploration) => total + exploration.events.length, 0);
+}
+
+function versionOrder(stored: GameSyncVersion, incoming: GameSyncVersion): GameSyncOrder {
+	return joinOrders(
+		logOrder(stored.record ?? stored.moves, incoming.record ?? incoming.moves),
+		explorationsOrder(stored.explorations ?? [], incoming.explorations ?? []),
+	);
+}
+
+function joinOrders(left: GameSyncOrder, right: GameSyncOrder): GameSyncOrder {
+	if ('same' === left || left === right) {
+		return right;
+	}
+
+	return 'same' === right ? left : 'apart';
+}
+
+function logOrder(stored: readonly GameEvent[], incoming: readonly GameEvent[]): GameSyncOrder {
+	if (isLogStart(stored, incoming)) {
+		return isSameLog(stored, incoming) ? 'same' : 'ahead';
+	}
+
+	return isLogStart(incoming, stored) ? 'behind' : 'apart';
+}
+
+function isSameLog(left: readonly GameEvent[], right: readonly GameEvent[]): boolean {
+	return left.length === right.length && left.every((event, index) => event === right[index]);
+}
+
+function isLogStart(log: readonly GameEvent[], longer: readonly GameEvent[]): boolean {
+	return log.every(
+		(event, index) =>
+			event === longer[index] || (index === log.length - 1 && isStepStart(event, longer[index])),
+	);
+}
+
+function isStepStart(part: GameEvent, whole: GameEvent | undefined): boolean {
+	return (
+		'number' === typeof part &&
+		'number' === typeof whole &&
+		0 < part * whole &&
+		Math.abs(part) < Math.abs(whole)
+	);
+}
+
+function explorationsOrder(
+	stored: readonly GameExploration[],
+	incoming: readonly GameExploration[],
+): GameSyncOrder {
+	const last = Math.min(stored.length, incoming.length) - 1;
+	let order = countOrder(stored.length, incoming.length);
+
+	for (let index = 0; index <= last && 'apart' !== order; index += 1) {
+		const pair = explorationOrder(stored[index], incoming[index]);
+
+		order = index < last && 'same' !== pair ? 'apart' : joinOrders(pair, order);
+	}
+
+	return order;
+}
+
+function explorationOrder(
+	stored: GameExploration | undefined,
+	incoming: GameExploration | undefined,
+): GameSyncOrder {
+	if (undefined === incoming || stored?.at !== incoming.at) {
+		return 'apart';
+	}
+
+	return logOrder(stored.events, incoming.events);
+}
+
+function countOrder(stored: number, incoming: number): GameSyncOrder {
+	if (stored === incoming) {
+		return 'same';
+	}
+
+	return stored < incoming ? 'ahead' : 'behind';
 }
 
 function endingTransition(stored: GameSyncVersion, incoming: GameSyncVersion): GameSyncTransition {
@@ -200,15 +311,4 @@ function endingTransition(stored: GameSyncVersion, incoming: GameSyncVersion): G
 	}
 
 	return 'clash';
-}
-
-function sharedLength(left: readonly GameEvent[], right: readonly GameEvent[]): number {
-	const limit = Math.min(left.length, right.length);
-	let index = 0;
-
-	while (index < limit && left[index] === right[index]) {
-		index += 1;
-	}
-
-	return index;
 }

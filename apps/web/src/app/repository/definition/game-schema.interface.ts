@@ -1,4 +1,4 @@
-import type { GameEvent, GameTimeControl } from '@chesspecker/api-definitions';
+import type { GameEvent, GameExploration, GameTimeControl } from '@chesspecker/api-definitions';
 import { PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
@@ -29,6 +29,7 @@ export type GameRow = LocalRecord &
 		readonly startFen: string;
 		readonly startPositionUuid?: string;
 		readonly record?: readonly GameEvent[];
+		readonly explorations?: readonly GameExploration[];
 		readonly moves: readonly string[];
 		readonly playerColor: PieceColor;
 		readonly orientation: PieceColor;

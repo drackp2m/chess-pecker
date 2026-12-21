@@ -18,6 +18,7 @@ export function toSyncGame(game: Game): SyncGame {
 		startFen: game.startFen,
 		...optionalField('startPositionUuid', game.startPosition?.uuid),
 		...optionalField('record', game.record),
+		...optionalField('explorations', game.explorations),
 		moves: game.moves,
 		...optionalField('clocks', game.clocks),
 		status: game.status,

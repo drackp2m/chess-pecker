@@ -327,6 +327,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "explorations": {
+          "name": "explorations",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "headers": {
           "name": "headers",
           "type": "jsonb",
@@ -774,6 +791,11 @@
           "name": "game_clocks_match_moves_check",
           "expression": "clocks is null or jsonb_array_length(clocks) = cardinality(moves)",
           "definition": "check (clocks is null or jsonb_array_length(clocks) = cardinality(moves))"
+        },
+        {
+          "name": "game_explorations_only_played_here_check",
+          "expression": "explorations is null or kind in ('engine', 'local')",
+          "definition": "check (explorations is null or kind in ('engine', 'local'))"
         },
         {
           "name": "game_import_key_only_imported_check",

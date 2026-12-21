@@ -79,6 +79,34 @@ describe('mergeRemoteGame', () => {
 		expect(merge).toStrictEqual({ kind: 'keep' });
 	});
 
+	it('keeps a game that explored further here, still waiting to go up', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ explorations: [{ at: 2, events: ['g1f3', -1] }] }),
+			syncGame({ explorations: [{ at: 2, events: ['g1f3'] }] }),
+		);
+
+		expect(merge).toStrictEqual({ kind: 'keep' });
+	});
+
+	it('writes the server game over a pending one whose step back it took further', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ record: ['e2e4', 'e7e5', -1] }),
+			syncGame({ record: ['e2e4', 'e7e5', -2] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).record).toStrictEqual(['e2e4', 'e7e5', -2]);
+	});
+
+	it('adopts the server game when a pending one explored another way', () => {
+		const local = gameRow({ explorations: [{ at: 2, events: ['d2d4'] }] });
+
+		const merge = mergeRemoteGame(local, syncGame({ explorations: [{ at: 2, events: ['g1f3'] }] }));
+
+		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
+		expect(writtenRow(merge).explorations).toStrictEqual([{ at: 2, events: ['g1f3'] }]);
+	});
+
 	it('adopts the server game when a pending one went another way, and says so', () => {
 		const local = gameRow({ record: ['d2d4'], moves: ['d2d4'] });
 

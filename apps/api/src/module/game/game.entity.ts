@@ -8,6 +8,7 @@ import {
 } from '@chesspecker/api-definitions';
 import type {
 	GameEvent,
+	GameExploration,
 	GameKind,
 	GameOpponentModel,
 	GameResult,
@@ -41,6 +42,10 @@ import { GameRepository } from './game.repository';
 @Check({
 	name: 'game_record_only_played_here_check',
 	expression: `record is null or kind in ('engine', 'local')`,
+})
+@Check({
+	name: 'game_explorations_only_played_here_check',
+	expression: `explorations is null or kind in ('engine', 'local')`,
 })
 @Check({
 	name: 'game_result_matches_status_check',
@@ -99,6 +104,9 @@ export class Game extends SyncableBaseEntity<Game> {
 
 	@Property({ type: 'json', nullable: true })
 	record?: GameEvent[] | null;
+
+	@Property({ type: 'json', nullable: true })
+	explorations?: GameExploration[] | null;
 
 	@Property({ type: 'string[]' })
 	moves!: string[];
