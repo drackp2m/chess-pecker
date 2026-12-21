@@ -62,6 +62,13 @@ describe('mergeRemoteGame', () => {
 		expect(writtenRow(merge)).not.toHaveProperty('rejectedAt');
 	});
 
+	it('writes the server game over a refused one that only stepped further, without a word', () => {
+		const merge = mergeRemoteGame(refused({ record: ['e2e4', 'e7e5', -1] }), syncGame());
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).record).toStrictEqual(['e2e4', 'e7e5']);
+	});
+
 	it('adopts the server game over a refused one that went another way, and says so', () => {
 		const local = refused({ record: ['d2d4'], moves: ['d2d4'] });
 
@@ -105,6 +112,47 @@ describe('mergeRemoteGame', () => {
 
 		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
 		expect(writtenRow(merge).explorations).toStrictEqual([{ at: 2, events: ['g1f3'] }]);
+	});
+
+	it('quietly writes the server game over a pending one that only stepped back further', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ record: ['e2e4', 'e7e5', -2] }),
+			syncGame({ record: ['e2e4', 'e7e5', -1, 'e7e6'], moves: ['e2e4', 'e7e6'] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).record).toStrictEqual(['e2e4', 'e7e5', -1, 'e7e6']);
+	});
+
+	it('quietly writes the server game over a pending one that only stepped while exploring', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ explorations: [{ at: 2, events: ['g1f3', -1] }] }),
+			syncGame({ explorations: [{ at: 2, events: ['g1f3', 'b8c6'] }] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).explorations).toStrictEqual([{ at: 2, events: ['g1f3', 'b8c6'] }]);
+	});
+
+	it('quietly writes the server game over a pending one that only looked around elsewhere', () => {
+		const merge = mergeRemoteGame(
+			gameRow({ explorations: [{ at: 2, events: [-1] }] }),
+			syncGame({ explorations: [{ at: 1, events: ['e7e6'] }] }),
+		);
+
+		expect(merge.kind).toBe('write');
+		expect(writtenRow(merge).explorations).toStrictEqual([{ at: 1, events: ['e7e6'] }]);
+	});
+
+	it('adopts the server game over a pending one that resigned, and says so', () => {
+		const local = gameRow({ status: 'over', result: '0-1', termination: 'resignation' });
+
+		const merge = mergeRemoteGame(
+			local,
+			syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] }),
+		);
+
+		expect(merge).toStrictEqual({ kind: 'adopt', row: writtenRow(merge), discarded: local });
 	});
 
 	it('adopts the server game when a pending one went another way, and says so', () => {

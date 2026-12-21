@@ -6,6 +6,7 @@ import { GameRepository, GameTable, findGameByRef } from '@app/repository/game.r
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SyncClashStore } from '@app/store/sync-clash.store';
 import { GameMapper } from '@app/util/game-mapper';
+import { losesPlay } from '@app/util/sync/game-merge';
 import { replaceRow } from '@app/util/sync/row-settlement';
 
 export type GameAdoptOutcome = 'adopted' | 'unreachable';
@@ -50,8 +51,9 @@ async function adopt(
 	remote: SyncGame,
 ): Promise<GameRow | undefined> {
 	const local = await findGameByRef(table, clash.clientRef);
+	const row = GameMapper.toRow(remote, local);
 
-	await replaceRow(table, local, GameMapper.toRow(remote, local));
+	await replaceRow(table, local, row);
 
-	return local;
+	return undefined !== local && losesPlay(local, row) ? local : undefined;
 }

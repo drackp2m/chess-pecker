@@ -89,6 +89,20 @@ describe('AdoptServerGameUseCase', () => {
 		expect(clashes.report).toHaveBeenCalledWith({ gameUuid: SERVER_GAME, startedAt: GAME_CREATED });
 	});
 
+	it('takes the server game in silence when all that was lost here were steps', async () => {
+		const theirs = syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] });
+		const { adopt, clashes, repository } = await configure(
+			[gameRow({ record: ['e2e4', 'e7e5', -1] })],
+			() => Promise.resolve(theirs),
+		);
+
+		await expect(adopt.execute(CLASH)).resolves.toBe('adopted');
+		await expect(repository.find('game', SERVER_GAME)).resolves.toMatchObject({
+			record: ['e2e4', 'e7e5', 'g1f3'],
+		});
+		expect(clashes.report).not.toHaveBeenCalled();
+	});
+
 	it('takes the server game in silence when there was none here to lose', async () => {
 		const { adopt, clashes, repository } = await configure([], () => Promise.resolve(THEIRS));
 

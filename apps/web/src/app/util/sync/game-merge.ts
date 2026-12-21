@@ -1,5 +1,10 @@
 import { gameSyncTransition } from '@chesspecker/api-definitions';
-import type { SyncGame } from '@chesspecker/api-definitions';
+import type {
+	GameEvent,
+	GameExploration,
+	GameSyncVersion,
+	SyncGame,
+} from '@chesspecker/api-definitions';
 
 import { GameDiscard } from '@app/definition/sync-discard.type';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
@@ -25,16 +30,57 @@ export function mergeRemoteGame(local: GameRow | undefined, remote: SyncGame): G
 	const transition = gameSyncTransition(versionOf(row), versionOf(local));
 
 	if (isRejected(local)) {
-		return 'still' === transition
-			? { kind: 'write', row }
-			: { kind: 'adopt', row, discarded: local };
+		return 'still' === transition ? { kind: 'write', row } : adoption(row, local);
 	}
 
 	if ('forward' === transition) {
 		return KEEP;
 	}
 
-	return 'clash' === transition ? { kind: 'adopt', row, discarded: local } : { kind: 'write', row };
+	return 'clash' === transition ? adoption(row, local) : { kind: 'write', row };
+}
+
+export function losesPlay(local: GameRow, kept: GameRow): boolean {
+	const own = versionOf(local);
+	const theirs = versionOf(kept);
+
+	return (
+		hasMove(lostEvents(own.record ?? own.moves, theirs.record ?? theirs.moves)) ||
+		losesExploredMove(own.explorations ?? [], theirs.explorations ?? []) ||
+		losesEnding(own, theirs)
+	);
+}
+
+function adoption(row: GameRow, local: GameRow): GameMerge {
+	return losesPlay(local, row) ? { kind: 'adopt', row, discarded: local } : { kind: 'write', row };
+}
+
+function lostEvents(own: readonly GameEvent[], kept: readonly GameEvent[]): readonly GameEvent[] {
+	const split = own.findIndex((event, index) => event !== kept[index]);
+
+	return -1 === split ? [] : own.slice(split);
+}
+
+function hasMove(events: readonly GameEvent[]): boolean {
+	return events.some((event) => 'string' === typeof event);
+}
+
+function losesExploredMove(
+	own: readonly GameExploration[],
+	kept: readonly GameExploration[],
+): boolean {
+	return own.some((exploration, index) => {
+		const other = kept[index];
+		const shared = other?.at === exploration.at ? other.events : [];
+
+		return hasMove(lostEvents(exploration.events, shared));
+	});
+}
+
+function losesEnding(own: GameSyncVersion, kept: GameSyncVersion): boolean {
+	return (
+		null !== own.result && (own.result !== kept.result || own.termination !== kept.termination)
+	);
 }
 
 export async function findLocalGame(
