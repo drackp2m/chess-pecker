@@ -300,7 +300,7 @@ export const syncPageRequestSchema = z.object({
 
 export type SyncPageRequestParsed = z.output<typeof syncPageRequestSchema>;
 
-export const SYNC_SCHEMA_VERSION = 2;
+export const SYNC_SCHEMA_VERSION = 3;
 
 export const SYNC_SCHEMA_HEADER = 'X-Sync-Schema';
 
