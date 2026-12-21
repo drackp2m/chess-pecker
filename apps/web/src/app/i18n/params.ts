@@ -113,4 +113,7 @@ export interface CommonI18nParams {
 	'01M8YD4E9VH3XP2BH51YTMQSDM': {
 		count: number;
 	};
+	'01MAAYSFDWANKTWDAT6JFTC1CB': {
+		count: number;
+	};
 }

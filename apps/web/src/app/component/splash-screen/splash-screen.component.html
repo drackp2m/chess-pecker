@@ -16,29 +16,33 @@
 	<div class="status flex-col gap-3 align-center">
 		<p class="fs-lg text-center">{{ message() | i18n }}</p>
 
-		<ul class="notes flex-col gap-1 fs-sm text-center color-contrast-mid">
-			@if (sync.error(); as failure) {
-				<li>{{ failure.key | i18n: failure.params }}</li>
-			}
-
-			@if (showDetail()) {
-				@if (sync.hasPending()) {
-					<li>{{ I18n.common.SYNC_UPLOADING | i18n: { pending: sync.pending() } }}</li>
+		@if (isUpgradeFailed()) {
+			<button appThemed color="accent" (click)="retry()">{{ I18n.common.RETRY | i18n }}</button>
+		} @else {
+			<ul class="notes flex-col gap-1 fs-sm text-center color-contrast-mid">
+				@if (sync.error(); as failure) {
+					<li>{{ failure.key | i18n: failure.params }}</li>
 				}
 
-				@if (isDownloading()) {
-					<li>{{ I18n.common.SYNC_DOWNLOADING | i18n: { rows: sync.downloaded() } }}</li>
-				}
+				@if (showDetail()) {
+					@if (sync.hasPending()) {
+						<li>{{ I18n.common.SYNC_UPLOADING | i18n: { pending: sync.pending() } }}</li>
+					}
 
-				@if (isSweeping()) {
-					<li>
-						{{
-							I18n.common.SYNC_CATALOG
-								| i18n: { done: sync.catalogDone(), total: sync.catalogTotal() }
-						}}
-					</li>
+					@if (isDownloading()) {
+						<li>{{ I18n.common.SYNC_DOWNLOADING | i18n: { rows: sync.downloaded() } }}</li>
+					}
+
+					@if (isSweeping()) {
+						<li>
+							{{
+								I18n.common.SYNC_CATALOG
+									| i18n: { done: sync.catalogDone(), total: sync.catalogTotal() }
+							}}
+						</li>
+					}
 				}
-			}
-		</ul>
+			</ul>
+		}
 	</div>
 </section>

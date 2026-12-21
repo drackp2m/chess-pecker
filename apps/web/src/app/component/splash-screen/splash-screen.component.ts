@@ -13,10 +13,13 @@ import { kingHalo } from '@app/component/splash-screen/king-halo';
 import { animateKing } from '@app/component/splash-screen/king-motion';
 import { kingClip } from '@app/component/splash-screen/king-outline';
 import { kingShadow } from '@app/component/splash-screen/king-shadow';
+import { DATABASE_UPGRADING_LABEL } from '@app/definition/database-upgrade.type';
 import { SYNC_PHASE_LABEL } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
+import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
+import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
 import { SyncStore } from '@app/store/sync.store';
 import { WatchedDelay } from '@app/util/watched-delay';
 
@@ -28,14 +31,26 @@ import { WatchedDelay } from '@app/util/watched-delay';
 	selector: 'app-splash-screen',
 	templateUrl: './splash-screen.component.html',
 	styleUrl: './splash-screen.component.scss',
-	imports: [I18nPipe],
+	imports: [ButtonDirective, I18nPipe],
 })
 export class SplashScreenComponent implements OnDestroy {
 	protected readonly I18n = I18n;
 
 	protected readonly sync = inject(SyncStore);
 
-	protected readonly message = computed(() => SYNC_PHASE_LABEL[this.sync.phase()]);
+	protected readonly isUpgradeFailed = computed(() => 'failed' === this.database.upgrade().status);
+
+	protected readonly message = computed(() => {
+		const upgrade = this.database.upgrade();
+
+		if ('running' === upgrade.status) {
+			return DATABASE_UPGRADING_LABEL[upgrade.kind];
+		}
+
+		return this.isUpgradeFailed()
+			? I18n.common.DATABASE_UPGRADE_FAILED
+			: SYNC_PHASE_LABEL[this.sync.phase()];
+	});
 
 	protected readonly isDownloading = computed(
 		() => 'pulling' === this.sync.phase() && 0 < this.sync.behind().length,
@@ -50,6 +65,8 @@ export class SplashScreenComponent implements OnDestroy {
 	);
 
 	private readonly waited = signal(false);
+
+	private readonly database = inject(IndexedDbConnection);
 
 	private readonly face = viewChild.required<ElementRef<HTMLElement>>('face');
 
@@ -82,6 +99,10 @@ export class SplashScreenComponent implements OnDestroy {
 	ngOnDestroy(): void {
 		this.delay.cancel();
 		document.removeEventListener('visibilitychange', this.onVisibilityChange);
+	}
+
+	protected retry(): void {
+		document.location.reload();
 	}
 
 	private readonly onVisibilityChange = (): void => {
