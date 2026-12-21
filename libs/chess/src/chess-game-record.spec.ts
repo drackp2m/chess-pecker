@@ -8,6 +8,8 @@ import { ChessGameLine, ChessGameReplay, ChessMove } from './chess.type';
 
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
 
+const AFTER_NF3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+
 function requireLine(replay: ChessGameReplay): ChessGameLine {
 	if ('line' !== replay.kind) {
 		throw new Error(`expected a line, got ${JSON.stringify(replay)}`);
@@ -30,21 +32,42 @@ function moveOf(notation: string, fen = INITIAL_FEN): ChessMove {
 	return move;
 }
 
-describe('ChessGameRecord.append', () => {
-	it('writes the move alone when it is played at the end of the line', () => {
-		expect(ChessGameRecord.append(['e2e4'], 1, 1, moveOf('e7e5', AFTER_E4))).toEqual([
-			'e2e4',
-			'e7e5',
-		]);
+describe('ChessGameRecord.walk', () => {
+	it('writes a step after a move', () => {
+		expect(ChessGameRecord.walk(['e2e4'], -1)).toEqual(['e2e4', -1]);
 	});
 
-	it('writes how many plies were taken back before a move played inside the line', () => {
-		expect(ChessGameRecord.append(['e2e4', 'e7e5'], 0, 2, moveOf('d2d4'))).toEqual([
+	it('adds a step to the one before it when both go the same way', () => {
+		expect(ChessGameRecord.walk(['e2e4', 'e7e5', -1], -1)).toEqual(['e2e4', 'e7e5', -2]);
+	});
+
+	it('starts another step when the way changes', () => {
+		expect(ChessGameRecord.walk(['e2e4', 'e7e5', -2], 1)).toEqual(['e2e4', 'e7e5', -2, 1]);
+	});
+
+	it('writes nothing for a step that goes nowhere', () => {
+		expect(ChessGameRecord.walk(['e2e4', -1], 0)).toEqual(['e2e4', -1]);
+	});
+});
+
+describe('ChessGameRecord.append', () => {
+	it('writes the move alone when it is played where the line stands', () => {
+		expect(ChessGameRecord.append(['e2e4'], 0, moveOf('e7e5', AFTER_E4))).toEqual(['e2e4', 'e7e5']);
+	});
+
+	it('walks to where the move is played before writing it', () => {
+		expect(ChessGameRecord.append(['e2e4', 'e7e5'], -2, moveOf('d2d4'))).toEqual([
 			'e2e4',
 			'e7e5',
 			-2,
 			'd2d4',
 		]);
+	});
+
+	it('adds that walk to the step written before it', () => {
+		expect(
+			ChessGameRecord.append(['e2e4', 'e7e5', 'g1f3', -2, 1], 1, moveOf('b8c6', AFTER_NF3)),
+		).toEqual(['e2e4', 'e7e5', 'g1f3', -2, 2, 'b8c6']);
 	});
 });
 

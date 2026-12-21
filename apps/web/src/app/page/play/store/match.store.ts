@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
+import type { GameEvent } from '@chesspecker/api-definitions';
 import {
 	ChessBoard,
 	ChessGameRecord,
@@ -17,7 +18,9 @@ import { I18n, i18nRef } from '@app/i18n';
 import { MATCH_OPPONENT, OpponentTurn } from '@app/page/play/service/match-opponent';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { withMatchComputed } from '@app/page/play/store/match-computed';
+import { playRecord } from '@app/page/play/store/match-record';
 import {
+	MatchStoreProps,
 	buildInitialState,
 	lineStatus,
 	playOnLine,
@@ -212,7 +215,9 @@ export class MatchStore
 		const exploration = this.exploration();
 
 		patchState(this, {
-			...(undefined === exploration ? { cursor } : { exploration: { ...exploration, cursor } }),
+			...(undefined === exploration
+				? { cursor, ...this.walkedRecord(cursor - this.cursor()) }
+				: { exploration: { ...exploration, cursor } }),
 			selected: undefined,
 			pendingPromotion: undefined,
 		});
@@ -257,15 +262,17 @@ export class MatchStore
 		const isShown = isFollowing && !this.isExploring();
 		const played = positionAt({ ...this.game(), cursor: from });
 		const game = playOnLine({ ...this.game(), cursor: from }, move);
+		const cursor = isFollowing ? game.cursor : this.cursor();
+		// The position just left behind is what makes this one a repetition, so the
+		// verdict is read from the history the move produces, not the one it found.
+		const status = lineStatus(game.positions);
 
 		patchState(this, {
 			positions: game.positions,
 			moves: game.moves,
-			record: ChessGameRecord.append(this.record(), from, this.moves().length, move),
-			cursor: isFollowing ? game.cursor : this.cursor(),
-			// The position just left behind is what makes this one a repetition, so the
-			// verdict is read from the history the move produces, not the one it found.
-			status: lineStatus(game.positions),
+			record: this.playedRecord(from, move, 'playing' === status ? cursor : undefined),
+			cursor,
+			status,
 			notationError: undefined,
 			...(from < this.moves().length ? { drawOfferedAt: undefined, announced: undefined } : {}),
 			...(isShown
@@ -278,6 +285,20 @@ export class MatchStore
 		});
 
 		this.scheduleOpponentMove();
+	}
+
+	private playedRecord(from: number, move: ChessMove, back: number | undefined): GameEvent[] {
+		const stood = 'playing' === this.status() ? this.cursor() : this.moves().length;
+
+		return playRecord(this.record(), move, { from, stood, back });
+	}
+
+	private walkedRecord(step: number): Partial<MatchStoreProps> {
+		if ('playing' !== this.status()) {
+			return {};
+		}
+
+		return { record: ChessGameRecord.walk(this.record(), step) };
 	}
 
 	/** Hands the turn to the machine, which answers in notation after a short pause. */

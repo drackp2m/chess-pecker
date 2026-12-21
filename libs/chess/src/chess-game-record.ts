@@ -16,15 +16,24 @@ import {
  * grows, so taking a move back never rewrites what was already written.
  */
 export abstract class ChessGameRecord {
+	static walk(record: readonly ChessGameEvent[], step: number): ChessGameEvent[] {
+		const last = record.at(-1);
+
+		if (0 === step) {
+			return [...record];
+		}
+
+		return 'number' === typeof last && 0 < last * step
+			? [...record.slice(0, -1), last + step]
+			: [...record, step];
+	}
+
 	static append(
 		record: readonly ChessGameEvent[],
-		from: number,
-		length: number,
+		step: number,
 		move: ChessMove,
 	): ChessGameEvent[] {
-		const notation = ChessNotation.describeLong(move);
-
-		return from < length ? [...record, from - length, notation] : [...record, notation];
+		return [...this.walk(record, step), ChessNotation.describeLong(move)];
 	}
 
 	static replay(startFen: string, record: readonly ChessGameEvent[]): ChessGameReplay {

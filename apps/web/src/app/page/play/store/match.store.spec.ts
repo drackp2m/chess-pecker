@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ChessFen, ChessNotation, ChessPosition, PieceColor } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MatchOpponentModel } from '@app/definition/match.type';
+import { MatchOpponentModel, MatchSnapshot } from '@app/definition/match.type';
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { I18n } from '@app/i18n';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
@@ -20,6 +20,22 @@ const OPPONENT_DELAY = 1500;
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+function savedGame(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
+	return {
+		uuid: crypto.randomUUID(),
+		startFen: INITIAL_FEN,
+		record: [],
+		moves: [],
+		playerColor: 'white',
+		opponentModel: 'legacy',
+		stockfishElo: DEFAULT_ELO,
+		showAnalysis: undefined,
+		orientation: 'white',
+		status: 'playing',
+		...over,
+	};
+}
+
 /** Opens a fresh game the way the board page does: from a stored row, through `restore`. */
 function begin(
 	store: MatchStore,
@@ -27,18 +43,7 @@ function begin(
 	startFen = INITIAL_FEN,
 	opponentModel: MatchOpponentModel = 'legacy',
 ): void {
-	store.restore({
-		uuid: crypto.randomUUID(),
-		startFen,
-		record: [],
-		moves: [],
-		playerColor,
-		opponentModel,
-		stockfishElo: DEFAULT_ELO,
-		showAnalysis: undefined,
-		orientation: playerColor,
-		status: 'playing',
-	});
+	store.restore(savedGame({ startFen, playerColor, opponentModel, orientation: playerColor }));
 }
 
 /** The board preference is stubbed whole, so no test reaches IndexedDB for a delay. */
@@ -264,6 +269,22 @@ describe('MatchStore', () => {
 		expect(store.history()).toHaveLength(1);
 	});
 
+	it('leaves the record alone looking back on a mate, and walks it with the next move', () => {
+		const store = createStore();
+
+		begin(store, 'white', 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4');
+		store.playNotation('Qxf7');
+		store.stepBackward();
+
+		expect(store.record()).toEqual(['f3f7']);
+
+		store.selectSquare('c4');
+		store.selectSquare('f7');
+
+		expect(store.record()).toEqual(['f3f7', -1, 'c4f7']);
+		expect(store.status()).toBe('playing');
+	});
+
 	it('steps back through the game without undoing it', async () => {
 		const store = createStore();
 
@@ -363,10 +384,22 @@ describe('MatchStore', () => {
 		expect(store.isPlayerTurn()).toBe(true);
 		expect(store.fen()).toBe(fen);
 	});
+
+	it('opens a saved game on the board its record left it on', () => {
+		const store = createEmptyStore();
+
+		store.restore(savedGame({ record: ['e2e4', 'e7e5', -1], moves: ['e2e4', 'e7e5'] }));
+
+		expect(store.moves()).toHaveLength(2);
+		expect(store.history().map((move) => move.san)).toEqual(['e4']);
+		expect(store.isLive()).toBe(false);
+	});
 });
 
 describe('MatchStore against Stockfish', () => {
 	const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+
+	const AFTER_F3_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2';
 
 	function createStockfishStore() {
 		const stockfish = {
@@ -434,6 +467,32 @@ describe('MatchStore against Stockfish', () => {
 		await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
 
 		expect(sentMoves(stockfish)).toEqual(['d2d4']);
+	});
+
+	it('plays its reply at the end of the line and walks back to where the player was', async () => {
+		const { store } = createStockfishStore();
+
+		begin(store, 'white', INITIAL_FEN, 'stockfish');
+		store.playNotation('e4');
+		store.stepBackward();
+		await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
+
+		expect(store.moves().map((move) => move.san)).toEqual(['e4', 'e5']);
+		expect(store.record()).toEqual(['e2e4', -1, 1, 'e7e5', -2]);
+		expect(store.history()).toHaveLength(0);
+	});
+
+	it('walks no way back after a reply that ends the game', async () => {
+		const { store, stockfish } = createStockfishStore();
+
+		stockfish.chooseNotation.mockResolvedValueOnce('d8h4');
+		begin(store, 'white', AFTER_F3_E5, 'stockfish');
+		store.playNotation('g4');
+		store.stepBackward();
+		await vi.advanceTimersByTimeAsync(OPPONENT_DELAY);
+
+		expect(store.status()).toBe('checkmate');
+		expect(store.record()).toEqual(['g2g4', -1, 1, 'd8h4']);
 	});
 
 	it('starts from the loaded position, not from the usual one', async () => {
@@ -598,5 +657,34 @@ describe('MatchStore face to face', () => {
 
 		expect(store.status()).toBe('playing');
 		expect(store.isDrawDeclined()).toBe(false);
+	});
+
+	it('writes every step along the game, adding up those that go the same way', () => {
+		const { store } = createLocalStore();
+
+		store.playNotation('e4');
+		store.playNotation('e5');
+		store.playNotation('Nf3');
+		store.stepBackward();
+		store.stepBackward();
+		store.stepForward();
+		store.rewind();
+
+		expect(store.record()).toEqual(['e2e4', 'e7e5', 'g1f3', -2, 1, -2]);
+		expect(store.history()).toHaveLength(0);
+	});
+
+	it('plays a move inside the game right after the steps that led there', () => {
+		const { store } = createLocalStore();
+
+		store.playNotation('e4');
+		store.playNotation('e5');
+		store.stepBackward();
+		store.stepBackward();
+		store.selectSquare('d2');
+		store.selectSquare('d4');
+
+		expect(store.record()).toEqual(['e2e4', 'e7e5', -2, 'd2d4']);
+		expect(store.moves().map((move) => move.san)).toEqual(['d4']);
 	});
 });

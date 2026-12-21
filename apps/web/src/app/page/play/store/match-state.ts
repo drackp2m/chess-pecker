@@ -133,7 +133,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 		positions: line.positions,
 		moves: line.moves,
 		record,
-		cursor: line.moves.length,
+		cursor: line.cursor,
 		opponentModel: snapshot.opponentModel,
 		stockfishElo: normalizeElo(snapshot.stockfishElo),
 		showAnalysis: snapshot.showAnalysis,
@@ -150,7 +150,7 @@ function replayRecord(
 
 	if ('line' === replay.kind) {
 		return {
-			line: { positions: replay.positions, moves: replay.moves, cursor: replay.moves.length },
+			line: { positions: replay.positions, moves: replay.moves, cursor: replay.cursor },
 			record: snapshot.record,
 		};
 	}
