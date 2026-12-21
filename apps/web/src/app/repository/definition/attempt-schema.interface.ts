@@ -18,7 +18,7 @@ export interface AttemptRow extends LocalRecord {
 	readonly durationMs: number;
 	/** Everything that happened outside free play, in order. */
 	readonly record: readonly PuzzleEvent[];
-	/** Every visit to free play, anchored to a length of `record`. */
+	/** Every visit to free play, anchored to how far the main line had walked. */
 	readonly freePlayRuns: readonly FreePlayRun[];
 	readonly solved: boolean;
 	/** How the exercise ended. A row here is closed by definition. */

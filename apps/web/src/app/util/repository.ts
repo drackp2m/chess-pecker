@@ -47,6 +47,7 @@ import { rekeySettingStoreMigration } from '@app/repository/migration/v2_rekey-s
 import { renameBookmarkStoreMigration } from '@app/repository/migration/v30_rename-bookmark-store.migration';
 import { markGamesPendingMigration } from '@app/repository/migration/v31_mark-games-pending.migration';
 import { createPositionStoreMigration } from '@app/repository/migration/v32_create-position-store.migration';
+import { anchorFreePlayRunsByPlyMigration } from '@app/repository/migration/v33_anchor-free-play-runs-by-ply.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
 import { recordAttemptSolveMigration } from '@app/repository/migration/v5_record-attempt-solve.migration';
@@ -105,6 +106,7 @@ export abstract class Repository {
 		renameBookmarkStoreMigration,
 		markGamesPendingMigration,
 		createPositionStoreMigration,
+		anchorFreePlayRunsByPlyMigration,
 	];
 
 	static getLatestVersion(): number {
