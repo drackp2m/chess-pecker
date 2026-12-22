@@ -76,7 +76,7 @@ describe('PushPositionsUseCase', () => {
 	it('holds back, and counts, a position whose game has not gone up yet', async () => {
 		const { push, post } = await configure({
 			games: [gameRow()],
-			positions: [positionRow({ sourceGameUuid: 'game-1', sourcePly: 4 })],
+			positions: [positionRow({ sourceGameUuid: 'game-1', sourceAt: 4 })],
 		});
 
 		await expect(push.execute()).resolves.toEqual(pushed(0, 0, false, 1));
@@ -90,7 +90,7 @@ describe('PushPositionsUseCase', () => {
 		});
 		const { push, post, repository } = await configure({
 			games: [refused],
-			positions: [positionRow({ sourceGameUuid: 'game-1', sourcePly: 4 })],
+			positions: [positionRow({ sourceGameUuid: 'game-1', sourceAt: 4 })],
 		});
 
 		await expect(push.execute()).resolves.toEqual(pushed(0, 1));
@@ -107,13 +107,31 @@ describe('PushPositionsUseCase', () => {
 		});
 		const { push, post } = await configure({
 			games: [synced],
-			positions: [positionRow({ sourceGameUuid: 'game-1', sourcePly: 4 })],
+			positions: [positionRow({ sourceGameUuid: 'game-1', sourceAt: 4 })],
 		});
 
 		await push.execute();
 
 		expect(post.mock.calls[0]?.[1].params.positions).toEqual([
-			expect.objectContaining({ sourceGameUuid: SERVER_GAME, sourcePly: 4 }),
+			expect.objectContaining({ sourceGameUuid: SERVER_GAME, sourceAt: 4 }),
+		]);
+		expect(post.mock.calls[0]?.[1].params.positions[0]).not.toHaveProperty('sourceMoves');
+	});
+
+	it('sends with the link the line explored from that step', async () => {
+		const { pendingSince: _pending, ...synced } = gameRow({
+			uuid: SERVER_GAME,
+			syncedAt: new Date(GAME_RECEIVED),
+		});
+		const { push, post } = await configure({
+			games: [synced],
+			positions: [positionRow({ sourceGameUuid: 'game-1', sourceAt: 1, sourceMoves: ['c7c5'] })],
+		});
+
+		await push.execute();
+
+		expect(post.mock.calls[0]?.[1].params.positions).toEqual([
+			expect.objectContaining({ sourceGameUuid: SERVER_GAME, sourceAt: 1, sourceMoves: ['c7c5'] }),
 		]);
 	});
 

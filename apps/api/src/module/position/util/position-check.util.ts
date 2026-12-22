@@ -1,7 +1,10 @@
 import type { GameEvent, PushPositionNodeParsed } from '@chesspecker/api-definitions';
-import { ChessFen, ChessGameRecord } from '@chesspecker/chess';
+import { ChessFen, ChessGameLine, ChessGameRecord } from '@chesspecker/chess';
 
-type PositionShape = Pick<PushPositionNodeParsed, 'fen' | 'sourceGameUuid' | 'sourcePly'>;
+type PositionShape = Pick<
+	PushPositionNodeParsed,
+	'fen' | 'sourceGameUuid' | 'sourceAt' | 'sourceMoves'
+>;
 
 export interface PositionSource {
 	readonly startFen: string;
@@ -14,25 +17,38 @@ export function checkPosition(position: PositionShape): string | undefined {
 		return 'fen is not a valid position';
 	}
 
-	return (undefined === position.sourceGameUuid) === (undefined === position.sourcePly)
+	if ((undefined === position.sourceGameUuid) !== (undefined === position.sourceAt)) {
+		return 'sourceGameUuid and sourceAt go together';
+	}
+
+	return undefined === position.sourceMoves || undefined !== position.sourceGameUuid
 		? undefined
-		: 'sourceGameUuid and sourcePly go together';
+		: 'sourceMoves needs sourceGameUuid';
 }
 
 export function checkSource(position: PositionShape, game: PositionSource): string | undefined {
-	const replay = ChessGameRecord.replay(game.startFen, game.record ?? game.moves);
+	const record = game.record ?? game.moves;
+	const at = position.sourceAt ?? 0;
+
+	if (ChessGameRecord.units(record) < at) {
+		return 'the source game is shorter than sourceAt';
+	}
+
+	const entered = ChessGameRecord.cut(record, at);
+	const events = [...entered, ...(position.sourceMoves ?? [])];
+	const replay = ChessGameRecord.replay(game.startFen, events);
 
 	if ('failure' === replay.kind) {
-		return 'the source game cannot be replayed';
+		return replay.at < entered.length
+			? 'the source game cannot be replayed'
+			: `sourceMoves ${replay.reason} at ${(replay.at - entered.length).toString()}`;
 	}
 
-	const reached = replay.positions[position.sourcePly ?? 0];
+	return isShown(replay, position.fen) ? undefined : 'fen is not where the source leads';
+}
 
-	if (undefined === reached) {
-		return 'the source game is shorter than sourcePly';
-	}
+function isShown(line: ChessGameLine, fen: string): boolean {
+	const reached = line.positions[line.cursor];
 
-	return ChessFen.serialize(reached) === position.fen
-		? undefined
-		: 'fen is not the source game at sourcePly';
+	return undefined !== reached && ChessFen.serialize(reached) === fen;
 }

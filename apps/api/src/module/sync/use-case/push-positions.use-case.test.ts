@@ -7,7 +7,7 @@ import { AppModule } from '../../app/app.module';
 import { Position } from '../../position/position.entity';
 import { User } from '../../user/user.entity';
 import { SyncModule } from '../sync.module';
-import { AFTER_E4, gameNode, positionNode } from '../test/game.fixture';
+import { AFTER_E4, AFTER_E4_C5, gameNode, positionNode } from '../test/game.fixture';
 import { CLOSED, LATER, resetTrainingFixtures, seedUser } from '../test/training-tree.fixture';
 
 import { PushGamesUseCase } from './push-games.use-case';
@@ -184,7 +184,7 @@ describe('PushPositionsUseCase', () => {
 
 		it('is refused when its game belongs to somebody else', async () => {
 			const other = await seedUser(entityManager, 'other');
-			const node = positionNode({ sourceGameUuid: await pushedGame(other), sourcePly: 2 });
+			const node = positionNode({ sourceGameUuid: await pushedGame(other), sourceAt: 2 });
 
 			const result = await useCase.execute(user, { positions: [node] });
 
@@ -193,13 +193,13 @@ describe('PushPositionsUseCase', () => {
 			]);
 		});
 
-		it('is refused when its game does not reach it at that ply', async () => {
-			const node = positionNode({ sourceGameUuid: await pushedGame(user), sourcePly: 1 });
+		it('is refused when its game does not reach it after that many steps', async () => {
+			const node = positionNode({ sourceGameUuid: await pushedGame(user), sourceAt: 1 });
 
 			const result = await useCase.execute(user, { positions: [node] });
 
 			expect(result.rejected).toStrictEqual([
-				{ clientRef: node.clientRef, reason: 'fen is not the source game at sourcePly' },
+				{ clientRef: node.clientRef, reason: 'fen is not where the source leads' },
 			]);
 		});
 
@@ -232,16 +232,34 @@ describe('PushPositionsUseCase', () => {
 			expect(position?.receivedAt.toISOString()).toBe(result.receivedAt);
 		});
 
-		it('goes up linked to the game and the ply it was saved at', async () => {
+		it('goes up linked to the game and the step it was saved at', async () => {
 			const game = await pushedGame(user);
-			const node = positionNode({ sourceGameUuid: game, sourcePly: 2 });
+			const node = positionNode({ sourceGameUuid: game, sourceAt: 2 });
 
 			await useCase.execute(user, { positions: [node] });
 
 			const [position] = await storedPositions();
 
 			expect(position?.sourceGame?.uuid).toBe(game);
-			expect(position?.sourcePly).toBe(2);
+			expect(position?.sourceAt).toBe(2);
+			expect(position?.sourceMoves ?? null).toBeNull();
+		});
+
+		it('goes up with the line explored from that step', async () => {
+			const game = await pushedGame(user);
+			const node = positionNode({
+				fen: AFTER_E4_C5,
+				sourceGameUuid: game,
+				sourceAt: 1,
+				sourceMoves: ['c7c5'],
+			});
+
+			await useCase.execute(user, { positions: [node] });
+
+			const [position] = await storedPositions();
+
+			expect(position?.sourceAt).toBe(1);
+			expect(position?.sourceMoves).toStrictEqual(['c7c5']);
 		});
 	});
 });

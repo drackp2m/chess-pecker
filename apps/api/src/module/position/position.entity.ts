@@ -11,12 +11,16 @@ import { PositionRepository } from './position.repository';
 @Entity({ repository: () => PositionRepository })
 @Index({ properties: ['owner', 'receivedAt', 'uuid'] })
 @Check({
-	name: 'position_source_needs_ply_check',
-	expression: `source_game_uuid is null or source_ply is not null`,
+	name: 'position_source_needs_at_check',
+	expression: `source_game_uuid is null or source_at is not null`,
 })
 @Check({
-	name: 'position_source_ply_not_negative_check',
-	expression: `source_ply is null or source_ply >= 0`,
+	name: 'position_source_at_not_negative_check',
+	expression: `source_at is null or source_at >= 0`,
+})
+@Check({
+	name: 'position_source_moves_needs_at_check',
+	expression: `source_moves is null or source_at is not null`,
 })
 export class Position extends SyncableBaseEntity<Position> {
 	@ManyToOne(() => User, { deleteRule: 'cascade' })
@@ -32,7 +36,10 @@ export class Position extends SyncableBaseEntity<Position> {
 	sourceGame?: Game | null;
 
 	@Property({ type: 'number', nullable: true })
-	sourcePly?: number | null;
+	sourceAt?: number | null;
+
+	@Property({ type: 'json', nullable: true })
+	sourceMoves?: string[] | null;
 
 	@Enum({ items: [...VISIBILITIES], nullable: true })
 	visibility?: Visibility | null;

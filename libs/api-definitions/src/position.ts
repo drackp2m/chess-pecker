@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { uciSchema } from './game';
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SyncNode } from './sync';
 import { VISIBILITIES } from './visibility';
@@ -9,7 +10,8 @@ export interface PositionFields {
 	readonly fen: string;
 	readonly title?: string;
 	readonly sourceGameUuid?: string;
-	readonly sourcePly?: number;
+	readonly sourceAt?: number;
+	readonly sourceMoves?: readonly string[];
 	readonly visibility: Visibility | null;
 }
 
@@ -29,7 +31,8 @@ export const pushPositionNodeSchema = z.object({
 	fen: z.string().min(1).max(100),
 	title: z.string().min(1).max(200).optional(),
 	sourceGameUuid: z.uuid().optional(),
-	sourcePly: z.number().int().nonnegative().max(6_000).optional(),
+	sourceAt: z.number().int().nonnegative().max(0x7fff_ffff).optional(),
+	sourceMoves: z.array(uciSchema).min(1).max(6_000).optional(),
 	visibility: z.enum(VISIBILITIES).nullable(),
 });
 

@@ -90,7 +90,7 @@ export interface PushGamesRequest<TDate = string> {
 	games: PushGameNode<TDate>[];
 }
 
-const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
+export const uciSchema = z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/);
 
 const MAX_GAME_EVENTS = 20_000;
 

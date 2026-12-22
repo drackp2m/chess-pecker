@@ -1010,6 +1010,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "source_at": {
+          "name": "source_at",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "source_game_uuid": {
           "name": "source_game_uuid",
           "type": "varchar(255)",
@@ -1027,9 +1044,9 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "source_ply": {
-          "name": "source_ply",
-          "type": "int",
+        "source_moves": {
+          "name": "source_moves",
+          "type": "jsonb",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -1042,7 +1059,7 @@
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "json"
         },
         "title": {
           "name": "title",
@@ -1153,14 +1170,19 @@
       ],
       "checks": [
         {
-          "name": "position_source_needs_ply_check",
-          "expression": "source_game_uuid is null or source_ply is not null",
-          "definition": "check (source_game_uuid is null or source_ply is not null)"
+          "name": "position_source_at_not_negative_check",
+          "expression": "source_at is null or source_at >= 0",
+          "definition": "check (source_at is null or source_at >= 0)"
         },
         {
-          "name": "position_source_ply_not_negative_check",
-          "expression": "source_ply is null or source_ply >= 0",
-          "definition": "check (source_ply is null or source_ply >= 0)"
+          "name": "position_source_moves_needs_at_check",
+          "expression": "source_moves is null or source_at is not null",
+          "definition": "check (source_moves is null or source_at is not null)"
+        },
+        {
+          "name": "position_source_needs_at_check",
+          "expression": "source_game_uuid is null or source_at is not null",
+          "definition": "check (source_game_uuid is null or source_at is not null)"
         },
         {
           "name": "position_visibility_check",

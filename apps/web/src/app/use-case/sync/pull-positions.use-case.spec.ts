@@ -121,7 +121,7 @@ describe('PullPositionsUseCase', () => {
 
 	it('writes a position it did not have, sealed, with its link', async () => {
 		const { pull, repository } = await configure({
-			page: [syncPosition({ sourceGameUuid: 'game-1', sourcePly: 4 })],
+			page: [syncPosition({ sourceGameUuid: 'game-1', sourceAt: 4 })],
 		});
 
 		await pull.execute(SUMMARY);
@@ -129,8 +129,22 @@ describe('PullPositionsUseCase', () => {
 		await expect(repository.find('position', SERVER_POSITION)).resolves.toMatchObject({
 			clientRef: 'position-1',
 			sourceGameUuid: 'game-1',
-			sourcePly: 4,
+			sourceAt: 4,
 			syncedAt: new Date(GAME_RECEIVED),
+		});
+		expect(await repository.find('position', SERVER_POSITION)).not.toHaveProperty('sourceMoves');
+	});
+
+	it('writes the line explored from where it was saved', async () => {
+		const { pull, repository } = await configure({
+			page: [syncPosition({ sourceGameUuid: 'game-1', sourceAt: 1, sourceMoves: ['c7c5'] })],
+		});
+
+		await pull.execute(SUMMARY);
+
+		await expect(repository.find('position', SERVER_POSITION)).resolves.toMatchObject({
+			sourceAt: 1,
+			sourceMoves: ['c7c5'],
 		});
 	});
 });

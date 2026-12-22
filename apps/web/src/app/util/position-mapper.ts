@@ -1,6 +1,8 @@
-import type { PushPositionNode, SyncPosition } from '@chesspecker/api-definitions';
+import type { PositionFields, PushPositionNode, SyncPosition } from '@chesspecker/api-definitions';
 
 import { PositionRow } from '@app/repository/definition/position-schema.interface';
+
+type PositionLink = Pick<PositionRow, 'sourceGameUuid' | 'sourceAt' | 'sourceMoves'>;
 
 export abstract class PositionMapper {
 	static toNode(row: PositionRow, sourceGameUuid?: string): PushPositionNode {
@@ -11,7 +13,7 @@ export abstract class PositionMapper {
 			updatedAt: row.updatedAt.toISOString(),
 			fen: row.fen,
 			...(undefined === row.title ? {} : { title: row.title }),
-			...(undefined === sourceGameUuid ? {} : { sourceGameUuid, sourcePly: row.sourcePly ?? 0 }),
+			...(undefined === sourceGameUuid ? {} : linkOf(sourceGameUuid, row)),
 			visibility: row.visibility,
 		};
 	}
@@ -22,13 +24,24 @@ export abstract class PositionMapper {
 			...(undefined === position.clientRef ? {} : { clientRef: position.clientRef }),
 			fen: position.fen,
 			...(undefined === position.title ? {} : { title: position.title }),
-			...(undefined === position.sourceGameUuid
-				? {}
-				: { sourceGameUuid: position.sourceGameUuid, sourcePly: position.sourcePly ?? 0 }),
+			...(undefined === position.sourceGameUuid ? {} : linkOf(position.sourceGameUuid, position)),
 			visibility: position.visibility,
 			createdAt: new Date(position.createdAt),
 			updatedAt: new Date(position.updatedAt),
 			syncedAt: new Date(position.receivedAt),
 		};
 	}
+}
+
+function linkOf(
+	sourceGameUuid: string,
+	source: Pick<PositionFields, 'sourceAt' | 'sourceMoves'>,
+): PositionLink {
+	const moves = source.sourceMoves ?? [];
+
+	return {
+		sourceGameUuid,
+		sourceAt: source.sourceAt ?? 0,
+		...(0 === moves.length ? {} : { sourceMoves: moves }),
+	};
 }

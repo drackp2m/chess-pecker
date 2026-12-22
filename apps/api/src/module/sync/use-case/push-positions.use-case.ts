@@ -141,7 +141,8 @@ export class PushPositionsUseCase {
 			fen: node.fen,
 			title: node.title ?? null,
 			sourceGame: sourceOf(context, node) ?? null,
-			sourcePly: node.sourcePly ?? null,
+			sourceAt: node.sourceAt ?? null,
+			sourceMoves: node.sourceMoves ?? null,
 			visibility: node.visibility,
 		});
 

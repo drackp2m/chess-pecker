@@ -8,7 +8,8 @@ export interface PositionRow extends LocalRecord {
 	readonly fen: string;
 	readonly title?: string;
 	readonly sourceGameUuid?: string;
-	readonly sourcePly?: number;
+	readonly sourceAt?: number;
+	readonly sourceMoves?: readonly string[];
 	readonly visibility: Visibility | null;
 }
 

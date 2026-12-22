@@ -16,7 +16,8 @@ export function toSyncPosition(position: Position): SyncPosition {
 		fen: position.fen,
 		...optionalField('title', position.title),
 		...optionalField('sourceGameUuid', sourceGame?.uuid),
-		...optionalField('sourcePly', undefined === sourceGame ? undefined : position.sourcePly),
+		...optionalField('sourceAt', undefined === sourceGame ? undefined : position.sourceAt),
+		...optionalField('sourceMoves', undefined === sourceGame ? undefined : position.sourceMoves),
 		visibility: position.visibility ?? null,
 	};
 }

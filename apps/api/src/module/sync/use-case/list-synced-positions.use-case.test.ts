@@ -54,7 +54,7 @@ describe('ListSyncedPositionsUseCase', () => {
 		const node = positionNode({
 			title: 'Italiana',
 			sourceGameUuid: games[game.clientRef],
-			sourcePly: 2,
+			sourceAt: 2,
 			visibility: 'everyone',
 		});
 		const result = await pushUseCase.execute(user, { positions: [node] });
@@ -70,7 +70,7 @@ describe('ListSyncedPositionsUseCase', () => {
 			fen: node.fen,
 			title: 'Italiana',
 			sourceGameUuid: games[game.clientRef],
-			sourcePly: 2,
+			sourceAt: 2,
 			visibility: 'everyone',
 		});
 	});
