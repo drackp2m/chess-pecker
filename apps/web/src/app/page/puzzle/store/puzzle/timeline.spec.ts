@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FreePlayRun, Puzzle, PuzzleEvent } from '@app/definition/puzzle.type';
+import { Puzzle, PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 import { Timeline } from '@app/definition/timeline.type';
 import { foldRevealed, foldSession } from '@app/page/puzzle/store/puzzle/replay';
 import {
@@ -24,12 +24,12 @@ const ANSWER = ['b2b1', 'b3d1', 'b1d1', 'f8f1', 'd1f1'];
 
 function timelineInput(
 	record: readonly PuzzleEvent[],
-	freePlayRuns: readonly FreePlayRun[] = [],
+	explorations: readonly PuzzleExploration[] = [],
 	over: Partial<TimelineInput> = {},
 ): TimelineInput {
 	return {
 		fen: FEN,
-		record: { record, freePlayRuns },
+		record: { record, explorations },
 		freePlayIndex: undefined,
 		freePlayScratch: undefined,
 		revealed: undefined,

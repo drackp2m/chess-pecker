@@ -98,7 +98,7 @@ describe('AppComponent boot gate', () => {
 		const { database, pageLoad, fixture } = configure(true, { status: 'running', kind: 'data' });
 
 		fixture.detectChanges();
-		database.upgrade.set({ status: 'done', kind: 'data', droppedFreePlayRuns: 0 });
+		database.upgrade.set({ status: 'done', kind: 'data', droppedExplorations: 0 });
 		fixture.detectChanges();
 
 		expect(pageLoad.open).toHaveBeenCalledTimes(1);

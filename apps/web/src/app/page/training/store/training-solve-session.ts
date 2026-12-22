@@ -199,8 +199,8 @@ export class TrainingSolveSession {
 			hintUnlocked: this.board.hintUnlocked(),
 			restore: {
 				record: [...this.board.record()],
-				freePlayRuns: this.board
-					.freePlayRuns()
+				explorations: this.board
+					.explorations()
 					.map((run) => ({ at: run.at, events: [...run.events] })),
 				closure: this.board.closure(),
 				hintUsed: this.board.hintUsed(),
@@ -331,7 +331,7 @@ export class TrainingSolveSession {
 
 		return {
 			record: row.record,
-			freePlayRuns: row.freePlayRuns,
+			explorations: row.explorations,
 			closure,
 			hintUsed: row.hintUsed,
 			mistakeCount: row.mistakeCount,
@@ -356,7 +356,7 @@ export class TrainingSolveSession {
 			lichessId: slot.puzzle.lichessId,
 			...(undefined === roundUuid ? {} : { roundUuid }),
 			...(null === slot.cycleUuid ? {} : { cycleUuid: slot.cycleUuid }),
-			...(null === slot.position ? {} : { position: slot.position }),
+			...(null === slot.ordinal ? {} : { ordinal: slot.ordinal }),
 		};
 	}
 
@@ -379,7 +379,7 @@ export class TrainingSolveSession {
 				durationMs,
 				updatedAt,
 				record: this.board.record(),
-				freePlayRuns: this.board.freePlayRuns(),
+				explorations: this.board.explorations(),
 				hintUsed: this.board.hintUsed(),
 				mistakeCount: this.board.mistakeCount(),
 				...(undefined === result ? {} : { solved: 'solved' === result }),
@@ -422,8 +422,8 @@ export class TrainingSolveSession {
 			hintUsed: this.board.hintUsed(),
 			mistakeCount: this.board.mistakeCount(),
 			record: [...this.board.record()],
-			freePlayRuns: this.board
-				.freePlayRuns()
+			explorations: this.board
+				.explorations()
 				.map((run) => ({ at: run.at, events: [...run.events] })),
 		};
 
@@ -471,7 +471,7 @@ export class TrainingSolveSession {
 				durationMs: timing.durationMs,
 				updatedAt: new Date(timing.updatedAt),
 				record: attempt.record,
-				freePlayRuns: attempt.freePlayRuns,
+				explorations: attempt.explorations,
 				hintUsed: attempt.hintUsed,
 				mistakeCount: attempt.mistakeCount,
 				solved: attempt.solved,

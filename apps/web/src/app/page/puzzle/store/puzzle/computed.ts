@@ -13,7 +13,7 @@ import { StateSignals, signalStoreFeature, type, withComputed } from '@ngrx/sign
 import { Puzzle, PuzzleMove, PuzzleRecord } from '@app/definition/puzzle.type';
 import { Timeline } from '@app/definition/timeline.type';
 import {
-	foldFreePlayRun,
+	foldExploration,
 	foldRevealed,
 	foldScratch,
 	foldSession,
@@ -75,7 +75,7 @@ function freePlayDerived(
 		// A log that will not replay takes the anchor with it, so the board degrades to the
 		// main line rather than to a sandbox over nothing.
 		try {
-			return foldFreePlayRun(store.fen(), record(), index, puzzle())?.anchor;
+			return foldExploration(store.fen(), record(), index, puzzle())?.anchor;
 		} catch {
 			return undefined;
 		}
@@ -135,7 +135,7 @@ function scratchDerived(
 function lineDerived(store: StateSignals<PuzzleStoreProps>, puzzle: Signal<Puzzle | undefined>) {
 	const record = computed<PuzzleRecord>(() => ({
 		record: store.record(),
-		freePlayRuns: store.freePlayRuns(),
+		explorations: store.explorations(),
 	}));
 
 	const scratch = scratchDerived(store, loggedDerived(store, record, puzzle), puzzle);

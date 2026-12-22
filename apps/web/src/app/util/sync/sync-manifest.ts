@@ -92,7 +92,7 @@ export function travels(row: SyncableRow, ...children: readonly { length: number
 export function attemptWeight(row: AttemptRow): number {
 	let weight = SyncPolicy.rowBytes + eventsWeight(row.record);
 
-	for (const run of row.freePlayRuns) {
+	for (const run of row.explorations) {
 		weight += SyncPolicy.rowBytes + eventsWeight(run.events);
 	}
 

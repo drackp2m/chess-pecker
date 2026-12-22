@@ -83,19 +83,19 @@ export const HINT_DELAY_MS = 30_000;
 export type PuzzleEvent = string | number;
 
 /** A visit to free play: where the main line stood, and what was played inside. */
-export interface FreePlayRun {
+export interface PuzzleExploration {
 	/** How far the main line had walked when it was entered, each ply of a step counting one. */
 	readonly at: number;
 	/** The events inside, encoded exactly like the ones outside. */
 	readonly events: readonly PuzzleEvent[];
 }
 
-/** How an exercise was solved: the main line, and the freePlayRuns hanging off it. */
+/** How an exercise was solved: the main line, and the explorations hanging off it. */
 export interface PuzzleRecord {
 	/** Every event outside free play, in the order they happened. */
 	readonly record: readonly PuzzleEvent[];
 	/** Every visit to free play, in the order they were entered. */
-	readonly freePlayRuns: readonly FreePlayRun[];
+	readonly explorations: readonly PuzzleExploration[];
 }
 
 /** A move played during a session, plus where it came from. */

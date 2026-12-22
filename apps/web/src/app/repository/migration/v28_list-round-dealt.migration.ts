@@ -1,8 +1,8 @@
 import { IDBPObjectStore, IDBPTransaction, StoreNames } from 'idb';
 
-import { AppSchema, AppSchemaV27 } from '@app/repository/definition/app-schema.interface';
-import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { AppSchemaV27, AppSchemaV28 } from '@app/repository/definition/app-schema.interface';
+import { AttemptDraftRowV33 } from '@app/repository/definition/attempt-draft-schema.interface';
+import { AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 import {
@@ -13,9 +13,9 @@ import {
 
 type VersionChange = IDBPTransaction<AppSchemaV27, StoreNames<AppSchemaV27>[], 'versionchange'>;
 
-type NextStore<K extends StoreNames<AppSchema>> = IDBPObjectStore<
-	AppSchema,
-	StoreNames<AppSchema>[],
+type NextStore<K extends StoreNames<AppSchemaV28>> = IDBPObjectStore<
+	AppSchemaV28,
+	StoreNames<AppSchemaV28>[],
 	K,
 	'versionchange'
 >;
@@ -108,7 +108,7 @@ function toSlot(rounds: Rounds, roundUuid: string, lichessId: string): Slot | un
 async function placeAttempts(transaction: VersionChange, rounds: Rounds): Promise<void> {
 	const store = transaction.objectStore('attempt') as unknown as NextStore<'attempt'>;
 	const rows = await store.getAll();
-	const placed = new Map<string, AttemptRow[]>();
+	const placed = new Map<string, AttemptRowV33[]>();
 	const lost = new Set<string>();
 
 	for (const row of rows) {
@@ -126,7 +126,7 @@ async function placeAttempts(transaction: VersionChange, rounds: Rounds): Promis
 			continue;
 		}
 
-		const moved: AttemptRow = { ...row, ...slot };
+		const moved: AttemptRowV33 = { ...row, ...slot };
 
 		await store.put(moved);
 		collect(placed, toSlotId(slot), moved);
@@ -136,7 +136,7 @@ async function placeAttempts(transaction: VersionChange, rounds: Rounds): Promis
 	await forgetCursors(transaction, lost);
 }
 
-async function unplaceAttempt(store: NextStore<'attempt'>, row: AttemptRow): Promise<boolean> {
+async function unplaceAttempt(store: NextStore<'attempt'>, row: AttemptRowV33): Promise<boolean> {
 	if (undefined !== row.syncedAt && undefined === row.pendingSince) {
 		await store.delete(row.uuid);
 
@@ -152,7 +152,7 @@ async function unplaceAttempt(store: NextStore<'attempt'>, row: AttemptRow): Pro
 
 async function dropRepeats(
 	store: NextStore<'attempt'>,
-	placed: ReadonlyMap<string, AttemptRow[]>,
+	placed: ReadonlyMap<string, AttemptRowV33[]>,
 ): Promise<void> {
 	for (const attempts of placed.values()) {
 		const [, ...repeats] = [...attempts].sort(byFirstPlay);
@@ -188,7 +188,7 @@ async function placeDrafts(transaction: VersionChange, rounds: Rounds): Promise<
 		await store.delete(row.slotId);
 
 		if (undefined !== slot) {
-			const moved: AttemptDraftRow = { ...row, ...slot, slotId: toSlotId(slot) };
+			const moved: AttemptDraftRowV33 = { ...row, ...slot, slotId: toSlotId(slot) };
 
 			await store.put(moved);
 		}
@@ -262,7 +262,7 @@ function byPosition(left: CalibrationPuzzleRowV27, right: CalibrationPuzzleRowV2
 	);
 }
 
-function byFirstPlay(left: AttemptRow, right: AttemptRow): number {
+function byFirstPlay(left: AttemptRowV33, right: AttemptRowV33): number {
 	return firstDifference(
 		left.createdAt.getTime() - right.createdAt.getTime(),
 		right.updatedAt.getTime() - left.updatedAt.getTime(),

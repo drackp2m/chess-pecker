@@ -11,9 +11,9 @@ import {
 import { IDBPDatabase, openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
-import { AppSchema, AppSchemaV27 } from '@app/repository/definition/app-schema.interface';
-import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { AppSchemaV27, AppSchemaV28 } from '@app/repository/definition/app-schema.interface';
+import { AttemptDraftRowV33 } from '@app/repository/definition/attempt-draft-schema.interface';
+import { AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
 import { SyncCursorKey } from '@app/repository/definition/sync-cursor-schema.interface';
 import {
 	CalibrationPuzzleRowV27,
@@ -38,8 +38,8 @@ const WAITING = new Date('2026-08-18T09:45:00.000Z');
 interface OldTree {
 	readonly rounds?: readonly CalibrationRoundRowV27[];
 	readonly dealt?: readonly CalibrationPuzzleRowV27[];
-	readonly attempts?: readonly AttemptRow[];
-	readonly drafts?: readonly AttemptDraftRow[];
+	readonly attempts?: readonly AttemptRowV33[];
+	readonly drafts?: readonly AttemptDraftRowV33[];
 	readonly cursors?: readonly string[];
 }
 
@@ -76,7 +76,7 @@ function dealt(lichessId: string, position: number, roundUuid = ROUND): Calibrat
 	};
 }
 
-function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
+function attempt(uuid: string, over: Partial<AttemptRowV33> = {}): AttemptRowV33 {
 	return {
 		uuid,
 		trainingUuid: TRAINING,
@@ -97,7 +97,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 	};
 }
 
-function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): AttemptDraftRow {
+function draft(slotId: string, over: Partial<AttemptDraftRowV33> = {}): AttemptDraftRowV33 {
 	return {
 		slotId,
 		uuid: `draft-${slotId}`,
@@ -157,12 +157,12 @@ async function seedV27(tree: OldTree): Promise<void> {
 	database.close();
 }
 
-async function migrate(tree: OldTree): Promise<IDBPDatabase<AppSchema>> {
+async function migrate(tree: OldTree): Promise<IDBPDatabase<AppSchemaV28>> {
 	installIndexedDb();
 
 	await seedV27(tree);
 
-	return openDB<AppSchema>('chess-pecker', 28, {
+	return openDB<AppSchemaV28>('chess-pecker', 28, {
 		upgrade: (database, oldVersion, newVersion, transaction) => {
 			void Repository.applyMigrations(database, oldVersion, newVersion, transaction);
 		},
@@ -333,7 +333,7 @@ describe('v28, what each calibration round dealt as a list', () => {
 
 		it('leaves a cycle attempt where it was', async () => {
 			const { roundUuid: _round, ...base } = attempt('attempt-1');
-			const cycleAttempt = uploaded<AttemptRow>({
+			const cycleAttempt = uploaded<AttemptRowV33>({
 				...base,
 				kind: 'cycle',
 				cycleUuid: 'cycle-1',

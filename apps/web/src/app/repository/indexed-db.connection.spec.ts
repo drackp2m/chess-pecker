@@ -137,6 +137,6 @@ describe('IndexedDbConnection', () => {
 
 		await connection.open();
 
-		expect(connection.upgrade()).toEqual({ status: 'done', kind, droppedFreePlayRuns: 0 });
+		expect(connection.upgrade()).toEqual({ status: 'done', kind, droppedExplorations: 0 });
 	});
 });

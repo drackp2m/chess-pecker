@@ -119,19 +119,19 @@ export class TrainingRestoreUseCase {
 	}
 
 	private async findBySlot(row: AttemptRow): Promise<AttemptRow | undefined> {
-		if (undefined === row.position) {
+		if (undefined === row.ordinal) {
 			return undefined;
 		}
 
 		if (undefined !== row.cycleUuid) {
-			return this.repository.findBy('attempt', 'cycleUuid-position', [row.cycleUuid, row.position]);
+			return this.repository.findBy('attempt', 'cycleUuid-ordinal', [row.cycleUuid, row.ordinal]);
 		}
 
 		if (undefined === row.roundUuid) {
 			return undefined;
 		}
 
-		return this.repository.findBy('attempt', 'roundUuid-position', [row.roundUuid, row.position]);
+		return this.repository.findBy('attempt', 'roundUuid-ordinal', [row.roundUuid, row.ordinal]);
 	}
 
 	private toRow(trainingUuid: string, attempt: TrainingAttempt): AttemptRow {
@@ -142,7 +142,7 @@ export class TrainingRestoreUseCase {
 			lichessId: attempt.puzzle.lichessId,
 			...(undefined === attempt.roundUuid ? {} : { roundUuid: attempt.roundUuid }),
 			...(undefined === attempt.cycleUuid ? {} : { cycleUuid: attempt.cycleUuid }),
-			position: attempt.position,
+			ordinal: attempt.ordinal,
 		};
 
 		return {
@@ -150,7 +150,7 @@ export class TrainingRestoreUseCase {
 			uuid: attempt.uuid,
 			durationMs: attempt.durationMs,
 			record: attempt.record,
-			freePlayRuns: attempt.freePlayRuns,
+			explorations: attempt.explorations,
 			solved: attempt.solved,
 			closure: attempt.closure,
 			hintUsed: attempt.hintUsed,

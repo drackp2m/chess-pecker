@@ -248,7 +248,7 @@ export class TrainingRunStore extends signalStore(
 
 		return undefined === slot
 			? null
-			: { puzzle: slot.puzzle, cycleUuid: slot.cycle.uuid, position: slot.position };
+			: { puzzle: slot.puzzle, cycleUuid: slot.cycle.uuid, ordinal: slot.ordinal };
 	}
 
 	private fail(error: unknown, fallback: TranslationRef): void {

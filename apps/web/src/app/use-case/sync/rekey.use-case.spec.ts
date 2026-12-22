@@ -101,7 +101,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 		lichessId: 'L-1',
 		durationMs: 4000,
 		record: ['e2e4'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -122,7 +122,7 @@ function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): AttemptDraf
 		lichessId: 'L-1',
 		durationMs: 1200,
 		record: ['e2e4'],
-		freePlayRuns: [],
+		explorations: [],
 		hintUsed: false,
 		mistakeCount: 0,
 		createdAt: CREATED,
@@ -161,11 +161,11 @@ async function seedTree(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('cycle', born(pass('cycle-1')));
 	await repository.upsert(
 		'attempt',
-		born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
+		born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0 })),
 	);
 	await repository.upsert(
 		'attempt',
-		born(attempt('attempt-2', { cycleUuid: 'cycle-1', position: 0 })),
+		born(attempt('attempt-2', { cycleUuid: 'cycle-1', ordinal: 0 })),
 	);
 }
 
@@ -289,18 +289,18 @@ describe('RekeyUseCase', () => {
 			await expect(repository.find('attempt', SERVER.cycleAttempt)).resolves.toMatchObject({
 				trainingUuid: SERVER.training,
 				cycleUuid: SERVER.cycle,
-				position: 0,
+				ordinal: 0,
 			});
 		});
 
 		it('leaves no reference to an old key in any of the five tables nor in the draft', async () => {
 			await repository.upsert(
 				'attemptDraft',
-				draft('cycle-1/0', { cycleUuid: 'cycle-1', position: 0 }),
+				draft('cycle-1/0', { cycleUuid: 'cycle-1', ordinal: 0 }),
 			);
 			await repository.upsert(
 				'attemptDraft',
-				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', position: 0 }),
+				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0 }),
 			);
 
 			await rekey.execute(TRAINING, wholeTree());
@@ -340,14 +340,14 @@ describe('RekeyUseCase', () => {
 			await repository.upsert('calibrationRound', born(round('round-1')));
 			await repository.upsert(
 				'attempt',
-				born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
+				born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0 })),
 			);
 
 			await rekey.execute(TRAINING, assigned({ calibrationRound: { 'round-1': SERVER.round } }));
 
 			await expect(repository.find('attempt', 'attempt-1')).resolves.toMatchObject({
 				roundUuid: SERVER.round,
-				position: 0,
+				ordinal: 0,
 			});
 		});
 
@@ -355,14 +355,14 @@ describe('RekeyUseCase', () => {
 			await repository.upsert('cycle', born(pass('cycle-1')));
 			await repository.upsert(
 				'attempt',
-				born(attempt('attempt-2', { cycleUuid: 'cycle-1', position: 0 })),
+				born(attempt('attempt-2', { cycleUuid: 'cycle-1', ordinal: 0 })),
 			);
 
 			await rekey.execute(TRAINING, assigned({ cycle: { 'cycle-1': SERVER.cycle } }));
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
 				cycleUuid: SERVER.cycle,
-				position: 0,
+				ordinal: 0,
 			});
 		});
 
@@ -405,7 +405,7 @@ describe('RekeyUseCase', () => {
 			await repository.upsert('cycle', born(pass('cycle-1')));
 			await repository.upsert(
 				'attemptDraft',
-				draft('cycle-1/0', { cycleUuid: 'cycle-1', position: 0 }),
+				draft('cycle-1/0', { cycleUuid: 'cycle-1', ordinal: 0 }),
 			);
 
 			await rekey.execute(TRAINING, assigned({ cycle: { 'cycle-1': SERVER.cycle } }));
@@ -414,7 +414,7 @@ describe('RekeyUseCase', () => {
 			await expect(repository.find('attemptDraft', `${SERVER.cycle}/0`)).resolves.toMatchObject({
 				slotId: `${SERVER.cycle}/0`,
 				cycleUuid: SERVER.cycle,
-				position: 0,
+				ordinal: 0,
 				trainingUuid: TRAINING,
 			});
 		});
@@ -423,7 +423,7 @@ describe('RekeyUseCase', () => {
 			await repository.upsert('calibrationRound', born(round('round-1')));
 			await repository.upsert(
 				'attemptDraft',
-				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', position: 0 }),
+				draft('round-1/0', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0 }),
 			);
 
 			await rekey.execute(
@@ -438,7 +438,7 @@ describe('RekeyUseCase', () => {
 			await expect(repository.find('attemptDraft', `${SERVER.round}/0`)).resolves.toMatchObject({
 				trainingUuid: SERVER.training,
 				roundUuid: SERVER.round,
-				position: 0,
+				ordinal: 0,
 			});
 		});
 
@@ -447,7 +447,7 @@ describe('RekeyUseCase', () => {
 			await repository.upsert('cycle', born(pass('cycle-1')));
 			await repository.upsert(
 				'attemptDraft',
-				draft('cycle-1/0', { cycleUuid: 'cycle-1', position: 0 }),
+				draft('cycle-1/0', { cycleUuid: 'cycle-1', ordinal: 0 }),
 			);
 
 			await rekey.execute(TRAINING, assigned({ training: { [TRAINING]: SERVER.training } }));

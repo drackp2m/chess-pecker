@@ -2,10 +2,10 @@ export const SyncSlot = {
 	activeTraining: 'training/active',
 	round: (index: number): string => `round/${index.toString()}`,
 	cycle: (index: number): string => `cycle/${index.toString()}`,
-	cycleAttempt: (cycle: string, position: number): string =>
-		`attempt/${cycle}/position/${position.toString()}`,
-	roundAttempt: (round: string, position: number): string =>
-		`attempt/${round}/position/${position.toString()}`,
+	cycleAttempt: (cycle: string, ordinal: number): string =>
+		`attempt/${cycle}/ordinal/${ordinal.toString()}`,
+	roundAttempt: (round: string, ordinal: number): string =>
+		`attempt/${round}/ordinal/${ordinal.toString()}`,
 } as const;
 
 export class SyncSlotIndex {

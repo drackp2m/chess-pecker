@@ -36,14 +36,14 @@ export type PuzzleAction =
 	| { readonly kind: 'entry' };
 
 export function blankRecord(): PuzzleRecord {
-	return { record: [], freePlayRuns: [] };
+	return { record: [], explorations: [] };
 }
 
 /** The record untouched, for everything that happens once it is closed. */
 function keep(state: RecordState): RecordWrite {
 	return {
 		record: state.record,
-		freePlayRuns: state.freePlayRuns,
+		explorations: state.explorations,
 		freePlayScratch: state.freePlayScratch,
 	};
 }
@@ -95,7 +95,7 @@ function enter(state: RecordState): RecordWrite {
 
 	return {
 		record: state.record,
-		freePlayRuns: [...state.freePlayRuns, run],
+		explorations: [...state.explorations, run],
 		freePlayScratch: undefined,
 	};
 }
@@ -125,7 +125,7 @@ export function append(state: RecordState, action: PuzzleAction): RecordWrite {
 		return { ...keep(state), record: write(state.record) };
 	}
 
-	const open = state.freePlayRuns[index];
+	const open = state.explorations[index];
 
 	// Free play with nothing to write into was entered after the record closed, already refused.
 	if (undefined === open) {
@@ -134,7 +134,7 @@ export function append(state: RecordState, action: PuzzleAction): RecordWrite {
 
 	return {
 		...keep(state),
-		freePlayRuns: state.freePlayRuns.map((run, at) =>
+		explorations: state.explorations.map((run, at) =>
 			at === index ? { ...run, events: write(run.events) } : run,
 		),
 	};

@@ -79,7 +79,7 @@ describe('openPuzzle', () => {
 		expect(opened.outcome).toBe('opening');
 		// The line is the log folded out, so opening one is emptying the log.
 		expect(opened.record).toEqual([]);
-		expect(opened.freePlayRuns).toEqual([]);
+		expect(opened.explorations).toEqual([]);
 	});
 });
 

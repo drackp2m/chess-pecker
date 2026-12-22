@@ -1,12 +1,12 @@
 import { ChessFreePlayRecord, ChessFreePlayRepair } from '@chesspecker/chess';
 import { IDBPTransaction, StoreNames } from 'idb';
 
-import { AppSchema } from '@app/repository/definition/app-schema.interface';
+import { AppSchemaV33 } from '@app/repository/definition/app-schema.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 
-type VersionChange = IDBPTransaction<AppSchema, StoreNames<AppSchema>[], 'versionchange'>;
+type VersionChange = IDBPTransaction<AppSchemaV33, StoreNames<AppSchemaV33>[], 'versionchange'>;
 
-export const anchorFreePlayRunsByPlyMigration: Migration<AppSchema> = {
+export const anchorFreePlayRunsByPlyMigration: Migration<AppSchemaV33> = {
 	version: 33,
 	kind: 'data',
 	description: 'anchor every stored free-play run ply by ply and drop the ones that fit nowhere',
@@ -14,7 +14,7 @@ export const anchorFreePlayRunsByPlyMigration: Migration<AppSchema> = {
 		const attempts = await anchorRuns(transaction, 'attempt');
 		const drafts = await anchorRuns(transaction, 'attemptDraft');
 
-		report({ droppedFreePlayRuns: attempts + drafts });
+		report({ droppedExplorations: attempts + drafts });
 	},
 };
 

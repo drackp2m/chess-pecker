@@ -168,7 +168,7 @@ describe('attemptWeight', () => {
 			lichessId: 'L-1',
 			durationMs: 4000,
 			record: [],
-			freePlayRuns: [],
+			explorations: [],
 			solved: true,
 			closure: 'found',
 			hintUsed: false,
@@ -192,7 +192,7 @@ describe('attemptWeight', () => {
 	it('grows with what was played outside the solution', () => {
 		const runs = [{ at: 1, events: ['e2e4'] }];
 
-		expect(attemptWeight(attempt({ freePlayRuns: runs }))).toBeGreaterThan(
+		expect(attemptWeight(attempt({ explorations: runs }))).toBeGreaterThan(
 			attemptWeight(attempt()),
 		);
 	});

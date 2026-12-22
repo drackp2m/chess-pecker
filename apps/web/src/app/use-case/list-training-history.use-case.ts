@@ -93,7 +93,7 @@ export class ListTrainingHistoryUseCase {
 		return {
 			total: round.dealt.length,
 			keeps: (row) => roundUuid === row.roundUuid,
-			place: (row) => toPlace(row.position),
+			place: (row) => toPlace(row.ordinal),
 		};
 	}
 
@@ -108,7 +108,7 @@ export class ListTrainingHistoryUseCase {
 		return {
 			total: cycle.order.length,
 			keeps: (row) => cycle.uuid === row.cycleUuid,
-			place: (row) => toPlace(row.position),
+			place: (row) => toPlace(row.ordinal),
 		};
 	}
 
@@ -129,5 +129,5 @@ export class ListTrainingHistoryUseCase {
 	}
 }
 
-const toPlace = (position: number | undefined): number | null =>
-	undefined === position ? null : position + 1;
+const toPlace = (ordinal: number | undefined): number | null =>
+	undefined === ordinal ? null : ordinal + 1;

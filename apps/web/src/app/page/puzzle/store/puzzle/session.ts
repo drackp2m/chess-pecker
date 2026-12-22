@@ -32,7 +32,7 @@ import { nextTransition } from '@app/util/chess/board-transition';
  * are derived in `withPuzzleComputed` by folding the log, never stored here.
  */
 export interface PuzzleStoreProps extends PuzzleRecord {
-	/** Which free-play run is open, as an index into `freePlayRuns`, or none. */
+	/** Which free-play run is open, as an index into `explorations`, or none. */
 	freePlayIndex: number | undefined;
 	freePlayScratch: readonly PuzzleEvent[] | undefined;
 	/**
@@ -173,7 +173,7 @@ export function restorePatch(
 ): Partial<PuzzleStoreProps> {
 	return {
 		record: stored.record,
-		freePlayRuns: stored.freePlayRuns,
+		explorations: stored.explorations,
 		result: stored.result,
 		closure: stored.closure,
 		hintUsed: stored.hintUsed,

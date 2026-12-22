@@ -271,7 +271,7 @@ function attemptNodes(
 	const nodes: PushAttemptNode[] = [];
 
 	for (const row of attempts) {
-		if (undefined === row.position || !isWaiting(row)) {
+		if (undefined === row.ordinal || !isWaiting(row)) {
 			continue;
 		}
 
@@ -279,23 +279,23 @@ function attemptNodes(
 			break;
 		}
 
-		nodes.push(toAttemptNode(row, row.position));
+		nodes.push(toAttemptNode(row, row.ordinal));
 	}
 
 	return nodes;
 }
 
-function toAttemptNode(row: AttemptRow, position: number): PushAttemptNode {
+function toAttemptNode(row: AttemptRow, ordinal: number): PushAttemptNode {
 	return {
 		...syncNode(row),
 		lichessId: row.lichessId,
-		position,
+		ordinal,
 		durationMs: row.durationMs,
 		solved: row.solved,
 		closure: row.closure,
 		hintUsed: row.hintUsed,
 		mistakeCount: row.mistakeCount,
 		record: [...row.record],
-		freePlayRuns: row.freePlayRuns.map((run) => ({ at: run.at, events: [...run.events] })),
+		explorations: row.explorations.map((run) => ({ at: run.at, events: [...run.events] })),
 	};
 }

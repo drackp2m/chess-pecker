@@ -153,7 +153,7 @@ export class PushCalibrationBranchUseCase {
 			this.pushSyncAttemptUseCase.execute(
 				context,
 				training,
-				{ round, position: attempt.position },
+				{ round, ordinal: attempt.ordinal },
 				attempt,
 			);
 		}

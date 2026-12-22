@@ -1264,7 +1264,7 @@ describe('PuzzleStore', () => {
 			}
 
 			expect(store.record()).toEqual([...FIVE_PLY, 'd1f1']);
-			expect(store.freePlayRuns()).toEqual([]);
+			expect(store.explorations()).toEqual([]);
 		});
 
 		it('stays open through a miss, so the take-back and the retry are both in it', () => {
@@ -1298,7 +1298,7 @@ describe('PuzzleStore', () => {
 			store.toggleFreePlay();
 
 			expect(store.record()).toEqual(['f1f8', 'b2c2', -1]);
-			expect(store.freePlayRuns()).toEqual([{ at: 3, events: ['b2c2'] }]);
+			expect(store.explorations()).toEqual([{ at: 3, events: ['b2c2'] }]);
 		});
 
 		it('writes the rewind giving up does, and nothing the answer plays after it', () => {
@@ -1329,7 +1329,7 @@ describe('PuzzleStore', () => {
 			expect(store.record()).toEqual(['f1f8']);
 			// The opening move is shown again rather than played again, so the restart is
 			// the only thing the free-play run has to write down about it.
-			expect(store.freePlayRuns()).toEqual([{ at: 1, events: ['a7a6', 0] }]);
+			expect(store.explorations()).toEqual([{ at: 1, events: ['a7a6', 0] }]);
 		});
 
 		it('anchors a free-play run to how far the main line had walked, ply by ply', () => {
@@ -1349,7 +1349,7 @@ describe('PuzzleStore', () => {
 			store.toggleFreePlay();
 
 			expect(store.record()).toEqual([...FIVE_PLY, -3]);
-			expect(store.freePlayRuns()).toEqual([
+			expect(store.explorations()).toEqual([
 				{ at: 8, events: ['f8f1', -1] },
 				{ at: 8, events: [] },
 			]);

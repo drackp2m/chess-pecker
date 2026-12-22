@@ -15,7 +15,7 @@ export type TrainingAttemptRecord = Omit<PuzzleAttemptRecord, 'durationMs'>;
 export interface TrainingRunSlot {
 	readonly puzzle: PuzzleRow;
 	readonly cycleUuid: string | null;
-	readonly position: number | null;
+	readonly ordinal: number | null;
 }
 
 export interface TrainingRunProps {
@@ -60,12 +60,12 @@ export const initialState: TrainingRunProps = {
 };
 
 export function toSlot(round: CalibrationRoundRow, puzzle: PuzzleRow): TrainingRunSlot {
-	const position = round.dealt.indexOf(puzzle.lichessId);
+	const ordinal = round.dealt.indexOf(puzzle.lichessId);
 
 	return {
 		puzzle,
 		cycleUuid: null,
-		position: 0 > position ? null : position,
+		ordinal: 0 > ordinal ? null : ordinal,
 	};
 }
 

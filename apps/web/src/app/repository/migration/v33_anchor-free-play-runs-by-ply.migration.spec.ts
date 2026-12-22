@@ -11,10 +11,10 @@ import {
 import { IDBPDatabase, openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
-import { FreePlayRun, PuzzleEvent } from '@app/definition/puzzle.type';
-import { AppSchema } from '@app/repository/definition/app-schema.interface';
-import { AttemptDraftRow } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow } from '@app/repository/definition/attempt-schema.interface';
+import { PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
+import { AppSchemaV33 } from '@app/repository/definition/app-schema.interface';
+import { AttemptDraftRowV33 } from '@app/repository/definition/attempt-draft-schema.interface';
+import { AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
 import { MigrationReport } from '@app/repository/definition/migration.interface';
 import { PuzzleRow } from '@app/repository/definition/puzzle-schema.interface';
 import { Repository } from '@app/util/repository';
@@ -35,16 +35,16 @@ const WAITING = new Date('2026-12-02T19:00:00.000Z');
 
 interface OldTree {
 	readonly puzzles?: readonly PuzzleRow[];
-	readonly attempts?: readonly AttemptRow[];
-	readonly drafts?: readonly AttemptDraftRow[];
+	readonly attempts?: readonly AttemptRowV33[];
+	readonly drafts?: readonly AttemptDraftRowV33[];
 }
 
 interface Migrated {
-	readonly database: IDBPDatabase<AppSchema>;
+	readonly database: IDBPDatabase<AppSchemaV33>;
 	readonly report: MigrationReport | undefined;
 }
 
-function run(at: number, events: readonly PuzzleEvent[]): FreePlayRun {
+function run(at: number, events: readonly PuzzleEvent[]): PuzzleExploration {
 	return { at, events };
 }
 
@@ -61,7 +61,7 @@ function puzzle(lichessId = LICHESS_ID): PuzzleRow {
 	};
 }
 
-function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
+function attempt(uuid: string, over: Partial<AttemptRowV33> = {}): AttemptRowV33 {
 	return {
 		uuid,
 		trainingUuid: 'training-1',
@@ -83,7 +83,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 	};
 }
 
-function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): AttemptDraftRow {
+function draft(slotId: string, over: Partial<AttemptDraftRowV33> = {}): AttemptDraftRowV33 {
 	return {
 		slotId,
 		uuid: `draft-${slotId}`,
@@ -118,7 +118,7 @@ function installIndexedDb(): void {
 }
 
 async function seedV32(tree: OldTree): Promise<void> {
-	const database = await openDB<AppSchema>('chess-pecker', 32, {
+	const database = await openDB<AppSchemaV33>('chess-pecker', 32, {
 		upgrade: (opened, oldVersion, newVersion, transaction) => {
 			void Repository.applyMigrations(opened, oldVersion, newVersion, transaction);
 		},
@@ -139,7 +139,7 @@ async function migrate(tree: OldTree): Promise<Migrated> {
 	await seedV32(tree);
 
 	const reports: Promise<MigrationReport>[] = [];
-	const database = await openDB<AppSchema>('chess-pecker', 33, {
+	const database = await openDB<AppSchemaV33>('chess-pecker', 33, {
 		upgrade: (opened, oldVersion, newVersion, transaction) => {
 			reports.push(Repository.applyMigrations(opened, oldVersion, newVersion, transaction));
 		},
@@ -154,7 +154,7 @@ describe('v33, free-play runs anchored ply by ply', () => {
 		const { database, report } = await migrate({ attempts: [attempt('attempt-1')] });
 
 		await expect(database.get('attempt', 'attempt-1')).resolves.toEqual(attempt('attempt-1'));
-		expect(report).toEqual({ droppedFreePlayRuns: 0 });
+		expect(report).toEqual({ droppedExplorations: 0 });
 	});
 
 	it('drops the runs of an exercise whose puzzle is not stored here, and counts them', async () => {
@@ -166,7 +166,7 @@ describe('v33, free-play runs anchored ply by ply', () => {
 		await expect(database.get('attempt', 'attempt-1')).resolves.toMatchObject({
 			freePlayRuns: [],
 		});
-		expect(report).toEqual({ droppedFreePlayRuns: 2 });
+		expect(report).toEqual({ droppedExplorations: 2 });
 	});
 
 	it('counts every ply of a step taken before the run opened', async () => {
@@ -213,7 +213,7 @@ describe('v33, free-play runs anchored ply by ply', () => {
 		await expect(database.get('attempt', 'attempt-1')).resolves.toMatchObject({
 			freePlayRuns: [run(5, ['c7c5'])],
 		});
-		expect(report).toEqual({ droppedFreePlayRuns: 1 });
+		expect(report).toEqual({ droppedExplorations: 1 });
 	});
 
 	it('repairs the drafts as the attempts and adds up what both dropped', async () => {
@@ -226,7 +226,7 @@ describe('v33, free-play runs anchored ply by ply', () => {
 		await expect(database.get('attemptDraft', 'slot-1')).resolves.toMatchObject({
 			freePlayRuns: [run(4, ['b1c3'])],
 		});
-		expect(report).toEqual({ droppedFreePlayRuns: 2 });
+		expect(report).toEqual({ droppedExplorations: 2 });
 	});
 
 	it('keeps the rest of the row as it was, upload marks included', async () => {

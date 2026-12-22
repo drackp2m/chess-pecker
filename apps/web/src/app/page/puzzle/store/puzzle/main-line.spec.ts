@@ -865,10 +865,10 @@ describe('the main line', () => {
 		store.toggleFreePlay();
 		store.toggleFreePlay();
 
-		const anchors = store.freePlayRuns().map((run) => run.at);
+		const anchors = store.explorations().map((run) => run.at);
 
 		expect(store.record()).toEqual([...FIVE_PLY, -2, 1, 0]);
-		expect(store.freePlayRuns()).toEqual([
+		expect(store.explorations()).toEqual([
 			{ at: 7, events: ['a7a6'] },
 			{ at: 9, events: [] },
 		]);

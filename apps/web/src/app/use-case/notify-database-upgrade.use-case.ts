@@ -30,7 +30,7 @@ export class NotifyDatabaseUpgradeUseCase {
 	}
 
 	execute(upgrade: FinishedDatabaseUpgrade): void {
-		const count = upgrade.droppedFreePlayRuns;
+		const count = upgrade.droppedExplorations;
 
 		if (0 < count) {
 			const message = i18nRef(I18n.common.DATA_MIGRATED_DROPPED_RUNS, { count });

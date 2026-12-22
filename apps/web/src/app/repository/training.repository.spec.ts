@@ -85,7 +85,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 		lichessId: 'L-1',
 		durationMs: 4000,
 		record: ['e2e4'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -140,7 +140,7 @@ describe('TrainingRepository.listPendingUuids', () => {
 		await repository.upsert('calibrationRound', sealed(round('round-1')));
 		await repository.upsert(
 			'attempt',
-			born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', position: 0 })),
+			born(attempt('attempt-1', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0 })),
 		);
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);
@@ -150,7 +150,7 @@ describe('TrainingRepository.listPendingUuids', () => {
 		await repository.upsert('cycle', sealed(pass('cycle-1')));
 		await repository.upsert(
 			'attempt',
-			born(attempt('attempt-1', { cycleUuid: 'cycle-1', position: 0 })),
+			born(attempt('attempt-1', { cycleUuid: 'cycle-1', ordinal: 0 })),
 		);
 
 		await expect(repository.listPendingUuids()).resolves.toEqual([TRAINING]);

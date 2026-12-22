@@ -25,14 +25,14 @@ const CYCLE = pass(1, { status: 'running', order: trainingSet(3) });
 
 const ROUND = round(1);
 
-function cycleIdentity(position = 0): AttemptIdentity {
+function cycleIdentity(ordinal = 0): AttemptIdentity {
 	return {
 		trainingUuid: TRAINING,
 		kind: 'cycle',
-		puzzleUuid: `puzzle-L${position.toString()}`,
-		lichessId: `L${position.toString()}`,
+		puzzleUuid: `puzzle-L${ordinal.toString()}`,
+		lichessId: `L${ordinal.toString()}`,
 		cycleUuid: CYCLE.uuid,
-		position,
+		ordinal,
 	};
 }
 
@@ -43,7 +43,7 @@ function roundIdentity(): AttemptIdentity {
 		puzzleUuid: 'puzzle-L0',
 		lichessId: 'L0',
 		roundUuid: ROUND.uuid,
-		position: 0,
+		ordinal: 0,
 	};
 }
 
@@ -56,7 +56,7 @@ function progress(): AttemptProgress {
 		durationMs: 1200,
 		updatedAt: UPDATED,
 		record: ['d1d8'],
-		freePlayRuns: [],
+		explorations: [],
 		hintUsed: false,
 		mistakeCount: 0,
 	};
@@ -97,7 +97,7 @@ describe('SealAttemptUseCase', () => {
 		await expect(attempts.findDraft(cycleIdentity())).resolves.toBeUndefined();
 		await expect(attempts.find('attempt', 'attempt-1')).resolves.toMatchObject({
 			cycleUuid: CYCLE.uuid,
-			position: 0,
+			ordinal: 0,
 			durationMs: 4000,
 			solved: true,
 			closure: 'found',
@@ -121,7 +121,7 @@ describe('SealAttemptUseCase', () => {
 		await expect(attempts.findClosed(roundIdentity())).resolves.toMatchObject({
 			uuid: 'attempt-1',
 			roundUuid: ROUND.uuid,
-			position: 0,
+			ordinal: 0,
 		});
 	});
 });

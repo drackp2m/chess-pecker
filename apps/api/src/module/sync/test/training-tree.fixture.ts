@@ -62,21 +62,21 @@ export function buildRefs(): TreeRefs {
 export function attemptNode(
 	clientRef: string,
 	lichessId: string,
-	position = 0,
+	ordinal = 0,
 ): PlainNode<PushAttemptNodeParsed> {
 	return {
 		clientRef,
 		createdAt: BORN,
 		updatedAt: CLOSED,
 		lichessId,
-		position,
+		ordinal,
 		durationMs: 12_000,
 		solved: true,
 		closure: PuzzleAttemptClosure.Found,
 		hintUsed: false,
 		mistakeCount: 0,
 		record: [],
-		freePlayRuns: [],
+		explorations: [],
 	};
 }
 

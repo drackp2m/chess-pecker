@@ -8,9 +8,9 @@ import {
 } from '@chesspecker/chess';
 
 import {
-	FreePlayRun,
 	Puzzle,
 	PuzzleEvent,
+	PuzzleExploration,
 	PuzzleMove,
 	PuzzleRecord,
 } from '@app/definition/puzzle.type';
@@ -297,7 +297,7 @@ function openRun(draft: Draft, index: number): Cursor {
 	};
 }
 
-function foldRun(draft: Draft, run: FreePlayRun, index: number): Cursor | undefined {
+function foldRun(draft: Draft, run: PuzzleExploration, index: number): Cursor | undefined {
 	const entry = draft.cursor;
 	const mark = draft.branches.length;
 	const floor = runFloor(draft, entry);
@@ -338,12 +338,12 @@ function foldLog(draft: Draft, record: PuzzleRecord): (Cursor | undefined)[] {
 	let pending = 0;
 
 	const openPending = (upto: number): void => {
-		let run = record.freePlayRuns[pending];
+		let run = record.explorations[pending];
 
 		while (undefined !== run && run.at <= upto) {
 			left[pending] = foldRun(draft, run, pending);
 			pending += 1;
-			run = record.freePlayRuns[pending];
+			run = record.explorations[pending];
 		}
 	};
 
@@ -416,7 +416,7 @@ function foldScratchInto(draft: Draft, input: TimelineInput): void {
 		return;
 	}
 
-	const index = input.record.freePlayRuns.length;
+	const index = input.record.explorations.length;
 	const mark = draft.branches.length;
 	const entry = draft.cursor;
 	const floor = runFloor(draft, entry);

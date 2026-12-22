@@ -36,20 +36,20 @@ const EARLIER_CYCLE: TrainingCycleRow = {
 };
 
 function row(over: Partial<AttemptRow> = {}): AttemptRow {
-	const position = over.position ?? 0;
-	const slot = over.roundUuid ?? [over.cycleUuid ?? CYCLE.uuid, position.toString()].join('-');
+	const ordinal = over.ordinal ?? 0;
+	const slot = over.roundUuid ?? [over.cycleUuid ?? CYCLE.uuid, ordinal.toString()].join('-');
 
 	return {
 		uuid: `attempt-${slot}`,
 		trainingUuid: TRAINING,
 		kind: 'cycle',
 		cycleUuid: CYCLE.uuid,
-		position,
+		ordinal,
 		puzzleUuid: 'puzzle-1',
 		lichessId: 'AAA11',
 		durationMs: 1000,
 		record: ['g8h8'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -134,8 +134,8 @@ describe('ListTrainingHistoryUseCase', () => {
 
 	it('lists what the pass has finished, oldest first', async () => {
 		const { history } = configure([
-			row({ position: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-12T10:00:00Z') }),
-			row({ position: 0, lichessId: 'AAA11', updatedAt: new Date('2026-08-11T10:00:00Z') }),
+			row({ ordinal: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-12T10:00:00Z') }),
+			row({ ordinal: 0, lichessId: 'AAA11', updatedAt: new Date('2026-08-11T10:00:00Z') }),
 		]);
 
 		const entries = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
@@ -145,7 +145,7 @@ describe('ListTrainingHistoryUseCase', () => {
 	});
 
 	it('numbers every exercise by its place in the order of the pass', async () => {
-		const { history } = configure([row({ position: 1, lichessId: 'BBB22' })]);
+		const { history } = configure([row({ ordinal: 1, lichessId: 'BBB22' })]);
 
 		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
 
@@ -156,8 +156,8 @@ describe('ListTrainingHistoryUseCase', () => {
 	it('cuts the history at the pass the run is in', async () => {
 		const { history } = configure(
 			[
-				row({ cycleUuid: EARLIER_CYCLE.uuid, position: 0, lichessId: 'BBB22' }),
-				row({ position: 1, lichessId: 'BBB22' }),
+				row({ cycleUuid: EARLIER_CYCLE.uuid, ordinal: 0, lichessId: 'BBB22' }),
+				row({ ordinal: 1, lichessId: 'BBB22' }),
 			],
 			{ cycles: [EARLIER_CYCLE, CYCLE] },
 		);
@@ -169,7 +169,7 @@ describe('ListTrainingHistoryUseCase', () => {
 
 	it('shows the last pass once every pass is closed', async () => {
 		const { history } = configure(
-			[row({ cycleUuid: EARLIER_CYCLE.uuid, position: 1, lichessId: 'AAA11' })],
+			[row({ cycleUuid: EARLIER_CYCLE.uuid, ordinal: 1, lichessId: 'AAA11' })],
 			{ cycles: [EARLIER_CYCLE] },
 		);
 
@@ -180,7 +180,7 @@ describe('ListTrainingHistoryUseCase', () => {
 
 	it('keeps an exercise of the pass however old the attempt is', async () => {
 		const { history } = configure([
-			row({ position: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-01T10:00:00.000Z') }),
+			row({ ordinal: 1, lichessId: 'BBB22', updatedAt: new Date('2026-08-01T10:00:00.000Z') }),
 		]);
 
 		const [entry] = await history.execute({ trainingUuid: TRAINING, kind: 'cycle' });
@@ -223,8 +223,8 @@ describe('ListTrainingHistoryUseCase', () => {
 
 	it('drops an attempt whose exercise is no longer cached', async () => {
 		const { history, puzzles } = configure([
-			row({ position: 0, lichessId: 'AAA11' }),
-			row({ position: 1, lichessId: 'BBB22' }),
+			row({ ordinal: 0, lichessId: 'AAA11' }),
+			row({ ordinal: 1, lichessId: 'BBB22' }),
 		]);
 
 		puzzles.delete('BBB22');

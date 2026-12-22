@@ -5,11 +5,11 @@ import { TrainingCycleRow } from '@app/repository/definition/training-schema.int
 import { LocalKeyRepository } from '@app/repository/local-key.repository';
 import { PuzzleAttemptRepository } from '@app/repository/puzzle-attempt.repository';
 import { TrainingRepository } from '@app/repository/training.repository';
-import { findUnplayedPosition } from '@app/util/training/cycle-play';
+import { findUnplayedOrdinal } from '@app/util/training/cycle-play';
 
 export interface CycleSlot {
 	readonly cycle: TrainingCycleRow;
-	readonly position: number;
+	readonly ordinal: number;
 	readonly puzzle: PuzzleRow;
 }
 
@@ -30,13 +30,13 @@ export class GetNextCycleItemUseCase {
 		}
 
 		const played = await this.attempts.listCycleAttempts(cycle.uuid);
-		const position = findUnplayedPosition(cycle, played);
+		const ordinal = findUnplayedOrdinal(cycle, played);
 
-		if (undefined === position) {
+		if (undefined === ordinal) {
 			return undefined;
 		}
 
-		const lichessId = cycle.order[position];
+		const lichessId = cycle.order[ordinal];
 		const puzzle =
 			undefined === lichessId ? undefined : await this.repository.find('puzzle', lichessId);
 
@@ -44,6 +44,6 @@ export class GetNextCycleItemUseCase {
 			throw new Error('The next exercise is missing from the local catalog');
 		}
 
-		return { cycle, position, puzzle };
+		return { cycle, ordinal, puzzle };
 	}
 }

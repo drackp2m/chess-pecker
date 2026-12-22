@@ -125,7 +125,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 		lichessId: 'L-1',
 		durationMs: 4000,
 		record: ['e2e4'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -136,16 +136,16 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 	};
 }
 
-function at(cycleUuid: string, position: number): AttemptRow {
-	return attempt(`${cycleUuid}-attempt-${position.toString()}`, {
+function at(cycleUuid: string, ordinal: number): AttemptRow {
+	return attempt(`${cycleUuid}-attempt-${ordinal.toString()}`, {
 		cycleUuid,
-		position,
-		lichessId: ORDER[position] ?? 'L-x',
+		ordinal,
+		lichessId: ORDER[ordinal] ?? 'L-x',
 	});
 }
 
 function allPlayed(cycleUuid: string): AttemptRow[] {
-	return ORDER.map((_lichessId, position) => born(at(cycleUuid, position)));
+	return ORDER.map((_lichessId, ordinal) => born(at(cycleUuid, ordinal)));
 }
 
 const GOAL_FILL = SyncPolicy.pushBatchSize - 1;
@@ -158,7 +158,7 @@ function played(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 	return attempt(uuid, {
 		kind: 'calibration',
 		roundUuid: 'round-1',
-		position: 0,
+		ordinal: 0,
 		lichessId: 'L-0',
 		...over,
 	});
@@ -239,14 +239,14 @@ describe('BuildTrainingPushUseCase', () => {
 				{
 					clientRef: 'round-1',
 					dealt: ['L-0'],
-					attempts: [{ clientRef: 'attempt-1', position: 0, lichessId: 'L-0' }],
+					attempts: [{ clientRef: 'attempt-1', ordinal: 0, lichessId: 'L-0' }],
 				},
 			],
 			cycles: [
 				{
 					clientRef: 'cycle-1',
 					order: ORDER,
-					attempts: [{ clientRef: 'cycle-1-attempt-0', position: 0, lichessId: 'L-0' }],
+					attempts: [{ clientRef: 'cycle-1-attempt-0', ordinal: 0, lichessId: 'L-0' }],
 				},
 			],
 		});
@@ -363,7 +363,7 @@ describe('BuildTrainingPushUseCase', () => {
 				born(round('round-1', { outcome: 'accept', dealt: ['L-0', 'L-1'] })),
 			);
 			await repository.upsert('attempt', born(played('attempt-1')));
-			await repository.upsert('attempt', refused(played('attempt-2', { position: 1 })));
+			await repository.upsert('attempt', refused(played('attempt-2', { ordinal: 1 })));
 
 			const push = await build.execute(TRAINING);
 
@@ -426,7 +426,7 @@ describe('BuildTrainingPushUseCase', () => {
 
 			expect(push?.request.training.cycles[0]).toMatchObject({
 				order: ORDER,
-				attempts: [{ position: 0 }, { position: 2 }],
+				attempts: [{ ordinal: 0 }, { ordinal: 2 }],
 			});
 		});
 
@@ -474,7 +474,7 @@ describe('BuildTrainingPushUseCase', () => {
 
 			expect(push?.request.training.cycles[0]).toMatchObject({
 				status: 'finished',
-				attempts: [{ position: 2 }],
+				attempts: [{ ordinal: 2 }],
 			});
 			expect(push?.manifest.cycle.get('cycle-1')).toBe(UPDATED.getTime());
 		});
@@ -488,7 +488,7 @@ describe('BuildTrainingPushUseCase', () => {
 			const push = await build.execute(TRAINING);
 
 			expect(push?.request.training.cycles).toMatchObject([
-				{ clientRef: 'cycle-1', status: 'running', attempts: [{ position: 0 }] },
+				{ clientRef: 'cycle-1', status: 'running', attempts: [{ ordinal: 0 }] },
 			]);
 			expect(push?.manifest.cycle.get('cycle-1')).toBe(SENT_OPEN);
 		});
@@ -522,7 +522,7 @@ describe('BuildTrainingPushUseCase', () => {
 				{
 					clientRef: 'cycle-1',
 					status: 'running',
-					attempts: [{ position: 0 }, { position: 2 }],
+					attempts: [{ ordinal: 0 }, { ordinal: 2 }],
 				},
 			]);
 			expect(push?.manifest.cycle.get('cycle-1')).toBe(SENT_OPEN);
@@ -652,7 +652,7 @@ describe('BuildTrainingPushUseCase', () => {
 			await repository.upsert('training', sealed(training(TRAINING)));
 			await repository.upsert('calibrationRound', sealed(round('round-1')));
 			await repository.upsert('attempt', born(played('attempt-1', { record: [longRecord()] })));
-			await repository.upsert('attempt', born(played('attempt-2', { position: 1 })));
+			await repository.upsert('attempt', born(played('attempt-2', { ordinal: 1 })));
 
 			const push = await build.execute(TRAINING);
 
@@ -665,7 +665,7 @@ describe('BuildTrainingPushUseCase', () => {
 			await repository.upsert('attempt', born(played('attempt-1', { record: [longRecord()] })));
 			await repository.upsert(
 				'attempt',
-				born(played('attempt-2', { position: 1, record: [longRecord()] })),
+				born(played('attempt-2', { ordinal: 1, record: [longRecord()] })),
 			);
 			await repository.upsert('cycle', born(pass('cycle-1')));
 

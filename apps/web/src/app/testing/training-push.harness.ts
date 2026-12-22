@@ -65,7 +65,7 @@ export function attempt(uuid: string): AttemptRow {
 		lichessId: 'L-1',
 		durationMs: 4000,
 		record: ['e2e4'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,

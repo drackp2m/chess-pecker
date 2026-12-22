@@ -1,4 +1,4 @@
-import type { FreePlayRun, PuzzleEvent } from '@chesspecker/api-definitions';
+import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
 import {
 	Check,
 	Entity,
@@ -27,8 +27,8 @@ import { Training } from './training.entity';
 @Index({ properties: ['training', 'kind'] })
 @Index({ properties: ['puzzle', 'training'] })
 @Index({ properties: ['training', 'receivedAt', 'uuid'] })
-@Unique({ properties: ['cycle', 'position'] })
-@Unique({ properties: ['calibrationRound', 'position'] })
+@Unique({ properties: ['cycle', 'ordinal'] })
+@Unique({ properties: ['calibrationRound', 'ordinal'] })
 @Check({
 	name: 'puzzle_attempt_kind_parent_check',
 	expression: `(kind = 'calibration' and calibration_round_uuid is not null and cycle_uuid is null) or (kind = 'cycle' and cycle_uuid is not null and calibration_round_uuid is null)`,
@@ -48,7 +48,7 @@ export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	cycle?: TrainingCycle;
 
 	@Property({ type: 'number' })
-	position!: number;
+	ordinal!: number;
 
 	@ManyToOne(() => Puzzle)
 	puzzle!: Puzzle;
@@ -79,5 +79,5 @@ export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	record!: PuzzleEvent[];
 
 	@Property({ type: 'json', defaultRaw: `'[]'::jsonb` })
-	freePlayRuns!: FreePlayRun[];
+	explorations!: PuzzleExploration[];
 }

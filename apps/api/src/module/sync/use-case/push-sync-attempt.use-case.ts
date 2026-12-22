@@ -38,17 +38,17 @@ export class PushSyncAttemptUseCase {
 		slot: SyncAttemptSlot,
 		node: PushAttemptNodeParsed,
 	): void {
-		const { position } = slot;
+		const { ordinal } = slot;
 
 		if ('round' in slot) {
 			const { round } = slot;
 
 			assertPlaced(round.dealt, node);
 			this.push(context, node, {
-				data: { training, kind: PuzzleAttemptKind.Calibration, calibrationRound: round, position },
+				data: { training, kind: PuzzleAttemptKind.Calibration, calibrationRound: round, ordinal },
 				belongsHere: (attempt) =>
-					attempt.calibrationRound?.uuid === round.uuid && attempt.position === position,
-				slot: SyncSlot.roundAttempt(round.uuid, position),
+					attempt.calibrationRound?.uuid === round.uuid && attempt.ordinal === ordinal,
+				slot: SyncSlot.roundAttempt(round.uuid, ordinal),
 			});
 
 			return;
@@ -58,9 +58,9 @@ export class PushSyncAttemptUseCase {
 
 		assertPlaced(cycle.order, node);
 		this.push(context, node, {
-			data: { training, kind: PuzzleAttemptKind.Cycle, cycle, position },
-			belongsHere: (attempt) => attempt.cycle?.uuid === cycle.uuid && attempt.position === position,
-			slot: SyncSlot.cycleAttempt(cycle.uuid, position),
+			data: { training, kind: PuzzleAttemptKind.Cycle, cycle, ordinal },
+			belongsHere: (attempt) => attempt.cycle?.uuid === cycle.uuid && attempt.ordinal === ordinal,
+			slot: SyncSlot.cycleAttempt(cycle.uuid, ordinal),
 		});
 	}
 
@@ -103,7 +103,7 @@ export class PushSyncAttemptUseCase {
 				hintUsed: node.hintUsed,
 				mistakeCount: node.mistakeCount,
 				record: node.record,
-				freePlayRuns: node.freePlayRuns,
+				explorations: node.explorations,
 			}),
 			node,
 		);
@@ -111,9 +111,9 @@ export class PushSyncAttemptUseCase {
 }
 
 function assertPlaced(lichessIds: readonly string[], node: PushAttemptNodeParsed): void {
-	if (lichessIds[node.position] !== node.lichessId) {
+	if (lichessIds[node.ordinal] !== node.lichessId) {
 		throw new BadRequestException(
-			`is not the exercise in position ${node.position.toString()}`,
+			`is not the exercise in position ${node.ordinal.toString()}`,
 			'attempt',
 		);
 	}

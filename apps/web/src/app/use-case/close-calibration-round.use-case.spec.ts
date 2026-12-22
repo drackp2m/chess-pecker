@@ -19,12 +19,12 @@ const EXPLORATION = round(1, { kind: 'exploration', rating: 1200, dealt: trainin
 const REFINE = round(5, { rating: 1500, dealt: trainingSet(5) });
 
 function playedIn(roundUuid: string, solved: readonly boolean[]): AttemptRow[] {
-	return solved.map((isSolved, position) =>
-		attempt(`${roundUuid}-attempt-${position.toString()}`, {
+	return solved.map((isSolved, ordinal) =>
+		attempt(`${roundUuid}-attempt-${ordinal.toString()}`, {
 			kind: 'calibration',
 			roundUuid,
-			position,
-			lichessId: `L${position.toString()}`,
+			ordinal,
+			lichessId: `L${ordinal.toString()}`,
 			solved: isSolved,
 		}),
 	);

@@ -2,7 +2,7 @@ import type { PuzzleAttemptClosure, PuzzleAttemptKind } from '@chesspecker/api-d
 import { PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
-import { FreePlayRun, PuzzleClosure, PuzzleEvent } from '@app/definition/puzzle.type';
+import { PuzzleClosure, PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 
 /** A finished exercise: an exact mirror of `puzzle_attempt`, and append-only as there. */
@@ -12,14 +12,14 @@ export interface AttemptRow extends LocalRecord {
 	readonly kind: PuzzleAttemptKind;
 	readonly roundUuid?: string;
 	readonly cycleUuid?: string;
-	readonly position?: number;
+	readonly ordinal?: number;
 	readonly puzzleUuid: string;
 	readonly lichessId: string;
 	readonly durationMs: number;
 	/** Everything that happened outside free play, in order. */
 	readonly record: readonly PuzzleEvent[];
 	/** Every visit to free play, anchored to how far the main line had walked. */
-	readonly freePlayRuns: readonly FreePlayRun[];
+	readonly explorations: readonly PuzzleExploration[];
 	readonly solved: boolean;
 	/** How the exercise ended. A row here is closed by definition. */
 	readonly closure: PuzzleAttemptClosure;
@@ -31,6 +31,27 @@ export interface AttemptSchema extends DBSchema {
 	attempt: {
 		key: string;
 		value: AttemptRow;
+		indexes: {
+			trainingUuid: string;
+			'cycleUuid-ordinal': [string, number];
+			'roundUuid-ordinal': [string, number];
+			updatedAt: Date;
+			clientRef: string;
+			pendingSince: Date;
+			rejectedAt: Date;
+		};
+	};
+}
+
+export interface AttemptRowV33 extends Omit<AttemptRow, 'explorations' | 'ordinal'> {
+	readonly position?: number;
+	readonly freePlayRuns: readonly PuzzleExploration[];
+}
+
+export interface AttemptSchemaV33 extends DBSchema {
+	attempt: {
+		key: string;
+		value: AttemptRowV33;
 		indexes: {
 			trainingUuid: string;
 			'cycleUuid-position': [string, number];
@@ -46,7 +67,7 @@ export interface AttemptSchema extends DBSchema {
 export interface AttemptSchemaV27 extends DBSchema {
 	attempt: {
 		key: string;
-		value: AttemptRow;
+		value: AttemptRowV33;
 		indexes: {
 			trainingUuid: string;
 			'cycleUuid-position': [string, number];
@@ -59,7 +80,7 @@ export interface AttemptSchemaV27 extends DBSchema {
 	};
 }
 
-export interface AttemptRowV26 extends Omit<AttemptRow, 'cycleUuid'> {
+export interface AttemptRowV26 extends Omit<AttemptRowV33, 'cycleUuid'> {
 	readonly cycleItemUuid?: string;
 }
 
@@ -92,7 +113,7 @@ export interface AttemptRowV14 extends LocalRecord {
 	readonly startedAt?: Date;
 	readonly durationMs: number;
 	readonly record: readonly PuzzleEvent[];
-	readonly explorations: readonly FreePlayRun[];
+	readonly explorations: readonly PuzzleExploration[];
 	readonly solved?: boolean;
 	readonly closure: PuzzleClosure;
 	readonly hintUsed: boolean;
@@ -122,7 +143,7 @@ export interface AttemptRowV5 extends LocalRecord {
 	readonly startedAt?: Date;
 	readonly durationMs: number;
 	readonly record: readonly PuzzleEvent[];
-	readonly explorations: readonly FreePlayRun[];
+	readonly explorations: readonly PuzzleExploration[];
 	readonly orientation?: PieceColor;
 	readonly solved?: boolean;
 }

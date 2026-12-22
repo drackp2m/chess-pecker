@@ -56,12 +56,8 @@ function server(uuid: string): string {
 	return `server-${uuid}`;
 }
 
-function ordinal(position: number): string {
-	return (position + 1).toString();
-}
-
-function lichessId(position: number): string {
-	return `L${ordinal(position)}`;
+function lichessId(ordinal: number): string {
+	return `L${(ordinal + 1).toString()}`;
 }
 
 function puzzle(id: string, rating: number): PuzzleRow {
@@ -88,7 +84,7 @@ function training(status: TrainingRow['status'], set?: readonly string[]): Train
 }
 
 function trainingSet(): string[] {
-	return POSITIONS.map((position) => lichessId(position));
+	return POSITIONS.map((ordinal) => lichessId(ordinal));
 }
 
 function goal(): TrainingGoalRow {
@@ -127,25 +123,25 @@ function pass(): TrainingCycleRow {
 	});
 }
 
-function refineIdentity(position: number): AttemptIdentity {
+function refineIdentity(ordinal: number): AttemptIdentity {
 	return {
 		trainingUuid: TRAINING,
 		kind: 'calibration',
-		puzzleUuid: `puzzle-${lichessId(position)}`,
-		lichessId: lichessId(position),
+		puzzleUuid: `puzzle-${lichessId(ordinal)}`,
+		lichessId: lichessId(ordinal),
 		roundUuid: ROUND,
-		position,
+		ordinal,
 	};
 }
 
-function cycleIdentity(position: number): AttemptIdentity {
+function cycleIdentity(ordinal: number): AttemptIdentity {
 	return {
 		trainingUuid: TRAINING,
 		kind: 'cycle',
-		puzzleUuid: `puzzle-${lichessId(position)}`,
-		lichessId: lichessId(position),
+		puzzleUuid: `puzzle-${lichessId(ordinal)}`,
+		lichessId: lichessId(ordinal),
 		cycleUuid: CYCLE,
-		position,
+		ordinal,
 	};
 }
 
@@ -158,7 +154,7 @@ function progress(): AttemptProgress {
 		durationMs: 1200,
 		updatedAt: SEALED,
 		record: ['d1d8'],
-		freePlayRuns: [],
+		explorations: [],
 		hintUsed: false,
 		mistakeCount: 0,
 	};
@@ -203,7 +199,7 @@ async function seedRefineRound(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('calibrationRound', refineRound());
 	await repository.upsertMany(
 		'puzzle',
-		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
+		POSITIONS.map((ordinal) => puzzle(lichessId(ordinal), 1500)),
 	);
 }
 
@@ -212,7 +208,7 @@ async function seedCycle(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('cycle', pass());
 	await repository.upsertMany(
 		'puzzle',
-		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
+		POSITIONS.map((ordinal) => puzzle(lichessId(ordinal), 1500)),
 	);
 }
 
@@ -221,7 +217,7 @@ async function seedPlanning(repository: LocalDataRepository): Promise<void> {
 	await repository.upsert('trainingGoal', goal());
 	await repository.upsertMany(
 		'puzzle',
-		POSITIONS.map((position) => puzzle(lichessId(position), 1500)),
+		POSITIONS.map((ordinal) => puzzle(lichessId(ordinal), 1500)),
 	);
 }
 
@@ -322,7 +318,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
 				cycleUuid: server(CYCLE),
-				position: 1,
+				ordinal: 1,
 			});
 		});
 
@@ -345,7 +341,7 @@ describe('a run that keeps the uuids it had before a push rekeyed them', () => {
 
 			const next = await run.nextItem.execute(TRAINING);
 
-			expect(next).toMatchObject({ position: 2, puzzle: { lichessId: lichessId(2) } });
+			expect(next).toMatchObject({ ordinal: 2, puzzle: { lichessId: lichessId(2) } });
 		});
 
 		it('closes the pass when its last position is sealed with the uuids the run kept', async () => {

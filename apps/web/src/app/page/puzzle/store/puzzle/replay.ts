@@ -158,13 +158,13 @@ export function foldScratch(
 	}
 }
 
-export function foldFreePlayRun(
+export function foldExploration(
 	fen: string,
 	state: PuzzleRecord,
 	index: number,
 	puzzle: Puzzle | undefined,
 ): FreePlayFold | undefined {
-	const run = state.freePlayRuns[index];
+	const run = state.explorations[index];
 
 	if (undefined === run) {
 		return undefined;
@@ -197,7 +197,7 @@ export function foldSession(
 
 	try {
 		// With no such free-play run, what is left over is the line it would have hung off.
-		return foldFreePlayRun(fen, state, freePlayIndex, puzzle) ?? foldOrBlank(fen, state.record);
+		return foldExploration(fen, state, freePlayIndex, puzzle) ?? foldOrBlank(fen, state.record);
 	} catch {
 		return foldOrBlank(fen, state.record);
 	}

@@ -41,8 +41,8 @@ describe('PushSyncAttemptUseCase', () => {
 		dealt: [SET_PUZZLE],
 	});
 	const cycle = new TrainingCycle({ uuid: 'cycle-uuid', training, order: [SET_PUZZLE] });
-	const dealtSlot = { round, position: 0 };
-	const slot = { cycle, position: 0 };
+	const dealtSlot = { round, ordinal: 0 };
+	const slot = { cycle, ordinal: 0 };
 	const puzzle = new Puzzle({ uuid: 'puzzle-uuid', lichessId: SET_PUZZLE });
 
 	const stored = (over: Partial<PuzzleAttempt>): PuzzleAttempt =>
@@ -61,7 +61,7 @@ describe('PushSyncAttemptUseCase', () => {
 
 	it('refuses a whole push whose calibration attempt is not the exercise in its position', () => {
 		const harness = pushContext({ puzzles: [puzzle] });
-		const beyond = { round, position: 1 };
+		const beyond = { round, ordinal: 1 };
 
 		expect(() => {
 			useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, UNKNOWN_PUZZLE));
@@ -74,7 +74,7 @@ describe('PushSyncAttemptUseCase', () => {
 
 	it('refuses an attempt already stored on another round', () => {
 		const other = new TrainingCalibrationRound({ uuid: 'other-round' });
-		const harness = withStored(stored({ calibrationRound: other, position: 0 }));
+		const harness = withStored(stored({ calibrationRound: other, ordinal: 0 }));
 
 		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
@@ -85,7 +85,7 @@ describe('PushSyncAttemptUseCase', () => {
 	});
 
 	it('refuses an attempt already stored on another position of the same round', () => {
-		const harness = withStored(stored({ calibrationRound: round, position: 1 }));
+		const harness = withStored(stored({ calibrationRound: round, ordinal: 1 }));
 
 		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
@@ -105,7 +105,7 @@ describe('PushSyncAttemptUseCase', () => {
 
 	it('refuses an attempt already stored on another cycle', () => {
 		const other = new TrainingCycle({ uuid: 'other-cycle' });
-		const harness = withStored(stored({ cycle: other, position: 0 }));
+		const harness = withStored(stored({ cycle: other, ordinal: 0 }));
 
 		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
@@ -115,7 +115,7 @@ describe('PushSyncAttemptUseCase', () => {
 	});
 
 	it('refuses an attempt already stored on another position of the same cycle', () => {
-		const harness = withStored(stored({ cycle, position: 1 }));
+		const harness = withStored(stored({ cycle, ordinal: 1 }));
 
 		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
@@ -131,7 +131,7 @@ describe('PushSyncAttemptUseCase', () => {
 		useCase.execute(
 			harness.context,
 			training,
-			{ cycle: gone, position: 0 },
+			{ cycle: gone, ordinal: 0 },
 			attemptNode(REF, UNKNOWN_PUZZLE),
 		);
 
@@ -179,7 +179,7 @@ describe('PushSyncAttemptUseCase', () => {
 	});
 
 	it('keeps an attempt already stored in its place of the round, writing nothing', () => {
-		const harness = withStored(stored({ calibrationRound: round, position: 0 }));
+		const harness = withStored(stored({ calibrationRound: round, ordinal: 0 }));
 
 		useCase.execute(harness.context, training, dealtSlot, attemptNode(REF, SET_PUZZLE));
 
@@ -188,7 +188,7 @@ describe('PushSyncAttemptUseCase', () => {
 	});
 
 	it('keeps an attempt already stored in this position without writing it again', () => {
-		const harness = withStored(stored({ cycle, position: 0 }));
+		const harness = withStored(stored({ cycle, ordinal: 0 }));
 
 		useCase.execute(harness.context, training, slot, attemptNode(REF, SET_PUZZLE));
 
@@ -207,7 +207,7 @@ describe('PushSyncAttemptUseCase', () => {
 			training,
 			kind: PuzzleAttemptKind.Calibration,
 			calibrationRound: round,
-			position: 0,
+			ordinal: 0,
 			puzzle,
 			durationMs: 12_000,
 			solved: true,
@@ -215,7 +215,7 @@ describe('PushSyncAttemptUseCase', () => {
 			hintUsed: false,
 			mistakeCount: 0,
 			record: [],
-			freePlayRuns: [],
+			explorations: [],
 			clientRef: REF,
 			receivedAt: RECEIVED,
 			createdAt: BORN,
@@ -236,7 +236,7 @@ describe('PushSyncAttemptUseCase', () => {
 			training,
 			kind: PuzzleAttemptKind.Cycle,
 			cycle,
-			position: 0,
+			ordinal: 0,
 		});
 		expect(attempt?.calibrationRound).toBeUndefined();
 	});

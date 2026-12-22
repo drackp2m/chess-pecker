@@ -64,7 +64,7 @@ describe('NotifyDatabaseUpgradeUseCase', () => {
 	it('says the database was updated when only its structure changed', () => {
 		const { upgrade, notifications } = configure();
 
-		upgrade.set({ status: 'done', kind: 'schema', droppedFreePlayRuns: 0 });
+		upgrade.set({ status: 'done', kind: 'schema', droppedExplorations: 0 });
 		TestBed.tick();
 
 		expect(notifications.notify).toHaveBeenCalledExactlyOnceWith({
@@ -75,7 +75,7 @@ describe('NotifyDatabaseUpgradeUseCase', () => {
 	it('says the data was migrated when a migration went through the rows', () => {
 		const { upgrade, notifications } = configure();
 
-		upgrade.set({ status: 'done', kind: 'data', droppedFreePlayRuns: 0 });
+		upgrade.set({ status: 'done', kind: 'data', droppedExplorations: 0 });
 		TestBed.tick();
 
 		expect(notifications.notify).toHaveBeenCalledExactlyOnceWith({
@@ -86,7 +86,7 @@ describe('NotifyDatabaseUpgradeUseCase', () => {
 	it('counts the corrupt free-play runs it dropped, and stays until it is closed', () => {
 		const { upgrade, notifications } = configure();
 
-		upgrade.set({ status: 'done', kind: 'data', droppedFreePlayRuns: 2 });
+		upgrade.set({ status: 'done', kind: 'data', droppedExplorations: 2 });
 		TestBed.tick();
 
 		expect(notifications.notify).toHaveBeenCalledExactlyOnceWith(

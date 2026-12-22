@@ -265,7 +265,7 @@ describe('PushCalibrationBranchUseCase', () => {
 		expect(pushSyncAttemptUseCase.execute).toHaveBeenCalledWith(
 			harness.context,
 			training,
-			{ round, position: 0 },
+			{ round, ordinal: 0 },
 			node.attempts[0],
 		);
 	});

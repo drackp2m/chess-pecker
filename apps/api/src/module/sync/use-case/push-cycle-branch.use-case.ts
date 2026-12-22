@@ -172,7 +172,7 @@ export class PushCycleBranchUseCase {
 			this.pushSyncAttemptUseCase.execute(
 				context,
 				training,
-				{ cycle, position: attempt.position },
+				{ cycle, ordinal: attempt.ordinal },
 				attempt,
 			);
 		}

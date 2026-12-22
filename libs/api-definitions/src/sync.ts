@@ -5,9 +5,9 @@ import { puzzleAttemptRecordSchema } from './training';
 import type {
 	CalibrationRoundKind,
 	CalibrationRoundOutcome,
-	FreePlayRun,
 	PuzzleAttemptClosure,
 	PuzzleEvent,
+	PuzzleExploration,
 	TrainingCycleStatus,
 	TrainingFinishedReason,
 	TrainingStatus,
@@ -80,7 +80,7 @@ const lichessIdListSchema = z.array(lichessIdSchema).min(1);
 
 const pushAttemptNodeSchema = syncNodeSchema.extend({
 	lichessId: lichessIdSchema,
-	position: z.number().int().nonnegative(),
+	ordinal: z.number().int().nonnegative(),
 	...puzzleAttemptRecordSchema.shape,
 });
 
@@ -154,14 +154,14 @@ export interface PushCycleNode<TDate = string> extends SyncNode<TDate> {
  */
 export interface PushAttemptNode<TDate = string> extends SyncNode<TDate> {
 	lichessId: string;
-	position: number;
+	ordinal: number;
 	durationMs: number;
 	solved: boolean;
 	closure: PuzzleAttemptClosure;
 	hintUsed: boolean;
 	mistakeCount: number;
 	record: PuzzleEvent[];
-	freePlayRuns: FreePlayRun[];
+	explorations: PuzzleExploration[];
 }
 
 export interface GetSyncTrainingTreeRequest<TDate = string> {

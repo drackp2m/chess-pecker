@@ -54,11 +54,11 @@ export async function readLocalTree<M extends TransactionMode>(
 		goals: goals.toSorted((left, right) => left.createdAt.getTime() - right.createdAt.getTime()),
 		rounds: rounds.toSorted(byIndex).map((row) => ({
 			row,
-			attempts: (placed.byRound.get(row.uuid) ?? []).toSorted(byPosition),
+			attempts: (placed.byRound.get(row.uuid) ?? []).toSorted(byOrdinal),
 		})),
 		cycles: cycles.toSorted(byIndex).map((row) => ({
 			row,
-			attempts: (placed.byCycle.get(row.uuid) ?? []).toSorted(byPosition),
+			attempts: (placed.byCycle.get(row.uuid) ?? []).toSorted(byOrdinal),
 		})),
 	};
 }
@@ -68,7 +68,7 @@ function placeAttempts(attempts: readonly AttemptRow[]): PlacedAttempts {
 	const byCycle = new Map<string, AttemptRow[]>();
 
 	for (const row of attempts) {
-		if (undefined === row.position) {
+		if (undefined === row.ordinal) {
 			continue;
 		}
 
@@ -96,6 +96,6 @@ function byIndex(left: { index: number }, right: { index: number }): number {
 	return left.index - right.index;
 }
 
-function byPosition(left: { position?: number }, right: { position?: number }): number {
-	return (left.position ?? 0) - (right.position ?? 0);
+function byOrdinal(left: { ordinal?: number }, right: { ordinal?: number }): number {
+	return (left.ordinal ?? 0) - (right.ordinal ?? 0);
 }

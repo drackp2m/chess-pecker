@@ -41,21 +41,21 @@ export type PuzzleEvent = string | number;
 export const puzzleEventSchema = z.union([z.string(), z.number()]);
 
 /** A visit to free play: where the main line stood, and what was played inside. */
-export interface FreePlayRun {
+export interface PuzzleExploration {
 	at: number;
 	events: PuzzleEvent[];
 }
 
-export const freePlayRunSchema = z.object({
+export const puzzleExplorationSchema = z.object({
 	at: z.number().int().nonnegative(),
 	events: z.array(puzzleEventSchema),
 });
 
-export type FreePlayRunParsed = z.infer<typeof freePlayRunSchema>;
+export type PuzzleExplorationParsed = z.infer<typeof puzzleExplorationSchema>;
 
 /**
  * How the attempt went, the same in calibration as in a cycle. `solved` is the grade, sealed
- * on the first try; `record` and `freePlayRuns` redraw the exercise exactly as it was solved.
+ * on the first try; `record` and `explorations` redraw the exercise exactly as it was solved.
  */
 export interface PuzzleAttemptRecord {
 	durationMs: number;
@@ -64,7 +64,7 @@ export interface PuzzleAttemptRecord {
 	hintUsed: boolean;
 	mistakeCount: number;
 	record: PuzzleEvent[];
-	freePlayRuns: FreePlayRun[];
+	explorations: PuzzleExploration[];
 }
 
 export const puzzleAttemptRecordSchema = z.object({
@@ -74,7 +74,7 @@ export const puzzleAttemptRecordSchema = z.object({
 	hintUsed: z.boolean(),
 	mistakeCount: z.number().int().nonnegative(),
 	record: z.array(puzzleEventSchema),
-	freePlayRuns: z.array(freePlayRunSchema),
+	explorations: z.array(puzzleExplorationSchema),
 });
 
 export type PuzzleAttemptRecordParsed = z.infer<typeof puzzleAttemptRecordSchema>;
@@ -163,7 +163,7 @@ export interface TrainingAttempt extends PuzzleAttemptRecord {
 	readonly roundUuid?: string;
 	readonly cycleUuid?: string;
 	/** Its place in what the round dealt or in the cycle's order, from 0. */
-	readonly position: number;
+	readonly ordinal: number;
 	/** When the exercise was opened and closed, both on the client clock. */
 	readonly createdAt: string;
 	readonly updatedAt: string;

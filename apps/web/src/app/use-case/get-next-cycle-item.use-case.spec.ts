@@ -55,7 +55,7 @@ describe('GetNextCycleItemUseCase', () => {
 
 		await expect(useCase.execute(TRAINING)).resolves.toMatchObject({
 			cycle: { uuid: RUNNING.uuid },
-			position: 1,
+			ordinal: 1,
 			puzzle: { lichessId: 'L0' },
 		});
 	});
@@ -64,7 +64,7 @@ describe('GetNextCycleItemUseCase', () => {
 		const useCase = await configure({ attempts: played(RUNNING, [0, 2]) });
 
 		await expect(useCase.execute(TRAINING)).resolves.toMatchObject({
-			position: 1,
+			ordinal: 1,
 			puzzle: { lichessId: 'L0' },
 		});
 	});

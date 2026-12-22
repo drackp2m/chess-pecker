@@ -30,7 +30,7 @@ function slot(uuid: string): TrainingRunSlot {
 	return {
 		puzzle: puzzleRow(uuid, `id-${uuid}`),
 		cycleUuid: 'cycle-1',
-		position: 0,
+		ordinal: 0,
 	};
 }
 

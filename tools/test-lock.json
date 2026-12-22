@@ -5,8 +5,8 @@
 		"apps/web/src/app/component/chess-board/board-choreography.spec.ts": "654006e725b86baea3a9b62f55d67020888fdc295b44630c0bf74ba663b90ca1",
 		"apps/web/src/app/component/chess-board/board-playback.spec.ts": "2e86a14a8ffaa3dc88d66057966c8fbc57b46cf6e90576e384d4392f5aed59e9",
 		"apps/web/src/app/component/chess-piece/chess-piece.component.spec.ts": "4646e6375bc96fb00d5126a20428bf42852aae70d1cbdb95cd3561804e782457",
-		"apps/web/src/app/page/puzzle/store/puzzle/free-play.spec.ts": "02fefce47d069614b3748f02e779dede0f1b2eb230316fa25c0a34ae3b30fef9",
-		"apps/web/src/app/page/puzzle/store/puzzle/main-line.spec.ts": "655f7e7becb90324456ee1e49026f5a0b90c2126e126352e9fe4ddfa70c3e298",
+		"apps/web/src/app/page/puzzle/store/puzzle/free-play.spec.ts": "36e75a24fbd218679769ada05da80ae8d5021fcbbc6c47e316de1f85736cc08d",
+		"apps/web/src/app/page/puzzle/store/puzzle/main-line.spec.ts": "7350def42527236fad853aa1be8f87821e0af2922d53dc73796e50b6f1d0e867",
 		"apps/web/src/app/util/chess/board-transition.spec.ts": "4c10a0fa81a83a4e293720f8df241dd9250089f59466daf05d39876174ec4e38"
 	}
 }

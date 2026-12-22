@@ -161,7 +161,7 @@ describe('OrphanRepairUseCase', () => {
 			expect(await orphanRepair.execute()).toBe(1);
 			await expect(repository.find('attempt', 'attempt-2')).resolves.toMatchObject({
 				cycleUuid: server(CYCLE),
-				position: 0,
+				ordinal: 0,
 				pendingSince: UPDATED,
 			});
 		});

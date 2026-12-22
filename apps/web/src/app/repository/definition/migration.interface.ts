@@ -3,7 +3,7 @@ import { IDBPDatabase, IDBPTransaction, StoreNames } from 'idb';
 export type MigrationKind = 'data' | 'schema';
 
 export interface MigrationReport {
-	readonly droppedFreePlayRuns: number;
+	readonly droppedExplorations: number;
 }
 
 export interface Migration<T> {

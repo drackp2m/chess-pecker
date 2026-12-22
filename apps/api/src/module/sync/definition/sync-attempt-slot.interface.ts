@@ -3,12 +3,12 @@ import { TrainingCycle } from '../../training/training-cycle.entity';
 
 export interface SyncRoundSlot {
 	readonly round: TrainingCalibrationRound;
-	readonly position: number;
+	readonly ordinal: number;
 }
 
 export interface SyncCycleSlot {
 	readonly cycle: TrainingCycle;
-	readonly position: number;
+	readonly ordinal: number;
 }
 
 export type SyncAttemptSlot = SyncRoundSlot | SyncCycleSlot;

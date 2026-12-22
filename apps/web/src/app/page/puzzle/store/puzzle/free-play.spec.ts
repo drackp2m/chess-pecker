@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ChessGameRecord } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FreePlayRun, PuzzleEvent } from '@app/definition/puzzle.type';
+import { PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { HINT } from '@app/page/puzzle/store/puzzle/record';
 import {
@@ -66,8 +66,8 @@ function seen(plies: number, ...strayed: string[]): string[] {
 	return [...SOLUTION.slice(0, plies), ...strayed];
 }
 
-/** The freePlayRuns opened so far, each one given the events it holds at this beat. */
-function runs(...opened: readonly (readonly PuzzleEvent[])[]): readonly FreePlayRun[] {
+/** The explorations opened so far, each one given the events it holds at this beat. */
+function runs(...opened: readonly (readonly PuzzleEvent[])[]): readonly PuzzleExploration[] {
 	return opened.map((events, index) => ({ at: ANCHORS[index] ?? 0, events }));
 }
 
@@ -77,20 +77,20 @@ function runs(...opened: readonly (readonly PuzzleEvent[])[]): readonly FreePlay
  */
 interface SessionReading extends BoardReading {
 	readonly exploring: boolean;
-	readonly freePlayRuns: readonly FreePlayRun[];
+	readonly explorations: readonly PuzzleExploration[];
 }
 
 function describeSession(store: PuzzleStore): SessionReading {
 	return {
 		...describeBoard(store),
 		exploring: store.isFreePlay(),
-		freePlayRuns: store.freePlayRuns(),
+		explorations: store.explorations(),
 	};
 }
 
 /**
  * One press of one control, and everything the board reads afterwards. `record` is what an
- * free-play run may never touch, and `freePlayRuns` the only place its own moves are kept.
+ * free-play run may never touch, and `explorations` the only place its own moves are kept.
  */
 interface Beat {
 	readonly press: string;
@@ -121,7 +121,7 @@ const APPROACH: readonly Beat[] = [
 			...OPEN,
 			record: OPENING,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -140,7 +140,7 @@ const APPROACH: readonly Beat[] = [
 			...OPEN,
 			record: OPENING,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -161,7 +161,7 @@ const APPROACH: readonly Beat[] = [
 			...OPEN,
 			record: OPENING,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -182,7 +182,7 @@ const APPROACH: readonly Beat[] = [
 			// push every index after it along by one, anchors included.
 			record: ASKED,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -202,7 +202,7 @@ const APPROACH: readonly Beat[] = [
 			// already exists, so the record runs a ply ahead for as long as the beat lasts.
 			record: THREE_PLY,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 2,
 			move: 'b2b1',
 			canPlay: false,
@@ -220,7 +220,7 @@ const APPROACH: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: false,
-			freePlayRuns: runs(),
+			explorations: runs(),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -246,7 +246,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			record: THREE_PLY,
 			exploring: true,
 			// The line is inherited whole; the actions that built it are not.
-			freePlayRuns: runs([]),
+			explorations: runs([]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -264,7 +264,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0]),
+			explorations: runs([0]),
 			cursor: 0,
 			move: undefined,
 			canPlay: false,
@@ -284,7 +284,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			exploring: true,
 			// Shown, not played: the line was already holding it, so there is nothing to
 			// write down but the restart itself.
-			freePlayRuns: runs([0]),
+			explorations: runs([0]),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -302,7 +302,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1]),
+			explorations: runs([0, -1]),
 			cursor: 0,
 			move: undefined,
 			canPlay: true,
@@ -320,7 +320,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 1]),
+			explorations: runs([0, -1, 1]),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -338,7 +338,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 2]),
+			explorations: runs([0, -1, 2]),
 			cursor: 2,
 			move: 'b2b1',
 			canPlay: true,
@@ -356,7 +356,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 3]),
+			explorations: runs([0, -1, 3]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -374,7 +374,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 3, 'h5g3']),
+			explorations: runs([0, -1, 3, 'h5g3']),
 			cursor: 4,
 			move: 'h5g3',
 			canPlay: true,
@@ -392,7 +392,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 3, 'h5g3', 'h2g3']),
+			explorations: runs([0, -1, 3, 'h5g3', 'h2g3']),
 			cursor: 5,
 			move: 'h2g3',
 			canPlay: true,
@@ -410,7 +410,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 3, 'h5g3', 'h2g3', -1]),
+			explorations: runs([0, -1, 3, 'h5g3', 'h2g3', -1]),
 			cursor: 4,
 			move: 'h5g3',
 			canPlay: true,
@@ -428,7 +428,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs([0, -1, 3, 'h5g3', 'h2g3', -2]),
+			explorations: runs([0, -1, 3, 'h5g3', 'h2g3', -2]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -446,7 +446,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: true,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: true,
@@ -464,7 +464,7 @@ const FIRST_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: THREE_PLY,
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -487,7 +487,7 @@ const CONTINUED: readonly Beat[] = [
 			// A ply ahead again, for as long as the answer takes to arrive.
 			record: PLAYED,
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: false,
@@ -505,7 +505,7 @@ const CONTINUED: readonly Beat[] = [
 			...OPEN,
 			record: PLAYED,
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -523,7 +523,7 @@ const CONTINUED: readonly Beat[] = [
 			...OPEN,
 			record: [...PLAYED, -1],
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: false,
@@ -541,7 +541,7 @@ const CONTINUED: readonly Beat[] = [
 			...OPEN,
 			record: [...PLAYED, -2],
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: false,
@@ -559,7 +559,7 @@ const CONTINUED: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: false,
-			freePlayRuns: runs(FIRST),
+			explorations: runs(FIRST),
 			cursor: 2,
 			move: 'b2b1',
 			canPlay: false,
@@ -586,7 +586,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			exploring: true,
 			// Anchored to everything the main line has written by now — the looking back
 			// included — and not to the ply the cursor is standing on.
-			freePlayRuns: runs(FIRST, []),
+			explorations: runs(FIRST, []),
 			cursor: 2,
 			// The main line refuses a move here; the sandbox does not.
 			canPlay: true,
@@ -605,7 +605,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [1]),
+			explorations: runs(FIRST, [1]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -623,7 +623,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [2]),
+			explorations: runs(FIRST, [2]),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: true,
@@ -641,7 +641,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3]),
+			explorations: runs(FIRST, [3]),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -659,7 +659,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0]),
+			explorations: runs(FIRST, [3, 0]),
 			cursor: 0,
 			move: undefined,
 			canPlay: false,
@@ -677,7 +677,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0]),
+			explorations: runs(FIRST, [3, 0]),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -695,7 +695,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0, 1]),
+			explorations: runs(FIRST, [3, 0, 1]),
 			cursor: 2,
 			move: 'b2b1',
 			canPlay: true,
@@ -713,7 +713,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0, 2]),
+			explorations: runs(FIRST, [3, 0, 2]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -731,7 +731,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0, 3]),
+			explorations: runs(FIRST, [3, 0, 3]),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: true,
@@ -751,7 +751,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			exploring: true,
 			// Four presses, not three: the restart handed back everything the exercise
 			// had reached, and not the two plies the cursor was resting behind.
-			freePlayRuns: runs(FIRST, [3, 0, 4]),
+			explorations: runs(FIRST, [3, 0, 4]),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -769,7 +769,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, [3, 0, 4, 'd1d5']),
+			explorations: runs(FIRST, [3, 0, 4, 'd1d5']),
 			cursor: 6,
 			move: 'd1d5',
 			canPlay: true,
@@ -787,7 +787,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 7,
 			move: 'c5d5',
 			canPlay: true,
@@ -805,7 +805,7 @@ const SECOND_FREE_PLAY: readonly Beat[] = [
 			...OPEN,
 			record: LOOKED_BACK,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			// Everything the sandbox did is undone at a stroke, cursor included: the main
 			// line is exactly three plies back, where it was left.
 			cursor: 2,
@@ -829,7 +829,7 @@ const MISS: readonly Beat[] = [
 			...OPEN,
 			record: [...LOOKED_BACK, 1],
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: false,
@@ -847,7 +847,7 @@ const MISS: readonly Beat[] = [
 			...OPEN,
 			record: [...LOOKED_BACK, 2],
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: false,
@@ -865,7 +865,7 @@ const MISS: readonly Beat[] = [
 			...OPEN,
 			record: REJOINED,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -883,7 +883,7 @@ const MISS: readonly Beat[] = [
 			...MISSED,
 			record: MISTAKEN,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 6,
 			move: 'd1d3',
 			canPlay: false,
@@ -901,7 +901,7 @@ const MISS: readonly Beat[] = [
 			...MISSED,
 			record: TAKEN_BACK,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -919,7 +919,7 @@ const MISS: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND),
+			explorations: runs(FIRST, SECOND),
 			cursor: 6,
 			move: 'd1d3',
 			canPlay: false,
@@ -944,7 +944,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, []),
+			explorations: runs(FIRST, SECOND, []),
 			cursor: 6,
 			move: 'd1d3',
 			canPlay: true,
@@ -964,7 +964,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1]),
+			explorations: runs(FIRST, SECOND, [-1]),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -982,7 +982,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1']),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1']),
 			cursor: 6,
 			move: 'd1f1',
 			canPlay: true,
@@ -1000,7 +1000,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1', 0]),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1', 0]),
 			cursor: 0,
 			move: undefined,
 			canPlay: false,
@@ -1018,7 +1018,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1', 0]),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1', 0]),
 			cursor: 1,
 			move: 'f1f8',
 			canPlay: true,
@@ -1036,7 +1036,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1', 0, 1]),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1', 0, 1]),
 			cursor: 2,
 			move: 'b2b1',
 			canPlay: true,
@@ -1054,7 +1054,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1', 0, 2]),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1', 0, 2]),
 			cursor: 3,
 			move: 'b3d1',
 			canPlay: true,
@@ -1072,7 +1072,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: true,
-			freePlayRuns: runs(FIRST, SECOND, [-1, 'd1f1', 0, 3]),
+			explorations: runs(FIRST, SECOND, [-1, 'd1f1', 0, 3]),
 			cursor: 4,
 			move: 'b1d1',
 			canPlay: true,
@@ -1092,7 +1092,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			exploring: true,
 			// Rxf1# was the sandbox's and went with it; Rd3 was never the exercise's, so
 			// five plies is everything there is left to walk.
-			freePlayRuns: runs(FIRST, SECOND, THIRD),
+			explorations: runs(FIRST, SECOND, THIRD),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -1110,7 +1110,7 @@ const THIRD_FREE_PLAY: readonly Beat[] = [
 			...MISSED,
 			record: REVIEWED,
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND, THIRD),
+			explorations: runs(FIRST, SECOND, THIRD),
 			cursor: 6,
 			move: 'd1d3',
 			canPlay: false,
@@ -1133,7 +1133,7 @@ const CLOSE: readonly Beat[] = [
 			...MISSED,
 			record: [...REVIEWED, -1],
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND, THIRD),
+			explorations: runs(FIRST, SECOND, THIRD),
 			cursor: 5,
 			move: 'f8f1',
 			canPlay: true,
@@ -1151,7 +1151,7 @@ const CLOSE: readonly Beat[] = [
 			...MISSED,
 			record: [...REVIEWED, -1, 'd1f1'],
 			exploring: false,
-			freePlayRuns: runs(FIRST, SECOND, THIRD),
+			explorations: runs(FIRST, SECOND, THIRD),
 			cursor: 6,
 			move: 'd1f1',
 			canPlay: false,
@@ -1185,7 +1185,7 @@ function beatAt(press: string): number {
 
 /** The board a free-play run describes: the main line up to its anchor, then its events. */
 function replayFreePlayRun(store: PuzzleStore, index: number) {
-	const run = store.freePlayRuns()[index] ?? { at: 0, events: [] };
+	const run = store.explorations()[index] ?? { at: 0, events: [] };
 
 	const opened = ChessGameRecord.cut(store.record(), run.at);
 
@@ -1233,7 +1233,7 @@ describe('free play', () => {
 
 			store.toggleFreePlay();
 
-			expect(store.freePlayRuns()).toEqual([{ at: ChessGameRecord.units(record), events: [] }]);
+			expect(store.explorations()).toEqual([{ at: ChessGameRecord.units(record), events: [] }]);
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
 		});
@@ -1262,7 +1262,7 @@ describe('free play', () => {
 
 			expect(store.cursor()).toBe(1);
 			expect(sanHistory(store)).toEqual(['a3']);
-			expect(store.freePlayRuns()).toEqual([{ at: 10, events: ['a2a3'] }]);
+			expect(store.explorations()).toEqual([{ at: 10, events: ['a2a3'] }]);
 		});
 	});
 
@@ -1311,7 +1311,7 @@ describe('free play', () => {
 
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
-			expect(store.freePlayRuns().at(-1)).toEqual({
+			expect(store.explorations().at(-1)).toEqual({
 				at: ChessGameRecord.units(record),
 				events: [0, 'b2c2'],
 			});
@@ -1363,7 +1363,7 @@ describe('free play', () => {
 			// There is no mistake in here to take back, so the sandbox is left alone —
 			// a rewind of the main line has no business moving it, or writing into it.
 			expect(store.cursor()).toBe(2);
-			expect(store.freePlayRuns()).toEqual([{ at: 2, events: [] }]);
+			expect(store.explorations()).toEqual([{ at: 2, events: [] }]);
 
 			store.toggleFreePlay();
 
@@ -1382,7 +1382,7 @@ describe('free play', () => {
 			store.useHint();
 
 			expect(store.hintUsed()).toBe(false);
-			expect(store.freePlayRuns()).toEqual([{ at: 1, events: [] }]);
+			expect(store.explorations()).toEqual([{ at: 1, events: [] }]);
 
 			vi.advanceTimersByTime(HINT_TOTAL);
 			store.useHint();
@@ -1391,7 +1391,7 @@ describe('free play', () => {
 			// Where it was written is the whole answer to where it was asked for.
 			expect(store.hintUsed()).toBe(true);
 			expect(store.record()).toEqual(OPENING);
-			expect(store.freePlayRuns()).toEqual([{ at: 1, events: [HINT] }]);
+			expect(store.explorations()).toEqual([{ at: 1, events: [HINT] }]);
 		});
 
 		/**
@@ -1416,7 +1416,7 @@ describe('free play', () => {
 
 			expect(store.hintUsed()).toBe(true);
 			expect(store.record()).toEqual(OPENING);
-			expect(store.freePlayRuns()).toEqual([{ at: 1, events: [HINT] }]);
+			expect(store.explorations()).toEqual([{ at: 1, events: [HINT] }]);
 		});
 	});
 
@@ -1440,6 +1440,6 @@ describe('free play', () => {
 		walkTo(store, WALK.length - 1);
 
 		expect(store.record()).toEqual([...REVIEWED, -1, 'd1f1']);
-		expect(store.freePlayRuns()).toEqual(runs(FIRST, SECOND, THIRD));
+		expect(store.explorations()).toEqual(runs(FIRST, SECOND, THIRD));
 	});
 });

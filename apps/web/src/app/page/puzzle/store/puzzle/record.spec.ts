@@ -64,21 +64,21 @@ describe('append', () => {
 	it('opens a free-play run anchored to how far the main line had walked, ply by ply', () => {
 		const entered = append(state({ record: ['f1f8', 'b2b1', -2] }), { kind: 'entry' });
 
-		expect(entered.freePlayRuns).toEqual([{ at: 4, events: [] }]);
+		expect(entered.explorations).toEqual([{ at: 4, events: [] }]);
 		expect(entered.record).toEqual(['f1f8', 'b2b1', -2]);
 	});
 
 	it('writes into the open free-play run while free play is on', () => {
 		const before = state({
 			record: ['f1f8'],
-			freePlayRuns: [{ at: 1, events: [] }],
+			explorations: [{ at: 1, events: [] }],
 			freePlayIndex: 0,
 		});
 
 		const written = append(before, { kind: 'move', move: move('f1f8') });
 
 		expect(written.record).toEqual(['f1f8']);
-		expect(written.freePlayRuns).toEqual([{ at: 1, events: ['f1f8'] }]);
+		expect(written.explorations).toEqual([{ at: 1, events: ['f1f8'] }]);
 	});
 
 	it.each<PuzzleClosure>(['found', 'revealed'])(
@@ -88,7 +88,7 @@ describe('append', () => {
 
 			expect(append(before, { kind: 'move', move: move('b3d1') }).record).toEqual(['f1f8']);
 			expect(append(before, { kind: 'hint' }).record).toEqual(['f1f8']);
-			expect(append(before, { kind: 'entry' }).freePlayRuns).toEqual([]);
+			expect(append(before, { kind: 'entry' }).explorations).toEqual([]);
 		},
 	);
 });

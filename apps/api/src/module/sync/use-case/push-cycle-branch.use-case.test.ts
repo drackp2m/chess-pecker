@@ -112,11 +112,11 @@ describe('PushCycleBranchUseCase', () => {
 
 	const play = (node: CycleNode, ...positions: number[]): CycleNode => ({
 		...node,
-		attempts: positions.map((position) =>
+		attempts: positions.map((ordinal) =>
 			attemptNode(
-				attemptRefs[position] ?? uuid(),
-				(node.order ?? SET)[position] ?? SET_PUZZLE,
-				position,
+				attemptRefs[ordinal] ?? uuid(),
+				(node.order ?? SET)[ordinal] ?? SET_PUZZLE,
+				ordinal,
 			),
 		),
 	});
@@ -290,7 +290,7 @@ describe('PushCycleBranchUseCase', () => {
 			updatedAt: BORN,
 		});
 		expect(attempt.cycle?.uuid).toStrictEqual(cycle.uuid);
-		expect(attempt.position).toStrictEqual(0);
+		expect(attempt.ordinal).toStrictEqual(0);
 	});
 
 	it('closes a new cycle that comes up whole', async () => {

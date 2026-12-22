@@ -192,13 +192,13 @@ async function hasSlot(transaction: DiscardTransaction, draft: AttemptDraftRow):
 	if (undefined !== draft.cycleUuid) {
 		const cycle = await transaction.table('cycle').find(draft.cycleUuid);
 
-		return undefined !== cycle && (draft.position ?? 0) < cycle.order.length;
+		return undefined !== cycle && (draft.ordinal ?? 0) < cycle.order.length;
 	}
 
 	if (undefined !== draft.roundUuid) {
 		const round = await transaction.table('calibrationRound').find(draft.roundUuid);
 
-		return undefined !== round && (draft.position ?? 0) < round.dealt.length;
+		return undefined !== round && (draft.ordinal ?? 0) < round.dealt.length;
 	}
 
 	return true;

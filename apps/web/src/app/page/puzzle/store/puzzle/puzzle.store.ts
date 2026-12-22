@@ -407,7 +407,7 @@ export class PuzzleStore
 	private recordState(): RecordState {
 		return {
 			record: this.record(),
-			freePlayRuns: this.freePlayRuns(),
+			explorations: this.explorations(),
 			freePlayIndex: this.freePlayIndex(),
 			freePlayScratch: this.freePlayScratch(),
 			closure: this.closure(),
@@ -420,11 +420,11 @@ export class PuzzleStore
 	 * exercise records none of it: its sandbox is the scratch the entry opened instead.
 	 */
 	private enterFreePlay(): void {
-		const opened = this.freePlayRuns().length;
+		const opened = this.explorations().length;
 
 		this.append({ kind: 'entry' });
 
-		const isRecorded = opened < this.freePlayRuns().length;
+		const isRecorded = opened < this.explorations().length;
 
 		if (!isRecorded && undefined === this.freePlayScratch()) {
 			return;

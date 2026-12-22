@@ -21,7 +21,7 @@ export function listUnplayedDealt(
 	round: CalibrationRoundRow,
 	attempts: readonly AttemptRow[],
 ): readonly string[] {
-	const played = new Set(attempts.map((attempt) => attempt.position));
+	const played = new Set(attempts.map((attempt) => attempt.ordinal));
 
-	return round.dealt.filter((_lichessId, position) => !played.has(position));
+	return round.dealt.filter((_lichessId, ordinal) => !played.has(ordinal));
 }

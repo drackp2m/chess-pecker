@@ -9,7 +9,7 @@ export interface AttemptIdentity {
 	readonly lichessId: string;
 	readonly roundUuid?: string;
 	readonly cycleUuid?: string;
-	readonly position?: number;
+	readonly ordinal?: number;
 }
 
 export interface AttemptDraft {

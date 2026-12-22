@@ -12,8 +12,8 @@ export abstract class AttemptDraftMapper {
 	static toSlotId(identity: AttemptIdentity): string {
 		const parent = identity.cycleUuid ?? identity.roundUuid;
 
-		if (undefined !== parent && undefined !== identity.position) {
-			return `${parent}/${identity.position.toString()}`;
+		if (undefined !== parent && undefined !== identity.ordinal) {
+			return `${parent}/${identity.ordinal.toString()}`;
 		}
 
 		return `${identity.trainingUuid}/${identity.roundUuid ?? ''}/${identity.puzzleUuid}`;
@@ -31,7 +31,7 @@ export abstract class AttemptDraftMapper {
 			lichessId: identity.lichessId,
 			durationMs: progress.durationMs,
 			record: progress.record,
-			freePlayRuns: progress.freePlayRuns,
+			explorations: progress.explorations,
 			hintUsed: progress.hintUsed,
 			mistakeCount: progress.mistakeCount,
 			createdAt: draft.createdAt,
@@ -52,7 +52,7 @@ export abstract class AttemptDraftMapper {
 			lichessId: identity.lichessId,
 			durationMs: outcome.durationMs,
 			record: outcome.record,
-			freePlayRuns: outcome.freePlayRuns,
+			explorations: outcome.explorations,
 			solved: outcome.solved,
 			closure: outcome.closure,
 			hintUsed: outcome.hintUsed,
@@ -65,13 +65,13 @@ export abstract class AttemptDraftMapper {
 
 	private static toPlacement(
 		draft: AttemptDraft,
-	): Pick<AttemptRow, 'roundUuid' | 'cycleUuid' | 'position'> {
-		const { roundUuid, cycleUuid, position } = draft.identity;
+	): Pick<AttemptRow, 'roundUuid' | 'cycleUuid' | 'ordinal'> {
+		const { roundUuid, cycleUuid, ordinal } = draft.identity;
 
 		return {
 			...(undefined === roundUuid ? {} : { roundUuid }),
 			...(undefined === cycleUuid ? {} : { cycleUuid }),
-			...(undefined === position ? {} : { position }),
+			...(undefined === ordinal ? {} : { ordinal }),
 		};
 	}
 }

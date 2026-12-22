@@ -1476,8 +1476,8 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "free_play_runs": {
-          "name": "free_play_runs",
+        "explorations": {
+          "name": "explorations",
           "type": "jsonb",
           "unsigned": false,
           "autoincrement": false,
@@ -1547,8 +1547,8 @@
           "enumItems": [],
           "mappedType": "integer"
         },
-        "position": {
-          "name": "position",
+        "ordinal": {
+          "name": "ordinal",
           "type": "int",
           "unsigned": false,
           "autoincrement": false,
@@ -1688,11 +1688,11 @@
         {
           "columnNames": [
             "calibration_round_uuid",
-            "position"
+            "ordinal"
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "puzzle_attempt_calibration_round_uuid_position_unique",
+          "keyName": "puzzle_attempt_calibration_round_uuid_ordinal_unique",
           "primary": false,
           "unique": true
         },
@@ -1709,11 +1709,11 @@
         {
           "columnNames": [
             "cycle_uuid",
-            "position"
+            "ordinal"
           ],
           "composite": true,
           "constraint": true,
-          "keyName": "puzzle_attempt_cycle_uuid_position_unique",
+          "keyName": "puzzle_attempt_cycle_uuid_ordinal_unique",
           "primary": false,
           "unique": true
         },

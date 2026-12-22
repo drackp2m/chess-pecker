@@ -179,7 +179,7 @@ describe('PushTrainingTreeUseCase', () => {
 			expect(round.dealt).toStrictEqual([CALIBRATION_PUZZLE]);
 			expect(played.kind).toStrictEqual(PuzzleAttemptKind.Calibration);
 			expect(played.calibrationRound?.uuid).toStrictEqual(round.uuid);
-			expect(played.position).toStrictEqual(0);
+			expect(played.ordinal).toStrictEqual(0);
 			expect(training.set ?? undefined).toBeUndefined();
 			await expect(countTree()).resolves.toMatchObject({ round: 1, cycle: 0, attempt: 1 });
 		});
@@ -215,8 +215,8 @@ describe('PushTrainingTreeUseCase', () => {
 							rating: 1200,
 							outcome: CalibrationRoundOutcome.Pending,
 							dealt: lichessIds,
-							attempts: playedRefs.map((clientRef, position) =>
-								attemptNode(clientRef, lichessIds[position] ?? CALIBRATION_PUZZLE, position),
+							attempts: playedRefs.map((clientRef, ordinal) =>
+								attemptNode(clientRef, lichessIds[ordinal] ?? CALIBRATION_PUZZLE, ordinal),
 							),
 						},
 					],
@@ -354,7 +354,7 @@ describe('PushTrainingTreeUseCase', () => {
 			expect(result.rejected).toStrictEqual([]);
 			expect(cycle.status).toStrictEqual(TrainingCycleStatus.Running);
 			expect(cycle.order).toStrictEqual([SPARE_PUZZLE, SET_PUZZLE]);
-			expect(played.position).toStrictEqual(0);
+			expect(played.ordinal).toStrictEqual(0);
 			await expect(em.count(PuzzleAttempt, { cycle })).resolves.toStrictEqual(1);
 		});
 	});

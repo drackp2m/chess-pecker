@@ -1,4 +1,4 @@
-import type { FreePlayRun, PuzzleEvent } from '@chesspecker/api-definitions';
+import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
 
 import {
 	MigrationOrm,
@@ -36,16 +36,16 @@ const RECEIVED = '2026-12-02T18:00:05.000Z';
 interface SeededAttempt {
 	readonly uuid: string;
 	readonly record: PuzzleEvent[];
-	readonly runs: FreePlayRun[];
+	readonly runs: PuzzleExploration[];
 }
 
 interface StoredAttempt {
-	runs: FreePlayRun[];
+	runs: PuzzleExploration[];
 	updated: Date | string;
 	received: Date | string;
 }
 
-function run(at: number, events: PuzzleEvent[]): FreePlayRun {
+function run(at: number, events: PuzzleEvent[]): PuzzleExploration {
 	return { at, events };
 }
 
@@ -120,7 +120,7 @@ describe(`${MIGRATION}, which anchors the free-play runs ply by ply`, () => {
 		return row;
 	};
 
-	const runsOf = async (uuid: string): Promise<FreePlayRun[] | undefined> =>
+	const runsOf = async (uuid: string): Promise<PuzzleExploration[] | undefined> =>
 		(await stored(uuid))?.runs;
 
 	beforeAll(async () => {

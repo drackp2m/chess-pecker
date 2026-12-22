@@ -1,4 +1,4 @@
-import type { FreePlayRun, PuzzleEvent } from '@chesspecker/api-definitions';
+import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
 
 import { Puzzle } from '../../puzzle/puzzle.entity';
 
@@ -18,14 +18,14 @@ export interface TrainingAttempt {
 	puzzle: Puzzle;
 	roundUuid?: string;
 	cycleUuid?: string;
-	position: number;
+	ordinal: number;
 	durationMs: number;
 	solved: boolean;
 	closure: PuzzleAttemptClosure;
 	hintUsed: boolean;
 	mistakeCount: number;
 	record: PuzzleEvent[];
-	freePlayRuns: FreePlayRun[];
+	explorations: PuzzleExploration[];
 	createdAt: string;
 	updatedAt: string;
 }

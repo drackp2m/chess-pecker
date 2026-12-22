@@ -15,12 +15,12 @@ import { GetCalibrationRoundPuzzlesUseCase } from '@app/use-case/get-calibration
 
 const ROUND = round(1, { dealt: trainingSet(3) });
 
-function playedInRound(position: number) {
-	return attempt(`attempt-${position.toString()}`, {
+function playedInRound(ordinal: number) {
+	return attempt(`attempt-${ordinal.toString()}`, {
 		kind: 'calibration',
 		roundUuid: ROUND.uuid,
-		position,
-		lichessId: ROUND.dealt[position] ?? '',
+		ordinal,
+		lichessId: ROUND.dealt[ordinal] ?? '',
 	});
 }
 

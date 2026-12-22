@@ -74,11 +74,11 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 	}
 
 	async listCycleAttempts(cycleUuid: string): Promise<readonly AttemptRow[]> {
-		return this.listBy('attempt', 'cycleUuid-position', cycleRange(cycleUuid));
+		return this.listBy('attempt', 'cycleUuid-ordinal', cycleRange(cycleUuid));
 	}
 
 	async listRoundAttempts(round: CalibrationRoundRow): Promise<readonly AttemptRow[]> {
-		return this.listBy('attempt', 'roundUuid-position', roundRange(round.uuid));
+		return this.listBy('attempt', 'roundUuid-ordinal', roundRange(round.uuid));
 	}
 
 	findDraft(identity: AttemptIdentity): Promise<AttemptDraftRow | undefined> {
@@ -105,17 +105,17 @@ export class PuzzleAttemptRepository extends GenericRepository<AppSchema> {
 				const current = await currentIdentity(transaction, identity);
 				const attempts = transaction.table('attempt');
 
-				if (undefined === current.position) {
+				if (undefined === current.ordinal) {
 					return undefined;
 				}
 
 				if (undefined !== current.cycleUuid) {
-					return attempts.findBy('cycleUuid-position', [current.cycleUuid, current.position]);
+					return attempts.findBy('cycleUuid-ordinal', [current.cycleUuid, current.ordinal]);
 				}
 
 				return undefined === current.roundUuid
 					? undefined
-					: attempts.findBy('roundUuid-position', [current.roundUuid, current.position]);
+					: attempts.findBy('roundUuid-ordinal', [current.roundUuid, current.ordinal]);
 			},
 		);
 	}

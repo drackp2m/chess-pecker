@@ -6,6 +6,7 @@ import { AttemptCursorSchema } from '@app/repository/definition/attempt-cursor-s
 import {
 	AttemptDraftSchema,
 	AttemptDraftSchemaV26,
+	AttemptDraftSchemaV33,
 } from '@app/repository/definition/attempt-draft-schema.interface';
 import {
 	AttemptSchema,
@@ -13,6 +14,7 @@ import {
 	AttemptSchemaV26,
 	AttemptSchemaV27,
 	AttemptSchemaV3,
+	AttemptSchemaV33,
 	AttemptSchemaV4,
 	AttemptSchemaV5,
 } from '@app/repository/definition/attempt-schema.interface';
@@ -54,11 +56,26 @@ export interface AppSchema
 		SyncCursorSchema,
 		TrainingSchema {}
 
+export interface AppSchemaV33
+	extends
+		AttemptCursorSchema,
+		AttemptDraftSchemaV33,
+		AttemptSchemaV33,
+		BookmarkSchema,
+		GameSchema,
+		PositionSchema,
+		PuzzleSchema,
+		PuzzleSetSchema,
+		SettingSchema,
+		ShareSchema,
+		SyncCursorSchema,
+		TrainingSchema {}
+
 export interface AppSchemaV31
 	extends
 		AttemptCursorSchema,
-		AttemptDraftSchema,
-		AttemptSchema,
+		AttemptDraftSchemaV33,
+		AttemptSchemaV33,
 		BookmarkSchema,
 		GameSchema,
 		PuzzleSchema,
@@ -71,8 +88,8 @@ export interface AppSchemaV31
 export interface AppSchemaV30
 	extends
 		AttemptCursorSchema,
-		AttemptDraftSchema,
-		AttemptSchema,
+		AttemptDraftSchemaV33,
+		AttemptSchemaV33,
 		BookmarkSchema,
 		GameSchemaV30,
 		PuzzleSchema,
@@ -85,8 +102,8 @@ export interface AppSchemaV30
 export interface AppSchemaV29
 	extends
 		AttemptCursorSchema,
-		AttemptDraftSchema,
-		AttemptSchema,
+		AttemptDraftSchemaV33,
+		AttemptSchemaV33,
 		BookmarkSchemaV29,
 		GameSchemaV30,
 		PuzzleSchema,
@@ -99,8 +116,8 @@ export interface AppSchemaV29
 export interface AppSchemaV28
 	extends
 		AttemptCursorSchema,
-		AttemptDraftSchema,
-		AttemptSchema,
+		AttemptDraftSchemaV33,
+		AttemptSchemaV33,
 		BookmarkSchemaV29,
 		MatchSchema,
 		PuzzleSchema,
@@ -113,7 +130,7 @@ export interface AppSchemaV28
 export interface AppSchemaV27
 	extends
 		AttemptCursorSchema,
-		AttemptDraftSchema,
+		AttemptDraftSchemaV33,
 		AttemptSchemaV27,
 		BookmarkSchemaV29,
 		MatchSchema,

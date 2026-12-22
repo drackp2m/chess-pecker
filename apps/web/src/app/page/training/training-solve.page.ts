@@ -212,9 +212,9 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	}
 
 	private cyclePosition(): number | null {
-		const position = this.run.current()?.position;
+		const ordinal = this.run.current()?.ordinal;
 
-		return null === position || undefined === position ? null : position + 1;
+		return null === ordinal || undefined === ordinal ? null : ordinal + 1;
 	}
 
 	private describeRound(

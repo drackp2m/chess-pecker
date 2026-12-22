@@ -92,13 +92,13 @@ async function roundAttemptSlots(
 	const attempts = await entityManager.find(
 		PuzzleAttempt,
 		{ calibrationRound: { $in: rounds } },
-		{ fields: ['calibrationRound', 'position'] },
+		{ fields: ['calibrationRound', 'ordinal'] },
 	);
 
 	return attempts.flatMap((row) => {
 		const round = row.calibrationRound?.uuid;
 
-		return undefined === round ? [] : [SyncSlot.roundAttempt(round, row.position)];
+		return undefined === round ? [] : [SyncSlot.roundAttempt(round, row.ordinal)];
 	});
 }
 
@@ -131,13 +131,13 @@ async function cycleAttemptSlots(
 	const attempts = await entityManager.find(
 		PuzzleAttempt,
 		{ cycle: { $in: cycles } },
-		{ fields: ['cycle', 'position'] },
+		{ fields: ['cycle', 'ordinal'] },
 	);
 
 	return attempts.flatMap((row) => {
 		const cycle = row.cycle?.uuid;
 
-		return undefined === cycle ? [] : [SyncSlot.cycleAttempt(cycle, row.position)];
+		return undefined === cycle ? [] : [SyncSlot.cycleAttempt(cycle, row.ordinal)];
 	});
 }
 

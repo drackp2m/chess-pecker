@@ -1,4 +1,4 @@
-import type { FreePlayRun, PuzzleEvent } from '@chesspecker/api-definitions';
+import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
 import { type ChessFreePlayRun, ChessFreePlayRecord, ChessGameRecord } from '@chesspecker/chess';
 import { Migration } from '@mikro-orm/migrations';
 
@@ -6,7 +6,7 @@ interface StoredRuns {
   uuid: string;
   fen: string;
   record: PuzzleEvent[];
-  free_play_runs: FreePlayRun[];
+  free_play_runs: PuzzleExploration[];
 }
 
 export class Migration20261221012018_anchor_free_play_runs_by_ply extends Migration {

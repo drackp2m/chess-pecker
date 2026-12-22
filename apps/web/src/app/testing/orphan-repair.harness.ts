@@ -80,12 +80,12 @@ export function pass(uuid: string, trainingUuid: string): TrainingCycleRow {
 	};
 }
 
-export function inCycle(cycleUuid: string): Pick<AttemptRow, 'cycleUuid' | 'position'> {
-	return { cycleUuid, position: 0 };
+export function inCycle(cycleUuid: string): Pick<AttemptRow, 'cycleUuid' | 'ordinal'> {
+	return { cycleUuid, ordinal: 0 };
 }
 
-export function inRound(roundUuid: string): Pick<AttemptRow, 'kind' | 'roundUuid' | 'position'> {
-	return { kind: 'calibration', roundUuid, position: 0 };
+export function inRound(roundUuid: string): Pick<AttemptRow, 'kind' | 'roundUuid' | 'ordinal'> {
+	return { kind: 'calibration', roundUuid, ordinal: 0 };
 }
 
 export function slotOf(cycleUuid: string): string {
@@ -101,7 +101,7 @@ export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRo
 		lichessId: 'L1',
 		durationMs: 4000,
 		record: ['d1d8'],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -122,7 +122,7 @@ export function draft(slotId: string, over: Partial<AttemptDraftRow> = {}): Atte
 		lichessId: 'L1',
 		durationMs: 1200,
 		record: ['d1d8'],
-		freePlayRuns: [],
+		explorations: [],
 		hintUsed: false,
 		mistakeCount: 0,
 		createdAt: CREATED,

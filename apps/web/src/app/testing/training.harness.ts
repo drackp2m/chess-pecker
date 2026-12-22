@@ -132,7 +132,7 @@ export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRo
 		lichessId: `lichess-${uuid}`,
 		durationMs: 10_000,
 		record: [],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -145,13 +145,13 @@ export function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRo
 
 export function played(
 	cycle: TrainingCycleRow,
-	positions: readonly number[] = cycle.order.map((_lichessId, position) => position),
+	positions: readonly number[] = cycle.order.map((_lichessId, ordinal) => ordinal),
 ): AttemptRow[] {
-	return positions.map((position) =>
-		attempt(`attempt-${cycle.uuid}-${position.toString()}`, {
+	return positions.map((ordinal) =>
+		attempt(`attempt-${cycle.uuid}-${ordinal.toString()}`, {
 			cycleUuid: cycle.uuid,
-			position,
-			lichessId: cycle.order[position] ?? `L${position.toString()}`,
+			ordinal,
+			lichessId: cycle.order[ordinal] ?? `L${ordinal.toString()}`,
 		}),
 	);
 }

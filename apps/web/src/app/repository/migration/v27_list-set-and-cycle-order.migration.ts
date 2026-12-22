@@ -2,10 +2,10 @@ import { IDBPObjectStore, IDBPTransaction, StoreNames } from 'idb';
 
 import { AppSchemaV26, AppSchemaV27 } from '@app/repository/definition/app-schema.interface';
 import {
-	AttemptDraftRow,
 	AttemptDraftRowV26,
+	AttemptDraftRowV33,
 } from '@app/repository/definition/attempt-draft-schema.interface';
-import { AttemptRow, AttemptRowV26 } from '@app/repository/definition/attempt-schema.interface';
+import { AttemptRowV26, AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 import { Migration } from '@app/repository/definition/migration.interface';
 import {
@@ -129,7 +129,7 @@ function remember(slots: Map<string, Slot>, item: CycleItemRowV26, slot: Slot): 
 async function placeAttempts(transaction: VersionChange, slots: Slots): Promise<void> {
 	const store = transaction.objectStore('attempt') as unknown as NextStore<'attempt'>;
 	const rows = (await store.getAll()) as unknown as AttemptRowV26[];
-	const placed = new Map<string, AttemptRow[]>();
+	const placed = new Map<string, AttemptRowV33[]>();
 	const lost = new Set<string>();
 
 	for (const row of rows) {
@@ -148,7 +148,7 @@ async function placeAttempts(transaction: VersionChange, slots: Slots): Promise<
 		}
 
 		const { cycleItemUuid: _item, ...kept } = row;
-		const moved: AttemptRow = { ...kept, ...slot };
+		const moved: AttemptRowV33 = { ...kept, ...slot };
 
 		await store.put(moved);
 		collect(placed, toSlotId(slot), moved);
@@ -174,7 +174,7 @@ async function unplaceAttempt(store: NextStore<'attempt'>, row: AttemptRowV26): 
 
 async function dropRepeats(
 	store: NextStore<'attempt'>,
-	placed: ReadonlyMap<string, AttemptRow[]>,
+	placed: ReadonlyMap<string, AttemptRowV33[]>,
 ): Promise<void> {
 	for (const attempts of placed.values()) {
 		const [, ...repeats] = [...attempts].sort(byFirstPlay);
@@ -211,7 +211,7 @@ async function placeDrafts(transaction: VersionChange, slots: Slots): Promise<vo
 		await store.delete(row.slotId);
 
 		if (undefined !== slot) {
-			const moved: AttemptDraftRow = { ...kept, ...slot, slotId: toSlotId(slot) };
+			const moved: AttemptDraftRowV33 = { ...kept, ...slot, slotId: toSlotId(slot) };
 
 			await store.put(moved);
 		}
@@ -292,7 +292,7 @@ function byPosition(left: CycleItemRowV26, right: CycleItemRowV26): number {
 	);
 }
 
-function byFirstPlay(left: AttemptRow, right: AttemptRow): number {
+function byFirstPlay(left: AttemptRowV33, right: AttemptRowV33): number {
 	return firstDifference(
 		left.createdAt.getTime() - right.createdAt.getTime(),
 		right.updatedAt.getTime() - left.updatedAt.getTime(),

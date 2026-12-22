@@ -13,6 +13,7 @@ import {
 	AppSchemaV3,
 	AppSchemaV30,
 	AppSchemaV31,
+	AppSchemaV33,
 	AppSchemaV4,
 	AppSchemaV5,
 } from '@app/repository/definition/app-schema.interface';
@@ -48,6 +49,7 @@ import { renameBookmarkStoreMigration } from '@app/repository/migration/v30_rena
 import { markGamesPendingMigration } from '@app/repository/migration/v31_mark-games-pending.migration';
 import { createPositionStoreMigration } from '@app/repository/migration/v32_create-position-store.migration';
 import { anchorFreePlayRunsByPlyMigration } from '@app/repository/migration/v33_anchor-free-play-runs-by-ply.migration';
+import { renameAttemptFieldsMigration } from '@app/repository/migration/v34_rename-attempt-fields.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
 import { recordAttemptSolveMigration } from '@app/repository/migration/v5_record-attempt-solve.migration';
@@ -70,6 +72,7 @@ export abstract class Repository {
 		| Migration<AppSchemaV3>
 		| Migration<AppSchemaV30>
 		| Migration<AppSchemaV31>
+		| Migration<AppSchemaV33>
 		| Migration<AppSchemaV4>
 		| Migration<AppSchemaV5>
 		| Migration<SettingSchemaV1>
@@ -107,6 +110,7 @@ export abstract class Repository {
 		markGamesPendingMigration,
 		createPositionStoreMigration,
 		anchorFreePlayRunsByPlyMigration,
+		renameAttemptFieldsMigration,
 	];
 
 	static getLatestVersion(): number {
@@ -143,10 +147,10 @@ export abstract class Repository {
 		transaction: IDBPTransaction<T, StoreNames<T>[], 'versionchange'>,
 	): Promise<MigrationReport> {
 		const pending = this.pending<T>(oldVersion, newVersion);
-		let droppedFreePlayRuns = 0;
+		let droppedExplorations = 0;
 
 		const report = (note: MigrationReport): void => {
-			droppedFreePlayRuns += note.droppedFreePlayRuns;
+			droppedExplorations += note.droppedExplorations;
 		};
 
 		if (0 < pending.length && 'undefined' !== typeof APP_DEBUG && APP_DEBUG) {
@@ -160,7 +164,7 @@ export abstract class Repository {
 			await applyMigration(migration, { database, oldVersion, newVersion, transaction, report });
 		}
 
-		return { droppedFreePlayRuns };
+		return { droppedExplorations };
 	}
 
 	private static pending<T>(oldVersion: number, newVersion: number | null): Migration<T>[] {

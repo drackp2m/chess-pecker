@@ -70,8 +70,8 @@ function cycle(uuid: string): Stamped<TrainingCycleRow> {
 	return { uuid, trainingUuid: TRAINING, index: 1, status: 'running', order: ['AAA11'] };
 }
 
-function inCycle(cycleUuid: string, position = 0): Partial<AttemptRow> {
-	return { cycleUuid, position };
+function inCycle(cycleUuid: string, ordinal = 0): Partial<AttemptRow> {
+	return { cycleUuid, ordinal };
 }
 
 function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
@@ -83,7 +83,7 @@ function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
 		lichessId: 'AAA11',
 		durationMs: 4000,
 		record: [],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -93,9 +93,9 @@ function attempt(uuid: string, slot: Partial<AttemptRow>): Stamped<AttemptRow> {
 }
 
 function draft(
-	slot: Pick<AttemptDraftRow, 'roundUuid' | 'cycleUuid' | 'position'>,
+	slot: Pick<AttemptDraftRow, 'roundUuid' | 'cycleUuid' | 'ordinal'>,
 ): AttemptDraftRow {
-	const slotId = `${slot.cycleUuid ?? slot.roundUuid ?? ''}/${String(slot.position)}`;
+	const slotId = `${slot.cycleUuid ?? slot.roundUuid ?? ''}/${String(slot.ordinal)}`;
 
 	return {
 		slotId,
@@ -107,7 +107,7 @@ function draft(
 		lichessId: 'AAA11',
 		durationMs: 1000,
 		record: [],
-		freePlayRuns: [],
+		explorations: [],
 		hintUsed: false,
 		mistakeCount: 0,
 		createdAt: CHANGED,
@@ -222,7 +222,7 @@ describe('discard-pending', () => {
 			);
 			await context.repository.upsert(
 				'attempt',
-				uploaded<AttemptRow>(attempt('played', { roundUuid: 'local-round', position: 0 })),
+				uploaded<AttemptRow>(attempt('played', { roundUuid: 'local-round', ordinal: 0 })),
 			);
 
 			await discard();
@@ -319,7 +319,7 @@ describe('discard-pending', () => {
 				'attempt',
 				uploaded<AttemptRow>(attempt('played', inCycle('cycle'))),
 			);
-			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', position: 0 }));
+			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', ordinal: 0 }));
 			await context.repository.upsert('attemptCursor', {
 				trainingUuid: TRAINING,
 				cursor: 'last-attempt',
@@ -339,8 +339,8 @@ describe('discard-pending', () => {
 
 	describe('dropOrphanDrafts', () => {
 		it('drops the drafts whose slot is gone and keeps the rest', async () => {
-			const kept = draft({ cycleUuid: 'cycle', position: 0 });
-			const roundKept = draft({ roundUuid: 'round', position: 0 });
+			const kept = draft({ cycleUuid: 'cycle', ordinal: 0 });
+			const roundKept = draft({ roundUuid: 'round', ordinal: 0 });
 
 			await context.repository.upsert('cycle', uploaded<TrainingCycleRow>(cycle('cycle')));
 			await context.repository.upsert(
@@ -351,13 +351,13 @@ describe('discard-pending', () => {
 			await context.repository.upsert('attemptDraft', roundKept);
 			await context.repository.upsert(
 				'attemptDraft',
-				draft({ cycleUuid: 'gone-cycle', position: 0 }),
+				draft({ cycleUuid: 'gone-cycle', ordinal: 0 }),
 			);
-			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', position: 1 }));
-			await context.repository.upsert('attemptDraft', draft({ roundUuid: 'round', position: 1 }));
+			await context.repository.upsert('attemptDraft', draft({ cycleUuid: 'cycle', ordinal: 1 }));
+			await context.repository.upsert('attemptDraft', draft({ roundUuid: 'round', ordinal: 1 }));
 			await context.repository.upsert(
 				'attemptDraft',
-				draft({ roundUuid: 'gone-round', position: 0 }),
+				draft({ roundUuid: 'gone-round', ordinal: 0 }),
 			);
 
 			await context.run((transaction) => dropOrphanDrafts(transaction, TRAINING));

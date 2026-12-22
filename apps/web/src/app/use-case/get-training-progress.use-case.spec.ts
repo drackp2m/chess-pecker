@@ -65,7 +65,7 @@ function attempt(uuid: string, over: Partial<AttemptRow> = {}): AttemptRow {
 		lichessId: `lichess-${uuid}`,
 		durationMs: 10_000,
 		record: [],
-		freePlayRuns: [],
+		explorations: [],
 		solved: true,
 		closure: 'found',
 		hintUsed: false,
@@ -126,12 +126,12 @@ describe('GetTrainingProgressUseCase', () => {
 		await repository.upsert('cycle', row);
 		await repository.upsertMany(
 			'attempt',
-			durations.map((durationMs, position) =>
-				attempt(`${row.uuid}-attempt-${position.toString()}`, {
+			durations.map((durationMs, ordinal) =>
+				attempt(`${row.uuid}-attempt-${ordinal.toString()}`, {
 					cycleUuid: row.uuid,
-					position,
+					ordinal,
 					durationMs,
-					...stamps(100 * index + position),
+					...stamps(100 * index + ordinal),
 				}),
 			),
 		);
@@ -173,7 +173,7 @@ describe('GetTrainingProgressUseCase', () => {
 		);
 		await repository.upsert(
 			'attempt',
-			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', position: 0, durationMs: 3000 }),
+			attempt('a-1', { kind: 'calibration', roundUuid: 'round-1', ordinal: 0, durationMs: 3000 }),
 		);
 
 		const { calibration } = await useCase.execute(TRAINING);
@@ -238,7 +238,7 @@ describe('GetTrainingProgressUseCase', () => {
 		await playedCycle(1, [2000, 4000], 3);
 		await repository.upsert(
 			'attempt',
-			attempt('other-cycle', { cycleUuid: 'cycle-9', position: 0, durationMs: 99_000 }),
+			attempt('other-cycle', { cycleUuid: 'cycle-9', ordinal: 0, durationMs: 99_000 }),
 		);
 
 		const [first] = (await useCase.execute(TRAINING)).cycles;

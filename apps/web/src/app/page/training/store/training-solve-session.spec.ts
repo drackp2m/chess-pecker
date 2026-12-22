@@ -59,12 +59,12 @@ const STORED_DRAFT: AttemptDraftRow = {
 	trainingUuid: 'training-1',
 	kind: 'cycle',
 	cycleUuid: 'cycle-1',
-	position: 0,
+	ordinal: 0,
 	puzzleUuid: 'puzzle-1',
 	lichessId: 'AAA11',
 	durationMs: 12_000,
 	record: ['g8h8', 'a1a2', -1],
-	freePlayRuns: [],
+	explorations: [],
 	hintUsed: true,
 	mistakeCount: 1,
 	createdAt: new Date('2026-08-03T09:00:00.000Z'),
@@ -81,8 +81,8 @@ const CYCLE: TrainingCycleRow = {
 	updatedAt: new Date('2026-08-01T00:00:00.000Z'),
 };
 
-function toSlot(puzzle: ApiPuzzle, position: number) {
-	return { cycle: CYCLE, position, puzzle: PuzzleMapper.toRow(puzzle) };
+function toSlot(puzzle: ApiPuzzle, ordinal: number) {
+	return { cycle: CYCLE, ordinal, puzzle: PuzzleMapper.toRow(puzzle) };
 }
 
 function createCycle(cycleFinished = false) {
@@ -123,9 +123,9 @@ function createAttemptStorage() {
 
 	const closed = (name: string, key: SlotKey): AttemptRow | undefined =>
 		[...rows.values()].find((row) =>
-			'cycleUuid-position' === name
-				? row.cycleUuid === key[0] && row.position === key[1]
-				: row.roundUuid === key[0] && row.position === key[1],
+			'cycleUuid-ordinal' === name
+				? row.cycleUuid === key[0] && row.ordinal === key[1]
+				: row.roundUuid === key[0] && row.ordinal === key[1],
 		);
 
 	const table = (storeName: StoreName): FakeTable => ({
@@ -405,7 +405,7 @@ describe('TrainingSolveSession', () => {
 			kind: 'cycle',
 			slotId: 'cycle-1/0',
 			cycleUuid: 'cycle-1',
-			position: 0,
+			ordinal: 0,
 			lichessId: 'AAA11',
 		});
 		expect(onlyDraft(attempts)?.solved).toBeUndefined();
@@ -470,7 +470,7 @@ describe('TrainingSolveSession', () => {
 		expect(onlyDraft(attempts)).toMatchObject({
 			uuid: STORED_DRAFT.uuid,
 			record: STORED_DRAFT.record,
-			freePlayRuns: [],
+			explorations: [],
 			hintUsed: true,
 			mistakeCount: 1,
 		});
