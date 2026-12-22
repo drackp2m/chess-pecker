@@ -1,6 +1,7 @@
 import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { z } from 'zod';
 
+import type { PersonRef, PlayerRef } from './player';
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SYNC_CLASH_REASON, SyncNode } from './sync';
 
@@ -163,6 +164,29 @@ export interface SyncGame extends GameFields {
 	readonly createdAt: string;
 	readonly updatedAt: string;
 	readonly receivedAt: string;
+}
+
+export type GameContent = Pick<
+	GameFields,
+	| 'startFen'
+	| 'record'
+	| 'status'
+	| 'result'
+	| 'termination'
+	| 'timeControl'
+	| 'boardSeed'
+	| 'headers'
+	| 'opponentModel'
+	| 'stockfishElo'
+>;
+
+export interface GameDetail extends GameContent {
+	readonly uuid: string;
+	readonly createdAt: string;
+	readonly kind: GameKind;
+	readonly white: PlayerRef;
+	readonly black: PlayerRef;
+	readonly importedBy?: PersonRef;
 }
 
 export interface GameSyncVersion {

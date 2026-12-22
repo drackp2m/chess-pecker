@@ -5,6 +5,7 @@ import { BadRequestException } from '../../../shared/exception/bad-request.excep
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { Position } from '../../position/position.entity';
+import { relate } from '../../privacy/test/relation.fixture';
 import { User } from '../../user/user.entity';
 import { SyncModule } from '../sync.module';
 import { AFTER_E4, AFTER_E4_C5, gameNode, positionNode } from '../test/game.fixture';
@@ -182,14 +183,14 @@ describe('PushPositionsUseCase', () => {
 			expect(await storedPositions()).toHaveLength(1);
 		});
 
-		it('is refused when its game belongs to somebody else', async () => {
+		it('is refused when its game belongs to somebody else who does not include them', async () => {
 			const other = await seedUser(entityManager, 'other');
 			const node = positionNode({ sourceGameUuid: await pushedGame(other), sourceAt: 2 });
 
 			const result = await useCase.execute(user, { positions: [node] });
 
 			expect(result.rejected).toStrictEqual([
-				{ clientRef: node.clientRef, reason: 'sourceGameUuid is not a game of yours' },
+				{ clientRef: node.clientRef, reason: 'sourceGameUuid is not a game you can see' },
 			]);
 		});
 
@@ -243,6 +244,20 @@ describe('PushPositionsUseCase', () => {
 			expect(position?.sourceGame?.uuid).toBe(game);
 			expect(position?.sourceAt).toBe(2);
 			expect(position?.sourceMoves ?? null).toBeNull();
+		});
+
+		it('goes up linked to the game of a friend', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const game = await pushedGame(other);
+
+			await relate(entityManager, user, other);
+
+			const result = await useCase.execute(user, {
+				positions: [positionNode({ sourceGameUuid: game, sourceAt: 2 })],
+			});
+
+			expect(result.rejected).toStrictEqual([]);
+			expect((await storedPositions())[0]?.sourceGame?.uuid).toBe(game);
 		});
 
 		it('goes up with the line explored from that step', async () => {

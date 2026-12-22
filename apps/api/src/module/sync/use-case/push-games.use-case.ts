@@ -12,6 +12,8 @@ import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-da
 import { Game } from '../../game/game.entity';
 import { checkGame } from '../../game/util/game-check.util';
 import { Position } from '../../position/position.entity';
+import { canSeePosition, positionOwner } from '../../position/util/position-detail.util';
+import { loadViewer } from '../../privacy/util/load-viewer.util';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
 import { BatchPushOutcome, assertDistinct } from '../definition/batch-push-outcome';
@@ -187,7 +189,7 @@ function checkStart(context: GamePushContext, node: PushGameNodeParsed): string 
 	const start = context.starts.get(node.startPositionUuid);
 
 	if (undefined === start) {
-		return 'startPositionUuid is not a position of yours';
+		return 'startPositionUuid is not a position you can use';
 	}
 
 	return start.fen === node.startFen ? undefined : 'startFen is not the fen of startPositionUuid';
@@ -212,9 +214,18 @@ async function loadStarts(
 		return new Map();
 	}
 
-	const positions = await entityManager.find(Position, { uuid: { $in: uuids }, owner: user });
+	const positions = await entityManager.find(
+		Position,
+		{ uuid: { $in: uuids } },
+		{ populate: ['owner'] },
+	);
+	const viewer = await loadViewer(entityManager, user, positions.map(positionOwner));
 
-	return new Map(positions.map((position) => [position.uuid, position]));
+	return new Map(
+		positions
+			.filter((position) => canSeePosition(viewer, position))
+			.map((position) => [position.uuid, position]),
+	);
 }
 
 function buildGame(

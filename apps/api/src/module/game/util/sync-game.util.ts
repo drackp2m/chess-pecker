@@ -1,8 +1,10 @@
-import type { GameColor, GameTimeControl, SyncGame } from '@chesspecker/api-definitions';
+import type { GameColor, SyncGame } from '@chesspecker/api-definitions';
 
 import { optionalField } from '../../../shared/util/optional-field';
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Game } from '../game.entity';
+
+import { presentGameContent } from './game-content.util';
 
 export function toSyncGame(game: Game): SyncGame {
 	return {
@@ -15,19 +17,10 @@ export function toSyncGame(game: Game): SyncGame {
 		playerColor: ownerColor(game),
 		...optionalField('whiteLabel', game.whiteLabel),
 		...optionalField('blackLabel', game.blackLabel),
-		startFen: game.startFen,
 		...optionalField('startPositionUuid', game.startPosition?.uuid),
-		record: game.record,
+		...presentGameContent(game),
 		...optionalField('explorations', game.explorations),
-		status: game.status,
-		result: game.result ?? null,
-		termination: game.termination ?? null,
-		...optionalField('timeControl', timeControlOf(game)),
-		...optionalField('boardSeed', game.boardSeed),
-		...optionalField('headers', game.headers),
 		...optionalField('importKey', game.importKey),
-		...optionalField('opponentModel', game.opponentModel),
-		...optionalField('stockfishElo', game.stockfishElo),
 	};
 }
 
@@ -37,13 +30,4 @@ function ownerColor(game: Game): GameColor | null {
 	}
 
 	return game.owner.uuid === game.black?.uuid ? 'black' : null;
-}
-
-function timeControlOf(game: Game): GameTimeControl | undefined {
-	const initialMs = game.timeControlInitialMs ?? undefined;
-	const incrementMs = game.timeControlIncrementMs ?? undefined;
-
-	return undefined === initialMs || undefined === incrementMs
-		? undefined
-		: { initialMs, incrementMs };
 }

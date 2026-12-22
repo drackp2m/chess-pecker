@@ -1,4 +1,4 @@
-import { REPLICA_GAME_KINDS, pushPositionNodeSchema } from '@chesspecker/api-definitions';
+import { pushPositionNodeSchema } from '@chesspecker/api-definitions';
 import type {
 	PushBatchResult,
 	PushPositionNodeParsed,
@@ -9,8 +9,10 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { Game } from '../../game/game.entity';
+import { canSeeGame, gamePeople } from '../../game/util/game-people.util';
 import { Position } from '../../position/position.entity';
 import { checkPosition, checkSource } from '../../position/util/position-check.util';
+import { loadViewer } from '../../privacy/util/load-viewer.util';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
 import { BatchPushOutcome, assertDistinct } from '../definition/batch-push-outcome';
@@ -180,7 +182,7 @@ function sourceReason(
 
 	const game = sourceOf(context, node);
 
-	return undefined === game ? 'sourceGameUuid is not a game of yours' : checkSource(node, game);
+	return undefined === game ? 'sourceGameUuid is not a game you can see' : checkSource(node, game);
 }
 
 function findStored(stored: PositionIndex, node: PushPositionNodeParsed): Position | undefined {
@@ -222,11 +224,12 @@ async function loadSources(
 		return new Map();
 	}
 
-	const games = await entityManager.find(Game, {
-		uuid: { $in: uuids },
-		owner: user,
-		kind: { $in: [...REPLICA_GAME_KINDS] },
-	});
+	const games = await entityManager.find(
+		Game,
+		{ uuid: { $in: uuids } },
+		{ populate: ['owner', 'white', 'black'] },
+	);
+	const viewer = await loadViewer(entityManager, user, games.flatMap(gamePeople));
 
-	return new Map(games.map((game) => [game.uuid, game]));
+	return new Map(games.filter((game) => canSeeGame(viewer, game)).map((game) => [game.uuid, game]));
 }

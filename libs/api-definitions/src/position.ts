@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { uciSchema } from './game';
+import type { PersonRef } from './player';
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SyncNode } from './sync';
 import { VISIBILITIES } from './visibility';
@@ -50,4 +51,12 @@ export interface SyncPosition extends PositionFields {
 	readonly createdAt: string;
 	readonly updatedAt: string;
 	readonly receivedAt: string;
+}
+
+export interface PositionDetail {
+	readonly uuid: string;
+	readonly createdAt: string;
+	readonly fen: string;
+	readonly title?: string;
+	readonly owner: PersonRef;
 }

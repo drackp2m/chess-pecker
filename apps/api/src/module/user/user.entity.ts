@@ -1,5 +1,10 @@
-import { AVATAR_COLORS, AVATAR_PIECES } from '@chesspecker/api-definitions';
-import type { AvatarColor, AvatarPiece } from '@chesspecker/api-definitions';
+import {
+	AVATAR_COLORS,
+	AVATAR_PIECES,
+	DEFAULT_VISIBILITY,
+	VISIBILITIES,
+} from '@chesspecker/api-definitions';
+import type { AvatarColor, AvatarPiece, Visibility } from '@chesspecker/api-definitions';
 import { Embeddable, Embedded, Entity, Enum, Property } from '@mikro-orm/decorators/legacy';
 
 import { CustomBaseEntity } from '../../shared/util/custom-base.entity';
@@ -41,4 +46,10 @@ export class User extends CustomBaseEntity<User> {
 
 	@Embedded(() => Avatar, { nullable: true })
 	avatar?: Avatar | null;
+
+	@Enum({ items: [...VISIBILITIES], default: DEFAULT_VISIBILITY, hidden: true })
+	gameVisibility!: Visibility;
+
+	@Enum({ items: [...VISIBILITIES], default: DEFAULT_VISIBILITY, hidden: true })
+	positionVisibility!: Visibility;
 }

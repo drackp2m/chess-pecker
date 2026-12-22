@@ -8,13 +8,13 @@ import type {
 	SendFriendRequest,
 	UserBlock,
 } from './friendship';
-import type { PushGamesRequest, SyncGame } from './game';
+import type { GameDetail, PushGamesRequest, SyncGame } from './game';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
 	UserNotification,
 } from './notification';
-import type { PushPositionsRequest, SyncPosition } from './position';
+import type { PositionDetail, PushPositionsRequest, SyncPosition } from './position';
 import type {
 	ApiPuzzle,
 	GetPuzzleCatalogRequest,
@@ -65,7 +65,9 @@ export type ApiVerb = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type ApiModule =
 	| 'auth'
 	| 'friendship'
+	| 'game'
 	| 'notification'
+	| 'position'
 	| 'puzzle'
 	| 'puzzleBookmark'
 	| 'puzzleShare'
@@ -105,6 +107,10 @@ export interface FriendshipDeleteRoutes {
 	'/user/:uuid': { path: { uuid: string }; response: undefined };
 }
 
+export interface GameGetRoutes {
+	'/:uuid': { path: { uuid: string }; response: GameDetail };
+}
+
 export interface NotificationGetRoutes {
 	/** Newest first, read ones included: the screen decides what a read row looks like. */
 	'': { query: ListNotificationsRequest; response: readonly UserNotification[] };
@@ -112,6 +118,10 @@ export interface NotificationGetRoutes {
 
 export interface NotificationPostRoutes {
 	'/read': { params: ReadNotificationsRequest; response: undefined };
+}
+
+export interface PositionGetRoutes {
+	'/:uuid': { path: { uuid: string }; response: PositionDetail };
 }
 
 export interface PuzzleGetRoutes {

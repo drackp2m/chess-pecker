@@ -72,6 +72,22 @@ describe('UserRepository', () => {
 		});
 	});
 
+	describe('visibility', () => {
+		it('is for friends on a new account, and never leaves the server with it', async () => {
+			const { uuid } = await userRepository.insert(
+				new User({ username: 'drackp2m', password: 'password' }),
+			);
+
+			const user = await userRepository.getOne({ uuid });
+			const answer = JSON.stringify(user);
+
+			expect(user.gameVisibility).toBe('friends');
+			expect(user.positionVisibility).toBe('friends');
+			expect(answer).not.toContain('gameVisibility');
+			expect(answer).not.toContain('positionVisibility');
+		});
+	});
+
 	describe('updateAvatar', () => {
 		const stored = async (uuid: string): Promise<Avatar | null | undefined> =>
 			(await entityManager.fork().findOneOrFail(User, { uuid })).avatar;

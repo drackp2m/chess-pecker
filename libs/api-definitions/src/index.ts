@@ -3,6 +3,7 @@ export * from './avatar';
 export * from './friendship';
 export * from './game';
 export * from './notification';
+export * from './player';
 export * from './position';
 export * from './puzzle';
 export * from './puzzle-bookmark';

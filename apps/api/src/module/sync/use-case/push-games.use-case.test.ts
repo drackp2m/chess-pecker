@@ -7,6 +7,7 @@ import { BadRequestException } from '../../../shared/exception/bad-request.excep
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { Game } from '../../game/game.entity';
+import { relate, setProfile } from '../../privacy/test/relation.fixture';
 import { User } from '../../user/user.entity';
 import { GameSyncClashException } from '../definition/game-sync-clash.exception';
 import { SyncModule } from '../sync.module';
@@ -306,14 +307,14 @@ describe('PushGamesUseCase', () => {
 			});
 		}
 
-		it('is refused when the position belongs to somebody else', async () => {
+		it('is refused when the position of somebody else does not include them', async () => {
 			const other = await seedUser(entityManager, 'other');
 			const node = fromPosition(await savedPosition(other));
 
 			const result = await useCase.execute(user, { games: [node] });
 
 			expect(result.rejected).toStrictEqual([
-				{ clientRef: node.clientRef, reason: 'startPositionUuid is not a position of yours' },
+				{ clientRef: node.clientRef, reason: 'startPositionUuid is not a position you can use' },
 			]);
 			expect(await storedGames()).toHaveLength(0);
 		});
@@ -326,6 +327,38 @@ describe('PushGamesUseCase', () => {
 			expect(result.rejected).toStrictEqual([
 				{ clientRef: node.clientRef, reason: 'startFen is not the fen of startPositionUuid' },
 			]);
+		});
+
+		it('keeps the link of a game already there once its position is hidden from them', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const start = await savedPosition(other);
+			const node = fromPosition(start);
+
+			await setProfile(entityManager, other, { positionVisibility: 'everyone' });
+			await useCase.execute(user, { games: [node] });
+			await setProfile(entityManager, other, { positionVisibility: 'nobody' });
+
+			const result = await useCase.execute(user, {
+				games: [{ ...node, record: ['g1f3', 'b8c6'], updatedAt: LATER_STAMP }],
+			});
+
+			const [game] = await storedGames();
+
+			expect(result.rejected).toStrictEqual([]);
+			expect(game?.record).toStrictEqual(['g1f3', 'b8c6']);
+			expect(game?.startPosition?.uuid).toBe(start);
+		});
+
+		it('goes up linked to the position of a friend', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const start = await savedPosition(other);
+
+			await relate(entityManager, other, user);
+
+			const result = await useCase.execute(user, { games: [fromPosition(start)] });
+
+			expect(result.rejected).toStrictEqual([]);
+			expect((await storedGames())[0]?.startPosition?.uuid).toBe(start);
 		});
 
 		it('goes up linked to the position it starts from', async () => {

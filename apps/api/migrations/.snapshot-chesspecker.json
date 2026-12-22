@@ -3856,6 +3856,27 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "game_visibility": {
+          "name": "game_visibility",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'friends'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "nobody",
+            "friends",
+            "everyone"
+          ],
+          "mappedType": "enum"
+        },
         "password": {
           "name": "password",
           "type": "varchar(255)",
@@ -3872,6 +3893,27 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "position_visibility": {
+          "name": "position_visibility",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'friends'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "nobody",
+            "friends",
+            "everyone"
+          ],
+          "mappedType": "enum"
         },
         "role": {
           "name": "role",
@@ -3996,6 +4038,18 @@
           "expression": "\"avatar_piece\" in ('pawn', 'knight', 'bishop', 'rook', 'queen', 'king')",
           "definition": "check (\"avatar_piece\" in ('pawn', 'knight', 'bishop', 'rook', 'queen', 'king'))",
           "columnName": "avatar_piece"
+        },
+        {
+          "name": "user_game_visibility_check",
+          "expression": "\"game_visibility\" in ('nobody', 'friends', 'everyone')",
+          "definition": "check (\"game_visibility\" in ('nobody', 'friends', 'everyone'))",
+          "columnName": "game_visibility"
+        },
+        {
+          "name": "user_position_visibility_check",
+          "expression": "\"position_visibility\" in ('nobody', 'friends', 'everyone')",
+          "definition": "check (\"position_visibility\" in ('nobody', 'friends', 'everyone'))",
+          "columnName": "position_visibility"
         },
         {
           "name": "user_role_check",
