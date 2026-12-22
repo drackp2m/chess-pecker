@@ -1,8 +1,8 @@
 import type { PuzzleAttemptClosure, PuzzleAttemptKind } from '@chesspecker/api-definitions';
-import { PieceColor } from '@chesspecker/chess';
+import { ChessEvent, ChessExploration, PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
-import { PuzzleClosure, PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
+import { PuzzleClosure } from '@app/definition/puzzle.type';
 import { LocalRecord } from '@app/repository/definition/local-record.interface';
 
 /** A finished exercise: an exact mirror of `puzzle_attempt`, and append-only as there. */
@@ -17,9 +17,9 @@ export interface AttemptRow extends LocalRecord {
 	readonly lichessId: string;
 	readonly durationMs: number;
 	/** Everything that happened outside free play, in order. */
-	readonly record: readonly PuzzleEvent[];
+	readonly record: readonly ChessEvent[];
 	/** Every visit to free play, anchored to how far the main line had walked. */
-	readonly explorations: readonly PuzzleExploration[];
+	readonly explorations: readonly ChessExploration[];
 	readonly solved: boolean;
 	/** How the exercise ended. A row here is closed by definition. */
 	readonly closure: PuzzleAttemptClosure;
@@ -45,7 +45,7 @@ export interface AttemptSchema extends DBSchema {
 
 export interface AttemptRowV33 extends Omit<AttemptRow, 'explorations' | 'ordinal'> {
 	readonly position?: number;
-	readonly freePlayRuns: readonly PuzzleExploration[];
+	readonly freePlayRuns: readonly ChessExploration[];
 }
 
 export interface AttemptSchemaV33 extends DBSchema {
@@ -112,8 +112,8 @@ export interface AttemptRowV14 extends LocalRecord {
 	readonly lichessId: string;
 	readonly startedAt?: Date;
 	readonly durationMs: number;
-	readonly record: readonly PuzzleEvent[];
-	readonly explorations: readonly PuzzleExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations: readonly ChessExploration[];
 	readonly solved?: boolean;
 	readonly closure: PuzzleClosure;
 	readonly hintUsed: boolean;
@@ -142,8 +142,8 @@ export interface AttemptRowV5 extends LocalRecord {
 	readonly lichessId: string;
 	readonly startedAt?: Date;
 	readonly durationMs: number;
-	readonly record: readonly PuzzleEvent[];
-	readonly explorations: readonly PuzzleExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations: readonly ChessExploration[];
 	readonly orientation?: PieceColor;
 	readonly solved?: boolean;
 }

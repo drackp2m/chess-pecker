@@ -1,6 +1,6 @@
-import { ChessGameRecord, ChessMove, ChessNotation } from '@chesspecker/chess';
+import { ChessEvent, ChessMove, ChessNotation, ChessRecord } from '@chesspecker/chess';
 
-import { PuzzleClosure, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
+import { PuzzleClosure, PuzzleRecord } from '@app/definition/puzzle.type';
 
 /** What a restart looks like in the record, wherever the board was when it happened. */
 export const RESTART = 0;
@@ -18,13 +18,13 @@ export const HINT = '?';
 export interface RecordState extends PuzzleRecord {
 	/** Which free-play run is open; while one is the target, the main line is not. */
 	readonly freePlayIndex: number | undefined;
-	readonly freePlayScratch: readonly PuzzleEvent[] | undefined;
+	readonly freePlayScratch: readonly ChessEvent[] | undefined;
 	/** How the exercise ended, which closes the record for good. */
 	readonly closure: PuzzleClosure;
 }
 
 export interface RecordWrite extends PuzzleRecord {
-	readonly freePlayScratch: readonly PuzzleEvent[] | undefined;
+	readonly freePlayScratch: readonly ChessEvent[] | undefined;
 }
 
 /** The one thing that can happen to a record; writers vary only in the event they hand it. */
@@ -52,7 +52,7 @@ function keep(state: RecordState): RecordWrite {
  * One more step on the end, joined to the run before it only when both go the same way:
  * adding up across a change of direction would land on `0`, which reads as a restart.
  */
-function extendRun(events: readonly PuzzleEvent[], step: number): readonly PuzzleEvent[] {
+function extendRun(events: readonly ChessEvent[], step: number): readonly ChessEvent[] {
 	const last = events.at(-1);
 	const isSameWay = 'number' === typeof last && RESTART !== last && 0 < last === 0 < step;
 
@@ -65,7 +65,7 @@ function extendRun(events: readonly PuzzleEvent[], step: number): readonly Puzzl
  */
 function writeAction(
 	action: Exclude<PuzzleAction, { kind: 'entry' }>,
-): ((events: readonly PuzzleEvent[]) => readonly PuzzleEvent[]) | undefined {
+): ((events: readonly ChessEvent[]) => readonly ChessEvent[]) | undefined {
 	switch (action.kind) {
 		case 'move':
 			return (events) => [...events, ChessNotation.describeLong(action.move)];
@@ -91,11 +91,11 @@ function appendClosed(state: RecordState, action: PuzzleAction): RecordWrite {
 }
 
 function enter(state: RecordState): RecordWrite {
-	const run = { at: ChessGameRecord.units(state.record), events: [] };
+	const exploration = { at: ChessRecord.endAt(state.record), events: [] };
 
 	return {
 		record: state.record,
-		explorations: [...state.explorations, run],
+		explorations: [...state.explorations, exploration],
 		freePlayScratch: undefined,
 	};
 }
@@ -134,8 +134,6 @@ export function append(state: RecordState, action: PuzzleAction): RecordWrite {
 
 	return {
 		...keep(state),
-		explorations: state.explorations.map((run, at) =>
-			at === index ? { ...run, events: write(run.events) } : run,
-		),
+		explorations: state.explorations.with(index, { ...open, events: write(open.events) }),
 	};
 }

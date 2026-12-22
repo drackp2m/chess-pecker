@@ -1,3 +1,4 @@
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { z } from 'zod';
 
 import type { ApiPuzzle } from './puzzle';
@@ -6,8 +7,6 @@ import type {
 	CalibrationRoundKind,
 	CalibrationRoundOutcome,
 	PuzzleAttemptClosure,
-	PuzzleEvent,
-	PuzzleExploration,
 	TrainingCycleStatus,
 	TrainingFinishedReason,
 	TrainingStatus,
@@ -160,8 +159,8 @@ export interface PushAttemptNode<TDate = string> extends SyncNode<TDate> {
 	closure: PuzzleAttemptClosure;
 	hintUsed: boolean;
 	mistakeCount: number;
-	record: PuzzleEvent[];
-	explorations: PuzzleExploration[];
+	record: ChessEvent[];
+	explorations: ChessExploration[];
 }
 
 export interface GetSyncTrainingTreeRequest<TDate = string> {

@@ -1,4 +1,4 @@
-import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 
 import { Puzzle } from '../../puzzle/puzzle.entity';
 
@@ -24,8 +24,8 @@ export interface TrainingAttempt {
 	closure: PuzzleAttemptClosure;
 	hintUsed: boolean;
 	mistakeCount: number;
-	record: PuzzleEvent[];
-	explorations: PuzzleExploration[];
+	record: ChessEvent[];
+	explorations: ChessExploration[];
 	createdAt: string;
 	updatedAt: string;
 }

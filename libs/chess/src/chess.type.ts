@@ -81,29 +81,32 @@ export interface PgnFailure {
 
 export type PgnEntry = PgnGame | PgnFailure;
 
-export type ChessGameEvent = string | number;
+export type ChessEvent = string | number;
 
-export interface ChessGameLine {
-	readonly kind: 'line';
+export interface ChessExploration {
+	readonly at: number;
+	readonly events: readonly ChessEvent[];
+}
+
+export interface ChessReplay {
 	readonly positions: readonly ChessPosition[];
 	readonly moves: readonly ChessMoveRecord[];
 	readonly cursor: number;
 }
 
-export interface ChessGameRecordFailure {
+export interface ChessReplaySuccess extends ChessReplay {
+	readonly kind: 'replay';
+}
+
+export interface ChessReplayFailure {
 	readonly kind: 'failure';
 	readonly reason: 'invalid-fen' | 'illegal-move' | 'invalid-step';
-	readonly at: number;
+	readonly index: number;
 }
 
-export type ChessGameReplay = ChessGameLine | ChessGameRecordFailure;
+export type ChessReplayResult = ChessReplaySuccess | ChessReplayFailure;
 
-export interface ChessFreePlayRun {
-	readonly at: number;
-	readonly events: readonly ChessGameEvent[];
-}
-
-export interface ChessFreePlayRepair {
-	readonly runs: ChessFreePlayRun[];
+export interface ChessExplorationRepair {
+	readonly explorations: ChessExploration[];
 	readonly dropped: number;
 }

@@ -1,3 +1,4 @@
+import { ChessExploration } from '@chesspecker/chess';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -11,7 +12,6 @@ import {
 import { IDBPDatabase, openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
-import { PuzzleExploration } from '@app/definition/puzzle.type';
 import { AppSchema, AppSchemaV33 } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRowV33 } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
@@ -25,7 +25,7 @@ const SYNCED = new Date('2026-12-02T18:30:00.000Z');
 
 const WAITING = new Date('2026-12-02T19:00:00.000Z');
 
-const RUNS: readonly PuzzleExploration[] = [{ at: 1, events: ['c7c5', -1] }];
+const RUNS: readonly ChessExploration[] = [{ at: 1, events: ['c7c5', -1] }];
 
 interface OldTree {
 	readonly attempts?: readonly AttemptRowV33[];

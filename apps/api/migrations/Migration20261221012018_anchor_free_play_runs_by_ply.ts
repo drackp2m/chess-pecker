@@ -1,12 +1,12 @@
-import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
-import { type ChessFreePlayRun, ChessFreePlayRecord, ChessGameRecord } from '@chesspecker/chess';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
+import { ChessExplorations, ChessRecord } from '@chesspecker/chess';
 import { Migration } from '@mikro-orm/migrations';
 
 interface StoredRuns {
   uuid: string;
   fen: string;
-  record: PuzzleEvent[];
-  free_play_runs: PuzzleExploration[];
+  record: ChessEvent[];
+  free_play_runs: ChessExploration[];
 }
 
 export class Migration20261221012018_anchor_free_play_runs_by_ply extends Migration {
@@ -19,9 +19,9 @@ export class Migration20261221012018_anchor_free_play_runs_by_ply extends Migrat
     let dropped = 0;
 
     for (const row of rows) {
-      const repair = ChessFreePlayRecord.repair(row.fen, row.record, row.free_play_runs);
+      const repair = ChessExplorations.repair(row.fen, row.record, row.free_play_runs);
 
-      await this.writeRuns(row.uuid, repair.runs);
+      await this.writeRuns(row.uuid, repair.explorations);
 
       if (0 < repair.dropped) {
         dropped += repair.dropped;
@@ -37,7 +37,7 @@ export class Migration20261221012018_anchor_free_play_runs_by_ply extends Migrat
   override async down(): Promise<void> {
     for (const row of await this.storedRuns()) {
       const runs = row.free_play_runs.map((run) => ({
-        at: ChessGameRecord.cut(row.record, run.at).length,
+        at: ChessRecord.cut(row.record, run.at).length,
         events: run.events,
       }));
 
@@ -57,7 +57,7 @@ export class Migration20261221012018_anchor_free_play_runs_by_ply extends Migrat
     return rows as unknown as StoredRuns[];
   }
 
-  private async writeRuns(uuid: string, runs: readonly ChessFreePlayRun[]): Promise<void> {
+  private async writeRuns(uuid: string, runs: readonly ChessExploration[]): Promise<void> {
     await this.execute(
       `update "puzzle_attempt" set "free_play_runs" = cast(? as jsonb) where "uuid" = ?;`,
       [JSON.stringify(runs), uuid],

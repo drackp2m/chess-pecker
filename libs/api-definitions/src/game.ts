@@ -1,3 +1,4 @@
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { z } from 'zod';
 
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
@@ -48,13 +49,6 @@ export const GAME_OPPONENT_MODELS = ['legacy', 'stockfish'] as const;
 
 export type GameOpponentModel = (typeof GAME_OPPONENT_MODELS)[number];
 
-export type GameEvent = string | number;
-
-export interface GameExploration {
-	readonly at: number;
-	readonly events: readonly GameEvent[];
-}
-
 export interface GameTimeControl {
 	readonly initialMs: number;
 	readonly incrementMs: number;
@@ -67,8 +61,8 @@ export interface GameFields {
 	readonly blackLabel?: string;
 	readonly startFen: string;
 	readonly startPositionUuid?: string;
-	readonly record: readonly GameEvent[];
-	readonly explorations?: readonly GameExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations?: readonly ChessExploration[];
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
@@ -172,8 +166,8 @@ export interface SyncGame extends GameFields {
 }
 
 export interface GameSyncVersion {
-	readonly record: readonly GameEvent[];
-	readonly explorations?: readonly GameExploration[] | undefined;
+	readonly record: readonly ChessEvent[];
+	readonly explorations?: readonly ChessExploration[] | undefined;
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
 }
@@ -210,7 +204,7 @@ export function isEndedByAction(version: GameSyncVersion): boolean {
 	return null !== version.termination && ACTION_TERMINATIONS.includes(version.termination);
 }
 
-function exploredEvents(explorations: readonly GameExploration[]): number {
+function exploredEvents(explorations: readonly ChessExploration[]): number {
 	return explorations.reduce((total, exploration) => total + exploration.events.length, 0);
 }
 
@@ -229,7 +223,7 @@ function joinOrders(left: GameSyncOrder, right: GameSyncOrder): GameSyncOrder {
 	return 'same' === right ? left : 'apart';
 }
 
-function logOrder(stored: readonly GameEvent[], incoming: readonly GameEvent[]): GameSyncOrder {
+function logOrder(stored: readonly ChessEvent[], incoming: readonly ChessEvent[]): GameSyncOrder {
 	if (isLogStart(stored, incoming)) {
 		return isSameLog(stored, incoming) ? 'same' : 'ahead';
 	}
@@ -237,18 +231,18 @@ function logOrder(stored: readonly GameEvent[], incoming: readonly GameEvent[]):
 	return isLogStart(incoming, stored) ? 'behind' : 'apart';
 }
 
-function isSameLog(left: readonly GameEvent[], right: readonly GameEvent[]): boolean {
+function isSameLog(left: readonly ChessEvent[], right: readonly ChessEvent[]): boolean {
 	return left.length === right.length && left.every((event, index) => event === right[index]);
 }
 
-function isLogStart(log: readonly GameEvent[], longer: readonly GameEvent[]): boolean {
+function isLogStart(log: readonly ChessEvent[], longer: readonly ChessEvent[]): boolean {
 	return log.every(
 		(event, index) =>
 			event === longer[index] || (index === log.length - 1 && isStepStart(event, longer[index])),
 	);
 }
 
-function isStepStart(part: GameEvent, whole: GameEvent | undefined): boolean {
+function isStepStart(part: ChessEvent, whole: ChessEvent | undefined): boolean {
 	return (
 		'number' === typeof part &&
 		'number' === typeof whole &&
@@ -258,8 +252,8 @@ function isStepStart(part: GameEvent, whole: GameEvent | undefined): boolean {
 }
 
 function explorationsOrder(
-	stored: readonly GameExploration[],
-	incoming: readonly GameExploration[],
+	stored: readonly ChessExploration[],
+	incoming: readonly ChessExploration[],
 ): GameSyncOrder {
 	const last = Math.min(stored.length, incoming.length) - 1;
 	let order = countOrder(stored.length, incoming.length);
@@ -274,8 +268,8 @@ function explorationsOrder(
 }
 
 function explorationOrder(
-	stored: GameExploration | undefined,
-	incoming: GameExploration | undefined,
+	stored: ChessExploration | undefined,
+	incoming: ChessExploration | undefined,
 ): GameSyncOrder {
 	if (undefined === incoming || stored?.at !== incoming.at) {
 		return 'apart';

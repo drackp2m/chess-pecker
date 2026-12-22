@@ -1,4 +1,4 @@
-import { ChessFreePlayRecord, ChessFreePlayRepair } from '@chesspecker/chess';
+import { ChessExplorationRepair, ChessExplorations } from '@chesspecker/chess';
 import { IDBPTransaction, StoreNames } from 'idb';
 
 import { AppSchemaV33 } from '@app/repository/definition/app-schema.interface';
@@ -34,13 +34,13 @@ async function anchorRuns(
 		}
 
 		const puzzle = await puzzles.get(row.lichessId);
-		const repair: ChessFreePlayRepair =
+		const repair: ChessExplorationRepair =
 			undefined === puzzle
-				? { runs: [], dropped: row.freePlayRuns.length }
-				: ChessFreePlayRecord.repair(puzzle.fen, row.record, row.freePlayRuns);
+				? { explorations: [], dropped: row.freePlayRuns.length }
+				: ChessExplorations.repair(puzzle.fen, row.record, row.freePlayRuns);
 
 		dropped += repair.dropped;
-		await cursor.update({ ...row, freePlayRuns: repair.runs });
+		await cursor.update({ ...row, freePlayRuns: repair.explorations });
 	}
 
 	return dropped;

@@ -5,7 +5,7 @@ export type TimelineLineKind = 'main' | 'variation' | 'freePlay';
 export interface TimelineLine {
 	readonly id: number;
 	readonly parent: number | undefined;
-	readonly at: number;
+	readonly ply: number;
 	readonly moves: readonly PuzzleMove[];
 	readonly kind: TimelineLineKind;
 	readonly run: number | undefined;

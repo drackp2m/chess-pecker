@@ -1,7 +1,6 @@
 import type { PuzzleAttemptKind } from '@chesspecker/api-definitions';
+import { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
-
-import { PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 
 /** The half-finished exercise: it lives only here, never uploads, and goes on sealing. */
 export interface AttemptDraftRow {
@@ -16,8 +15,8 @@ export interface AttemptDraftRow {
 	readonly puzzleUuid: string;
 	readonly lichessId: string;
 	readonly durationMs: number;
-	readonly record: readonly PuzzleEvent[];
-	readonly explorations: readonly PuzzleExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations: readonly ChessExploration[];
 	/** There may still be no verdict. */
 	readonly solved?: boolean;
 	readonly hintUsed: boolean;
@@ -35,7 +34,7 @@ export interface AttemptDraftSchema extends DBSchema {
 
 export interface AttemptDraftRowV33 extends Omit<AttemptDraftRow, 'explorations' | 'ordinal'> {
 	readonly position?: number;
-	readonly freePlayRuns: readonly PuzzleExploration[];
+	readonly freePlayRuns: readonly ChessExploration[];
 }
 
 export interface AttemptDraftSchemaV33 extends DBSchema {

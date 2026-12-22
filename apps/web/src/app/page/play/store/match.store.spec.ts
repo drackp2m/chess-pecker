@@ -2,9 +2,9 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
 	ChessFen,
-	ChessGameRecord,
 	ChessNotation,
 	ChessPosition,
+	ChessRecord,
 	PieceColor,
 } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -777,7 +777,7 @@ describe('MatchStore face to face', () => {
 
 		expect(store.record()).toEqual(['e2e4', 'e7e5', -2]);
 		expect(store.explorations()).toEqual([{ at: 3, events: [] }]);
-		expect(ChessGameRecord.cut(store.record(), 3)).toEqual(['e2e4', 'e7e5', -1]);
+		expect(ChessRecord.cut(store.record(), 3)).toEqual(['e2e4', 'e7e5', -1]);
 	});
 
 	it('opens another exploration each time, even on the same board', () => {

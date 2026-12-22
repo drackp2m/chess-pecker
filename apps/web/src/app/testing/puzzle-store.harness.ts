@@ -1,15 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ChessFen, ChessNotation, Square } from '@chesspecker/chess';
+import { ChessEvent, ChessFen, ChessNotation, Square } from '@chesspecker/chess';
 import { vi } from 'vitest';
 
 import { DEFAULT_MOVE_SPEED, MoveSpeed } from '@app/definition/move-speed.type';
-import {
-	HINT_DELAY_MS,
-	PuzzleClosure,
-	PuzzleEvent,
-	PuzzleResult,
-} from '@app/definition/puzzle.type';
+import { HINT_DELAY_MS, PuzzleClosure, PuzzleResult } from '@app/definition/puzzle.type';
 import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { foldRecord } from '@app/page/puzzle/store/puzzle/replay';
@@ -176,7 +171,7 @@ function readHint(store: PuzzleStore): HintReading {
 
 /** Everything the player can tell about the board at one moment, in one object. */
 export interface BoardReading {
-	readonly record: readonly PuzzleEvent[];
+	readonly record: readonly ChessEvent[];
 	readonly cursor: number;
 	readonly move: string | undefined;
 	readonly canPlay: boolean;
@@ -209,6 +204,6 @@ export function describeBoard(store: PuzzleStore): BoardReading {
 }
 
 /** Rebuilds the one board a prefix of the record describes, in `describeLine`'s shape. */
-export function replayRecord(fen: string, events: readonly PuzzleEvent[]) {
+export function replayRecord(fen: string, events: readonly ChessEvent[]) {
 	return describeLine(foldRecord(fen, events));
 }

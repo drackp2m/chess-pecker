@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { ChessEvent } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PuzzleEvent } from '@app/definition/puzzle.type';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { HINT } from '@app/page/puzzle/store/puzzle/record';
 import { PuzzleRestore } from '@app/page/puzzle/store/puzzle/session';
@@ -25,7 +25,7 @@ function board(): PuzzleStore {
 	return createStore(`${HEADER}\n${MATE_IN_3}`);
 }
 
-function stored(record: readonly PuzzleEvent[], overrides: Partial<PuzzleRestore> = {}) {
+function stored(record: readonly ChessEvent[], overrides: Partial<PuzzleRestore> = {}) {
 	return {
 		record,
 		explorations: [],

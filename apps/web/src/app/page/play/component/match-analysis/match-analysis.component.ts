@@ -57,9 +57,12 @@ export class MatchAnalysisComponent {
 	readonly preference = inject(AnalysisPreferenceService);
 
 	readonly status = computed(() => {
-		const line = this.store.line();
+		const replay = this.store.replay();
 
-		return ChessMoveGenerator.status(this.store.position(), line.positions.slice(0, line.cursor));
+		return ChessMoveGenerator.status(
+			this.store.position(),
+			replay.positions.slice(0, replay.cursor),
+		);
 	});
 
 	readonly sides = computed<CapturedSide[]>(() => {
@@ -100,11 +103,11 @@ export class MatchAnalysisComponent {
 	constructor() {
 		effect(() => {
 			if (this.isGaugeShown() && 'playing' === this.status()) {
-				const line = this.store.line();
+				const replay = this.store.replay();
 				const position = this.store.position();
 				const game = {
-					start: line.positions[0] ?? position,
-					moves: line.moves.slice(0, line.cursor),
+					start: replay.positions[0] ?? position,
+					moves: replay.moves.slice(0, replay.cursor),
 				};
 
 				this.analysis.analyse(game, position, this.preference.depth());

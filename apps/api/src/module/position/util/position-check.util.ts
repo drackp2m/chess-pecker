@@ -1,5 +1,5 @@
-import type { GameEvent, PushPositionNodeParsed } from '@chesspecker/api-definitions';
-import { ChessFen, ChessGameLine, ChessGameRecord } from '@chesspecker/chess';
+import type { PushPositionNodeParsed } from '@chesspecker/api-definitions';
+import { ChessEvent, ChessFen, ChessRecord, ChessReplay } from '@chesspecker/chess';
 
 type PositionShape = Pick<
 	PushPositionNodeParsed,
@@ -8,7 +8,7 @@ type PositionShape = Pick<
 
 export interface PositionSource {
 	readonly startFen: string;
-	readonly record: readonly GameEvent[];
+	readonly record: readonly ChessEvent[];
 }
 
 export function checkPosition(position: PositionShape): string | undefined {
@@ -28,25 +28,25 @@ export function checkPosition(position: PositionShape): string | undefined {
 export function checkSource(position: PositionShape, game: PositionSource): string | undefined {
 	const at = position.sourceAt ?? 0;
 
-	if (ChessGameRecord.units(game.record) < at) {
+	if (ChessRecord.endAt(game.record) < at) {
 		return 'the source game is shorter than sourceAt';
 	}
 
-	const entered = ChessGameRecord.cut(game.record, at);
+	const entered = ChessRecord.cut(game.record, at);
 	const events = [...entered, ...(position.sourceMoves ?? [])];
-	const replay = ChessGameRecord.replay(game.startFen, events);
+	const replay = ChessRecord.replay(game.startFen, events);
 
 	if ('failure' === replay.kind) {
-		return replay.at < entered.length
+		return replay.index < entered.length
 			? 'the source game cannot be replayed'
-			: `sourceMoves ${replay.reason} at ${(replay.at - entered.length).toString()}`;
+			: `sourceMoves ${replay.reason} at ${(replay.index - entered.length).toString()}`;
 	}
 
 	return isShown(replay, position.fen) ? undefined : 'fen is not where the source leads';
 }
 
-function isShown(line: ChessGameLine, fen: string): boolean {
-	const reached = line.positions[line.cursor];
+function isShown(replay: ChessReplay, fen: string): boolean {
+	const reached = replay.positions[replay.cursor];
 
 	return undefined !== reached && ChessFen.serialize(reached) === fen;
 }

@@ -1,25 +1,26 @@
 import { gameSyncTransition } from '@chesspecker/api-definitions';
-import type { GameEvent, GameExploration, GameSyncVersion } from '@chesspecker/api-definitions';
+import type { GameSyncVersion } from '@chesspecker/api-definitions';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 
-const OPENING: readonly GameEvent[] = ['e2e4', 'e7e5', 'g1f3'];
+const OPENING: readonly ChessEvent[] = ['e2e4', 'e7e5', 'g1f3'];
 
-function playing(record: readonly GameEvent[]): GameSyncVersion {
+function playing(record: readonly ChessEvent[]): GameSyncVersion {
 	return { record, result: null, termination: null };
 }
 
-function resigned(record: readonly GameEvent[]): GameSyncVersion {
+function resigned(record: readonly ChessEvent[]): GameSyncVersion {
 	return { record, result: '0-1', termination: 'resignation' };
 }
 
-function agreed(record: readonly GameEvent[]): GameSyncVersion {
+function agreed(record: readonly ChessEvent[]): GameSyncVersion {
 	return { record, result: '1/2-1/2', termination: 'agreement' };
 }
 
-function checkmated(record: readonly GameEvent[]): GameSyncVersion {
+function checkmated(record: readonly ChessEvent[]): GameSyncVersion {
 	return { record, result: '0-1', termination: 'checkmate' };
 }
 
-function explored(...explorations: readonly GameExploration[]): GameSyncVersion {
+function explored(...explorations: readonly ChessExploration[]): GameSyncVersion {
 	return { ...playing(OPENING), explorations };
 }
 

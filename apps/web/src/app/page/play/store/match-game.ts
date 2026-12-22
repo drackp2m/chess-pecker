@@ -1,5 +1,5 @@
 import { PLAYED_GAME_KINDS } from '@chesspecker/api-definitions';
-import { ChessFen, ChessGameRecord, PieceColor } from '@chesspecker/chess';
+import { ChessFen, ChessRecord, PieceColor } from '@chesspecker/chess';
 
 import {
 	GameResult,
@@ -106,7 +106,7 @@ function resultOf(
 function sideToMove(snapshot: MatchSnapshot): PieceColor {
 	const { turn } = ChessFen.parse(snapshot.startFen);
 
-	return 0 === ChessGameRecord.plies(snapshot.record) % 2 ? turn : opposite(turn);
+	return 0 === ChessRecord.plies(snapshot.record) % 2 ? turn : opposite(turn);
 }
 
 function opposite(color: PieceColor): PieceColor {

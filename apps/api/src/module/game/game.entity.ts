@@ -7,8 +7,6 @@ import {
 	VISIBILITIES,
 } from '@chesspecker/api-definitions';
 import type {
-	GameEvent,
-	GameExploration,
 	GameKind,
 	GameOpponentModel,
 	GameResult,
@@ -16,6 +14,7 @@ import type {
 	GameTermination,
 	Visibility,
 } from '@chesspecker/api-definitions';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import {
 	Check,
 	Entity,
@@ -95,10 +94,10 @@ export class Game extends SyncableBaseEntity<Game> {
 	startPosition?: Position | null;
 
 	@Property({ type: 'json' })
-	record!: GameEvent[];
+	record!: ChessEvent[];
 
 	@Property({ type: 'json', nullable: true })
-	explorations?: GameExploration[] | null;
+	explorations?: ChessExploration[] | null;
 
 	@Enum({ items: [...GAME_STATUSES] })
 	status!: GameStatus;

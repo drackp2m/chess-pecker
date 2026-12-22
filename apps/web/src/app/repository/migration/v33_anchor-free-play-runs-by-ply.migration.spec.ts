@@ -1,3 +1,4 @@
+import { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -11,7 +12,6 @@ import {
 import { IDBPDatabase, openDB } from 'idb';
 import { describe, expect, it } from 'vitest';
 
-import { PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 import { AppSchemaV33 } from '@app/repository/definition/app-schema.interface';
 import { AttemptDraftRowV33 } from '@app/repository/definition/attempt-draft-schema.interface';
 import { AttemptRowV33 } from '@app/repository/definition/attempt-schema.interface';
@@ -23,7 +23,7 @@ const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 const LICHESS_ID = 'AAA11';
 
-const STEPPED_BACK: readonly PuzzleEvent[] = ['e2e4', 'e7e5', 'g1f3', -2];
+const STEPPED_BACK: readonly ChessEvent[] = ['e2e4', 'e7e5', 'g1f3', -2];
 
 const CREATED = new Date('2026-12-01T09:00:00.000Z');
 
@@ -44,7 +44,7 @@ interface Migrated {
 	readonly report: MigrationReport | undefined;
 }
 
-function run(at: number, events: readonly PuzzleEvent[]): PuzzleExploration {
+function run(at: number, events: readonly ChessEvent[]): ChessExploration {
 	return { at, events };
 }
 
@@ -170,7 +170,7 @@ describe('v33, free-play runs anchored ply by ply', () => {
 	});
 
 	it('counts every ply of a step taken before the run opened', async () => {
-		const record: PuzzleEvent[] = ['e2e4', 'e7e5', -2, 'd2d4'];
+		const record: ChessEvent[] = ['e2e4', 'e7e5', -2, 'd2d4'];
 		const { database } = await migrate({
 			puzzles: [puzzle()],
 			attempts: [attempt('attempt-1', { record, freePlayRuns: [run(4, ['d7d5'])] })],

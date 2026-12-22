@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { ChessGameRecord } from '@chesspecker/chess';
+import { ChessEvent, ChessExploration, ChessRecord } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { HINT } from '@app/page/puzzle/store/puzzle/record';
 import {
@@ -42,9 +41,9 @@ const REVIEWED = [...TAKEN_BACK, 1];
 
 /**
  * Where each free-play run hangs off the main record: how far it had walked at that moment,
- * which is what makes `ChessGameRecord.cut(record, at)` the board it was handed.
+ * which is what makes `ChessRecord.cut(record, at)` the board it was handed.
  */
-const ANCHORS = [THREE_PLY, LOOKED_BACK, REVIEWED].map((record) => ChessGameRecord.units(record));
+const ANCHORS = [THREE_PLY, LOOKED_BACK, REVIEWED].map((record) => ChessRecord.endAt(record));
 
 /** The three of them once they are finished, for the beats that read them back. */
 const FIRST = [0, -1, 3, 'h5g3', 'h2g3', -2, 'b1d1'];
@@ -67,7 +66,7 @@ function seen(plies: number, ...strayed: string[]): string[] {
 }
 
 /** The explorations opened so far, each one given the events it holds at this beat. */
-function runs(...opened: readonly (readonly PuzzleEvent[])[]): readonly PuzzleExploration[] {
+function runs(...opened: readonly (readonly ChessEvent[])[]): readonly ChessExploration[] {
 	return opened.map((events, index) => ({ at: ANCHORS[index] ?? 0, events }));
 }
 
@@ -77,7 +76,7 @@ function runs(...opened: readonly (readonly PuzzleEvent[])[]): readonly PuzzleEx
  */
 interface SessionReading extends BoardReading {
 	readonly exploring: boolean;
-	readonly explorations: readonly PuzzleExploration[];
+	readonly explorations: readonly ChessExploration[];
 }
 
 function describeSession(store: PuzzleStore): SessionReading {
@@ -1187,7 +1186,7 @@ function beatAt(press: string): number {
 function replayFreePlayRun(store: PuzzleStore, index: number) {
 	const run = store.explorations()[index] ?? { at: 0, events: [] };
 
-	const opened = ChessGameRecord.cut(store.record(), run.at);
+	const opened = ChessRecord.cut(store.record(), run.at);
 
 	return replayRecord(MATE_IN_3_FEN, [...opened, ...run.events]);
 }
@@ -1233,7 +1232,7 @@ describe('free play', () => {
 
 			store.toggleFreePlay();
 
-			expect(store.explorations()).toEqual([{ at: ChessGameRecord.units(record), events: [] }]);
+			expect(store.explorations()).toEqual([{ at: ChessRecord.endAt(record), events: [] }]);
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
 		});
@@ -1312,7 +1311,7 @@ describe('free play', () => {
 			expect(snapshot(store)).toEqual(entry);
 			expect(store.record()).toEqual(record);
 			expect(store.explorations().at(-1)).toEqual({
-				at: ChessGameRecord.units(record),
+				at: ChessRecord.endAt(record),
 				events: [0, 'b2c2'],
 			});
 		});

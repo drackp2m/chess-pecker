@@ -1,10 +1,6 @@
 import { gameSyncTransition } from '@chesspecker/api-definitions';
-import type {
-	GameEvent,
-	GameExploration,
-	GameSyncVersion,
-	SyncGame,
-} from '@chesspecker/api-definitions';
+import type { GameSyncVersion, SyncGame } from '@chesspecker/api-definitions';
+import { ChessEvent, ChessExploration } from '@chesspecker/chess';
 
 import { GameDiscard } from '@app/definition/sync-discard.type';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
@@ -55,19 +51,22 @@ function adoption(row: GameRow, local: GameRow): GameMerge {
 	return losesPlay(local, row) ? { kind: 'adopt', row, discarded: local } : { kind: 'write', row };
 }
 
-function lostEvents(own: readonly GameEvent[], kept: readonly GameEvent[]): readonly GameEvent[] {
+function lostEvents(
+	own: readonly ChessEvent[],
+	kept: readonly ChessEvent[],
+): readonly ChessEvent[] {
 	const split = own.findIndex((event, index) => event !== kept[index]);
 
 	return -1 === split ? [] : own.slice(split);
 }
 
-function hasMove(events: readonly GameEvent[]): boolean {
+function hasMove(events: readonly ChessEvent[]): boolean {
 	return events.some((event) => 'string' === typeof event);
 }
 
 function losesExploredMove(
-	own: readonly GameExploration[],
-	kept: readonly GameExploration[],
+	own: readonly ChessExploration[],
+	kept: readonly ChessExploration[],
 ): boolean {
 	return own.some((exploration, index) => {
 		const other = kept[index];

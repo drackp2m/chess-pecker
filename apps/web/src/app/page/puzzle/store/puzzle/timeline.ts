@@ -1,5 +1,7 @@
 import {
 	ChessBoard,
+	ChessEvent,
+	ChessExploration,
 	ChessFen,
 	ChessMove,
 	ChessNotation,
@@ -7,13 +9,7 @@ import {
 	PieceColor,
 } from '@chesspecker/chess';
 
-import {
-	Puzzle,
-	PuzzleEvent,
-	PuzzleExploration,
-	PuzzleMove,
-	PuzzleRecord,
-} from '@app/definition/puzzle.type';
+import { Puzzle, PuzzleMove, PuzzleRecord } from '@app/definition/puzzle.type';
 import { Timeline, TimelineLine, TimelineLineKind } from '@app/definition/timeline.type';
 import { HINT, RESTART } from '@app/page/puzzle/store/puzzle/record';
 import {
@@ -27,7 +23,7 @@ export interface TimelineInput {
 	readonly fen: string;
 	readonly record: PuzzleRecord;
 	readonly freePlayIndex: number | undefined;
-	readonly freePlayScratch: readonly PuzzleEvent[] | undefined;
+	readonly freePlayScratch: readonly ChessEvent[] | undefined;
 	readonly revealed: RevealedLine | undefined;
 	readonly rewound: number;
 	readonly puzzle: Puzzle | undefined;
@@ -38,7 +34,7 @@ interface Branch {
 	readonly kind: TimelineLineKind;
 	readonly run: number | undefined;
 	parent: number | undefined;
-	at: number;
+	ply: number;
 	moves: PuzzleMove[];
 	positions: ChessPosition[];
 }
@@ -74,11 +70,11 @@ function parentOf(draft: Draft, branch: Branch): Branch | undefined {
 }
 
 function endOf(branch: Branch): number {
-	return branch.at + branch.moves.length;
+	return branch.ply + branch.moves.length;
 }
 
 function positionOf(branch: Branch, ply: number): ChessPosition {
-	const position = branch.positions[ply - branch.at];
+	const position = branch.positions[ply - branch.ply];
 
 	if (undefined === position) {
 		throw new SyntaxError(`the record does not replay: no board at ply ${ply.toString()}`);
@@ -95,7 +91,7 @@ function reanchor(draft: Draft, empty: Branch, above: Branch, to: number): Curso
 	const based = seat(draft, above, to);
 
 	empty.parent = based.branch.id;
-	empty.at = based.ply;
+	empty.ply = based.ply;
 	empty.positions = [positionOf(based.branch, based.ply)];
 
 	return { branch: empty, ply: based.ply };
@@ -110,7 +106,7 @@ function seat(draft: Draft, from: Branch, to: number): Cursor {
 
 	let branch = from;
 
-	while (to < branch.at) {
+	while (to < branch.ply) {
 		const next = parentOf(draft, branch);
 
 		if (undefined === next) {
@@ -120,7 +116,7 @@ function seat(draft: Draft, from: Branch, to: number): Cursor {
 		branch = next;
 	}
 
-	return { branch, ply: Math.min(Math.max(to, branch.at), endOf(branch)) };
+	return { branch, ply: Math.min(Math.max(to, branch.ply), endOf(branch)) };
 }
 
 function write(draft: Draft, branch: Branch, position: ChessPosition, move: ChessMove): Cursor {
@@ -136,7 +132,7 @@ function findChild(draft: Draft, branch: Branch, ply: number, move: ChessMove): 
 
 		return (
 			other.parent === branch.id &&
-			other.at === ply &&
+			other.ply === ply &&
 			other.run === draft.run &&
 			undefined !== first &&
 			isSameMove(first, move)
@@ -145,12 +141,12 @@ function findChild(draft: Draft, branch: Branch, ply: number, move: ChessMove): 
 }
 
 function demote(draft: Draft, branch: Branch, ply: number): void {
-	const index = ply - branch.at;
+	const index = ply - branch.ply;
 	const tail = addBranch(draft, {
 		kind: 'variation',
 		run: branch.run,
 		parent: branch.id,
-		at: ply,
+		ply,
 		moves: branch.moves.slice(index),
 		positions: branch.positions.slice(index),
 	});
@@ -159,7 +155,7 @@ function demote(draft: Draft, branch: Branch, ply: number): void {
 	branch.positions = branch.positions.slice(0, index + 1);
 
 	for (const other of draft.branches) {
-		if (other.id !== tail.id && other.parent === branch.id && ply < other.at) {
+		if (other.id !== tail.id && other.parent === branch.id && ply < other.ply) {
 			other.parent = tail.id;
 		}
 	}
@@ -171,7 +167,7 @@ function branchOff(draft: Draft, position: ChessPosition, move: ChessMove): Curs
 		kind: undefined === draft.run ? 'variation' : 'freePlay',
 		run: draft.run,
 		parent: branch.id,
-		at: ply,
+		ply,
 		moves: [],
 		positions: [position],
 	});
@@ -181,7 +177,7 @@ function branchOff(draft: Draft, position: ChessPosition, move: ChessMove): Curs
 
 function advance(draft: Draft, position: ChessPosition, move: ChessMove): Cursor {
 	const { branch, ply } = draft.cursor;
-	const played = branch.moves[ply - branch.at];
+	const played = branch.moves[ply - branch.ply];
 
 	if (undefined !== played && isSameMove(played, move)) {
 		return { branch, ply: ply + 1 };
@@ -226,7 +222,7 @@ function restart(draft: Draft, floor: Floor | undefined): Cursor {
 	return seat(draft, floor.branch, Math.min(1, floor.plies));
 }
 
-function foldEvent(draft: Draft, event: PuzzleEvent, floor: Floor | undefined): void {
+function foldEvent(draft: Draft, event: ChessEvent, floor: Floor | undefined): void {
 	if (HINT === event) {
 		return;
 	}
@@ -264,7 +260,7 @@ function flatten(draft: Draft, branch: Branch): Omit<LineState, 'cursor'> {
 
 	chain.forEach((current, index) => {
 		const next = chain[index + 1];
-		const upto = undefined === next ? current.moves.length : next.at - current.at;
+		const upto = undefined === next ? current.moves.length : next.ply - current.ply;
 
 		positions.push(...current.positions.slice(0, upto));
 		line.push(...current.moves.slice(0, upto));
@@ -289,7 +285,7 @@ function openRun(draft: Draft, index: number): Cursor {
 			kind: 'freePlay',
 			run: index,
 			parent: branch.id,
-			at: ply,
+			ply,
 			moves: [],
 			positions: [positionOf(branch, ply)],
 		}),
@@ -297,7 +293,7 @@ function openRun(draft: Draft, index: number): Cursor {
 	};
 }
 
-function foldRun(draft: Draft, run: PuzzleExploration, index: number): Cursor | undefined {
+function foldRun(draft: Draft, run: ChessExploration, index: number): Cursor | undefined {
 	const entry = draft.cursor;
 	const mark = draft.branches.length;
 	const floor = runFloor(draft, entry);
@@ -325,7 +321,7 @@ function foldRun(draft: Draft, run: PuzzleExploration, index: number): Cursor | 
 	return left;
 }
 
-function plyByPly(events: readonly PuzzleEvent[]): PuzzleEvent[] {
+function plyByPly(events: readonly ChessEvent[]): ChessEvent[] {
 	return events.flatMap((event) =>
 		'number' === typeof event && RESTART !== event
 			? Array.from({ length: Math.abs(event) }, () => Math.sign(event))
@@ -347,8 +343,8 @@ function foldLog(draft: Draft, record: PuzzleRecord): (Cursor | undefined)[] {
 		}
 	};
 
-	plyByPly(record.record).forEach((event, index) => {
-		openPending(index);
+	plyByPly(record.record).forEach((event, at) => {
+		openPending(at);
 		foldEvent(draft, event, undefined);
 	});
 
@@ -362,7 +358,7 @@ function foldRevealedInto(draft: Draft, revealed: RevealedLine | undefined): voi
 		return;
 	}
 
-	const stood = Math.min(Math.max(0, revealed.at), endOf(draft.cursor.branch));
+	const stood = Math.min(Math.max(0, revealed.ply), endOf(draft.cursor.branch));
 
 	draft.cursor = seat(draft, draft.cursor.branch, stood);
 
@@ -380,7 +376,7 @@ function startDraft(input: TimelineInput): Draft {
 		kind: 'main',
 		run: undefined,
 		parent: undefined,
-		at: 0,
+		ply: 0,
 		moves: [],
 		positions: [start],
 	};
@@ -398,7 +394,7 @@ function toLine(branch: Branch): TimelineLine {
 	return {
 		id: branch.id,
 		parent: branch.parent,
-		at: branch.at,
+		ply: branch.ply,
 		moves: branch.moves,
 		kind: branch.kind,
 		run: branch.run,
@@ -458,7 +454,7 @@ function build(input: TimelineInput): Timeline {
 
 function blankTimeline(): Timeline {
 	return {
-		lines: [{ id: 0, parent: undefined, at: 0, moves: [], kind: 'main', run: undefined }],
+		lines: [{ id: 0, parent: undefined, ply: 0, moves: [], kind: 'main', run: undefined }],
 		head: { line: 0, ply: 0 },
 	};
 }
@@ -480,5 +476,5 @@ export function timelineMoves(lines: readonly TimelineLine[], id: number): reado
 
 	const above = undefined === line.parent ? [] : timelineMoves(lines, line.parent);
 
-	return [...above.slice(0, line.at), ...line.moves];
+	return [...above.slice(0, line.ply), ...line.moves];
 }

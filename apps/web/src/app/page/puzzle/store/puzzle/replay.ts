@@ -1,13 +1,14 @@
 import {
 	ChessBoard,
+	ChessEvent,
 	ChessFen,
-	ChessGameRecord,
 	ChessNotation,
 	ChessPosition,
+	ChessRecord,
 	PieceColor,
 } from '@chesspecker/chess';
 
-import { Puzzle, PuzzleEvent, PuzzleRecord } from '@app/definition/puzzle.type';
+import { Puzzle, PuzzleRecord } from '@app/definition/puzzle.type';
 import { HINT, RESTART } from '@app/page/puzzle/store/puzzle/record';
 import {
 	FreePlayAnchor,
@@ -54,7 +55,7 @@ function walkLine(state: LineState, step: number): LineState {
  */
 function foldStep(
 	state: LineState,
-	event: PuzzleEvent,
+	event: ChessEvent,
 	opponent: PieceColor,
 	floor?: LineState,
 ): LineState {
@@ -85,7 +86,7 @@ function foldStep(
 
 function foldEvents(
 	state: LineState,
-	events: readonly PuzzleEvent[],
+	events: readonly ChessEvent[],
 	opponent: PieceColor,
 	floor?: LineState,
 ): LineState {
@@ -96,7 +97,7 @@ function startLine(position: ChessPosition): LineState {
 	return { positions: [position], line: [], cursor: 0 };
 }
 
-export function foldRecord(fen: string, events: readonly PuzzleEvent[]): LineState {
+export function foldRecord(fen: string, events: readonly ChessEvent[]): LineState {
 	const position = ChessFen.parse(fen);
 
 	return foldEvents(startLine(position), events, position.turn);
@@ -111,7 +112,7 @@ export function foldRevealed(state: LineState, revealed: RevealedLine | undefine
 		return state;
 	}
 
-	const stood = { ...state, cursor: Math.min(Math.max(0, revealed.at), state.line.length) };
+	const stood = { ...state, cursor: Math.min(Math.max(0, revealed.ply), state.line.length) };
 
 	if (0 === revealed.moves.length) {
 		return stood;
@@ -124,7 +125,7 @@ export function foldRevealed(state: LineState, revealed: RevealedLine | undefine
 	}
 }
 
-export function foldOrBlank(fen: string, events: readonly PuzzleEvent[]): LineState {
+export function foldOrBlank(fen: string, events: readonly ChessEvent[]): LineState {
 	try {
 		return foldRecord(fen, events);
 	} catch {
@@ -148,7 +149,7 @@ function anchorFloor(anchor: FreePlayAnchor): LineState {
 
 export function foldScratch(
 	base: LineState,
-	events: readonly PuzzleEvent[],
+	events: readonly ChessEvent[],
 	anchor: FreePlayAnchor,
 ): LineState {
 	try {
@@ -164,19 +165,19 @@ export function foldExploration(
 	index: number,
 	puzzle: Puzzle | undefined,
 ): FreePlayFold | undefined {
-	const run = state.explorations[index];
+	const exploration = state.explorations[index];
 
-	if (undefined === run) {
+	if (undefined === exploration) {
 		return undefined;
 	}
 
 	const position = ChessFen.parse(fen);
-	const opened = ChessGameRecord.cut(state.record, run.at);
+	const opened = ChessRecord.cut(state.record, exploration.at);
 	const entered = foldEvents(startLine(position), opened, position.turn);
 	const anchor = anchorFreePlay(entered, findDeviation(entered, puzzle));
 
 	return {
-		...foldEvents(entered, run.events, position.turn, anchorFloor(anchor)),
+		...foldEvents(entered, exploration.events, position.turn, anchorFloor(anchor)),
 		anchor,
 	};
 }

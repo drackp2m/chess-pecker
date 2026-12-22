@@ -1,4 +1,5 @@
-import type { PuzzleEvent, SyncEntity, SyncNode } from '@chesspecker/api-definitions';
+import type { SyncEntity, SyncNode } from '@chesspecker/api-definitions';
+import { ChessEvent } from '@chesspecker/chess';
 
 import { SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
@@ -109,7 +110,7 @@ export function listWeight(lichessIds: readonly string[]): number {
 	return weight;
 }
 
-function eventsWeight(events: readonly PuzzleEvent[]): number {
+function eventsWeight(events: readonly ChessEvent[]): number {
 	let weight = 0;
 
 	for (const event of events) {

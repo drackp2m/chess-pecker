@@ -5,6 +5,7 @@ import {
 	ChessMoveGenerator,
 	ChessMoveRecord,
 	ChessPosition,
+	ChessReplay,
 	PieceColor,
 } from '@chesspecker/chess';
 import { StateSignals, signalStoreFeature, type, withComputed, withProps } from '@ngrx/signals';
@@ -12,7 +13,6 @@ import { StateSignals, signalStoreFeature, type, withComputed, withProps } from 
 import { MatchSnapshot } from '@app/definition/match.type';
 import { MATCH_OPPONENT } from '@app/page/play/service/match-opponent';
 import {
-	MatchLine,
 	MatchStoreProps,
 	isAgreedEnding,
 	positionAt,
@@ -34,22 +34,22 @@ function isHuman(store: MatchState, color: PieceColor): boolean {
 	return store.isFaceToFace || color === store.playerColor();
 }
 
-function lineComputed(store: MatchState) {
-	const game = computed<MatchLine>(() => ({
+function replayComputed(store: MatchState) {
+	const game = computed<ChessReplay>(() => ({
 		positions: store.positions(),
 		moves: store.moves(),
 		cursor: store.cursor(),
 	}));
-	const line = computed<MatchLine>(() => store.exploration() ?? game());
+	const replay = computed<ChessReplay>(() => store.exploration() ?? game());
 
 	return {
 		game,
-		line,
-		position: computed(() => positionAt(line())),
-		history: computed(() => line().moves.slice(0, line().cursor)),
+		replay,
+		position: computed(() => positionAt(replay())),
+		history: computed(() => replay().moves.slice(0, replay().cursor)),
 		livePosition: computed(() => store.positions().at(-1) ?? ChessFen.initial()),
-		canStepBackward: computed(() => 0 < line().cursor),
-		canStepForward: computed(() => line().cursor < line().moves.length),
+		canStepBackward: computed(() => 0 < replay().cursor),
+		canStepForward: computed(() => replay().cursor < replay().moves.length),
 	};
 }
 
@@ -95,7 +95,7 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 	};
 }
 
-function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<MatchLine>) {
+function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessReplay>) {
 	const canPlayHere = computed(
 		() =>
 			!isAgreedEnding(store.status()) &&
@@ -117,10 +117,10 @@ function actionComputed(store: MatchState, turn: MatchTurn) {
 		),
 		canResign: computed(() => 'playing' === store.status()),
 		canOfferDraw: computed(
-			() => turn.isPlayerTurn() && store.drawOfferedAt() !== store.moves().length,
+			() => turn.isPlayerTurn() && store.drawOfferedPly() !== store.moves().length,
 		),
 		isDrawDeclined: computed(
-			() => 'playing' === store.status() && store.drawOfferedAt() === store.moves().length,
+			() => 'playing' === store.status() && store.drawOfferedPly() === store.moves().length,
 		),
 		canStartOver: computed(() => turn.isFinished() || !turn.hasPlayerMoved()),
 		isBoardFlipped: computed(() => store.orientation() !== store.playerColor()),
@@ -145,14 +145,14 @@ function presenterComputed(store: MatchState, turn: MatchTurn) {
 }
 
 function matchComputed(store: MatchState) {
-	const line = lineComputed(store);
-	const turn = turnComputed(store, line.livePosition);
+	const replay = replayComputed(store);
+	const turn = turnComputed(store, replay.livePosition);
 
 	return {
-		...line,
-		...boardComputed(store, line.position, line.history),
+		...replay,
+		...boardComputed(store, replay.position, replay.history),
 		...turn,
-		...moveComputed(store, turn, line.game),
+		...moveComputed(store, turn, replay.game),
 		...actionComputed(store, turn),
 		...presenterComputed(store, turn),
 		snapshot: computed<MatchSnapshot>(() =>

@@ -1,4 +1,4 @@
-import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 
 import {
 	MigrationOrm,
@@ -25,7 +25,7 @@ const PUZZLE = 'puzzle-aaaaa';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const STEPPED_BACK: PuzzleEvent[] = ['e2e4', 'e7e5', 'g1f3', -2];
+const STEPPED_BACK: ChessEvent[] = ['e2e4', 'e7e5', 'g1f3', -2];
 
 const BORN = '2026-12-01T09:00:00.000Z';
 
@@ -35,17 +35,17 @@ const RECEIVED = '2026-12-02T18:00:05.000Z';
 
 interface SeededAttempt {
 	readonly uuid: string;
-	readonly record: PuzzleEvent[];
-	readonly runs: PuzzleExploration[];
+	readonly record: ChessEvent[];
+	readonly runs: ChessExploration[];
 }
 
 interface StoredAttempt {
-	runs: PuzzleExploration[];
+	runs: ChessExploration[];
 	updated: Date | string;
 	received: Date | string;
 }
 
-function run(at: number, events: PuzzleEvent[]): PuzzleExploration {
+function run(at: number, events: ChessEvent[]): ChessExploration {
 	return { at, events };
 }
 
@@ -120,7 +120,7 @@ describe(`${MIGRATION}, which anchors the free-play runs ply by ply`, () => {
 		return row;
 	};
 
-	const runsOf = async (uuid: string): Promise<PuzzleExploration[] | undefined> =>
+	const runsOf = async (uuid: string): Promise<ChessExploration[] | undefined> =>
 		(await stored(uuid))?.runs;
 
 	beforeAll(async () => {

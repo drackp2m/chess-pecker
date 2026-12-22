@@ -1,11 +1,6 @@
 import { PLAYED_GAME_KINDS, isEndedByAction } from '@chesspecker/api-definitions';
-import type {
-	GameExploration,
-	GameResult,
-	GameTermination,
-	PushGameNodeParsed,
-} from '@chesspecker/api-definitions';
-import { ChessGameLine, ChessGameRecord, MatchStatus } from '@chesspecker/chess';
+import type { GameResult, GameTermination, PushGameNodeParsed } from '@chesspecker/api-definitions';
+import { ChessExploration, ChessRecord, ChessReplay, MatchStatus } from '@chesspecker/chess';
 
 type GameShape = Pick<
 	PushGameNodeParsed,
@@ -63,17 +58,17 @@ function checkOutcome(game: GameShape): string | undefined {
 }
 
 function checkReplay(game: GameShape): string | undefined {
-	const replay = ChessGameRecord.replay(game.startFen, game.record);
+	const replay = ChessRecord.replay(game.startFen, game.record);
 
 	if ('failure' === replay.kind) {
-		return `${replay.reason} at ${replay.at.toString()}`;
+		return `${replay.reason} at ${replay.index.toString()}`;
 	}
 
 	return 'imported' === game.kind ? undefined : checkEnding(game, replay);
 }
 
-function checkEnding(game: GameShape, line: ChessGameLine): string | undefined {
-	const status = ChessGameRecord.status(line);
+function checkEnding(game: GameShape, replay: ChessReplay): string | undefined {
+	const status = ChessRecord.status(replay);
 
 	if ('playing' === status) {
 		return 'playing' === game.status || (isEndedByAction(game) && fitsAction(game))
@@ -81,7 +76,7 @@ function checkEnding(game: GameShape, line: ChessGameLine): string | undefined {
 			: 'the game has not ended by the rules';
 	}
 
-	const expected = expectedOutcome(status, line);
+	const expected = expectedOutcome(status, replay);
 
 	return expected.termination === game.termination && expected.result === game.result
 		? undefined
@@ -103,29 +98,29 @@ function fitsAction(game: GameShape): boolean {
 
 function expectedOutcome(
 	status: Exclude<MatchStatus, 'playing'>,
-	line: ChessGameLine,
+	replay: ChessReplay,
 ): { termination: GameTermination; result: GameResult } {
 	if ('checkmate' !== status) {
 		return { termination: status, result: '1/2-1/2' };
 	}
 
-	const loser = line.positions.at(-1)?.turn;
+	const loser = replay.positions.at(-1)?.turn;
 
 	return { termination: 'checkmate', result: 'white' === loser ? '0-1' : '1-0' };
 }
 
 function checkExplorations(game: GameShape): string | undefined {
-	const units = ChessGameRecord.units(game.record);
-	let opened = 0;
+	const endAt = ChessRecord.endAt(game.record);
+	let openedAt = 0;
 
 	for (const [index, exploration] of (game.explorations ?? []).entries()) {
-		const reason = checkExploration(game, exploration, { opened, units });
+		const reason = checkExploration(game, exploration, { openedAt, endAt });
 
 		if (undefined !== reason) {
 			return `exploration ${index.toString()} ${reason}`;
 		}
 
-		opened = exploration.at;
+		openedAt = exploration.at;
 	}
 
 	return undefined;
@@ -133,21 +128,21 @@ function checkExplorations(game: GameShape): string | undefined {
 
 function checkExploration(
 	game: Pick<GameShape, 'startFen' | 'record'>,
-	exploration: GameExploration,
-	bounds: { readonly opened: number; readonly units: number },
+	exploration: ChessExploration,
+	bounds: { readonly openedAt: number; readonly endAt: number },
 ): string | undefined {
-	if (exploration.at < bounds.opened) {
+	if (exploration.at < bounds.openedAt) {
 		return 'opens before the one before it';
 	}
 
-	if (bounds.units < exploration.at) {
+	if (bounds.endAt < exploration.at) {
 		return 'opens past the record';
 	}
 
-	const entered = ChessGameRecord.cut(game.record, exploration.at);
-	const replay = ChessGameRecord.replay(game.startFen, [...entered, ...exploration.events]);
+	const entered = ChessRecord.cut(game.record, exploration.at);
+	const replay = ChessRecord.replay(game.startFen, [...entered, ...exploration.events]);
 
 	return 'failure' === replay.kind
-		? `${replay.reason} at ${(replay.at - entered.length).toString()}`
+		? `${replay.reason} at ${(replay.index - entered.length).toString()}`
 		: undefined;
 }

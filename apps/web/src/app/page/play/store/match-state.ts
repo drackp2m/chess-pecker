@@ -1,13 +1,15 @@
-import type { GameEvent, GameExploration } from '@chesspecker/api-definitions';
 import {
 	ChessBoard,
+	ChessEvent,
+	ChessExploration,
 	ChessFen,
-	ChessGameRecord,
 	ChessMove,
 	ChessMoveGenerator,
 	ChessMoveRecord,
 	ChessNotation,
 	ChessPosition,
+	ChessRecord,
+	ChessReplay,
 	PieceColor,
 	Square,
 } from '@chesspecker/chess';
@@ -23,20 +25,14 @@ export interface PendingPromotion {
 	readonly to: Square;
 }
 
-export interface MatchLine {
-	readonly positions: readonly ChessPosition[];
-	readonly moves: readonly ChessMoveRecord[];
-	readonly cursor: number;
-}
-
 export interface MatchStoreProps {
 	uuid: string | undefined;
 	positions: readonly ChessPosition[];
 	moves: readonly ChessMoveRecord[];
-	record: readonly GameEvent[];
-	explorations: readonly GameExploration[];
+	record: readonly ChessEvent[];
+	explorations: readonly ChessExploration[];
 	cursor: number;
-	exploration: MatchLine | undefined;
+	exploration: ChessReplay | undefined;
 	playerColor: PieceColor;
 	opponentModel: MatchOpponentModel;
 	stockfishElo: StockfishElo;
@@ -47,7 +43,7 @@ export interface MatchStoreProps {
 	announced: ChessMove | undefined;
 	transition: BoardTransition | undefined;
 	status: MatchPhase;
-	drawOfferedAt: number | undefined;
+	drawOfferedPly: number | undefined;
 	isOpponentThinking: boolean;
 	notationError: TranslationRef | undefined;
 }
@@ -76,18 +72,18 @@ export function buildInitialState(
 		announced: undefined,
 		transition: undefined,
 		status: 'playing',
-		drawOfferedAt: undefined,
+		drawOfferedPly: undefined,
 		isOpponentThinking: false,
 		notationError: undefined,
 	};
 }
 
-export function positionAt(line: MatchLine): ChessPosition {
-	return line.positions[line.cursor] ?? line.positions.at(-1) ?? ChessFen.initial();
+export function positionAt(replay: ChessReplay): ChessPosition {
+	return replay.positions[replay.cursor] ?? replay.positions.at(-1) ?? ChessFen.initial();
 }
 
-export function playOnLine(line: MatchLine, move: ChessMove): MatchLine {
-	const position = positionAt(line);
+export function playOn(replay: ChessReplay, move: ChessMove): ChessReplay {
+	const position = positionAt(replay);
 	const record: ChessMoveRecord = {
 		...move,
 		san: ChessNotation.describe(position, move),
@@ -95,9 +91,9 @@ export function playOnLine(line: MatchLine, move: ChessMove): MatchLine {
 	};
 
 	return {
-		positions: [...line.positions.slice(0, line.cursor + 1), ChessBoard.apply(position, move)],
-		moves: [...line.moves.slice(0, line.cursor), record],
-		cursor: line.cursor + 1,
+		positions: [...replay.positions.slice(0, replay.cursor + 1), ChessBoard.apply(position, move)],
+		moves: [...replay.moves.slice(0, replay.cursor), record],
+		cursor: replay.cursor + 1,
 	};
 }
 
@@ -111,48 +107,48 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 	const start = ChessFen.isValid(snapshot.startFen)
 		? ChessFen.parse(snapshot.startFen)
 		: ChessFen.initial();
-	const { line, record } = replayRecord(start, snapshot.record);
+	const { replay, record } = replayRecord(start, snapshot.record);
 
 	return {
 		...buildInitialState(snapshot.playerColor, start),
 		uuid: snapshot.uuid,
-		positions: line.positions,
-		moves: line.moves,
+		positions: replay.positions,
+		moves: replay.moves,
 		record,
 		explorations: snapshot.explorations,
-		cursor: line.cursor,
+		cursor: replay.cursor,
 		opponentModel: snapshot.opponentModel,
 		stockfishElo: normalizeElo(snapshot.stockfishElo),
 		showAnalysis: snapshot.showAnalysis,
 		orientation: snapshot.orientation,
-		status: isAgreedEnding(snapshot.status) ? snapshot.status : lineStatus(line.positions),
+		status: isAgreedEnding(snapshot.status) ? snapshot.status : lineStatus(replay.positions),
 	};
 }
 
 function replayRecord(
 	start: ChessPosition,
-	record: readonly GameEvent[],
-): { readonly line: MatchLine; readonly record: readonly GameEvent[] } {
+	record: readonly ChessEvent[],
+): { readonly replay: ChessReplay; readonly record: readonly ChessEvent[] } {
 	if (0 === record.length) {
-		return { line: { positions: [start], moves: [], cursor: 0 }, record };
+		return { replay: { positions: [start], moves: [], cursor: 0 }, record };
 	}
 
-	const replay = ChessGameRecord.replay(ChessFen.serialize(start), record);
+	const result = ChessRecord.replay(ChessFen.serialize(start), record);
 
-	if ('failure' === replay.kind) {
-		return replayRecord(start, record.slice(0, Math.max(0, replay.at)));
+	if ('failure' === result.kind) {
+		return replayRecord(start, record.slice(0, Math.max(0, result.index)));
 	}
 
-	const { positions, moves, cursor } = replay;
+	const { positions, moves, cursor } = result;
 
-	return { line: { positions, moves, cursor }, record };
+	return { replay: { positions, moves, cursor }, record };
 }
 
 export function snapshotOf(state: {
 	readonly uuid: string | undefined;
 	readonly positions: readonly ChessPosition[];
-	readonly record: readonly GameEvent[];
-	readonly explorations: readonly GameExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations: readonly ChessExploration[];
 	readonly playerColor: PieceColor;
 	readonly opponentModel: MatchOpponentModel;
 	readonly stockfishElo: StockfishElo;

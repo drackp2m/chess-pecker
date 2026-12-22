@@ -1,5 +1,6 @@
 import {
 	ChessBoard,
+	ChessEvent,
 	ChessFen,
 	ChessMove,
 	ChessMoveGenerator,
@@ -16,7 +17,6 @@ import { PlaybackTag } from '@app/definition/playback.type';
 import {
 	Puzzle,
 	PuzzleClosure,
-	PuzzleEvent,
 	PuzzleMove,
 	PuzzleOutcome,
 	PuzzleProgress,
@@ -34,7 +34,7 @@ import { nextTransition } from '@app/util/chess/board-transition';
 export interface PuzzleStoreProps extends PuzzleRecord {
 	/** Which free-play run is open, as an index into `explorations`, or none. */
 	freePlayIndex: number | undefined;
-	freePlayScratch: readonly PuzzleEvent[] | undefined;
+	freePlayScratch: readonly ChessEvent[] | undefined;
 	/**
 	 * Plies the board stands behind the log, which the log must not hear about: the beat
 	 * before a piece leaves its square, and any step taken once the record is sealed.
@@ -68,11 +68,11 @@ export interface PuzzleStoreProps extends PuzzleRecord {
 
 /**
  * The answer played out after giving up. The record is closed by then and takes none of it,
- * so `at` anchors it to a fixed stretch of line that `rewound` can walk.
+ * so `ply` anchors it to a fixed stretch of line that `rewound` can walk.
  */
 export interface RevealedLine {
 	/** The ply it is played from, as an index into the line the log folds to. */
-	readonly at: number;
+	readonly ply: number;
 	readonly moves: readonly string[];
 }
 
@@ -311,18 +311,18 @@ export function revealPatch(
 export function revealedLine(
 	positions: readonly ChessPosition[],
 	scripted: readonly string[],
-	at: number,
+	ply: number,
 ): RevealedLine {
-	const anchor = positions[at];
+	const anchor = positions[ply];
 
 	if (undefined === anchor) {
-		return { at, moves: [] };
+		return { ply, moves: [] };
 	}
 
 	const moves: string[] = [];
 	let board = anchor;
 
-	for (const written of scripted.slice(at)) {
+	for (const written of scripted.slice(ply)) {
 		const move = ChessNotation.parse(board, written);
 
 		if (undefined === move) {
@@ -333,7 +333,7 @@ export function revealedLine(
 		board = ChessBoard.apply(board, move);
 	}
 
-	return { at, moves };
+	return { ply, moves };
 }
 
 export function toRecord(

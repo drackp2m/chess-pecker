@@ -1,6 +1,7 @@
+import { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { Puzzle, PuzzleEvent, PuzzleExploration } from '@app/definition/puzzle.type';
+import { Puzzle } from '@app/definition/puzzle.type';
 import { Timeline } from '@app/definition/timeline.type';
 import { foldRevealed, foldSession } from '@app/page/puzzle/store/puzzle/replay';
 import {
@@ -23,8 +24,8 @@ const PUZZLE: Puzzle = {
 const ANSWER = ['b2b1', 'b3d1', 'b1d1', 'f8f1', 'd1f1'];
 
 function timelineInput(
-	record: readonly PuzzleEvent[],
-	explorations: readonly PuzzleExploration[] = [],
+	record: readonly ChessEvent[],
+	explorations: readonly ChessExploration[] = [],
 	over: Partial<TimelineInput> = {},
 ): TimelineInput {
 	return {
@@ -79,7 +80,7 @@ describe('projectTimeline', () => {
 		expect(timeline.lines[0]?.moves.map((move) => move.san)).toEqual(['Rxf8', 'Rb1+']);
 		expect(timeline.lines[1]).toMatchObject({
 			parent: 0,
-			at: 1,
+			ply: 1,
 			kind: 'variation',
 			run: undefined,
 		});
@@ -98,7 +99,7 @@ describe('projectTimeline', () => {
 		const timeline = projectTimeline(timelineInput(['f1f8', 'b2c2', -1, 'b2a2', -1, 'b2b1']));
 
 		expect(timeline.lines).toHaveLength(3);
-		expect(timeline.lines.map((line) => line.at)).toEqual([0, 1, 1]);
+		expect(timeline.lines.map((line) => line.ply)).toEqual([0, 1, 1]);
 		expect(timeline.lines.map((line) => line.parent)).toEqual([undefined, 0, 0]);
 		expect(timeline.lines.map((line) => line.moves.map((move) => move.san))).toEqual([
 			['Rxf8', 'Rb1+'],
@@ -128,7 +129,7 @@ describe('projectTimeline', () => {
 			timelineInput(['f1f8', 'b2b1'], [{ at: 2, events: ['f8f1'] }], { freePlayIndex: 0 }),
 		);
 
-		expect(timeline.lines[1]).toMatchObject({ parent: 0, at: 2, kind: 'freePlay', run: 0 });
+		expect(timeline.lines[1]).toMatchObject({ parent: 0, ply: 2, kind: 'freePlay', run: 0 });
 		expect(timeline.lines[1]?.moves.map((move) => move.san)).toEqual(['Rf1']);
 		expect(timeline.head).toEqual({ line: 1, ply: 3 });
 	});
@@ -140,7 +141,7 @@ describe('projectTimeline', () => {
 			}),
 		);
 
-		expect(timeline.lines[1]).toMatchObject({ parent: 0, at: 2, kind: 'freePlay', run: 0 });
+		expect(timeline.lines[1]).toMatchObject({ parent: 0, ply: 2, kind: 'freePlay', run: 0 });
 		expect(headPath(timeline)).toEqual(['Rxf8', 'Rb1+', 'Rf1']);
 	});
 
@@ -156,7 +157,7 @@ describe('projectTimeline', () => {
 	it('marks the entry of a free-play run that played nothing', () => {
 		const timeline = projectTimeline(timelineInput(['f1f8', 'b2b1'], [{ at: 2, events: [] }]));
 
-		expect(timeline.lines[1]).toMatchObject({ parent: 0, at: 2, kind: 'freePlay', run: 0 });
+		expect(timeline.lines[1]).toMatchObject({ parent: 0, ply: 2, kind: 'freePlay', run: 0 });
 		expect(timeline.lines[1]?.moves).toEqual([]);
 	});
 
@@ -165,7 +166,7 @@ describe('projectTimeline', () => {
 			timelineInput(['f1f8', 'b2b1'], [{ at: 2, events: [0, 'b2c2'] }], { freePlayIndex: 0 }),
 		);
 
-		expect(timeline.lines[2]).toMatchObject({ parent: 0, at: 1, kind: 'freePlay', run: 0 });
+		expect(timeline.lines[2]).toMatchObject({ parent: 0, ply: 1, kind: 'freePlay', run: 0 });
 		expect(timeline.lines[2]?.moves.map((move) => move.san)).toEqual(['Rc2']);
 		expect(timeline.lines[0]?.moves.map((move) => move.san)).toEqual(['Rxf8', 'Rb1+']);
 		expect(headPath(timeline)).toEqual(['Rxf8', 'Rc2']);
@@ -173,18 +174,18 @@ describe('projectTimeline', () => {
 
 	it('turns the move that strayed into a variation when the answer is played out', () => {
 		const timeline = projectTimeline(
-			timelineInput(['f1f8', 'b2c2', -1], [], { revealed: { at: 1, moves: ANSWER } }),
+			timelineInput(['f1f8', 'b2c2', -1], [], { revealed: { ply: 1, moves: ANSWER } }),
 		);
 
 		expect(timeline.lines[0]?.moves).toHaveLength(6);
 		expect(timeline.lines[1]?.moves.map((move) => move.san)).toEqual(['Rc2']);
-		expect(timeline.lines[1]?.at).toBe(1);
+		expect(timeline.lines[1]?.ply).toBe(1);
 		expect(timeline.head).toEqual({ line: 0, ply: 6 });
 	});
 
 	it('walks the head back over the plies the board is being held behind', () => {
 		const timeline = projectTimeline(
-			timelineInput(['f1f8', 'b2c2', -1], [], { revealed: { at: 1, moves: ANSWER }, rewound: 4 }),
+			timelineInput(['f1f8', 'b2c2', -1], [], { revealed: { ply: 1, moves: ANSWER }, rewound: 4 }),
 		);
 
 		expect(timeline.head).toEqual({ line: 0, ply: 2 });
@@ -195,7 +196,7 @@ describe('projectTimeline', () => {
 		const timeline = projectTimeline(timelineInput(['f1f8', 'a1a2']));
 
 		expect(timeline.lines).toEqual([
-			{ id: 0, parent: undefined, at: 0, moves: [], kind: 'main', run: undefined },
+			{ id: 0, parent: undefined, ply: 0, moves: [], kind: 'main', run: undefined },
 		]);
 		expect(timeline.head).toEqual({ line: 0, ply: 0 });
 	});
@@ -264,10 +265,10 @@ describe('the head path', () => {
 			{ freePlayIndex: 0 },
 		),
 		'an answer played out over a miss': timelineInput(['f1f8', 'b2c2', -1], [], {
-			revealed: { at: 1, moves: ANSWER },
+			revealed: { ply: 1, moves: ANSWER },
 		}),
 		'an answer stepped back through': timelineInput(['f1f8', 'b2c2', -1], [], {
-			revealed: { at: 1, moves: ANSWER },
+			revealed: { ply: 1, moves: ANSWER },
 			rewound: 4,
 		}),
 		'a record that does not replay': timelineInput(['f1f8', 'a1a2']),

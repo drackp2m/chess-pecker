@@ -21,6 +21,7 @@
 		"dev": "tsc -p tsconfig.build.json --watch"
 	},
 	"devDependencies": {
+		"@chesspecker/chess": "workspace:*",
 		"typescript": "6.0.3"
 	},
 	"dependencies": {

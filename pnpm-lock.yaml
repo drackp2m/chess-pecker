@@ -499,6 +499,9 @@ importers:
         specifier: ^4.5.4
         version: 4.5.4
     devDependencies:
+      '@chesspecker/chess':
+        specifier: workspace:*
+        version: link:../chess
       typescript:
         specifier: 6.0.3
         version: 6.0.3

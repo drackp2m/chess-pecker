@@ -1,4 +1,4 @@
-import { ChessMoveRecord, PieceColor } from '@chesspecker/chess';
+import { ChessEvent, ChessExploration, ChessMoveRecord, PieceColor } from '@chesspecker/chess';
 
 /**
  * One exercise in the Lichess puzzle-database shape: `fen` is the position before the
@@ -76,26 +76,12 @@ export function settleResult(
  */
 export const HINT_DELAY_MS = 30_000;
 
-/**
- * One thing that happened while solving: a UCI move, a signed run of cursor steps, `0` for a
- * restart, or the hint marker. Replaying a prefix rebuilds one and only one board.
- */
-export type PuzzleEvent = string | number;
-
-/** A visit to free play: where the main line stood, and what was played inside. */
-export interface PuzzleExploration {
-	/** How far the main line had walked when it was entered, each ply of a step counting one. */
-	readonly at: number;
-	/** The events inside, encoded exactly like the ones outside. */
-	readonly events: readonly PuzzleEvent[];
-}
-
 /** How an exercise was solved: the main line, and the explorations hanging off it. */
 export interface PuzzleRecord {
 	/** Every event outside free play, in the order they happened. */
-	readonly record: readonly PuzzleEvent[];
+	readonly record: readonly ChessEvent[];
 	/** Every visit to free play, in the order they were entered. */
-	readonly explorations: readonly PuzzleExploration[];
+	readonly explorations: readonly ChessExploration[];
 }
 
 /** A move played during a session, plus where it came from. */

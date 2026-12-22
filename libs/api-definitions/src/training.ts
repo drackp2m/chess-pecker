@@ -1,3 +1,4 @@
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { z } from 'zod';
 
 import type { ApiPuzzle } from './puzzle';
@@ -35,23 +36,12 @@ export interface SetTrainingGoalRequest<TDate = string> extends SyncTimestamps<T
 	endDate?: TDate;
 }
 
-/** One step of the game: a move in long notation, or a negative marker. */
-export type PuzzleEvent = string | number;
-
 export const puzzleEventSchema = z.union([z.string(), z.number()]);
-
-/** A visit to free play: where the main line stood, and what was played inside. */
-export interface PuzzleExploration {
-	at: number;
-	events: PuzzleEvent[];
-}
 
 export const puzzleExplorationSchema = z.object({
 	at: z.number().int().nonnegative(),
 	events: z.array(puzzleEventSchema),
 });
-
-export type PuzzleExplorationParsed = z.infer<typeof puzzleExplorationSchema>;
 
 /**
  * How the attempt went, the same in calibration as in a cycle. `solved` is the grade, sealed
@@ -63,8 +53,8 @@ export interface PuzzleAttemptRecord {
 	closure: PuzzleAttemptClosure;
 	hintUsed: boolean;
 	mistakeCount: number;
-	record: PuzzleEvent[];
-	explorations: PuzzleExploration[];
+	record: ChessEvent[];
+	explorations: ChessExploration[];
 }
 
 export const puzzleAttemptRecordSchema = z.object({

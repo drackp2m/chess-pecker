@@ -1,4 +1,4 @@
-import type { PuzzleEvent, PuzzleExploration } from '@chesspecker/api-definitions';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import {
 	Check,
 	Entity,
@@ -76,8 +76,8 @@ export class PuzzleAttempt extends SyncableBaseEntity<PuzzleAttempt> {
 	 * what the base constructor just assigned. The column supplies it instead.
 	 */
 	@Property({ type: 'json', defaultRaw: `'[]'::jsonb` })
-	record!: PuzzleEvent[];
+	record!: ChessEvent[];
 
 	@Property({ type: 'json', defaultRaw: `'[]'::jsonb` })
-	explorations!: PuzzleExploration[];
+	explorations!: ChessExploration[];
 }

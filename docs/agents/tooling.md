@@ -35,7 +35,7 @@ Husky's `pre-commit` covers the same ground in order: `pnpm:match`, `lint-staged
 
 Strict baseline in the root `tsconfig.base.json`, extended by every package. A package that cannot meet the baseline relaxes the specific flag with a TODO — never by dropping the `extends`. `libs/api-definitions` is compiled with `skipLibCheck` off (the `lint` job runs that typecheck); `libs/chess` keeps the baseline's, because its specs pull in Vitest's declarations.
 
-Both libs are wired the same way: the web compiles them from source through a `paths` entry in `apps/web/tsconfig.json`, and the API runs their CommonJS build in `dist`, which its scripts produce first with `build:libs`. A new lib needs that entry, `build:libs`, its `package.json` copied in the `deps` stage of the `Dockerfile`, and its `node_modules`/`dist` in `.prettierignore`.
+Both libs are wired the same way: the web compiles them from source through a `paths` entry in `apps/web/tsconfig.json`, and the API runs their CommonJS build in `dist`, which its scripts produce first with `build:libs`. A new lib needs that entry, `build:libs`, its `package.json` copied in the `deps` stage of the `Dockerfile`, and its `node_modules`/`dist` in `.prettierignore`. `libs/api-definitions` takes `ChessEvent` and `ChessExploration` from `libs/chess` with `import type`, so that dependency is a `devDependency` and leaves nothing at runtime.
 
 TypeScript 6 no longer auto-includes `@types/*`, so each tsconfig declares `types` explicitly or globals like `expect`/`it` go missing: web splits `tsconfig.app.json` (`[]`) / `tsconfig.spec.json` (`["vitest/globals"]`), api splits `tsconfig.json` (`["node", "vitest/globals"]`) / `tsconfig.build.json` (`["node"]`).
 

@@ -1,5 +1,11 @@
-import type { GameEvent, GameExploration, ReplicaGameKind } from '@chesspecker/api-definitions';
-import { DrawReason, MatchStatus, PieceColor } from '@chesspecker/chess';
+import type { ReplicaGameKind } from '@chesspecker/api-definitions';
+import {
+	ChessEvent,
+	ChessExploration,
+	DrawReason,
+	MatchStatus,
+	PieceColor,
+} from '@chesspecker/chess';
 
 export type MatchOpponentModel = 'legacy' | 'stockfish';
 
@@ -17,8 +23,8 @@ export type GameTermination =
 export interface MatchSnapshot {
 	readonly uuid: string | undefined;
 	readonly startFen: string;
-	readonly record: readonly GameEvent[];
-	readonly explorations: readonly GameExploration[];
+	readonly record: readonly ChessEvent[];
+	readonly explorations: readonly ChessExploration[];
 	readonly playerColor: PieceColor;
 	readonly opponentModel: MatchOpponentModel;
 	readonly stockfishElo: number;

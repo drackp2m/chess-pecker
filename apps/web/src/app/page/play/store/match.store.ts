@@ -1,11 +1,11 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import type { GameEvent } from '@chesspecker/api-definitions';
 import {
 	ChessBoard,
-	ChessGameRecord,
+	ChessEvent,
 	ChessMove,
 	ChessNotation,
 	ChessPosition,
+	ChessRecord,
 	PromotionPieceType,
 	Square,
 } from '@chesspecker/chess';
@@ -28,7 +28,7 @@ import {
 	MatchStoreProps,
 	buildInitialState,
 	lineStatus,
-	playOnLine,
+	playOn,
 	positionAt,
 	restoredState,
 } from '@app/page/play/store/match-state';
@@ -151,7 +151,7 @@ export class MatchStore
 			return;
 		}
 
-		patchState(this, isAccepted ? { status: 'agreed' } : { drawOfferedAt: this.moves().length });
+		patchState(this, isAccepted ? { status: 'agreed' } : { drawOfferedPly: this.moves().length });
 	}
 
 	toggleExploration(): void {
@@ -176,11 +176,11 @@ export class MatchStore
 	}
 
 	stepBackward(): void {
-		this.moveCursor(this.line().cursor - 1);
+		this.moveCursor(this.replay().cursor - 1);
 	}
 
 	stepForward(): void {
-		this.moveCursor(this.line().cursor + 1);
+		this.moveCursor(this.replay().cursor + 1);
 	}
 
 	rewind(): void {
@@ -201,15 +201,15 @@ export class MatchStore
 	}
 
 	private moveCursor(cursor: number): void {
-		const line = this.line();
+		const replay = this.replay();
 
-		if (0 > cursor || line.moves.length < cursor) {
+		if (0 > cursor || replay.moves.length < cursor) {
 			return;
 		}
 
-		const isForward = line.cursor < cursor;
-		const played = line.positions[Math.min(cursor, line.cursor)];
-		const stepped = line.moves[Math.min(cursor, line.cursor)];
+		const isForward = replay.cursor < cursor;
+		const played = replay.positions[Math.min(cursor, replay.cursor)];
+		const stepped = replay.moves[Math.min(cursor, replay.cursor)];
 
 		this.patchCursor(cursor);
 
@@ -222,11 +222,11 @@ export class MatchStore
 
 	private patchCursor(cursor: number): void {
 		const exploration = this.exploration();
-		const step = cursor - this.line().cursor;
+		const step = cursor - this.replay().cursor;
 
 		patchState(this, {
 			...(undefined === exploration ? { cursor } : { exploration: { ...exploration, cursor } }),
-			...this.logged((events) => ChessGameRecord.walk(events, step)),
+			...this.logged((events) => ChessRecord.walk(events, step)),
 			selected: undefined,
 			pendingPromotion: undefined,
 		});
@@ -259,8 +259,8 @@ export class MatchStore
 		}
 
 		patchState(this, {
-			exploration: playOnLine(exploration, move),
-			...this.logged((events) => ChessGameRecord.append(events, 0, move)),
+			exploration: playOn(exploration, move),
+			...this.logged((events) => ChessRecord.append(events, 0, move)),
 			selected: undefined,
 			pendingPromotion: undefined,
 			transition: nextTransition(positionAt(exploration), move, 'played'),
@@ -271,7 +271,7 @@ export class MatchStore
 		const isFollowing = from === this.cursor();
 		const isShown = isFollowing && !this.isExploring();
 		const played = positionAt({ ...this.game(), cursor: from });
-		const game = playOnLine({ ...this.game(), cursor: from }, move);
+		const game = playOn({ ...this.game(), cursor: from }, move);
 		const cursor = isFollowing ? game.cursor : this.cursor();
 		// The position just left behind is what makes this one a repetition, so the
 		// verdict is read from the history the move produces, not the one it found.
@@ -284,7 +284,7 @@ export class MatchStore
 			cursor,
 			status,
 			notationError: undefined,
-			...(from < this.moves().length ? { drawOfferedAt: undefined, announced: undefined } : {}),
+			...(from < this.moves().length ? { drawOfferedPly: undefined, announced: undefined } : {}),
 			...(isShown
 				? {
 						selected: undefined,
@@ -301,7 +301,7 @@ export class MatchStore
 		return 'playing' === this.status();
 	}
 
-	private playedRecord(from: number, move: ChessMove, back: number | undefined): GameEvent[] {
+	private playedRecord(from: number, move: ChessMove, back: number | undefined): ChessEvent[] {
 		const stood = this.isRecording() ? this.cursor() : this.moves().length;
 
 		return playRecord(this.record(), move, { from, stood, back });
