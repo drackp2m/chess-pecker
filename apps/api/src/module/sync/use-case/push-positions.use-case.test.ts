@@ -4,6 +4,7 @@ import { TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '../../../shared/exception/bad-request.exception';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { seedLineage } from '../../lineage/test/lineage.fixture';
 import { Position } from '../../position/position.entity';
 import { relate } from '../../privacy/test/relation.fixture';
 import { User } from '../../user/user.entity';
@@ -194,6 +195,22 @@ describe('PushPositionsUseCase', () => {
 			]);
 		});
 
+		it('is refused when the link it came through does not lead to its game', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const { secondPosition } = await seedLineage(entityManager, other);
+			const node = positionNode({
+				sourceGameUuid: await pushedGame(other),
+				sourceVia: secondPosition,
+				sourceAt: 2,
+			});
+
+			const result = await useCase.execute(user, { positions: [node] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: node.clientRef, reason: 'sourceGameUuid is not a game you can see' },
+			]);
+		});
+
 		it('is refused when its game does not reach it after that many steps', async () => {
 			const node = positionNode({ sourceGameUuid: await pushedGame(user), sourceAt: 1 });
 
@@ -258,6 +275,23 @@ describe('PushPositionsUseCase', () => {
 
 			expect(result.rejected).toStrictEqual([]);
 			expect((await storedPositions())[0]?.sourceGame?.uuid).toBe(game);
+		});
+
+		it('goes up linked to a game reached through a link', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const { firstGame, secondPosition } = await seedLineage(entityManager, other);
+			const node = positionNode({
+				sourceGameUuid: firstGame,
+				sourceVia: secondPosition,
+				sourceAt: 2,
+			});
+
+			const result = await useCase.execute(user, { positions: [node] });
+			const uuid = result.uuids[node.clientRef] ?? '';
+			const position = await entityManager.fork().findOneOrFail(Position, { uuid });
+
+			expect(result.rejected).toStrictEqual([]);
+			expect(position.sourceGame?.uuid).toBe(firstGame);
 		});
 
 		it('goes up with the line explored from that step', async () => {

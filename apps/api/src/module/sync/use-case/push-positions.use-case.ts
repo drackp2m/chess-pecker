@@ -10,6 +10,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
 import { Game } from '../../game/game.entity';
 import { canSeeGame, gamePeople } from '../../game/util/game-people.util';
+import { isReachedThrough } from '../../lineage/util/lineage-access.util';
 import { Position } from '../../position/position.entity';
 import { checkPosition, checkSource } from '../../position/util/position-check.util';
 import { loadViewer } from '../../privacy/util/load-viewer.util';
@@ -231,5 +232,32 @@ async function loadSources(
 	);
 	const viewer = await loadViewer(entityManager, user, games.flatMap(gamePeople));
 
-	return new Map(games.filter((game) => canSeeGame(viewer, game)).map((game) => [game.uuid, game]));
+	const sources = new Map<string, Game>();
+
+	for (const game of games) {
+		if (canSeeGame(viewer, game) || (await isReachedByAny(entityManager, user, nodes, game))) {
+			sources.set(game.uuid, game);
+		}
+	}
+
+	return sources;
+}
+
+async function isReachedByAny(
+	entityManager: EntityManager,
+	user: User,
+	nodes: readonly PushPositionNodeParsed[],
+	{ uuid }: Game,
+): Promise<boolean> {
+	const vias = new Set(
+		nodes.filter((node) => uuid === node.sourceGameUuid).map((node) => node.sourceVia),
+	);
+
+	for (const via of vias) {
+		if (await isReachedThrough(entityManager, user, via, { entity: 'game', uuid })) {
+			return true;
+		}
+	}
+
+	return false;
 }

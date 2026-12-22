@@ -4,9 +4,10 @@ import { TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '../../../shared/exception/not-found.exception';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { seedLineage } from '../../lineage/test/lineage.fixture';
 import { block, relate, setProfile } from '../../privacy/test/relation.fixture';
 import { SyncModule } from '../../sync/sync.module';
-import { positionNode } from '../../sync/test/game.fixture';
+import { AFTER_E4_E5, positionNode } from '../../sync/test/game.fixture';
 import { resetTrainingFixtures, seedUser } from '../../sync/test/training-tree.fixture';
 import { PushPositionsUseCase } from '../../sync/use-case/push-positions.use-case';
 import { User } from '../../user/user.entity';
@@ -25,8 +26,8 @@ describe('GetPositionUseCase', () => {
 
 	const node = positionNode({ title: 'Italiana' });
 
-	async function expectNotFound(viewer: User, position: string): Promise<void> {
-		const getting = useCase.execute(viewer, position);
+	async function expectNotFound(viewer: User, position: string, via?: string): Promise<void> {
+		const getting = useCase.execute(viewer, position, via);
 
 		await expect(getting).rejects.toThrow(NotFoundException);
 		await expect(getting).rejects.toMatchObject({ response: { position: 'not exists' } });
@@ -79,6 +80,22 @@ describe('GetPositionUseCase', () => {
 		await entityManager.fork().nativeUpdate(Position, { uuid }, { visibility: 'everyone' });
 
 		expect((await useCase.execute(user, uuid)).uuid).toBe(uuid);
+	});
+
+	it('answers not found through a link that does not lead to it', async () => {
+		const { secondPosition } = await seedLineage(entityManager, owner);
+
+		await expectNotFound(user, uuid, secondPosition);
+	});
+
+	it('shows a stranger the position through a link that leads to it, without names', async () => {
+		const { firstPosition, secondPosition } = await seedLineage(entityManager, owner);
+
+		expect(await useCase.execute(user, firstPosition, secondPosition)).toMatchObject({
+			uuid: firstPosition,
+			fen: AFTER_E4_E5,
+			owner: { kind: 'anonymous' },
+		});
 	});
 
 	it('shows the position to a friend, by default, with its owner', async () => {

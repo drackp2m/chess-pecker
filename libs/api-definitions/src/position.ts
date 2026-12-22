@@ -18,6 +18,7 @@ export interface PositionFields {
 
 export interface PushPositionNode<TDate = string> extends SyncNode<TDate>, PositionFields {
 	readonly clientRef: string;
+	readonly sourceVia?: string;
 }
 
 export interface PushPositionsRequest<TDate = string> {
@@ -32,6 +33,7 @@ export const pushPositionNodeSchema = z.object({
 	fen: z.string().min(1).max(100),
 	title: z.string().min(1).max(200).optional(),
 	sourceGameUuid: z.uuid().optional(),
+	sourceVia: z.uuid().optional(),
 	sourceAt: z.number().int().nonnegative().max(0x7fff_ffff).optional(),
 	sourceMoves: z.array(uciSchema).min(1).max(6_000).optional(),
 	visibility: z.enum(VISIBILITIES).nullable(),

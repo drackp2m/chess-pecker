@@ -4,9 +4,10 @@ import { TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '../../../shared/exception/not-found.exception';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { seedLineage } from '../../lineage/test/lineage.fixture';
 import { block, relate, setProfile } from '../../privacy/test/relation.fixture';
 import { SyncModule } from '../../sync/sync.module';
-import { gameNode } from '../../sync/test/game.fixture';
+import { AFTER_E4_E5, gameNode } from '../../sync/test/game.fixture';
 import { resetTrainingFixtures, seedUser } from '../../sync/test/training-tree.fixture';
 import { PushGamesUseCase } from '../../sync/use-case/push-games.use-case';
 import { User } from '../../user/user.entity';
@@ -23,8 +24,8 @@ describe('GetGameUseCase', () => {
 	let owner: User;
 	let uuid: string;
 
-	async function expectNotFound(viewer: User, game: string): Promise<void> {
-		const getting = useCase.execute(viewer, game);
+	async function expectNotFound(viewer: User, game: string, via?: string): Promise<void> {
+		const getting = useCase.execute(viewer, game, via);
 
 		await expect(getting).rejects.toThrow(NotFoundException);
 		await expect(getting).rejects.toMatchObject({ response: { game: 'not exists' } });
@@ -72,6 +73,22 @@ describe('GetGameUseCase', () => {
 		await entityManager.fork().nativeUpdate(Game, { uuid }, { whiteVisibility: 'nobody' });
 
 		await expectNotFound(user, uuid);
+	});
+
+	it('answers not found through a link that does not lead to it', async () => {
+		const { secondPosition } = await seedLineage(entityManager, owner);
+
+		await expectNotFound(user, uuid, secondPosition);
+	});
+
+	it('shows a stranger the game through a link that leads to it, without names', async () => {
+		const { secondGame, secondPosition } = await seedLineage(entityManager, owner);
+
+		expect(await useCase.execute(user, secondGame, secondPosition)).toMatchObject({
+			uuid: secondGame,
+			startFen: AFTER_E4_E5,
+			white: { kind: 'anonymous' },
+		});
 	});
 
 	it('shows the game to a friend, by default', async () => {

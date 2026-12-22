@@ -9,6 +9,7 @@ import type {
 	UserBlock,
 } from './friendship';
 import type { GameDetail, PushGamesRequest, SyncGame } from './game';
+import type { Lineage, ViaRequest } from './lineage';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
@@ -108,7 +109,8 @@ export interface FriendshipDeleteRoutes {
 }
 
 export interface GameGetRoutes {
-	'/:uuid': { path: { uuid: string }; response: GameDetail };
+	'/:uuid': { path: { uuid: string }; query: ViaRequest; response: GameDetail };
+	'/:uuid/lineage': { path: { uuid: string }; query: ViaRequest; response: Lineage };
 }
 
 export interface NotificationGetRoutes {
@@ -121,7 +123,8 @@ export interface NotificationPostRoutes {
 }
 
 export interface PositionGetRoutes {
-	'/:uuid': { path: { uuid: string }; response: PositionDetail };
+	'/:uuid': { path: { uuid: string }; query: ViaRequest; response: PositionDetail };
+	'/:uuid/lineage': { path: { uuid: string }; query: ViaRequest; response: Lineage };
 }
 
 export interface PuzzleGetRoutes {

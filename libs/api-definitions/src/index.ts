@@ -2,6 +2,7 @@ export * from './auth';
 export * from './avatar';
 export * from './friendship';
 export * from './game';
+export * from './lineage';
 export * from './notification';
 export * from './player';
 export * from './position';
