@@ -8,8 +8,7 @@ type PositionShape = Pick<
 
 export interface PositionSource {
 	readonly startFen: string;
-	readonly record?: readonly GameEvent[] | null | undefined;
-	readonly moves: readonly string[];
+	readonly record: readonly GameEvent[];
 }
 
 export function checkPosition(position: PositionShape): string | undefined {
@@ -27,14 +26,13 @@ export function checkPosition(position: PositionShape): string | undefined {
 }
 
 export function checkSource(position: PositionShape, game: PositionSource): string | undefined {
-	const record = game.record ?? game.moves;
 	const at = position.sourceAt ?? 0;
 
-	if (ChessGameRecord.units(record) < at) {
+	if (ChessGameRecord.units(game.record) < at) {
 		return 'the source game is shorter than sourceAt';
 	}
 
-	const entered = ChessGameRecord.cut(record, at);
+	const entered = ChessGameRecord.cut(game.record, at);
 	const events = [...entered, ...(position.sourceMoves ?? [])];
 	const replay = ChessGameRecord.replay(game.startFen, events);
 

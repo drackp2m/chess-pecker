@@ -1,26 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { ChessFen, ChessPosition } from '@chesspecker/chess';
+import { ChessFen } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
-import { UciGame } from '@app/page/play/service/uci-engine';
-import { positionAt, replayLine } from '@app/page/play/store/match-state';
+import { PlayedGame, playGame } from '@app/testing/uci-game.harness';
 import { FakeUciWorker, settleEngine } from '@app/testing/uci-worker.harness';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DEPTH = 12;
-
-interface Played {
-	readonly game: UciGame;
-	readonly position: ChessPosition;
-}
-
-function play(notations: readonly string[]): Played {
-	const start = ChessFen.initial();
-	const line = replayLine(start, notations);
-
-	return { game: { start, moves: line.moves }, position: positionAt(line) };
-}
 
 function info(depth: number, centipawns: number): string {
 	return `info depth ${String(depth)} seldepth ${String(depth)} multipv 1 score cp ${String(centipawns)} nodes 1000 pv e2e4`;
@@ -29,7 +16,7 @@ function info(depth: number, centipawns: number): string {
 describe('PositionAnalysisService', () => {
 	let analysis: PositionAnalysisService;
 
-	function analyse(played: Played): void {
+	function analyse(played: PlayedGame): void {
 		analysis.analyse(played.game, played.position, DEPTH);
 	}
 
@@ -52,7 +39,7 @@ describe('PositionAnalysisService', () => {
 	});
 
 	it('sends the line played so far from its starting position', async () => {
-		analyse(play(['e2e4', 'e7e5']));
+		analyse(playGame(['e2e4', 'e7e5']));
 		await settleEngine();
 
 		const worker = FakeUciWorker.latest();
@@ -62,7 +49,7 @@ describe('PositionAnalysisService', () => {
 	});
 
 	it('keeps the evaluation of a search that reached its depth', async () => {
-		const opening = play([]);
+		const opening = playGame([]);
 
 		analyse(opening);
 		await settleEngine();
@@ -70,7 +57,7 @@ describe('PositionAnalysisService', () => {
 		const worker = FakeUciWorker.latest();
 
 		await finish(worker, 25);
-		analyse(play(['e2e4']));
+		analyse(playGame(['e2e4']));
 		await settleEngine();
 		await finish(worker, 30);
 		analyse(opening);
@@ -84,7 +71,7 @@ describe('PositionAnalysisService', () => {
 	});
 
 	it('searches again a position whose search was cut short', async () => {
-		const opening = play([]);
+		const opening = playGame([]);
 
 		analyse(opening);
 		await settleEngine();
@@ -92,7 +79,7 @@ describe('PositionAnalysisService', () => {
 		const worker = FakeUciWorker.latest();
 
 		worker.emit(info(5, 80));
-		analyse(play(['e2e4']));
+		analyse(playGame(['e2e4']));
 
 		expect(worker.sent.at(-1)).toBe('stop');
 
@@ -106,8 +93,8 @@ describe('PositionAnalysisService', () => {
 	});
 
 	it('analyses a transposition on its own line, since its history can differ', async () => {
-		const first = play(['e2e4', 'b8c6', 'g1f3', 'e7e5']);
-		const second = play(['g1f3', 'b8c6', 'e2e4', 'e7e5']);
+		const first = playGame(['e2e4', 'b8c6', 'g1f3', 'e7e5']);
+		const second = playGame(['g1f3', 'b8c6', 'e2e4', 'e7e5']);
 
 		expect(ChessFen.serialize(first.position)).toBe(ChessFen.serialize(second.position));
 

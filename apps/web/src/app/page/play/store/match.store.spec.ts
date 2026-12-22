@@ -34,7 +34,6 @@ function savedGame(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 		startFen: INITIAL_FEN,
 		record: [],
 		explorations: [],
-		moves: [],
 		playerColor: 'white',
 		opponentModel: 'legacy',
 		stockfishElo: DEFAULT_ELO,
@@ -412,18 +411,27 @@ describe('MatchStore', () => {
 	it('opens a saved game on the board its record left it on', () => {
 		const store = createEmptyStore();
 
-		store.restore(savedGame({ record: ['e2e4', 'e7e5', -1], moves: ['e2e4', 'e7e5'] }));
+		store.restore(savedGame({ record: ['e2e4', 'e7e5', -1] }));
 
 		expect(store.moves()).toHaveLength(2);
 		expect(store.history().map((move) => move.san)).toEqual(['e4']);
 		expect(store.isLive()).toBe(false);
 	});
 
+	it('opens a saved game whose record breaks off as far as it can be replayed', () => {
+		const store = createEmptyStore();
+
+		store.restore(savedGame({ record: ['e2e4', 'e7e5', 'e2e4', 'd2d4'] }));
+
+		expect(store.moves().map((move) => move.san)).toEqual(['e4', 'e5']);
+		expect(store.record()).toEqual(['e2e4', 'e7e5']);
+	});
+
 	it('opens a saved game with what was explored in it and nothing open', () => {
 		const store = createEmptyStore();
 		const explorations = [{ at: 1, events: ['c7c5'] }];
 
-		store.restore(savedGame({ record: ['e2e4', 'e7e5'], moves: ['e2e4', 'e7e5'], explorations }));
+		store.restore(savedGame({ record: ['e2e4', 'e7e5'], explorations }));
 
 		expect(store.isExploring()).toBe(false);
 		expect(store.snapshot().explorations).toEqual(explorations);

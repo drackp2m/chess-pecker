@@ -1,12 +1,11 @@
-import { RECORDED_GAME_KINDS, isEndedByAction } from '@chesspecker/api-definitions';
+import { PLAYED_GAME_KINDS, isEndedByAction } from '@chesspecker/api-definitions';
 import type {
-	GameEvent,
 	GameExploration,
 	GameResult,
 	GameTermination,
 	PushGameNodeParsed,
 } from '@chesspecker/api-definitions';
-import { ChessGameLine, ChessGameRecord, ChessNotation, MatchStatus } from '@chesspecker/chess';
+import { ChessGameLine, ChessGameRecord, MatchStatus } from '@chesspecker/chess';
 
 type GameShape = Pick<
 	PushGameNodeParsed,
@@ -15,8 +14,6 @@ type GameShape = Pick<
 	| 'startFen'
 	| 'record'
 	| 'explorations'
-	| 'moves'
-	| 'clocks'
 	| 'status'
 	| 'result'
 	| 'termination'
@@ -28,26 +25,22 @@ export function checkGame(game: GameShape): string | undefined {
 }
 
 function checkFields(game: GameShape): string | undefined {
-	const isRecorded = RECORDED_GAME_KINDS.includes(game.kind);
+	const isPlayed = PLAYED_GAME_KINDS.includes(game.kind);
 
-	if (isRecorded !== (undefined !== game.record)) {
-		return isRecorded ? 'record is required' : 'only a game played here has a record';
+	if (!isPlayed && game.record.some((event) => 'number' === typeof event)) {
+		return 'an imported game has no steps';
 	}
 
-	if (undefined !== game.explorations && !isRecorded) {
+	if (undefined !== game.explorations && !isPlayed) {
 		return 'only a game played here has explorations';
 	}
 
-	if (isRecorded === (null === game.playerColor)) {
-		return isRecorded ? 'playerColor is required' : 'an imported game has no playerColor';
+	if (isPlayed === (null === game.playerColor)) {
+		return isPlayed ? 'playerColor is required' : 'an imported game has no playerColor';
 	}
 
 	if (undefined !== game.importKey && 'imported' !== game.kind) {
 		return 'only an imported game has an importKey';
-	}
-
-	if (undefined !== game.clocks && game.clocks.length !== game.moves.length) {
-		return 'clocks do not match the moves';
 	}
 
 	return undefined;
@@ -70,16 +63,10 @@ function checkOutcome(game: GameShape): string | undefined {
 }
 
 function checkReplay(game: GameShape): string | undefined {
-	const replay = ChessGameRecord.replay(game.startFen, game.record ?? game.moves);
+	const replay = ChessGameRecord.replay(game.startFen, game.record);
 
 	if ('failure' === replay.kind) {
 		return `${replay.reason} at ${replay.at.toString()}`;
-	}
-
-	const line = replay.moves.map((move) => ChessNotation.describeLong(move));
-
-	if (line.join(' ') !== game.moves.join(' ')) {
-		return 'moves do not follow the record';
 	}
 
 	return 'imported' === game.kind ? undefined : checkEnding(game, replay);
@@ -128,12 +115,11 @@ function expectedOutcome(
 }
 
 function checkExplorations(game: GameShape): string | undefined {
-	const record = game.record ?? [];
-	const units = ChessGameRecord.units(record);
+	const units = ChessGameRecord.units(game.record);
 	let opened = 0;
 
 	for (const [index, exploration] of (game.explorations ?? []).entries()) {
-		const reason = checkExploration(game.startFen, record, exploration, { opened, units });
+		const reason = checkExploration(game, exploration, { opened, units });
 
 		if (undefined !== reason) {
 			return `exploration ${index.toString()} ${reason}`;
@@ -146,8 +132,7 @@ function checkExplorations(game: GameShape): string | undefined {
 }
 
 function checkExploration(
-	startFen: string,
-	record: readonly GameEvent[],
+	game: Pick<GameShape, 'startFen' | 'record'>,
 	exploration: GameExploration,
 	bounds: { readonly opened: number; readonly units: number },
 ): string | undefined {
@@ -159,8 +144,8 @@ function checkExploration(
 		return 'opens past the record';
 	}
 
-	const entered = ChessGameRecord.cut(record, exploration.at);
-	const replay = ChessGameRecord.replay(startFen, [...entered, ...exploration.events]);
+	const entered = ChessGameRecord.cut(game.record, exploration.at);
+	const replay = ChessGameRecord.replay(game.startFen, [...entered, ...exploration.events]);
 
 	return 'failure' === replay.kind
 		? `${replay.reason} at ${(replay.at - entered.length).toString()}`

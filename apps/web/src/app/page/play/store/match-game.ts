@@ -1,5 +1,5 @@
-import { RECORDED_GAME_KINDS } from '@chesspecker/api-definitions';
-import { ChessFen, PieceColor } from '@chesspecker/chess';
+import { PLAYED_GAME_KINDS } from '@chesspecker/api-definitions';
+import { ChessFen, ChessGameRecord, PieceColor } from '@chesspecker/chess';
 
 import {
 	GameResult,
@@ -47,10 +47,8 @@ export function gameOf(snapshot: MatchSnapshot, identity: GameIdentity): GameRow
 		...identity,
 		...outcomeOf(snapshot, identity.kind),
 		startFen: snapshot.startFen,
-		...(RECORDED_GAME_KINDS.includes(identity.kind)
-			? { record: snapshot.record, explorations: snapshot.explorations }
-			: {}),
-		moves: snapshot.moves,
+		record: snapshot.record,
+		...(PLAYED_GAME_KINDS.includes(identity.kind) ? { explorations: snapshot.explorations } : {}),
 		playerColor: snapshot.playerColor,
 		orientation: snapshot.orientation,
 		showAnalysis: snapshot.showAnalysis,
@@ -63,9 +61,8 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 	return {
 		uuid: game.uuid,
 		startFen: game.startFen,
-		record: game.record ?? game.moves,
+		record: game.record,
 		explorations: game.explorations ?? [],
-		moves: game.moves,
 		playerColor: game.playerColor,
 		opponentModel: game.opponentModel ?? 'legacy',
 		stockfishElo: game.stockfishElo ?? DEFAULT_ELO,
@@ -109,7 +106,7 @@ function resultOf(
 function sideToMove(snapshot: MatchSnapshot): PieceColor {
 	const { turn } = ChessFen.parse(snapshot.startFen);
 
-	return 0 === snapshot.moves.length % 2 ? turn : opposite(turn);
+	return 0 === ChessGameRecord.plies(snapshot.record) % 2 ? turn : opposite(turn);
 }
 
 function opposite(color: PieceColor): PieceColor {

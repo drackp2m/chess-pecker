@@ -28,7 +28,6 @@ function snapshot(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 		startFen: INITIAL,
 		record: ['e2e4', 'e7e5'],
 		explorations: [],
-		moves: ['e2e4', 'e7e5'],
 		playerColor: 'white',
 		opponentModel: 'stockfish',
 		stockfishElo: 1500,
@@ -49,7 +48,6 @@ describe('gameOf', () => {
 			startFen: INITIAL,
 			record: ['e2e4', 'e7e5'],
 			explorations: [],
-			moves: ['e2e4', 'e7e5'],
 			status: 'playing',
 			result: null,
 			termination: null,
@@ -67,16 +65,16 @@ describe('gameOf', () => {
 		expect(gameOf(snapshot({ explorations }), LOCAL).explorations).toEqual(explorations);
 	});
 
-	it('keeps neither the record nor the explorations of an imported game', () => {
+	it('keeps the record of an imported game and not what was explored in it', () => {
 		const game = gameOf(snapshot({ explorations: [{ at: 1, events: ['c7c5'] }] }), IMPORTED);
 
-		expect(game).not.toHaveProperty('record');
+		expect(game.record).toEqual(['e2e4', 'e7e5']);
 		expect(game).not.toHaveProperty('explorations');
 	});
 
 	it('gives the win to white when black is mated', () => {
 		const mated = snapshot({
-			moves: ['e2e4', 'f7f6', 'd2d4', 'g7g5', 'd1h5'],
+			record: ['e2e4', 'f7f6', 'd2d4', 'g7g5', 'd1h5'],
 			status: 'checkmate',
 		});
 
@@ -88,19 +86,19 @@ describe('gameOf', () => {
 	});
 
 	it('gives the win to black when white is mated', () => {
-		const mated = snapshot({ moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], status: 'checkmate' });
+		const mated = snapshot({ record: ['f2f3', 'e7e5', 'g2g4', 'd8h4'], status: 'checkmate' });
 
 		expect(gameOf(mated, ENGINE)).toMatchObject({ result: '0-1' });
 	});
 
 	it('counts the moves from the side to move in the position it started from', () => {
-		const mated = snapshot({ startFen: BLACK_TO_MOVE, moves: ['e7e5'], status: 'checkmate' });
+		const mated = snapshot({ startFen: BLACK_TO_MOVE, record: ['e7e5'], status: 'checkmate' });
 
 		expect(gameOf(mated, ENGINE)).toMatchObject({ result: '0-1' });
 	});
 
 	it('gives the win to the machine when the player resigns, whoever was to move', () => {
-		const resigned = snapshot({ playerColor: 'black', moves: ['e2e4'], status: 'resigned' });
+		const resigned = snapshot({ playerColor: 'black', record: ['e2e4'], status: 'resigned' });
 
 		expect(gameOf(resigned, ENGINE)).toMatchObject({
 			status: 'over',
@@ -110,7 +108,7 @@ describe('gameOf', () => {
 	});
 
 	it('gives the win to the other side when the one to move resigns face to face', () => {
-		const resigned = snapshot({ moves: ['e2e4'], status: 'resigned' });
+		const resigned = snapshot({ record: ['e2e4'], status: 'resigned' });
 
 		expect(gameOf(resigned, LOCAL)).toMatchObject({ result: '1-0', termination: 'resignation' });
 	});
@@ -141,7 +139,7 @@ describe('snapshotOfGame', () => {
 		expect(snapshotOfGame(gameOf(explored, ENGINE))).toEqual(explored);
 	});
 
-	it('reads a game stored with no record from its moves, with nothing explored', () => {
+	it('reads an imported game with nothing explored', () => {
 		expect(snapshotOfGame(gameOf(snapshot(), IMPORTED))).toMatchObject({
 			record: ['e2e4', 'e7e5'],
 			explorations: [],

@@ -65,6 +65,18 @@ export abstract class ChessGameRecord {
 		return record.reduce<number>((total, event) => total + this.unitsOf(event), 0);
 	}
 
+	static plies(record: readonly ChessGameEvent[]): number {
+		let cursor = 0;
+		let plies = 0;
+
+		for (const event of record) {
+			cursor += 'number' === typeof event ? event : 1;
+			plies = 'number' === typeof event ? plies : cursor;
+		}
+
+		return plies;
+	}
+
 	static cut(record: readonly ChessGameEvent[], units: number): ChessGameEvent[] {
 		const kept: ChessGameEvent[] = [];
 		let left = units;

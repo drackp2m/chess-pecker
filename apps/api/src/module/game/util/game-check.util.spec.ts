@@ -6,15 +6,9 @@ const STALEMATE_FEN = '7k/4Q3/6K1/8/8/8/8/8 w - - 0 1';
 
 describe('checkGame', () => {
 	describe('its fields', () => {
-		it('asks a game played here for its record', () => {
-			const { record: _record, ...game } = gameNode();
-
-			expect(checkGame(game)).toBe('record is required');
-		});
-
-		it('refuses a record on an imported game', () => {
-			expect(checkGame(importedNode({ record: ['e2e4'] }))).toBe(
-				'only a game played here has a record',
+		it('refuses a step in the record of an imported game', () => {
+			expect(checkGame(importedNode({ record: ['e2e4', 'e7e5', -1] }))).toBe(
+				'an imported game has no steps',
 			);
 		});
 
@@ -32,10 +26,6 @@ describe('checkGame', () => {
 			expect(checkGame(gameNode({ importKey: 'key' }))).toBe(
 				'only an imported game has an importKey',
 			);
-		});
-
-		it('refuses clocks that do not go with the moves', () => {
-			expect(checkGame(gameNode({ clocks: [60_000] }))).toBe('clocks do not match the moves');
 		});
 	});
 
@@ -63,9 +53,7 @@ describe('checkGame', () => {
 
 	describe('its replay', () => {
 		it('refuses a record that does not replay, saying where', () => {
-			expect(checkGame(gameNode({ record: ['e2e4', 'e2e4'], moves: ['e2e4', 'e2e4'] }))).toBe(
-				'illegal-move at 1',
-			);
+			expect(checkGame(gameNode({ record: ['e2e4', 'e2e4'] }))).toBe('illegal-move at 1');
 		});
 
 		it('refuses a starting position that is not a legal one', () => {
@@ -74,19 +62,13 @@ describe('checkGame', () => {
 			);
 		});
 
-		it('refuses moves that are not the line the record leaves', () => {
-			expect(checkGame(gameNode({ record: ['e2e4', -1, 'd2d4'], moves: ['e2e4'] }))).toBe(
-				'moves do not follow the record',
-			);
-		});
-
-		it('replays an imported game from its moves', () => {
-			expect(checkGame(importedNode({ moves: ['e2e4', 'e2e4'] }))).toBe('illegal-move at 1');
+		it('replays an imported game too', () => {
+			expect(checkGame(importedNode({ record: ['e2e4', 'e2e4'] }))).toBe('illegal-move at 1');
 		});
 	});
 
 	describe('its explorations', () => {
-		const STEPPED_BACK = { record: ['e2e4', 'e7e5', -2], moves: ['e2e4', 'e7e5'] };
+		const STEPPED_BACK = { record: ['e2e4', 'e7e5', -2] };
 
 		it('refuses them on an imported game', () => {
 			expect(checkGame(importedNode({ explorations: [] }))).toBe(
@@ -153,7 +135,7 @@ describe('checkGame', () => {
 		});
 
 		it('refuses a game still being played that the rules already finished', () => {
-			expect(checkGame(gameNode({ record: FOOLS_MATE, moves: FOOLS_MATE }))).toBe(
+			expect(checkGame(gameNode({ record: FOOLS_MATE }))).toBe(
 				'the rules end the game by checkmate',
 			);
 		});
@@ -163,7 +145,6 @@ describe('checkGame', () => {
 				checkGame(
 					gameNode({
 						record: FOOLS_MATE,
-						moves: FOOLS_MATE,
 						status: 'over',
 						result: '1-0',
 						termination: 'checkmate',
@@ -177,7 +158,6 @@ describe('checkGame', () => {
 				checkGame(
 					gameNode({
 						record: FOOLS_MATE,
-						moves: FOOLS_MATE,
 						status: 'over',
 						result: '0-1',
 						termination: 'checkmate',
@@ -192,7 +172,6 @@ describe('checkGame', () => {
 					gameNode({
 						startFen: STALEMATE_FEN,
 						record: ['e7f7'],
-						moves: ['e7f7'],
 						status: 'over',
 						result: '1/2-1/2',
 						termination: 'stalemate',

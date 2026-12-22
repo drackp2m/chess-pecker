@@ -19,7 +19,6 @@ export interface MatchSnapshot {
 	readonly startFen: string;
 	readonly record: readonly GameEvent[];
 	readonly explorations: readonly GameExploration[];
-	readonly moves: readonly string[];
 	readonly playerColor: PieceColor;
 	readonly opponentModel: MatchOpponentModel;
 	readonly stockfishElo: number;

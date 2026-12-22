@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { ChessGameRecord } from '@chesspecker/chess';
 
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -32,6 +33,10 @@ export class GameListComponent {
 
 	outcome(game: GameRow): TranslationRef {
 		return outcomeLabel(game);
+	}
+
+	moveCount(game: GameRow): number {
+		return ChessGameRecord.plies(game.record);
 	}
 
 	date(game: GameRow): string {

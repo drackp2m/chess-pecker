@@ -52,7 +52,6 @@ export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undef
 			startFen: ChessFen.serialize(start),
 			record: [],
 			explorations: [],
-			moves: [],
 			playerColor,
 			opponentModel: setup.opponentModel,
 			stockfishElo: setup.stockfishElo,

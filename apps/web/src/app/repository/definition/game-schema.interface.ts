@@ -28,9 +28,8 @@ export type GameRow = LocalRecord &
 		readonly kind: StoredGameKind;
 		readonly startFen: string;
 		readonly startPositionUuid?: string;
-		readonly record?: readonly GameEvent[];
+		readonly record: readonly GameEvent[];
 		readonly explorations?: readonly GameExploration[];
-		readonly moves: readonly string[];
 		readonly playerColor: PieceColor;
 		readonly orientation: PieceColor;
 		readonly showAnalysis: boolean | undefined;
@@ -38,7 +37,6 @@ export type GameRow = LocalRecord &
 		readonly stockfishElo?: number;
 		readonly whiteLabel?: string;
 		readonly blackLabel?: string;
-		readonly clocks?: readonly number[];
 		readonly timeControl?: GameTimeControl;
 		readonly boardSeed?: number;
 		readonly headers?: Readonly<Record<string, string>>;

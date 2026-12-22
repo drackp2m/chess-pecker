@@ -40,10 +40,6 @@ import { GameRepository } from './game.repository';
 	expression: `import_key is null or kind = 'imported'`,
 })
 @Check({
-	name: 'game_record_only_played_here_check',
-	expression: `record is null or kind in ('engine', 'local')`,
-})
-@Check({
 	name: 'game_explorations_only_played_here_check',
 	expression: `explorations is null or kind in ('engine', 'local')`,
 })
@@ -62,10 +58,6 @@ import { GameRepository } from './game.repository';
 @Check({
 	name: 'game_black_visibility_needs_user_check',
 	expression: `black_visibility is null or black_uuid is not null`,
-})
-@Check({
-	name: 'game_clocks_match_moves_check',
-	expression: `clocks is null or jsonb_array_length(clocks) = cardinality(moves)`,
 })
 @Check({
 	name: 'game_time_control_complete_check',
@@ -102,17 +94,11 @@ export class Game extends SyncableBaseEntity<Game> {
 	@ManyToOne(() => Position, { nullable: true })
 	startPosition?: Position | null;
 
-	@Property({ type: 'json', nullable: true })
-	record?: GameEvent[] | null;
+	@Property({ type: 'json' })
+	record!: GameEvent[];
 
 	@Property({ type: 'json', nullable: true })
 	explorations?: GameExploration[] | null;
-
-	@Property({ type: 'string[]' })
-	moves!: string[];
-
-	@Property({ type: 'json', nullable: true })
-	clocks?: number[] | null;
 
 	@Enum({ items: [...GAME_STATUSES] })
 	status!: GameStatus;

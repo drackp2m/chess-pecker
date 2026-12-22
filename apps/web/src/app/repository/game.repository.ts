@@ -75,7 +75,6 @@ export function versionOf(game: GameRow): GameSyncVersion {
 	return {
 		record: game.record,
 		explorations: game.explorations,
-		moves: game.moves,
 		result: game.result,
 		termination: game.termination,
 	};

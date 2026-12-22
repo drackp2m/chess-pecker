@@ -45,7 +45,7 @@ export function losesPlay(local: GameRow, kept: GameRow): boolean {
 	const theirs = versionOf(kept);
 
 	return (
-		hasMove(lostEvents(own.record ?? own.moves, theirs.record ?? theirs.moves)) ||
+		hasMove(lostEvents(own.record, theirs.record)) ||
 		losesExploredMove(own.explorations ?? [], theirs.explorations ?? []) ||
 		losesEnding(own, theirs)
 	);

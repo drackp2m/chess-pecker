@@ -105,7 +105,7 @@ describe('v29, every game in a row of its own', () => {
 			uuid: expect.any(String),
 			kind: 'engine',
 			startFen: INITIAL,
-			moves: ['e2e4', 'e7e5'],
+			record: ['e2e4', 'e7e5'],
 			status: 'playing',
 			result: null,
 			termination: null,

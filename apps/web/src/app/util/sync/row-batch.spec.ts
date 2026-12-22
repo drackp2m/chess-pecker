@@ -67,8 +67,8 @@ describe('nextRowBatch', () => {
 	});
 
 	it('stops before the bytes one request takes are past', () => {
-		const long = Array.from({ length: 10_000 }, () => 'e2e4');
-		const batch = batchOf(games(10, { record: long, moves: long }));
+		const long = Array.from({ length: 20_000 }, () => 'e2e4');
+		const batch = batchOf(games(10, { record: long }));
 
 		expect(batch.rows.length).toBeGreaterThan(0);
 		expect(batch.rows.length).toBeLessThan(10);

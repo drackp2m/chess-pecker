@@ -143,20 +143,20 @@ describe('PullGamesUseCase', () => {
 		});
 		const { pull, repository } = await configure({
 			games: [synced],
-			pages: [[syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] })]],
+			pages: [[syncGame({ record: ['e2e4', 'e7e5', 'g1f3'] })]],
 		});
 
 		await pull.execute(SUMMARY);
 
 		await expect(repository.find('game', SERVER_GAME)).resolves.toMatchObject({
-			moves: ['e2e4', 'e7e5', 'g1f3'],
+			record: ['e2e4', 'e7e5', 'g1f3'],
 			orientation: 'black',
 			showAnalysis: true,
 		});
 	});
 
 	it('keeps a game that is ahead here, still waiting to go up', async () => {
-		const ahead = gameRow({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] });
+		const ahead = gameRow({ record: ['e2e4', 'e7e5', 'g1f3'] });
 		const { pull, repository } = await configure({ games: [ahead] });
 
 		await pull.execute(SUMMARY);
@@ -177,13 +177,13 @@ describe('PullGamesUseCase', () => {
 
 	it('adopts the server game when the two went separate ways, and says so', async () => {
 		const { pull, repository, clashes } = await configure({
-			games: [gameRow({ record: ['d2d4'], moves: ['d2d4'] })],
+			games: [gameRow({ record: ['d2d4'] })],
 		});
 
 		await pull.execute(SUMMARY);
 
 		await expect(repository.find('game', SERVER_GAME)).resolves.toMatchObject({
-			moves: ['e2e4', 'e7e5'],
+			record: ['e2e4', 'e7e5'],
 		});
 		expect(clashes.report).toHaveBeenCalledWith({ gameUuid: SERVER_GAME, startedAt: GAME_CREATED });
 	});

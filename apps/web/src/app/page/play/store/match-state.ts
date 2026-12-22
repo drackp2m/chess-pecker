@@ -107,27 +107,11 @@ export function lineStatus(positions: readonly ChessPosition[]): MatchPhase {
 	return ChessMoveGenerator.status(position, positions.slice(0, -1));
 }
 
-export function replayLine(start: ChessPosition, notations: readonly string[]): MatchLine {
-	let line: MatchLine = { positions: [start], moves: [], cursor: 0 };
-
-	for (const notation of notations) {
-		const move = ChessNotation.parse(positionAt(line), notation);
-
-		if (undefined === move) {
-			break;
-		}
-
-		line = playOnLine(line, move);
-	}
-
-	return line;
-}
-
 export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 	const start = ChessFen.isValid(snapshot.startFen)
 		? ChessFen.parse(snapshot.startFen)
 		: ChessFen.initial();
-	const { line, record } = replayRecord(start, snapshot);
+	const { line, record } = replayRecord(start, snapshot.record);
 
 	return {
 		...buildInitialState(snapshot.playerColor, start),
@@ -147,26 +131,26 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 
 function replayRecord(
 	start: ChessPosition,
-	snapshot: MatchSnapshot,
+	record: readonly GameEvent[],
 ): { readonly line: MatchLine; readonly record: readonly GameEvent[] } {
-	const replay = ChessGameRecord.replay(ChessFen.serialize(start), snapshot.record);
-
-	if ('line' === replay.kind) {
-		return {
-			line: { positions: replay.positions, moves: replay.moves, cursor: replay.cursor },
-			record: snapshot.record,
-		};
+	if (0 === record.length) {
+		return { line: { positions: [start], moves: [], cursor: 0 }, record };
 	}
 
-	const line = replayLine(start, snapshot.moves);
+	const replay = ChessGameRecord.replay(ChessFen.serialize(start), record);
 
-	return { line, record: line.moves.map((move) => ChessNotation.describeLong(move)) };
+	if ('failure' === replay.kind) {
+		return replayRecord(start, record.slice(0, Math.max(0, replay.at)));
+	}
+
+	const { positions, moves, cursor } = replay;
+
+	return { line: { positions, moves, cursor }, record };
 }
 
 export function snapshotOf(state: {
 	readonly uuid: string | undefined;
 	readonly positions: readonly ChessPosition[];
-	readonly moves: readonly ChessMoveRecord[];
 	readonly record: readonly GameEvent[];
 	readonly explorations: readonly GameExploration[];
 	readonly playerColor: PieceColor;
@@ -181,7 +165,6 @@ export function snapshotOf(state: {
 		startFen: ChessFen.serialize(state.positions[0] ?? ChessFen.initial()),
 		record: state.record,
 		explorations: state.explorations,
-		moves: state.moves.map((move) => ChessNotation.describeLong(move)),
 		playerColor: state.playerColor,
 		opponentModel: state.opponentModel,
 		stockfishElo: state.stockfishElo,

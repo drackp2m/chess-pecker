@@ -48,7 +48,7 @@ function toGame(match: MatchRow): GameRow {
 		uuid: crypto.randomUUID(),
 		kind: 'engine',
 		startFen: match.startFen,
-		moves: match.moves,
+		record: match.moves,
 		playerColor: match.playerColor,
 		orientation: match.orientation,
 		showAnalysis: match.showAnalysis,

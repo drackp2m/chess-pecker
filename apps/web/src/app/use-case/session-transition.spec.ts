@@ -125,7 +125,6 @@ const PENDING_GAME: GameRow = {
 	kind: 'engine',
 	startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
 	record: ['e2e4'],
-	moves: ['e2e4'],
 	status: 'playing',
 	result: null,
 	termination: null,

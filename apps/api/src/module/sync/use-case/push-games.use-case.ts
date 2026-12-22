@@ -112,9 +112,8 @@ export class PushGamesUseCase {
 
 		const transition = gameSyncTransition(
 			{
-				record: game.record ?? undefined,
+				record: game.record,
 				explorations: game.explorations ?? undefined,
-				moves: game.moves,
 				result: game.result ?? null,
 				termination: game.termination ?? null,
 			},
@@ -147,10 +146,8 @@ export class PushGamesUseCase {
 			Game,
 			{ uuid: game.uuid },
 			{
-				record: node.record ?? null,
+				record: node.record,
 				explorations: node.explorations ?? null,
-				moves: node.moves,
-				clocks: node.clocks ?? null,
 				status: node.status,
 				result: node.result,
 				termination: node.termination,
@@ -234,10 +231,8 @@ function buildGame(
 		blackLabel: node.blackLabel ?? null,
 		startFen: node.startFen,
 		startPosition: start ?? null,
-		record: node.record ?? null,
+		record: node.record,
 		explorations: node.explorations ?? null,
-		moves: node.moves,
-		clocks: node.clocks ?? null,
 		status: node.status,
 		result: node.result,
 		termination: node.termination,

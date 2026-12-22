@@ -33,7 +33,7 @@ describe('ListSyncedGamesUseCase', () => {
 				kind: 'friend',
 				white: owner,
 				startFen: START_FEN,
-				moves: [],
+				record: [],
 				status: 'playing',
 			}),
 		);
@@ -85,7 +85,6 @@ describe('ListSyncedGamesUseCase', () => {
 			startFen: node.startFen,
 			record: node.record,
 			explorations: node.explorations,
-			moves: node.moves,
 			status: 'playing',
 			result: null,
 			termination: null,

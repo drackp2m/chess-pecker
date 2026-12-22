@@ -76,20 +76,20 @@ describe('PushGamesUseCase', () => {
 
 	describe('a game that cannot be stored', () => {
 		it('is refused for what breaks its shape while the rest of the request goes up', async () => {
-			const broken = { ...gameNode(), kind: 'friend', moves: ['e2e4', 'e7'] };
+			const broken = { ...gameNode(), kind: 'friend', record: ['e2e4', 'e7'] };
 			const fine = gameNode();
 
 			const result = await useCase.execute(user, { games: [broken, fine] });
 
 			expect(result.rejected).toStrictEqual([
-				{ clientRef: broken.clientRef, reason: expect.stringMatching(/^kind .+, moves\.1 /u) },
+				{ clientRef: broken.clientRef, reason: expect.stringMatching(/^kind .+, record\.1 /u) },
 			]);
 			expect(Object.keys(result.uuids)).toStrictEqual([fine.clientRef]);
 			expect(await storedGames()).toHaveLength(1);
 		});
 
 		it('is refused with its reason while the rest of the request goes up', async () => {
-			const broken = gameNode({ record: ['e2e4', 'e2e4'], moves: ['e2e4', 'e2e4'] });
+			const broken = gameNode({ record: ['e2e4', 'e2e4'] });
 			const fine = gameNode();
 
 			const result = await useCase.execute(user, { games: [broken, fine] });
@@ -125,7 +125,7 @@ describe('PushGamesUseCase', () => {
 
 			const clash = await clashOf(
 				useCase.execute(user, {
-					games: [fresh, { ...node, record: ['e2e4', 'c7c5'], moves: ['e2e4', 'c7c5'] }],
+					games: [fresh, { ...node, record: ['e2e4', 'c7c5'] }],
 				}),
 			);
 
@@ -147,9 +147,9 @@ describe('PushGamesUseCase', () => {
 
 			const longer = ['e2e4', 'e7e5', 'g1f3'];
 
-			await expect(
-				useCase.execute(user, { games: [{ ...node, record: longer, moves: longer }] }),
-			).rejects.toThrow(GameSyncClashException);
+			await expect(useCase.execute(user, { games: [{ ...node, record: longer }] })).rejects.toThrow(
+				GameSyncClashException,
+			);
 		});
 
 		it('refuses a longer record dated in the future, and leaves the game as it was', async () => {
@@ -159,13 +159,13 @@ describe('PushGamesUseCase', () => {
 
 			const longer = ['e2e4', 'e7e5', 'g1f3'];
 			const result = await useCase.execute(user, {
-				games: [{ ...node, record: longer, moves: longer, updatedAt: FUTURE }],
+				games: [{ ...node, record: longer, updatedAt: FUTURE }],
 			});
 
 			expect(result.rejected).toStrictEqual([
 				{ clientRef: node.clientRef, reason: 'updatedAt cannot be in the future' },
 			]);
-			expect((await storedGames())[0]?.moves).toStrictEqual(['e2e4', 'e7e5']);
+			expect((await storedGames())[0]?.record).toStrictEqual(['e2e4', 'e7e5']);
 		});
 
 		it('takes a longer record, take-backs included, and moves the server mark', async () => {
@@ -174,14 +174,13 @@ describe('PushGamesUseCase', () => {
 			const record = ['e2e4', 'e7e5', 'g1f3', -1, 'f1c4'];
 
 			const second = await useCase.execute(user, {
-				games: [{ ...node, record, moves: ['e2e4', 'e7e5', 'f1c4'], updatedAt: LATER_STAMP }],
+				games: [{ ...node, record, updatedAt: LATER_STAMP }],
 			});
 
 			const [game] = await storedGames();
 
 			expect(second.uuids).toStrictEqual(first.uuids);
 			expect(game?.record).toStrictEqual(record);
-			expect(game?.moves).toStrictEqual(['e2e4', 'e7e5', 'f1c4']);
 			expect(game?.updatedAt).toStrictEqual(LATER);
 			expect(game?.receivedAt.toISOString()).toBe(second.receivedAt);
 		});
@@ -202,7 +201,6 @@ describe('PushGamesUseCase', () => {
 						...node,
 						record,
 						explorations,
-						moves: ['e2e4', 'e7e5', 'g1f3'],
 						updatedAt: LATER_STAMP,
 					},
 				],
@@ -231,13 +229,13 @@ describe('PushGamesUseCase', () => {
 			const node = gameNode();
 			const longer = ['e2e4', 'e7e5', 'g1f3'];
 			const first = await useCase.execute(user, {
-				games: [{ ...node, record: longer, moves: longer }],
+				games: [{ ...node, record: longer }],
 			});
 
 			const second = await useCase.execute(user, { games: [node] });
 
 			expect(second.uuids).toStrictEqual(first.uuids);
-			expect((await storedGames())[0]?.moves).toStrictEqual(longer);
+			expect((await storedGames())[0]?.record).toStrictEqual(longer);
 		});
 
 		it('finds a game by the uuid it was given once it went up', async () => {
@@ -246,11 +244,11 @@ describe('PushGamesUseCase', () => {
 			const longer = ['e2e4', 'e7e5', 'g1f3'];
 
 			await useCase.execute(user, {
-				games: [{ ...node, uuid: uuids[node.clientRef], record: longer, moves: longer }],
+				games: [{ ...node, uuid: uuids[node.clientRef], record: longer }],
 			});
 
 			expect(await storedGames()).toHaveLength(1);
-			expect((await storedGames())[0]?.moves).toStrictEqual(longer);
+			expect((await storedGames())[0]?.record).toStrictEqual(longer);
 		});
 	});
 
@@ -305,7 +303,6 @@ describe('PushGamesUseCase', () => {
 				startPositionUuid,
 				startFen: AFTER_E4_E5,
 				record: ['g1f3'],
-				moves: ['g1f3'],
 			});
 		}
 
@@ -372,7 +369,6 @@ describe('PushGamesUseCase', () => {
 		it('goes up finished, when the rules finished it', async () => {
 			const node = gameNode({
 				record: FOOLS_MATE,
-				moves: FOOLS_MATE,
 				status: 'over',
 				result: '0-1',
 				termination: 'checkmate',
@@ -393,7 +389,7 @@ describe('PushGamesUseCase', () => {
 
 			expect(game?.white ?? null).toBeNull();
 			expect(game?.black ?? null).toBeNull();
-			expect(game?.record ?? null).toBeNull();
+			expect(game?.record).toStrictEqual(node.record);
 			expect(game?.headers).toStrictEqual(node.headers);
 			expect(game?.importKey).toBe(node.importKey);
 		});

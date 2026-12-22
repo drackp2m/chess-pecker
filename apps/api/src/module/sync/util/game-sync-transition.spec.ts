@@ -4,19 +4,19 @@ import type { GameEvent, GameExploration, GameSyncVersion } from '@chesspecker/a
 const OPENING: readonly GameEvent[] = ['e2e4', 'e7e5', 'g1f3'];
 
 function playing(record: readonly GameEvent[]): GameSyncVersion {
-	return { record, moves: [], result: null, termination: null };
+	return { record, result: null, termination: null };
 }
 
 function resigned(record: readonly GameEvent[]): GameSyncVersion {
-	return { record, moves: [], result: '0-1', termination: 'resignation' };
+	return { record, result: '0-1', termination: 'resignation' };
 }
 
 function agreed(record: readonly GameEvent[]): GameSyncVersion {
-	return { record, moves: [], result: '1/2-1/2', termination: 'agreement' };
+	return { record, result: '1/2-1/2', termination: 'agreement' };
 }
 
 function checkmated(record: readonly GameEvent[]): GameSyncVersion {
-	return { record, moves: [], result: '0-1', termination: 'checkmate' };
+	return { record, result: '0-1', termination: 'checkmate' };
 }
 
 function explored(...explorations: readonly GameExploration[]): GameSyncVersion {
@@ -145,17 +145,6 @@ describe('gameSyncTransition', () => {
 				),
 			).toBe('clash');
 		});
-	});
-
-	it('reads the moves when there is no record', () => {
-		const stored: GameSyncVersion = {
-			moves: ['e2e4'],
-			result: '1-0',
-			termination: null,
-		};
-
-		expect(gameSyncTransition(stored, { ...stored, moves: ['d2d4'] })).toBe('clash');
-		expect(gameSyncTransition(stored, stored)).toBe('still');
 	});
 
 	describe('with the same record', () => {

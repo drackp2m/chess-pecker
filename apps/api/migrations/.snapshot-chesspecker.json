@@ -293,23 +293,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "clocks": {
-          "name": "clocks",
-          "type": "jsonb",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "json"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz(6)",
@@ -400,23 +383,6 @@
           ],
           "mappedType": "enum"
         },
-        "moves": {
-          "name": "moves",
-          "type": "text[]",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "array"
-        },
         "opponent_model": {
           "name": "opponent_model",
           "type": "text",
@@ -477,7 +443,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": true,
+          "nullable": false,
           "unique": false,
           "length": null,
           "precision": null,
@@ -788,11 +754,6 @@
           "definition": "check (black_visibility is null or black_uuid is not null)"
         },
         {
-          "name": "game_clocks_match_moves_check",
-          "expression": "clocks is null or jsonb_array_length(clocks) = cardinality(moves)",
-          "definition": "check (clocks is null or jsonb_array_length(clocks) = cardinality(moves))"
-        },
-        {
           "name": "game_explorations_only_played_here_check",
           "expression": "explorations is null or kind in ('engine', 'local')",
           "definition": "check (explorations is null or kind in ('engine', 'local'))"
@@ -813,11 +774,6 @@
           "expression": "\"opponent_model\" in ('legacy', 'stockfish')",
           "definition": "check (\"opponent_model\" in ('legacy', 'stockfish'))",
           "columnName": "opponent_model"
-        },
-        {
-          "name": "game_record_only_played_here_check",
-          "expression": "record is null or kind in ('engine', 'local')",
-          "definition": "check (record is null or kind in ('engine', 'local'))"
         },
         {
           "name": "game_result_check",

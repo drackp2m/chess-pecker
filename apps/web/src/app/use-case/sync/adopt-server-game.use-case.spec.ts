@@ -20,7 +20,7 @@ import { AdoptServerGameUseCase } from '@app/use-case/sync/adopt-server-game.use
 
 const CLASH: GameSyncClash = { entity: 'game', clientRef: 'game-1', uuid: SERVER_GAME };
 
-const THEIRS = syncGame({ record: ['d2d4'], moves: ['d2d4'] });
+const THEIRS = syncGame({ record: ['d2d4'] });
 
 async function configure(games: readonly GameRow[], answer: () => Promise<SyncGame>) {
 	vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -73,7 +73,7 @@ describe('AdoptServerGameUseCase', () => {
 		await expect(adopt.execute(CLASH)).resolves.toBe('adopted');
 		await expect(repository.find('game', 'game-1')).resolves.toBeUndefined();
 		await expect(repository.find('game', SERVER_GAME)).resolves.toMatchObject({
-			moves: ['d2d4'],
+			record: ['d2d4'],
 			orientation: 'black',
 			showAnalysis: true,
 			syncedAt: new Date(GAME_RECEIVED),
@@ -90,7 +90,7 @@ describe('AdoptServerGameUseCase', () => {
 	});
 
 	it('takes the server game in silence when all that was lost here were steps', async () => {
-		const theirs = syncGame({ record: ['e2e4', 'e7e5', 'g1f3'], moves: ['e2e4', 'e7e5', 'g1f3'] });
+		const theirs = syncGame({ record: ['e2e4', 'e7e5', 'g1f3'] });
 		const { adopt, clashes, repository } = await configure(
 			[gameRow({ record: ['e2e4', 'e7e5', -1] })],
 			() => Promise.resolve(theirs),

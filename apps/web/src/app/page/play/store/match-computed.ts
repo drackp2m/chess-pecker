@@ -159,7 +159,6 @@ function matchComputed(store: MatchState) {
 			snapshotOf({
 				uuid: store.uuid(),
 				positions: store.positions(),
-				moves: store.moves(),
 				record: store.record(),
 				explorations: store.explorations(),
 				playerColor: store.playerColor(),

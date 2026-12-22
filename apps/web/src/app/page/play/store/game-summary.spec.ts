@@ -22,7 +22,7 @@ function game(uuid: string, outcome: GameOutcome, kind: GameRow['kind'] = 'engin
 		updatedAt: new Date('2026-12-01T10:00:00.000Z'),
 		...outcome,
 		startFen: INITIAL,
-		moves: [],
+		record: [],
 		playerColor: 'white',
 		orientation: 'white',
 		showAnalysis: undefined,

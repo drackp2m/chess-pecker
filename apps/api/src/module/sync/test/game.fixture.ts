@@ -27,7 +27,6 @@ export function gameNode(
 		playerColor: 'white',
 		startFen: START_FEN,
 		record: ['e2e4', 'e7e5'],
-		moves: ['e2e4', 'e7e5'],
 		status: 'playing',
 		result: null,
 		termination: null,
@@ -40,7 +39,7 @@ export function gameNode(
 export function importedNode(
 	overrides: Partial<WireNode<PushGameNodeParsed>> = {},
 ): WireNode<PushGameNodeParsed> {
-	const { record: _record, opponentModel: _model, stockfishElo: _elo, ...game } = gameNode();
+	const { opponentModel: _model, stockfishElo: _elo, ...game } = gameNode();
 
 	return {
 		...game,
@@ -48,7 +47,7 @@ export function importedNode(
 		playerColor: null,
 		whiteLabel: 'Ada',
 		blackLabel: 'Bob',
-		moves: ['e2e4', 'e7e5', 'g1f3'],
+		record: ['e2e4', 'e7e5', 'g1f3'],
 		status: 'over',
 		result: '1-0',
 		termination: null,

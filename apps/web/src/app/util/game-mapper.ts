@@ -5,13 +5,11 @@ import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.int
 
 type GameExtras = Pick<
 	GameRow,
-	| 'record'
 	| 'explorations'
 	| 'opponentModel'
 	| 'stockfishElo'
 	| 'whiteLabel'
 	| 'blackLabel'
-	| 'clocks'
 	| 'timeControl'
 	| 'boardSeed'
 	| 'headers'
@@ -29,7 +27,7 @@ export abstract class GameMapper {
 			playerColor: 'imported' === row.kind ? null : row.playerColor,
 			startFen: row.startFen,
 			...(undefined === startPositionUuid ? {} : { startPositionUuid }),
-			moves: row.moves,
+			record: row.record,
 			status: row.status,
 			result: row.result,
 			termination: row.termination,
@@ -48,7 +46,7 @@ export abstract class GameMapper {
 			...(undefined === game.startPositionUuid
 				? {}
 				: { startPositionUuid: game.startPositionUuid }),
-			moves: game.moves,
+			record: game.record,
 			...outcomeOf(game),
 			playerColor,
 			orientation: local?.orientation ?? playerColor,
@@ -71,13 +69,11 @@ function outcomeOf(game: SyncGame): GameOutcome {
 
 function extrasOf(source: GameExtras): GameExtras {
 	return {
-		...(undefined === source.record ? {} : { record: source.record }),
 		...(undefined === source.explorations ? {} : { explorations: source.explorations }),
 		...(undefined === source.opponentModel ? {} : { opponentModel: source.opponentModel }),
 		...(undefined === source.stockfishElo ? {} : { stockfishElo: source.stockfishElo }),
 		...(undefined === source.whiteLabel ? {} : { whiteLabel: source.whiteLabel }),
 		...(undefined === source.blackLabel ? {} : { blackLabel: source.blackLabel }),
-		...(undefined === source.clocks ? {} : { clocks: source.clocks }),
 		...(undefined === source.timeControl ? {} : { timeControl: source.timeControl }),
 		...(undefined === source.boardSeed ? {} : { boardSeed: source.boardSeed }),
 		...(undefined === source.headers ? {} : { headers: source.headers }),

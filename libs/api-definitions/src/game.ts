@@ -11,7 +11,7 @@ export const REPLICA_GAME_KINDS = ['engine', 'local', 'imported'] as const;
 
 export type ReplicaGameKind = (typeof REPLICA_GAME_KINDS)[number];
 
-export const RECORDED_GAME_KINDS: readonly ReplicaGameKind[] = ['engine', 'local'];
+export const PLAYED_GAME_KINDS: readonly ReplicaGameKind[] = ['engine', 'local'];
 
 export const GAME_COLORS = ['white', 'black'] as const;
 
@@ -67,10 +67,8 @@ export interface GameFields {
 	readonly blackLabel?: string;
 	readonly startFen: string;
 	readonly startPositionUuid?: string;
-	readonly record?: readonly GameEvent[];
+	readonly record: readonly GameEvent[];
 	readonly explorations?: readonly GameExploration[];
-	readonly moves: readonly string[];
-	readonly clocks?: readonly number[];
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
@@ -127,10 +125,8 @@ export const pushGameNodeSchema = z.object({
 	blackLabel: labelSchema.optional(),
 	startFen: z.string().min(1).max(100),
 	startPositionUuid: z.uuid().optional(),
-	record: z.array(gameEventSchema).max(MAX_GAME_EVENTS).optional(),
+	record: z.array(gameEventSchema).max(MAX_GAME_EVENTS),
 	explorations: gameExplorationsSchema.optional(),
-	moves: z.array(uciSchema).max(6_000),
-	clocks: z.array(z.number().int().nonnegative()).max(6_000).optional(),
 	status: z.enum(GAME_STATUSES),
 	result: z.enum(GAME_RESULTS).nullable(),
 	termination: z.enum(GAME_TERMINATIONS).nullable(),
@@ -176,9 +172,8 @@ export interface SyncGame extends GameFields {
 }
 
 export interface GameSyncVersion {
-	readonly record?: readonly GameEvent[] | undefined;
+	readonly record: readonly GameEvent[];
 	readonly explorations?: readonly GameExploration[] | undefined;
-	readonly moves: readonly string[];
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
 }
@@ -221,7 +216,7 @@ function exploredEvents(explorations: readonly GameExploration[]): number {
 
 function versionOrder(stored: GameSyncVersion, incoming: GameSyncVersion): GameSyncOrder {
 	return joinOrders(
-		logOrder(stored.record ?? stored.moves, incoming.record ?? incoming.moves),
+		logOrder(stored.record, incoming.record),
 		explorationsOrder(stored.explorations ?? [], incoming.explorations ?? []),
 	);
 }

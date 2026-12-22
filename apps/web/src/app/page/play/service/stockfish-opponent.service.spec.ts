@@ -1,28 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { ChessFen, ChessPosition } from '@chesspecker/chess';
+import { ChessFen } from '@chesspecker/chess';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StockfishOpponentService } from '@app/page/play/service/stockfish-opponent.service';
-import { UciGame } from '@app/page/play/service/uci-engine';
-import { positionAt, replayLine } from '@app/page/play/store/match-state';
+import { PlayedGame, playGame } from '@app/testing/uci-game.harness';
 import { FakeUciWorker, settleEngine } from '@app/testing/uci-worker.harness';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 
-interface Played {
-	readonly game: UciGame;
-	readonly position: ChessPosition;
-}
-
-function play(notations: readonly string[], fen: string = START_FEN): Played {
-	const start = ChessFen.parse(fen);
-	const line = replayLine(start, notations);
-
-	return { game: { start, moves: line.moves }, position: positionAt(line) };
-}
-
-function ask(service: StockfishOpponentService, played: Played, elo: 500 | 2300 = 2300) {
+function ask(service: StockfishOpponentService, played: PlayedGame, elo: 500 | 2300 = 2300) {
 	return service.chooseNotation(played.game, played.position, elo);
 }
 
@@ -44,7 +31,7 @@ describe('StockfishOpponentService', () => {
 
 	describe('the position it sends', () => {
 		it('carries every move since the start, so the engine can see repetitions', async () => {
-			const answer = ask(service, play(['e2e4', 'e7e5', 'g1f3']));
+			const answer = ask(service, playGame(['e2e4', 'e7e5', 'g1f3']));
 
 			await settleEngine();
 
@@ -59,7 +46,7 @@ describe('StockfishOpponentService', () => {
 		});
 
 		it('starts a game set up from a FEN at that FEN, with only the moves since', async () => {
-			void ask(service, play(['e7e5'], AFTER_E4));
+			void ask(service, playGame(['e7e5'], ChessFen.parse(AFTER_E4)));
 
 			await settleEngine();
 
@@ -67,7 +54,7 @@ describe('StockfishOpponentService', () => {
 		});
 
 		it('sends a bare position before anything has been played', async () => {
-			void ask(service, play([]));
+			void ask(service, playGame([]));
 
 			await settleEngine();
 
@@ -77,13 +64,13 @@ describe('StockfishOpponentService', () => {
 
 	describe('games', () => {
 		it('sets the strength once and announces a new game only when one begins', async () => {
-			const first = ask(service, play(['e2e4']));
+			const first = ask(service, playGame(['e2e4']));
 
 			await settleEngine();
 			FakeUciWorker.latest().emit('bestmove e7e5');
 			await first;
 
-			const second = ask(service, play(['e2e4', 'e7e5', 'g1f3']));
+			const second = ask(service, playGame(['e2e4', 'e7e5', 'g1f3']));
 
 			await settleEngine();
 			FakeUciWorker.latest().emit('bestmove b8c6');
@@ -91,7 +78,7 @@ describe('StockfishOpponentService', () => {
 
 			service.newGame();
 
-			const third = ask(service, play(['d2d4']));
+			const third = ask(service, playGame(['d2d4']));
 
 			await settleEngine();
 			FakeUciWorker.latest().emit('bestmove d7d5');
@@ -107,7 +94,7 @@ describe('StockfishOpponentService', () => {
 		});
 
 		it('stops the search in flight when a new game begins', async () => {
-			const answer = ask(service, play(['e2e4']));
+			const answer = ask(service, playGame(['e2e4']));
 
 			await settleEngine();
 			service.newGame();
@@ -124,12 +111,12 @@ describe('StockfishOpponentService', () => {
 
 	describe('overlapping requests', () => {
 		it('stops the search in flight and answers each request with its own move', async () => {
-			const first = ask(service, play(['e2e4']));
+			const first = ask(service, playGame(['e2e4']));
 
 			await settleEngine();
 
 			const worker = FakeUciWorker.latest();
-			const second = ask(service, play(['d2d4']));
+			const second = ask(service, playGame(['d2d4']));
 
 			expect(worker.sent.at(-1)).toBe('stop');
 
@@ -148,9 +135,9 @@ describe('StockfishOpponentService', () => {
 		});
 
 		it('never searches a request that was overtaken before it reached the engine', async () => {
-			const first = ask(service, play(['e2e4']));
-			const second = ask(service, play(['d2d4']));
-			const third = ask(service, play(['c2c4']));
+			const first = ask(service, playGame(['e2e4']));
+			const second = ask(service, playGame(['d2d4']));
+			const third = ask(service, playGame(['c2c4']));
 
 			await settleEngine();
 
@@ -170,7 +157,7 @@ describe('StockfishOpponentService', () => {
 
 	describe('failures', () => {
 		it('starts a fresh engine after the worker fails', async () => {
-			const first = ask(service, play(['e2e4']));
+			const first = ask(service, playGame(['e2e4']));
 
 			await settleEngine();
 
@@ -181,7 +168,7 @@ describe('StockfishOpponentService', () => {
 			await expect(first).rejects.toThrow('boom');
 			expect(broken.isTerminated).toBe(true);
 
-			void ask(service, play(['e2e4']));
+			void ask(service, playGame(['e2e4']));
 			await settleEngine();
 
 			const fresh = FakeUciWorker.latest();
@@ -197,7 +184,7 @@ describe('StockfishOpponentService', () => {
 		it('searches several candidates without the strength limit and picks among them', async () => {
 			vi.spyOn(Math, 'random').mockReturnValue(0.99);
 
-			const answer = ask(service, play(['e2e4']), 500);
+			const answer = ask(service, playGame(['e2e4']), 500);
 
 			await settleEngine();
 

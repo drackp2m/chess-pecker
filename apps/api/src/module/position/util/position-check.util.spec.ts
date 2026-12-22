@@ -12,7 +12,7 @@ const GAME_UUID = '5a1f0c2e-8d3b-4f6a-9e7c-2b4d6f8a0c1e';
 
 const AFTER_D4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1';
 
-const OPENING = { startFen: START_FEN, record: ['e2e4', 'e7e5'], moves: ['e2e4', 'e7e5'] };
+const OPENING = { startFen: START_FEN, record: ['e2e4', 'e7e5'] };
 
 describe('checkPosition', () => {
 	it('takes a position of its own', () => {
@@ -71,7 +71,6 @@ describe('checkSource', () => {
 		const game = {
 			startFen: START_FEN,
 			record: ['d2d4', -1, 'e2e4', 'e7e5'],
-			moves: ['e2e4', 'e7e5'],
 		};
 
 		expect(checkSource(positionNode({ fen: AFTER_D4, sourceAt: 1 }), game)).toBeUndefined();
@@ -80,15 +79,9 @@ describe('checkSource', () => {
 	});
 
 	it('stops halfway through a step of several plies', () => {
-		const game = { startFen: START_FEN, record: ['e2e4', 'e7e5', -2], moves: ['e2e4', 'e7e5'] };
+		const game = { startFen: START_FEN, record: ['e2e4', 'e7e5', -2] };
 
 		expect(checkSource(positionNode({ fen: AFTER_E4, sourceAt: 3 }), game)).toBeUndefined();
-	});
-
-	it('reads an imported game along its moves', () => {
-		const game = { startFen: START_FEN, record: null, moves: ['e2e4', 'e7e5'] };
-
-		expect(checkSource(positionNode({ fen: AFTER_E4_E5, sourceAt: 2 }), game)).toBeUndefined();
 	});
 
 	it('plays the explored line from the board the step leaves', () => {

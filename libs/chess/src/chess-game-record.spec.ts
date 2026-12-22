@@ -193,6 +193,20 @@ describe('ChessGameRecord.units', () => {
 	});
 });
 
+describe('ChessGameRecord.plies', () => {
+	it('counts nothing in an empty record', () => {
+		expect(ChessGameRecord.plies([])).toBe(0);
+	});
+
+	it('keeps the whole line when the record only steps along it', () => {
+		expect(ChessGameRecord.plies(['e2e4', 'e7e5', 'g1f3', -3, 1])).toBe(3);
+	});
+
+	it('leaves out the moves a variation took the place of', () => {
+		expect(ChessGameRecord.plies(['e2e4', 'e7e5', 'g1f3', -2, 'c7c5'])).toBe(2);
+	});
+});
+
 describe('ChessGameRecord.cut', () => {
 	it('keeps nothing for no units', () => {
 		expect(ChessGameRecord.cut(['e2e4', 'e7e5'], 0)).toEqual([]);

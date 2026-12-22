@@ -28,7 +28,7 @@ function game(over: Partial<GameRow> = {}): GameRow {
 		uuid: 'game-1',
 		kind: 'engine',
 		startFen: INITIAL,
-		moves: ['e2e4', 'e7e5'],
+		record: ['e2e4', 'e7e5'],
 		status: 'playing',
 		result: null,
 		termination: null,
@@ -88,22 +88,9 @@ describe('v31, every game waiting to go up', () => {
 
 		await expect(database.get('game', 'game-1')).resolves.toEqual({
 			...game(),
-			record: ['e2e4', 'e7e5'],
 			clientRef: 'game-1',
 			pendingSince: UPDATED,
 		});
-	});
-
-	it('writes the moves as the record of a game played here', async () => {
-		const database = await migrate([game({ kind: 'local', moves: ['d2d4'] })]);
-
-		await expect(database.get('game', 'game-1')).resolves.toMatchObject({ record: ['d2d4'] });
-	});
-
-	it('gives no record to an imported game', async () => {
-		const database = await migrate([game({ kind: 'imported' })]);
-
-		expect(await database.get('game', 'game-1')).not.toHaveProperty('record');
 	});
 
 	it('keeps the record, the retry key and the pending mark a game already had', async () => {
