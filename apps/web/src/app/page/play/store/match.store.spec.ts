@@ -846,6 +846,14 @@ describe('MatchStore watching the game of somebody else', () => {
 		expect(store.canOfferDraw()).toBe(false);
 	});
 
+	it('opens as over a game that ended on time, with moves still to play on the board', () => {
+		const store = createWatchedStore({ status: 'timeout' });
+
+		expect(store.legalMoves()).not.toHaveLength(0);
+		expect(store.status()).toBe('timeout');
+		expect(store.isFinished()).toBe(true);
+	});
+
 	it('looks back and explores without writing anything in its record', () => {
 		const store = createWatchedStore();
 

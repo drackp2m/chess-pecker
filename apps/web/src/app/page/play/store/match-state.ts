@@ -121,7 +121,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 		stockfishElo: normalizeElo(snapshot.stockfishElo),
 		showAnalysis: snapshot.showAnalysis,
 		orientation: snapshot.orientation,
-		status: isAgreedEnding(snapshot.status) ? snapshot.status : lineStatus(replay.positions),
+		status: isEndedByAction(snapshot.status) ? snapshot.status : lineStatus(replay.positions),
 	};
 }
 
@@ -170,8 +170,8 @@ export function snapshotOf(state: {
 	};
 }
 
-export function isAgreedEnding(status: MatchPhase): boolean {
-	return 'resigned' === status || 'agreed' === status;
+export function isEndedByAction(status: MatchPhase): boolean {
+	return 'resigned' === status || 'agreed' === status || 'timeout' === status;
 }
 
 export function normalizeElo(elo: number): StockfishElo {

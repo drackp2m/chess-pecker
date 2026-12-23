@@ -1,7 +1,14 @@
+import type { GameDetail } from '@chesspecker/api-definitions';
 import { describe, expect, it } from 'vitest';
 
 import { MatchSnapshot } from '@app/definition/match.type';
-import { GameIdentity, gameOf, snapshotOfGame } from '@app/page/play/store/match-game';
+import {
+	GameIdentity,
+	gameOf,
+	snapshotOfDetail,
+	snapshotOfGame,
+} from '@app/page/play/store/match-game';
+import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -21,6 +28,19 @@ const ENGINE: GameIdentity = {
 const LOCAL: GameIdentity = { ...ENGINE, kind: 'local' };
 
 const IMPORTED: GameIdentity = { ...ENGINE, kind: 'imported' };
+
+const DETAIL: GameDetail = {
+	uuid: 'friend-game',
+	createdAt: CREATED.toISOString(),
+	kind: 'friend',
+	white: { kind: 'anonymous' },
+	black: { kind: 'anonymous' },
+	startFen: BLACK_TO_MOVE,
+	record: ['e7e5', 'g1f3', -1],
+	status: 'playing',
+	result: null,
+	termination: null,
+};
 
 function snapshot(over: Partial<MatchSnapshot> = {}): MatchSnapshot {
 	return {
@@ -113,6 +133,14 @@ describe('gameOf', () => {
 		expect(gameOf(resigned, LOCAL)).toMatchObject({ result: '1-0', termination: 'resignation' });
 	});
 
+	it('gives the win to the side that was waiting when the other runs out of time', () => {
+		expect(gameOf(snapshot({ record: ['e2e4'], status: 'timeout' }), LOCAL)).toMatchObject({
+			status: 'over',
+			result: '1-0',
+			termination: 'timeout',
+		});
+	});
+
 	it.each([
 		['stalemate', 'stalemate'],
 		['insufficient-material', 'insufficient-material'],
@@ -154,7 +182,60 @@ describe('snapshotOfGame', () => {
 		'threefold-repetition',
 		'resigned',
 		'agreed',
+		'timeout',
 	] as const)('gives back a game that ended by %s as it ended', (status) => {
 		expect(snapshotOfGame(gameOf(snapshot({ status }), LOCAL)).status).toBe(status);
+	});
+});
+
+describe('snapshotOfDetail', () => {
+	it('opens a game of somebody else from the white side, with nothing explored', () => {
+		expect(snapshotOfDetail(DETAIL)).toEqual({
+			uuid: 'friend-game',
+			startFen: BLACK_TO_MOVE,
+			record: ['e7e5', 'g1f3', -1],
+			explorations: [],
+			playerColor: 'white',
+			opponentModel: 'legacy',
+			stockfishElo: DEFAULT_ELO,
+			showAnalysis: undefined,
+			orientation: 'white',
+			status: 'playing',
+		});
+	});
+
+	it('keeps the engine it was played against', () => {
+		const detail: GameDetail = {
+			...DETAIL,
+			kind: 'engine',
+			opponentModel: 'stockfish',
+			stockfishElo: 1500,
+		};
+
+		expect(snapshotOfDetail(detail)).toMatchObject({
+			opponentModel: 'stockfish',
+			stockfishElo: 1500,
+		});
+	});
+
+	it('leaves without an ending on the board a game that does not say how it ended', () => {
+		const detail: GameDetail = { ...DETAIL, status: 'over', result: '1-0', termination: null };
+
+		expect(snapshotOfDetail(detail).status).toBe('playing');
+	});
+
+	it.each([
+		['checkmate', 'checkmate'],
+		['stalemate', 'stalemate'],
+		['insufficient-material', 'insufficient-material'],
+		['fifty-move', 'fifty-move'],
+		['threefold-repetition', 'threefold-repetition'],
+		['resignation', 'resigned'],
+		['agreement', 'agreed'],
+		['timeout', 'timeout'],
+	] as const)('opens a game over by %s as %s', (termination, status) => {
+		const detail: GameDetail = { ...DETAIL, status: 'over', result: '1-0', termination };
+
+		expect(snapshotOfDetail(detail).status).toBe(status);
 	});
 });

@@ -29,9 +29,10 @@ const TERMINATION: Readonly<Record<MatchEnding, GameTermination>> = {
 	'threefold-repetition': 'threefold-repetition',
 	resigned: 'resignation',
 	agreed: 'agreement',
+	timeout: 'timeout',
 };
 
-const ENDING: Readonly<Partial<Record<GameTermination, MatchEnding>>> = {
+const ENDING: Readonly<Record<GameTermination, MatchEnding>> = {
 	checkmate: 'checkmate',
 	stalemate: 'stalemate',
 	'insufficient-material': 'insufficient-material',
@@ -39,6 +40,7 @@ const ENDING: Readonly<Partial<Record<GameTermination, MatchEnding>>> = {
 	'threefold-repetition': 'threefold-repetition',
 	resignation: 'resigned',
 	agreement: 'agreed',
+	timeout: 'timeout',
 };
 
 const PLAYING: GameOutcome = { status: 'playing', result: null, termination: null };
@@ -89,7 +91,7 @@ export function snapshotOfDetail(game: GameDetail): MatchSnapshot {
 }
 
 function endingOf(game: Pick<GameRow, 'termination'>): MatchPhase {
-	return null === game.termination ? 'playing' : (ENDING[game.termination] ?? 'playing');
+	return null === game.termination ? 'playing' : ENDING[game.termination];
 }
 
 function outcomeOf(snapshot: MatchSnapshot, kind: StoredGameKind): GameOutcome {
@@ -111,6 +113,7 @@ function resultOf(
 ): GameResult {
 	switch (termination) {
 		case 'checkmate':
+		case 'timeout':
 			return winnerIs(opposite(sideToMove(snapshot)));
 		case 'resignation':
 			return winnerIs(opposite('local' === kind ? sideToMove(snapshot) : snapshot.playerColor));

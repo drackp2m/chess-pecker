@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type { GameDetail, Lineage } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -72,6 +73,35 @@ describe('GetLineageUseCase', () => {
 		).resolves.toMatchObject({
 			steps: [{ entity: 'position', uuid: 'position-1' }],
 			isCut: true,
+			hasMore: false,
+		});
+	});
+
+	it.each([401, 500])(
+		'does not take for gone what the server answers with a %i',
+		async (status) => {
+			const { lineage } = await configure({
+				positions: [positionRow({ sourceGameUuid: 'lost-game', sourceAt: 2 })],
+				answer: () => Promise.reject(new HttpErrorResponse({ status })),
+			});
+
+			await expect(
+				lineage.execute({ entity: 'position', uuid: 'position-1' }),
+			).resolves.toMatchObject({ isCut: true });
+		},
+	);
+
+	it('ends the path at a position whose game is neither here nor on the server', async () => {
+		const { lineage } = await configure({
+			positions: [positionRow({ sourceGameUuid: 'lost-game', sourceAt: 2 })],
+			answer: () => Promise.reject(new HttpErrorResponse({ status: 404 })),
+		});
+
+		await expect(
+			lineage.execute({ entity: 'position', uuid: 'position-1' }),
+		).resolves.toMatchObject({
+			steps: [{ uuid: 'position-1', isLinked: true }],
+			isCut: false,
 			hasMore: false,
 		});
 	});

@@ -162,6 +162,8 @@ export class PlayGamePage implements OnInit {
 				return i18nRef(I18n.common.STALEMATE);
 			case 'agreed':
 				return i18nRef(I18n.match.DRAW_AGREED);
+			case 'timeout':
+				return i18nRef(I18n.match.LOCAL_WINNER, { side: opposite(side) });
 			case 'insufficient-material':
 			case 'fifty-move':
 			case 'threefold-repetition':

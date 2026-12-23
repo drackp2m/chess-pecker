@@ -9,7 +9,7 @@ import {
 
 export type MatchOpponentModel = 'legacy' | 'stockfish';
 
-export type MatchPhase = MatchStatus | 'resigned' | 'agreed';
+export type MatchPhase = MatchStatus | 'resigned' | 'agreed' | 'timeout';
 
 export type GameKind = 'engine' | 'local';
 

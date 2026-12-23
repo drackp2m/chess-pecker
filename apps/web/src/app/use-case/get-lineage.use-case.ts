@@ -1,3 +1,4 @@
+import { HttpStatusCode } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Lineage } from '@chesspecker/api-definitions';
 
@@ -10,6 +11,7 @@ import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { findPositionByRef } from '@app/repository/position.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { HttpError } from '@app/util/http-error';
 import { LineageMapper } from '@app/util/lineage-mapper';
 
 const MAX_LOCAL_STEPS = 100;
@@ -54,8 +56,10 @@ export class GetLineageUseCase {
 				isCut: false,
 				hasMore: rest.hasMore,
 			};
-		} catch {
-			return { steps, isCut: true, hasMore: false };
+		} catch (error) {
+			const isGone = HttpError.hasStatus(error, HttpStatusCode.NotFound);
+
+			return { steps, isCut: !isGone, hasMore: false };
 		}
 	}
 

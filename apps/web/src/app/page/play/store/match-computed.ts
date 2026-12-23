@@ -14,7 +14,7 @@ import { MatchSnapshot } from '@app/definition/match.type';
 import { MATCH_OPPONENT } from '@app/page/play/service/match-opponent';
 import {
 	MatchStoreProps,
-	isAgreedEnding,
+	isEndedByAction,
 	positionAt,
 	snapshotOf,
 } from '@app/page/play/store/match-state';
@@ -102,7 +102,7 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessReplay>) {
 	const canPlayHere = computed(
 		() =>
-			!isAgreedEnding(store.status()) &&
+			!isEndedByAction(store.status()) &&
 			(!turn.isLive() || 'playing' === store.status()) &&
 			isHuman(store, positionAt(game()).turn),
 	);
