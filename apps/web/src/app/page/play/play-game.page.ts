@@ -12,6 +12,7 @@ import { GameResult } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
+import { GameVisibilityComponent } from '@app/page/play/component/game-visibility/game-visibility.component';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
@@ -61,12 +62,19 @@ function viewOf(opened: OpenedGame): GameView | undefined {
 	return 'imported' === opened.game.kind ? LineageMapper.ofGameRow(opened.game) : undefined;
 }
 
+function hasPlayed(opened: OpenedGame): boolean {
+	return 'seen' === opened.kind
+		? undefined !== opened.game.visibility
+		: 'imported' !== opened.game.kind;
+}
+
 @Component({
 	templateUrl: './play-game.page.html',
 	styleUrl: './play-game.page.scss',
 	imports: [
 		ChessBoardComponent,
 		ChessPieceComponent,
+		GameVisibilityComponent,
 		LineagePathComponent,
 		MatchAnalysisComponent,
 		ButtonDirective,
@@ -104,6 +112,8 @@ export class PlayGamePage implements OnInit {
 	readonly seen = viewOf(this.opened);
 
 	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
+
+	readonly canChooseVisibility = hasPlayed(this.opened);
 
 	readonly headline = computed<TranslationRef>(() => {
 		if (this.store.isExploring()) {

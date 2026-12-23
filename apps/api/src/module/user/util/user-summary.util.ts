@@ -1,6 +1,7 @@
 import type {
 	AuthUser,
 	Avatar as AvatarResponse,
+	ProfileVisibility,
 	PublicUser,
 	UserAvatar,
 	UserSummary,
@@ -31,8 +32,12 @@ export function presentAuthUser(user: User): AuthUser {
 		...presentPublicUser(user),
 		role: user.role,
 		...optionalField('email', user.email),
-		positionVisibility: user.positionVisibility,
+		...presentProfileVisibility(user),
 	};
+}
+
+export function presentProfileVisibility(user: User): ProfileVisibility {
+	return { gameVisibility: user.gameVisibility, positionVisibility: user.positionVisibility };
 }
 
 export function presentPublicUser(user: User): PublicUser {

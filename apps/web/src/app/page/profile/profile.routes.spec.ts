@@ -42,6 +42,10 @@ describe('PROFILE_ROUTES back links', () => {
 		expect(backOf('friends')).toBe('/profile');
 	});
 
+	it('sends the exceptions back to the account', () => {
+		expect(backOf('account/exceptions')).toBe('/profile/account');
+	});
+
 	it('sends the profile of somebody else back to the friends', () => {
 		expect(backOf('users/:username', { username: 'ada' })).toBe('/profile/friends');
 	});
@@ -56,6 +60,7 @@ describe('PROFILE_ROUTES back links', () => {
 			'challenges/:direction/:uuid',
 			'challenges/:direction',
 			'avatar',
+			'account/exceptions',
 			'account',
 			'users/:username',
 			'friends',

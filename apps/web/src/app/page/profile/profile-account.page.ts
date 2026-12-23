@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
+import { ProfilePrivacyComponent } from '@app/page/profile/component/profile-privacy/profile-privacy.component';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { SessionStore } from '@app/store/session.store';
 import { LogoutUseCase } from '@app/use-case/logout.use-case';
@@ -10,8 +11,8 @@ import { LogoutUseCase } from '@app/use-case/logout.use-case';
 @Component({
 	templateUrl: './profile-account.page.html',
 	styleUrl: './profile-account.page.scss',
-	imports: [ButtonDirective, I18nPipe],
-	providers: [provideI18nScope('profile')],
+	imports: [ProfilePrivacyComponent, ButtonDirective, I18nPipe],
+	providers: [provideI18nScope('profile', 'match')],
 })
 export class ProfileAccountPage {
 	protected readonly I18n = I18n;

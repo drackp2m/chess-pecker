@@ -34,6 +34,10 @@ export class PageFeed<T extends FeedItem> {
 		}
 	}
 
+	remove(uuid: string): void {
+		this.loaded.update((loaded) => loaded.filter((item) => uuid !== item.uuid));
+	}
+
 	static cursorAfter(last: FeedItem | undefined): NewestPageRequest {
 		return undefined === last ? {} : { before: last.createdAt, beforeUuid: last.uuid };
 	}

@@ -33,9 +33,50 @@ export class GameRepository extends CustomRepository<Game> {
 		);
 	}
 
+	async getManyExceptionsOf(userUuid: string, page: NewestPage): Promise<Game[]> {
+		return this.getMany(
+			{ $and: [exceptionsOf(userUuid), createdBefore<Game>(page)] },
+			{ populate: ['owner', 'white', 'black'], orderBy: NEWEST_FIRST, limit: page.limit },
+		);
+	}
+
+	async countExceptionsOf(userUuid: string): Promise<number> {
+		return this.entityManager.fork().count(Game, exceptionsOf(userUuid));
+	}
+
+	async updateVisibility(
+		userUuid: string,
+		uuid: string,
+		visibility: Visibility | null,
+	): Promise<void> {
+		const { white } = await this.getOne({
+			uuid,
+			$or: [{ white: userUuid }, { black: userUuid }],
+		});
+
+		const isWhite = userUuid === white?.uuid;
+
+		await this.entityManager
+			.fork()
+			.nativeUpdate(
+				Game,
+				{ uuid },
+				isWhite ? { whiteVisibility: visibility } : { blackVisibility: visibility },
+			);
+	}
+
 	async getOwnedReplica(ownerUuid: string, uuid: string): Promise<Game> {
 		return this.getOne({ uuid, owner: ownerUuid, kind: { $in: [...REPLICA_GAME_KINDS] } });
 	}
+}
+
+function exceptionsOf(userUuid: string): FilterQuery<Game> {
+	return {
+		$or: [
+			{ white: userUuid, whiteVisibility: { $ne: null } },
+			{ black: userUuid, blackVisibility: { $ne: null } },
+		],
+	};
 }
 
 function shownBy({ uuid, gameVisibility }: User, levels: readonly Visibility[]): FilterQuery<Game> {

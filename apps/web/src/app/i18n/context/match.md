@@ -106,7 +106,11 @@ Guardar la posición que se ve en el tablero de una partida, para tenerla en la 
 
 ## VISIBILITY*
 
-Quién puede ver y usar una posición guardada. `VISIBILITY` es el título del selector y el resto sus opciones: la del perfil, que copia el ajuste general de la cuenta (`VISIBILITY_PROFILE_LEVEL` dice entre paréntesis cuál es), y las tres propias. `VISIBILITY_NOBODY_HINT` explica que «nadie» esconde de quién es la posición, no la posición en sí.
+Quién puede ver y usar una posición guardada. `VISIBILITY` es el título del selector y el resto sus opciones: la del perfil, que copia el ajuste general de la cuenta (`VISIBILITY_PROFILE_LEVEL` dice entre paréntesis cuál es), y las tres propias. `VISIBILITY_NOBODY_HINT` explica que «nadie» esconde de quién es la posición, no la posición en sí. Las tres opciones propias salen también en los ajustes de la cuenta y en la lista de excepciones, así que no pueden nombrar la posición.
+
+## GAME_VISIBILITY*
+
+Lo mismo que `VISIBILITY*`, para una partida que ha jugado quien mira: decide si los demás ven su nombre en ella. `GAME_VISIBILITY` es el título del selector, y `GAME_VISIBILITY_WAITING` lo sustituye mientras la partida no ha llegado al servidor.
 
 ## LINEAGE_*
 

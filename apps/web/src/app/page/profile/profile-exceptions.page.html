@@ -1,0 +1,69 @@
+<section class="flex-col gap-6">
+	<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTIONS_INTRO | i18n }}</p>
+
+	<ng-template #gameFooter let-game>
+		<ng-container
+			[ngTemplateOutlet]="footer"
+			[ngTemplateOutletContext]="{
+				uuid: game.uuid,
+				visibility: game.visibility,
+				inherit: inheritGame,
+			}"
+		/>
+	</ng-template>
+
+	<ng-template #positionFooter let-position>
+		<ng-container
+			[ngTemplateOutlet]="footer"
+			[ngTemplateOutletContext]="{
+				uuid: position.uuid,
+				visibility: position.visibility,
+				inherit: inheritPosition,
+			}"
+		/>
+	</ng-template>
+
+	<ng-template #footer let-uuid="uuid" let-visibility="visibility" let-inherit="inherit">
+		<div class="flex-row flex-wrap gap-2 align-center">
+			<span class="fs-sm flex-grow">{{ labelOf(visibility) | i18n }}</span>
+
+			<button appThemed [disabled]="leaving().has(uuid)" (click)="inherit(uuid)">
+				{{ I18n.profile.EXCEPTION_INHERIT | i18n }}
+			</button>
+		</div>
+	</ng-template>
+
+	@if (error(); as message) {
+		<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+	}
+
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.common.GAMES_TITLE | i18n }}</h4>
+
+		@if (gamesError(); as message) {
+			<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+		}
+
+		@if (0 < games.items().length) {
+			<app-seen-game-list [games]="games.items()" [footer]="gameFooter" />
+		} @else if (isLoaded() && !games.hasMore() && null === gamesError()) {
+			<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTION_GAMES_NONE | i18n }}</p>
+		}
+
+		@if (games.hasMore()) {
+			<button appThemed [disabled]="games.isLoading()" (click)="showMoreGames()">
+				{{ I18n.match.GAMES_MORE | i18n }}
+			</button>
+		}
+	</div>
+
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.common.POSITIONS_TITLE | i18n }}</h4>
+
+		@if (0 < positions().length) {
+			<app-position-grid [positions]="positions()" [footer]="positionFooter" />
+		} @else if (isLoaded()) {
+			<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTION_POSITIONS_NONE | i18n }}</p>
+		}
+	</div>
+</section>

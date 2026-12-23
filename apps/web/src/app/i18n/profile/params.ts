@@ -14,4 +14,7 @@ export interface ProfileI18nParams {
 	'profile.01KZJ895M9H67FR0AYKB7W8B7F': {
 		username: string;
 	};
+	'profile.01MAHDASTQKHCB7XDYCQMRNMAQ': {
+		exceptions: number;
+	};
 }

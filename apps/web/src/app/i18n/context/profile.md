@@ -55,3 +55,11 @@ Errores de una operación de amistad que no salió. Frase completa con punto, im
 ## USER_*
 
 El perfil de otra persona, con las partidas y las posiciones que deja ver a quien mira. `USER_GAMES_NONE` y `USER_POSITIONS_NONE` son los textos de lista vacía: dicen que no hay nada que se pueda ver, sin aclarar si es que no existe o que está oculto, y esa ambigüedad hay que conservarla.
+
+## GAMES_VISIBILITY*, POSITIONS_VISIBILITY*, VISIBILITY_*
+
+Los dos ajustes de privacidad de la cuenta, con las opciones de `VISIBILITY_*` del ámbito `match`: nadie, sólo amigos o todo el mundo. Los `*_NOBODY_HINT` salen al elegir «Nadie» y tienen que conservar las dos mitades: nadie sabrá de quién son, pero se podrán seguir viendo. El «camino» es la cadena de partidas y posiciones que sale una de otra.
+
+## EXCEPTION*
+
+Una «excepción» es una partida o una posición con su propia visibilidad, que no sigue el ajuste de la cuenta. `EXCEPTION_COUNT` es el enlace a la lista, junto a cada ajuste, y `EXCEPTIONS_VIEW` lo sustituye cuando no se sabe cuántas hay. `EXCEPTION_INHERIT` es el botón que quita la excepción, para que vuelva a seguir el ajuste.

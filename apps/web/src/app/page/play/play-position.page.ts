@@ -1,9 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import type { Visibility } from '@chesspecker/api-definitions';
 
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
+import { VisibilityPickerComponent } from '@app/component/visibility-picker/visibility-picker.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import type { LineagePath } from '@app/definition/lineage.type';
-import { VISIBILITY_LABEL } from '@app/definition/visibility.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
@@ -12,12 +13,20 @@ import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { injectResolvedPosition } from '@app/page/play/service/position.resolver';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LanguageService } from '@app/service/language.service';
+import { UpdatePositionVisibilityUseCase } from '@app/use-case/update-position-visibility.use-case';
 import { LineageMapper } from '@app/util/lineage-mapper';
+import { QueuedChoice } from '@app/util/queued-choice';
 
 @Component({
 	templateUrl: './play-position.page.html',
 	styleUrl: './play-position.page.scss',
-	imports: [StaticChessBoardComponent, LineagePathComponent, ButtonDirective, I18nPipe],
+	imports: [
+		StaticChessBoardComponent,
+		VisibilityPickerComponent,
+		LineagePathComponent,
+		ButtonDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('match')],
 })
 export class PlayPositionPage {
@@ -28,6 +37,7 @@ export class PlayPositionPage {
 	private readonly opened = injectResolvedPosition();
 	private readonly language = inject(LanguageService);
 	private readonly exporter = inject(PgnExporterService);
+	private readonly updatePositionVisibilityUseCase = inject(UpdatePositionVisibilityUseCase);
 
 	readonly position =
 		'own' === this.opened.kind
@@ -40,7 +50,9 @@ export class PlayPositionPage {
 
 	readonly isExporting = signal(false);
 
-	readonly visibility = this.describeVisibility();
+	readonly visibility = this.chooseVisibility();
+
+	readonly visibilityError = signal<TranslationRef | null>(null);
 
 	readonly date = computed(() =>
 		new Intl.DateTimeFormat(this.language.selectedLanguage(), { dateStyle: 'medium' }).format(
@@ -66,15 +78,29 @@ export class PlayPositionPage {
 		this.isExporting.set(false);
 	}
 
-	private describeVisibility(): TranslationRef | undefined {
+	pickVisibility(visibility: Visibility | null): void {
+		void this.saveVisibility(visibility);
+	}
+
+	private async saveVisibility(visibility: Visibility | null): Promise<void> {
+		this.visibilityError.set(null);
+
+		try {
+			await this.visibility?.choose(visibility);
+		} catch {
+			this.visibilityError.set(i18nRef(I18n.match.VISIBILITY_SAVE_ERROR));
+		}
+	}
+
+	private chooseVisibility(): QueuedChoice<Visibility | null> | undefined {
 		if ('seen' === this.opened.kind) {
 			return undefined;
 		}
 
-		const { visibility } = this.opened.position;
+		const { uuid, visibility } = this.opened.position;
 
-		return i18nRef(
-			null === visibility ? I18n.match.VISIBILITY_PROFILE : VISIBILITY_LABEL[visibility],
+		return new QueuedChoice(visibility, (level) =>
+			this.updatePositionVisibilityUseCase.execute(uuid, level),
 		);
 	}
 }

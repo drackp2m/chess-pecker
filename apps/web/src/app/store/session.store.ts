@@ -1,6 +1,12 @@
 import { HttpStatusCode } from '@angular/common/http';
 import { Injectable, computed, effect, inject } from '@angular/core';
-import type { AuthUser, Avatar, LoginRequest, RegisterRequest } from '@chesspecker/api-definitions';
+import type {
+	AuthUser,
+	Avatar,
+	LoginRequest,
+	ProfileVisibility,
+	RegisterRequest,
+} from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -209,6 +215,14 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 
 		if (null !== user) {
 			patchState(this, { user: { ...user, avatar } });
+		}
+	}
+
+	adoptVisibility(visibility: ProfileVisibility): void {
+		const user = this.user();
+
+		if (null !== user) {
+			patchState(this, { user: { ...user, ...visibility } });
 		}
 	}
 

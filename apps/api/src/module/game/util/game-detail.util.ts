@@ -1,4 +1,4 @@
-import type { GameColor, GameDetail, PlayerRef } from '@chesspecker/api-definitions';
+import type { GameColor, GameDetail, PlayerRef, Visibility } from '@chesspecker/api-definitions';
 
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Viewer } from '../../privacy/definition/viewer';
@@ -10,6 +10,7 @@ import { importerOf, playerOf } from './game-people.util';
 
 export function presentGame(viewer: Viewer, game: Game): GameDetail {
 	const importer = importerOf(game);
+	const visibility = ownException(viewer, game);
 
 	return {
 		uuid: game.uuid,
@@ -18,8 +19,17 @@ export function presentGame(viewer: Viewer, game: Game): GameDetail {
 		white: presentPlayer(viewer, game, 'white'),
 		black: presentPlayer(viewer, game, 'black'),
 		...(undefined === importer ? {} : { importedBy: presentPerson(viewer, importer) }),
+		...(undefined === visibility ? {} : { visibility }),
 		...presentGameContent(game),
 	};
+}
+
+function ownException(viewer: Viewer, game: Game): Visibility | null | undefined {
+	if (viewer.is(game.white)) {
+		return game.whiteVisibility ?? null;
+	}
+
+	return viewer.is(game.black) ? (game.blackVisibility ?? null) : undefined;
 }
 
 function presentPlayer(viewer: Viewer, game: Game, color: GameColor): PlayerRef {

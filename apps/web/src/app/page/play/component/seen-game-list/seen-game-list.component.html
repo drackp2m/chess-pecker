@@ -1,6 +1,6 @@
 <ul class="flex-col gap-2">
 	@for (row of rows(); track row.view.uuid) {
-		<li>
+		<li class="flex-col gap-2">
 			<a class="game flex-col gap-1 p-3 br-1" [appRouterLink]="link(row.view)">
 				<span class="fw-lg">{{ names.versus(row.view) }}</span>
 
@@ -9,6 +9,11 @@
 					{{ row.outcome.key | i18n: row.outcome.params }} · {{ row.date }}
 				</span>
 			</a>
+
+			<ng-container
+				[ngTemplateOutlet]="footer() ?? null"
+				[ngTemplateOutletContext]="{ $implicit: row.game }"
+			/>
 		</li>
 	}
 </ul>

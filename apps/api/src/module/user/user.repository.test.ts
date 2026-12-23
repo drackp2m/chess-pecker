@@ -140,4 +140,27 @@ describe('UserRepository', () => {
 			});
 		});
 	});
+
+	describe('updateVisibility', () => {
+		it('refuses with a not found when the account is gone', async () => {
+			const update = userRepository.updateVisibility('missing', { gameVisibility: 'nobody' });
+
+			await expect(update).rejects.toThrow(NotFoundException);
+			await expect(update).rejects.toMatchObject({ response: { user: 'not exists' } });
+		});
+
+		it('changes one setting and leaves the other as it was', async () => {
+			const { uuid } = await userRepository.insert(
+				new User({ username: 'drackp2m', password: 'password' }),
+			);
+
+			await userRepository.updateVisibility(uuid, { gameVisibility: 'nobody' });
+			await userRepository.updateVisibility(uuid, { positionVisibility: 'everyone' });
+
+			expect(await userRepository.getOne({ uuid })).toMatchObject({
+				gameVisibility: 'nobody',
+				positionVisibility: 'everyone',
+			});
+		});
+	});
 });

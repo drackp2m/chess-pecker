@@ -14,10 +14,21 @@
 
 		<aside class="panel flex-col gap-4">
 			@if (visibility) {
-				<div class="flex-col gap-1">
+				<div class="flex-col gap-2">
 					<h5>{{ I18n.match.VISIBILITY | i18n }}</h5>
 
-					<p>{{ visibility.key | i18n }}</p>
+					<app-visibility-picker
+						entity="position"
+						canInherit
+						[label]="I18n.match.VISIBILITY | i18n"
+						[nobodyHint]="I18n.match.VISIBILITY_NOBODY_HINT"
+						[value]="visibility.value()"
+						(picked)="pickVisibility($event)"
+					/>
+
+					@if (visibilityError(); as message) {
+						<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+					}
 				</div>
 			}
 

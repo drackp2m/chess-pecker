@@ -19,6 +19,7 @@ import type {
 	FriendshipPatchRoutes,
 	FriendshipPostRoutes,
 	GameGetRoutes,
+	GamePatchRoutes,
 	NotificationGetRoutes,
 	NotificationPostRoutes,
 	PositionGetRoutes,
@@ -138,6 +139,7 @@ export class ApiSdkService {
 
 	readonly PATCH = {
 		friendship: this.caller<FriendshipPatchRoutes>('PATCH', 'friendship'),
+		game: this.caller<GamePatchRoutes>('PATCH', 'game'),
 		user: this.caller<UserPatchRoutes>('PATCH', 'user'),
 	};
 

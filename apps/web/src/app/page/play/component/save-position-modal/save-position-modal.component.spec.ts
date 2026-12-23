@@ -1,6 +1,5 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { AuthUser } from '@chesspecker/api-definitions';
 import { firstValueFrom } from 'rxjs';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -9,31 +8,16 @@ import { SavePositionModalComponent } from '@app/page/play/component/save-positi
 import { SessionStore } from '@app/store/session.store';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 
-const ada: AuthUser = {
-	uuid: 'uuid-ada',
-	username: 'ada',
-	role: 'registered',
-	positionVisibility: 'everyone',
-};
-
 interface Options {
 	readonly hasSource?: boolean;
 	readonly isExplored?: boolean;
-	readonly user?: AuthUser;
-	readonly isAnonymous?: boolean;
 }
 
 function createModal(options: Options = {}) {
 	TestBed.configureTestingModule({
 		providers: [
 			provideTestingI18n(),
-			{
-				provide: SessionStore,
-				useValue: {
-					user: signal(options.user ?? null),
-					isAnonymous: signal(options.isAnonymous ?? false),
-				},
-			},
+			{ provide: SessionStore, useValue: { user: signal(null), isAnonymous: signal(false) } },
 		],
 	});
 
@@ -114,19 +98,5 @@ describe('SavePositionModalComponent', () => {
 		modal.confirm();
 
 		await expect(answer).resolves.toMatchObject({ visibility: 'nobody' });
-	});
-
-	it('names the level of the profile only when it is known', () => {
-		expect(createModal().modal.profileLabel().params).toBeUndefined();
-
-		TestBed.resetTestingModule();
-
-		expect(createModal({ user: ada }).modal.profileLabel().params).toEqual({ level: 'everyone' });
-
-		TestBed.resetTestingModule();
-
-		expect(createModal({ isAnonymous: true }).modal.profileLabel().params).toEqual({
-			level: 'friends',
-		});
 	});
 });

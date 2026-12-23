@@ -51,6 +51,22 @@ describe('PageFeed', () => {
 		});
 	});
 
+	describe('remove', () => {
+		it('takes the item out and goes on after the last one left', async () => {
+			const fetch = vi
+				.fn((_last: FeedItem | undefined) => pageOf([item('three')]))
+				.mockImplementationOnce(() => pageOf([item('one'), item('two')], true));
+			const feed = new PageFeed(fetch);
+
+			await feed.loadMore();
+			feed.remove('two');
+			await feed.loadMore();
+
+			expect(fetch).toHaveBeenLastCalledWith(item('one'));
+			expect(feed.items()).toStrictEqual([item('one'), item('three')]);
+		});
+	});
+
 	describe('cursorAfter', () => {
 		it('starts from the newest without a last item', () => {
 			expect(PageFeed.cursorAfter(undefined)).toStrictEqual({});

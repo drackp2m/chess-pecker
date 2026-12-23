@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { PersonRef, PlayerRef } from './player';
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SYNC_CLASH_REASON, SyncNode } from './sync';
+import type { Visibility } from './visibility';
 
 export const GAME_KINDS = ['engine', 'local', 'friend', 'imported'] as const;
 
@@ -189,6 +190,7 @@ export interface GameDetail extends GameContent {
 	readonly white: PlayerRef;
 	readonly black: PlayerRef;
 	readonly importedBy?: PersonRef;
+	readonly visibility?: Visibility | null;
 }
 
 export interface GameSyncVersion {

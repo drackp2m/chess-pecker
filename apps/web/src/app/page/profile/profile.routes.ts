@@ -71,11 +71,22 @@ export default [
 			import('./profile-avatar.page').then(({ ProfileAvatarPage }) => ProfileAvatarPage),
 	},
 	{
+		path: 'account/exceptions',
+		title: I18n.common.EXCEPTIONS_TITLE,
+		canActivate: [authenticatedGuard],
+		data: { back: '/profile/account' },
+		resolve: { i18n: resolveI18n('profile', 'match') },
+		loadComponent: () =>
+			import('./profile-exceptions.page').then(
+				({ ProfileExceptionsPage }) => ProfileExceptionsPage,
+			),
+	},
+	{
 		path: 'account',
 		title: I18n.common.ACCOUNT_TITLE,
 		canActivate: [authenticatedGuard],
 		data: { back: '/profile' },
-		resolve: { i18n: resolveI18n('profile') },
+		resolve: { i18n: resolveI18n('profile', 'match') },
 		loadComponent: () =>
 			import('./profile-account.page').then(({ ProfileAccountPage }) => ProfileAccountPage),
 	},

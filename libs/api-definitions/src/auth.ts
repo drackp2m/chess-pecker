@@ -25,5 +25,6 @@ export interface AuthUser {
 	readonly role: UserRole;
 	readonly email?: string;
 	readonly avatar?: Avatar | null;
+	readonly gameVisibility?: Visibility;
 	readonly positionVisibility?: Visibility;
 }

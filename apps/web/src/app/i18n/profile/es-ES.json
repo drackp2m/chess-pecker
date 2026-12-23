@@ -75,5 +75,19 @@
 	"01M8HD7RV7JER2N96VAFT6712X": "Tinta",
 	"01MAG8ESZM9WE7XK9HKS66001X": "No hay partidas que puedas ver.",
 	"01MAG8ETHTY4ZZKK03VDPXTQYA": "No hay posiciones que puedas ver.",
-	"01MAG8EV54RMVPXQD759HX4XWG": "No se ha podido cargar este perfil."
+	"01MAG8EV54RMVPXQD759HX4XWG": "No se ha podido cargar este perfil.",
+	"01MAHDANWGJEJSDVE4PVKKBZ55": "¿Quién puede ver tus partidas?",
+	"01MAHDAPGKBA831TXEG33JTTJ8": "¿Quién puede ver tus posiciones?",
+	"01MAHDAQ84AHZNYT04PB7K5199": "Nadie sabrá que son tuyas, pero eso no impide que se vean: si alguien guarda una posición de una de ellas, quien siga el camino verá la partida sin tu nombre.",
+	"01MAHDAQVJGRSEY7EP37RHFNBJ": "Nadie sabrá que son tuyas ni podrá usarlas, pero eso no impide que se vean: quien llegue a una desde una partida la verá sin tu nombre.",
+	"01MAHDARHHAKSGETZ0QVFGEFT1": "Ajuste guardado. Las excepciones no cambian.",
+	"01MAHDAS5MJ9PSQKWJ9CT0KYPX": "No se ha podido guardar el ajuste.",
+	"01MAHDASTQKHCB7XDYCQMRNMAQ": "{exceptions, plural, one {# excepción} other {# excepciones}}",
+	"01MAHDATM5T939FPFZ742E2X2G": "Ver las excepciones",
+	"01MAHDAVADPCHE25XZB8ZZT5HY": "Aquí está lo que tiene su propia visibilidad y no sigue el ajuste de tu perfil.",
+	"01MAHDAVYZ3HS09QKWSDVB3YB5": "Todas tus partidas siguen el ajuste de tu perfil.",
+	"01MAHDAWHMT0N8A0TB86CV5QCY": "Todas tus posiciones siguen el ajuste de tu perfil.",
+	"01MAHDAX6HV563Q24YMYW70BGP": "Volver a heredar",
+	"01MAHDAXW2Q5SJ0FAYZ7B569SC": "No se han podido cargar las excepciones de tus partidas.",
+	"01MAHDAYEW94RF12DWJ4ESWP1N": "No se ha podido quitar la excepción."
 }

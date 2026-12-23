@@ -79,13 +79,17 @@ describe('AuthController', () => {
 	});
 
 	describe('me', () => {
-		it('should tell the user who can use their positions, and never their password', () => {
-			const user = UserFaker.makeOne({ positionVisibility: 'everyone' });
+		it('should tell the user their two privacy settings, and never their password', () => {
+			const user = UserFaker.makeOne({
+				gameVisibility: 'nobody',
+				positionVisibility: 'everyone',
+			});
 			const me = authController.me(user);
 
 			expect(me).toMatchObject({
 				uuid: user.uuid,
 				username: user.username,
+				gameVisibility: 'nobody',
 				positionVisibility: 'everyone',
 			});
 			expect(me).not.toHaveProperty('password');

@@ -1,0 +1,31 @@
+<div class="flex-col gap-2">
+	<div class="flex-col gap-1" role="radiogroup" [attr.aria-label]="label()">
+		@if (canInherit()) {
+			@let profile = profileLabel();
+
+			<input
+				appThemed
+				type="radio"
+				[name]="name"
+				[label]="profile.key | i18n: profile.params"
+				[checked]="null === value()"
+				(change)="picked.emit(null)"
+			/>
+		}
+
+		@for (level of visibilities; track level) {
+			<input
+				appThemed
+				type="radio"
+				[name]="name"
+				[label]="visibilityLabel[level] | i18n"
+				[checked]="level === value()"
+				(change)="picked.emit(level)"
+			/>
+		}
+	</div>
+
+	@if ('nobody' === value()) {
+		<p class="fs-sm color-contrast-mid">{{ nobodyHint() | i18n }}</p>
+	}
+</div>

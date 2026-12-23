@@ -1,6 +1,6 @@
 <ul class="position-grid">
 	@for (position of positions(); track position.uuid) {
-		<li>
+		<li class="flex-col gap-2">
 			<a class="position-card flex-col gap-2" [appRouterLink]="link(position)">
 				<app-static-chess-board
 					side="turn"
@@ -16,6 +16,11 @@
 					<span class="fs-sm color-contrast-mid">{{ date(position) }}</span>
 				</span>
 			</a>
+
+			<ng-container
+				[ngTemplateOutlet]="footer() ?? null"
+				[ngTemplateOutletContext]="{ $implicit: position }"
+			/>
 		</li>
 	}
 </ul>

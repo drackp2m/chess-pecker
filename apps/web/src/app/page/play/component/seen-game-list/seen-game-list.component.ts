@@ -1,4 +1,5 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, TemplateRef, computed, inject, input } from '@angular/core';
 import type { GameDetail } from '@chesspecker/api-definitions';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -12,6 +13,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LineageMapper } from '@app/util/lineage-mapper';
 
 interface SeenGameRow {
+	readonly game: GameDetail;
 	readonly view: GameView;
 	readonly outcome: TranslationRef;
 	readonly date: string;
@@ -21,12 +23,13 @@ interface SeenGameRow {
 	selector: 'app-seen-game-list',
 	templateUrl: './seen-game-list.component.html',
 	styleUrl: './seen-game-list.component.scss',
-	imports: [RouterLinkDirective, I18nPipe],
+	imports: [NgTemplateOutlet, RouterLinkDirective, I18nPipe],
 })
 export class SeenGameListComponent {
 	protected readonly I18n = I18n;
 
 	readonly games = input.required<readonly GameDetail[]>();
+	readonly footer = input<TemplateRef<{ $implicit: GameDetail }>>();
 
 	readonly names = inject(PlayerNameService);
 
@@ -37,6 +40,7 @@ export class SeenGameListComponent {
 			const view = LineageMapper.ofGameDetail(game);
 
 			return {
+				game,
 				view,
 				outcome: neutralOutcome(view),
 				date: this.dates.describe(game.headers, view.createdAt),

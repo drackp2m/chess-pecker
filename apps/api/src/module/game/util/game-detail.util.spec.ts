@@ -66,6 +66,15 @@ describe('presentGame', () => {
 		expect(detail.black).toStrictEqual(bobRef);
 	});
 
+	it('tells only a player of their own exception, and never of the one of the other', () => {
+		const exceptions = game({ whiteVisibility: 'nobody', blackVisibility: 'friends' });
+
+		expect(presentGame(viewer('carol'), exceptions)).not.toHaveProperty('visibility');
+		expect(presentGame(viewer('ada'), exceptions).visibility).toBe('nobody');
+		expect(presentGame(viewer('bob'), exceptions).visibility).toBe('friends');
+		expect(presentGame(viewer('ada'), game({})).visibility).toBeNull();
+	});
+
 	it('leaves anonymous a friend whose account is gone', () => {
 		expect(presentGame(viewer('ada'), game({ black: null })).black).toStrictEqual({
 			kind: 'anonymous',
@@ -98,5 +107,6 @@ describe('presentGame', () => {
 			importedBy: { kind: 'anonymous' },
 		});
 		expect(presentGame(viewer('bob'), imported).importedBy).toStrictEqual(bobRef);
+		expect(presentGame(viewer('bob'), imported)).not.toHaveProperty('visibility');
 	});
 });

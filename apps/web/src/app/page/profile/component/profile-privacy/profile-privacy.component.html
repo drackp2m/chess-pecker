@@ -1,0 +1,33 @@
+<div class="flex-col gap-6">
+	@for (setting of settings; track setting.entity) {
+		<div class="flex-col gap-2">
+			<h4>{{ setting.title | i18n }}</h4>
+
+			<app-visibility-picker
+				[entity]="setting.entity"
+				[label]="setting.title | i18n"
+				[nobodyHint]="setting.nobodyHint"
+				[value]="setting.choice.value()"
+				(picked)="pick(setting, $event)"
+			/>
+
+			@let answer = feedback();
+
+			@if (setting.entity === answer?.entity) {
+				<p class="fs-sm" [attr.role]="answer.isError ? 'alert' : 'status'">
+					{{ answer.message.key | i18n: answer.message.params }}
+				</p>
+			}
+
+			@let count = exceptions()?.[setting.entity] ?? null;
+
+			<a class="fs-sm" appRouterLink="/profile/account/exceptions">
+				@if (null === count) {
+					{{ I18n.profile.EXCEPTIONS_VIEW | i18n }}
+				} @else {
+					{{ I18n.profile.EXCEPTION_COUNT | i18n: { exceptions: count } }}
+				}
+			</a>
+		</div>
+	}
+</div>

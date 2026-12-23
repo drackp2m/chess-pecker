@@ -145,6 +145,10 @@
 				<button appThemed (click)="exportPgn()">{{ I18n.match.EXPORT_PGN | i18n }}</button>
 			</div>
 
+			@if (canChooseVisibility) {
+				<app-game-visibility [uuid]="uuid" />
+			}
+
 			<app-lineage-path entity="game" [uuid]="uuid" [via]="via" />
 		</aside>
 	</div>

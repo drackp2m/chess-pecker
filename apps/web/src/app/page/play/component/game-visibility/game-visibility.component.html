@@ -1,0 +1,24 @@
+@if (choice(); as current) {
+	<div class="flex-col gap-2">
+		<h5>{{ I18n.match.GAME_VISIBILITY | i18n }}</h5>
+
+		<app-visibility-picker
+			entity="game"
+			canInherit
+			[label]="I18n.match.GAME_VISIBILITY | i18n"
+			[nobodyHint]="I18n.match.GAME_VISIBILITY_NOBODY_HINT"
+			[value]="current.value()"
+			(picked)="pick($event)"
+		/>
+
+		@if (error(); as message) {
+			<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+		}
+	</div>
+} @else if (isWaiting()) {
+	<div class="flex-col gap-1">
+		<h5>{{ I18n.match.GAME_VISIBILITY | i18n }}</h5>
+
+		<p class="fs-sm color-contrast-mid">{{ I18n.match.GAME_VISIBILITY_WAITING | i18n }}</p>
+	</div>
+}

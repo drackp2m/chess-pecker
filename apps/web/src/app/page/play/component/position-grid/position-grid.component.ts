@@ -1,4 +1,5 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, TemplateRef, computed, inject, input } from '@angular/core';
 
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
 import type { PositionView } from '@app/definition/lineage.type';
@@ -13,12 +14,13 @@ export type PositionCard = Pick<PositionView, 'uuid' | 'fen' | 'title' | 'create
 	selector: 'app-position-grid',
 	templateUrl: './position-grid.component.html',
 	styleUrl: './position-grid.component.scss',
-	imports: [StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
+	imports: [NgTemplateOutlet, StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
 })
-export class PositionGridComponent {
+export class PositionGridComponent<T extends PositionCard = PositionCard> {
 	protected readonly I18n = I18n;
 
-	readonly positions = input.required<readonly PositionCard[]>();
+	readonly positions = input.required<readonly T[]>();
+	readonly footer = input<TemplateRef<{ $implicit: T }>>();
 
 	private readonly language = inject(LanguageService);
 
