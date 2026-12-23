@@ -19,6 +19,10 @@ import type {
 	FriendshipPatchRoutes,
 	FriendshipPostRoutes,
 	GameGetRoutes,
+	GameInvitationDeleteRoutes,
+	GameInvitationGetRoutes,
+	GameInvitationPatchRoutes,
+	GameInvitationPostRoutes,
 	GamePatchRoutes,
 	NotificationGetRoutes,
 	NotificationPostRoutes,
@@ -63,6 +67,7 @@ const MODULE_SEGMENT: Record<ApiModule, string> = {
 	auth: 'auth',
 	friendship: 'friendship',
 	game: 'game',
+	gameInvitation: 'game-invitation',
 	notification: 'notification',
 	position: 'position',
 	puzzle: 'puzzle',
@@ -110,6 +115,7 @@ export class ApiSdkService {
 		auth: this.caller<AuthGetRoutes>('GET', 'auth'),
 		friendship: this.caller<FriendshipGetRoutes>('GET', 'friendship'),
 		game: this.caller<GameGetRoutes>('GET', 'game'),
+		gameInvitation: this.caller<GameInvitationGetRoutes>('GET', 'gameInvitation'),
 		notification: this.caller<NotificationGetRoutes>('GET', 'notification'),
 		position: this.caller<PositionGetRoutes>('GET', 'position'),
 		puzzle: this.caller<PuzzleGetRoutes>('GET', 'puzzle'),
@@ -125,6 +131,7 @@ export class ApiSdkService {
 	readonly POST = {
 		auth: this.caller<AuthPostRoutes>('POST', 'auth'),
 		friendship: this.caller<FriendshipPostRoutes>('POST', 'friendship'),
+		gameInvitation: this.caller<GameInvitationPostRoutes>('POST', 'gameInvitation'),
 		notification: this.caller<NotificationPostRoutes>('POST', 'notification'),
 		puzzle: this.caller<PuzzlePostRoutes>('POST', 'puzzle'),
 		puzzleShare: this.caller<PuzzleSharePostRoutes>('POST', 'puzzleShare'),
@@ -140,11 +147,13 @@ export class ApiSdkService {
 	readonly PATCH = {
 		friendship: this.caller<FriendshipPatchRoutes>('PATCH', 'friendship'),
 		game: this.caller<GamePatchRoutes>('PATCH', 'game'),
+		gameInvitation: this.caller<GameInvitationPatchRoutes>('PATCH', 'gameInvitation'),
 		user: this.caller<UserPatchRoutes>('PATCH', 'user'),
 	};
 
 	readonly DELETE = {
 		friendship: this.caller<FriendshipDeleteRoutes>('DELETE', 'friendship'),
+		gameInvitation: this.caller<GameInvitationDeleteRoutes>('DELETE', 'gameInvitation'),
 		puzzleBookmark: this.caller<PuzzleBookmarkDeleteRoutes>('DELETE', 'puzzleBookmark'),
 		userBlock: this.caller<UserBlockDeleteRoutes>('DELETE', 'userBlock'),
 		userSetting: this.caller<UserSettingDeleteRoutes>('DELETE', 'userSetting'),

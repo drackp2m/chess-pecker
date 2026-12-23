@@ -3,6 +3,8 @@
 		{{ I18n.match.NEW_MATCH | i18n }}
 	</button>
 
+	<app-invitation-list [hidden]="invitations.isEmpty()" />
+
 	<div class="flex-col gap-2">
 		<h4>{{ I18n.match.UNFINISHED_GAMES | i18n }}</h4>
 

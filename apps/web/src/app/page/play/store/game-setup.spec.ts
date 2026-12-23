@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { GameBirth, GameSetup, gameOfSetup, setupAfter } from '@app/page/play/store/game-setup';
+import {
+	GameBirth,
+	GameSetup,
+	gameOfSetup,
+	isOverFen,
+	setupAfter,
+} from '@app/page/play/store/game-setup';
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 
@@ -68,6 +74,14 @@ describe('setupAfter', () => {
 
 	it('falls back to the default Elo when the stored one is not a level', () => {
 		expect(setupAfter(latest(1234)).stockfishElo).toBe(DEFAULT_ELO);
+	});
+});
+
+describe('isOverFen', () => {
+	it('tells a finished position from one to play from, and from an empty field', () => {
+		expect(isOverFen(MATED)).toBe(true);
+		expect(isOverFen(BLACK_TO_MOVE)).toBe(false);
+		expect(isOverFen(' ')).toBe(false);
 	});
 });
 

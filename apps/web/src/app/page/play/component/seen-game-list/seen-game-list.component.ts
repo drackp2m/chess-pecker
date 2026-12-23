@@ -6,6 +6,7 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import type { GameView } from '@app/definition/lineage.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n } from '@app/i18n';
+import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { GameDateService } from '@app/page/play/service/game-date.service';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
@@ -23,7 +24,7 @@ interface SeenGameRow {
 	selector: 'app-seen-game-list',
 	templateUrl: './seen-game-list.component.html',
 	styleUrl: './seen-game-list.component.scss',
-	imports: [NgTemplateOutlet, RouterLinkDirective, I18nPipe],
+	imports: [NgTemplateOutlet, RouterLinkDirective, TimeControlComponent, I18nPipe],
 })
 export class SeenGameListComponent {
 	protected readonly I18n = I18n;

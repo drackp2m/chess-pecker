@@ -1,0 +1,69 @@
+<div class="flex-col gap-6">
+	@if (hasFailed()) {
+		<p class="error fs-sm" role="alert">{{ I18n.match.FRIENDS_ERROR | i18n }}</p>
+	} @else if (isEmpty()) {
+		<p class="fs-sm color-contrast-mid">{{ I18n.match.FRIENDS_NONE | i18n }}</p>
+	} @else {
+		<select
+			appThemed
+			searchable
+			[label]="I18n.match.FRIEND"
+			[placeholder]="placeholder()"
+			[attr.disabled]="isLoading() ? '' : null"
+			(change)="selectFriend($event)"
+		>
+			@for (friend of friends(); track friend.uuid) {
+				<option [value]="friend.uuid" [selected]="friend.uuid === choice().friend?.uuid">
+					{{ friend.username }}
+				</option>
+			}
+		</select>
+	}
+
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.match.SIDE | i18n }}</h4>
+
+		<div class="flex-col gap-1" role="radiogroup" [attr.aria-label]="I18n.match.SIDE | i18n">
+			@for (side of sides; track side.color) {
+				<input
+					appThemed
+					type="radio"
+					name="friend-side"
+					[label]="side.label | i18n"
+					[checked]="side.color === choice().color"
+					(change)="selectSide(side.color)"
+				/>
+			}
+		</div>
+	</div>
+
+	<div class="flex-col gap-4">
+		<select appThemed [label]="I18n.match.CLOCK" (change)="selectTime($event)">
+			@for (time of times; track time.value) {
+				<option [value]="time.value" [selected]="time.value === base()">
+					@if (time.text; as text) {
+						{{ text.key | i18n: text.params }}
+					}
+				</option>
+			}
+		</select>
+
+		@if (0 < bonuses().length) {
+			<select appThemed [label]="I18n.match.CLOCK_BONUS" (change)="selectBonus($event)">
+				<option [value]="base()" [selected]="base() === choice().timeControl">
+					{{ I18n.match.CLOCK_BONUS_NONE | i18n }}
+				</option>
+
+				@for (bonus of bonuses(); track bonus.value) {
+					<option [value]="bonus.value" [selected]="bonus.value === choice().timeControl">
+						@if (bonus.text; as text) {
+							{{ text.key | i18n: text.params }}
+						}
+					</option>
+				}
+			</select>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.match.CLOCK_BONUS_HINT | i18n }}</p>
+		}
+	</div>
+</div>

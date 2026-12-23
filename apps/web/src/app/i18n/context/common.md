@@ -151,3 +151,7 @@ El aviso que sale al iniciar sesión o crear una cuenta en un dispositivo que gu
 ## SESSION_LOST
 
 Aviso fijo al abrir la app cuando el dispositivo es de una cuenta cuya sesión caducó sin cerrarla: lo entrenado se queda en el dispositivo y no se sube. `{username}` es el nombre de esa cuenta. Lleva un botón con `LOG_IN`.
+
+## INVITATION_*
+
+Avisos sobre una invitación a jugar una partida de ajedrez con un amigo. En `INVITATION_RECEIVED` e `INVITATION_ACCEPTED`, `{username}` es siempre otra persona, nunca quien lee. `INVITATION_VIEW` e `INVITATION_PLAY` son el botón de cada uno: ver la invitación y abrir la partida.

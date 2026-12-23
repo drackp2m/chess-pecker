@@ -139,3 +139,25 @@ Una partida importada cuyo fichero no dice cómo acabó. Ocupa el mismo sitio qu
 ## EXPORT_*
 
 Descargar una partida o una posición como fichero PGN. `EXPORT_WITH_GAME` descarga las jugadas de la partida de la que salió la posición, sólo hasta esa posición.
+
+## FRIEND*
+
+Jugar contra un amigo de la cuenta. `FRIEND_OPPONENT` es una opción de `OPPONENT`, junto a `ENGINE_OPPONENT` y `LOCAL_OPPONENT`; `FRIEND` es la etiqueta del selector del amigo, una palabra.
+
+## SIDE_RANDOM
+
+La tercera opción de `SIDE`, junto a `WHITE` y `BLACK`: el color se sortea.
+
+## CLOCK*
+
+El tiempo de una partida con un amigo. `CLOCK` es la etiqueta del selector y `CLOCK_MINUTES`, `CLOCK_HOURS` y `CLOCK_DAYS` sus opciones: minutos y horas son el total de cada jugador para toda la partida, y los días, el plazo de cada jugada.
+
+`CLOCK_BONUS` es el selector del tiempo extra. `CLOCK_INCREMENT` es el incremento Fischer (se suma tras cada jugada) y `CLOCK_DELAY` el retardo, «delay» en inglés (los primeros segundos de cada turno no cuentan): son los términos de los relojes de ajedrez. Los dos se escriben también detrás de `CLOCK_MINUTES` o `CLOCK_HOURS`, tras un punto medio.
+
+## FEN_OVER
+
+En la posición pegada ya hay mate, ahogado o tablas, así que no se puede jugar desde ella.
+
+## INVITE, INVITATION*
+
+Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invitación. `INVITATIONS_RECEIVED` e `INVITATIONS_SENT` son los títulos de dos listas: las que esperan la respuesta de quien lee y las que esperan la del amigo. `INVITATION_ACCEPT` e `INVITATION_DECLINE` son los botones de respuesta; el primero empieza la partida. `INVITATION_SIDE` dice con qué color juega quien lee.

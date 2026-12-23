@@ -8,12 +8,14 @@ export const API_FAILURE = {
 	emptyCatalog: 'rating/not enough puzzles',
 	staleTrainingList: 'training/already in progress',
 	missingGoal: 'goal/goal is required',
+	pendingInvitation: 'invitation/already exists',
 } as const;
 
 const FAILURE_KEYS: Readonly<Record<string, string>> = {
 	[API_FAILURE.emptyCatalog]: I18n.common.CATALOG_EMPTY,
 	[API_FAILURE.staleTrainingList]: I18n.common.TRAINING_ALREADY_RUNNING,
 	[API_FAILURE.missingGoal]: I18n.common.GOAL_REQUIRED,
+	[API_FAILURE.pendingInvitation]: I18n.common.INVITATION_PENDING,
 };
 
 export abstract class HttpError {

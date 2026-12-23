@@ -1,0 +1,34 @@
+import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { Module } from '@nestjs/common';
+
+import { FriendshipModule } from '../friendship/friendship.module';
+import { NotificationModule } from '../notification/notification.module';
+import { SocketModule } from '../socket/socket.module';
+
+import { GameInvitationController } from './game-invitation.controller';
+import { GameInvitation } from './game-invitation.entity';
+import { AcceptGameInvitationUseCase } from './use-case/accept-game-invitation.use-case';
+import { AnnounceGameInvitationUseCase } from './use-case/announce-game-invitation.use-case';
+import { CancelGameInvitationUseCase } from './use-case/cancel-game-invitation.use-case';
+import { CreateGameInvitationUseCase } from './use-case/create-game-invitation.use-case';
+import { DeclineGameInvitationUseCase } from './use-case/decline-game-invitation.use-case';
+import { ListGameInvitationsUseCase } from './use-case/list-game-invitations.use-case';
+
+@Module({
+	imports: [
+		MikroOrmModule.forFeature([GameInvitation]),
+		FriendshipModule,
+		NotificationModule,
+		SocketModule,
+	],
+	providers: [
+		AnnounceGameInvitationUseCase,
+		ListGameInvitationsUseCase,
+		CreateGameInvitationUseCase,
+		AcceptGameInvitationUseCase,
+		DeclineGameInvitationUseCase,
+		CancelGameInvitationUseCase,
+	],
+	controllers: [GameInvitationController],
+})
+export class GameInvitationModule {}

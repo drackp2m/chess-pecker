@@ -50,6 +50,7 @@ const notification: UserNotification = {
 	type: 'puzzle-share-received',
 	actor: { uuid: 'ada', username: 'ada' },
 	shareUuid: 'share-uuid',
+	gameUuid: null,
 	readAt: null,
 	createdAt: '2026-12-02T10:00:00.000Z',
 };

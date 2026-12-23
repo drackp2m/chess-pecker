@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { mock, mockReset } from 'vitest-mock-extended';
 
+import { Game } from '../../game/game.entity';
+import { GameInvitation } from '../../game-invitation/game-invitation.entity';
 import { PuzzleShare } from '../../puzzle-share/puzzle-share.entity';
 import { User } from '../../user/user.entity';
 import { UserNotificationType } from '../definition/user-notification-type.enum';
@@ -41,7 +43,7 @@ describe('ListNotificationsUseCase', () => {
 		expect(userNotificationRepository.getMany).toHaveBeenCalledWith(
 			{ user: 'bob' },
 			expect.objectContaining({
-				populate: ['actor', 'share'],
+				populate: ['actor', 'share', 'invitation'],
 				orderBy: { createdAt: 'desc', uuid: 'desc' },
 			}),
 		);
@@ -73,7 +75,7 @@ describe('ListNotificationsUseCase', () => {
 			createdAt: CREATED,
 		});
 
-		Object.assign(notice, { actor: null, share: null, readAt: null });
+		Object.assign(notice, { actor: null, share: null, invitation: null, readAt: null });
 		userNotificationRepository.getMany.mockResolvedValue([notice]);
 
 		expect(await useCase.execute(bob, {})).toStrictEqual([
@@ -82,6 +84,7 @@ describe('ListNotificationsUseCase', () => {
 				type: UserNotificationType.PuzzleShareSolved,
 				actor: null,
 				shareUuid: null,
+				gameUuid: null,
 				readAt: null,
 				createdAt: CREATED.toISOString(),
 			},
@@ -107,9 +110,24 @@ describe('ListNotificationsUseCase', () => {
 				type: UserNotificationType.PuzzleShareReceived,
 				actor: { uuid: 'ada', username: 'ada' },
 				shareUuid: 'share-uuid',
+				gameUuid: null,
 				readAt: READ.toISOString(),
 				createdAt: CREATED.toISOString(),
 			},
 		]);
+	});
+
+	it('names the game an accepted invitation started, and none while it has no answer', async () => {
+		const invited = (invitation: GameInvitation): UserNotification =>
+			new UserNotification({ user: bob, type: UserNotificationType.GameInvitation, invitation });
+
+		userNotificationRepository.getMany.mockResolvedValue([
+			invited(new GameInvitation({ game: new Game({ uuid: 'game-uuid' }) })),
+			invited(new GameInvitation({ game: null })),
+		]);
+
+		const listed = await useCase.execute(bob, {});
+
+		expect(listed.map(({ gameUuid }) => gameUuid)).toStrictEqual(['game-uuid', null]);
 	});
 });

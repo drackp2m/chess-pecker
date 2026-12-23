@@ -4,16 +4,24 @@ import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { GameListComponent } from '@app/page/play/component/game-list/game-list.component';
+import { InvitationListComponent } from '@app/page/play/component/invitation-list/invitation-list.component';
 import { isUnfinished, latestFirst } from '@app/page/play/store/game-summary';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameRepository } from '@app/repository/game.repository';
+import { GameInvitationStore } from '@app/store/game-invitation.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 
 @Component({
 	templateUrl: './play.page.html',
 	styleUrl: './play.page.scss',
-	imports: [GameListComponent, ButtonDirective, RouterLinkDirective, I18nPipe],
+	imports: [
+		GameListComponent,
+		InvitationListComponent,
+		ButtonDirective,
+		RouterLinkDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('match')],
 })
 export class PlayPage implements OnInit {
@@ -21,6 +29,8 @@ export class PlayPage implements OnInit {
 
 	private readonly repository = inject(GameRepository);
 	private readonly pageLoad = inject(PageLoadStore);
+
+	readonly invitations = inject(GameInvitationStore);
 
 	private readonly games = signal<readonly GameRow[]>([]);
 

@@ -1,0 +1,80 @@
+<ng-template #terms let-invitation let-isReceived="isReceived">
+	@let side = sideOf(invitation, isReceived);
+
+	<span class="fs-sm color-contrast-mid">
+		<app-time-control [value]="invitation.timeControl" />
+		· {{ side.key | i18n: side.params }}
+		@if (hasOwnStart(invitation)) {
+			· {{ I18n.match.INVITATION_CUSTOM_START | i18n }}
+		}
+	</span>
+</ng-template>
+
+@if (0 < store.received().length) {
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.match.INVITATIONS_RECEIVED | i18n }}</h4>
+
+		<ul class="flex-col gap-2">
+			@for (invitation of store.received(); track invitation.uuid) {
+				<li class="row flex-row flex-wrap gap-3 align-center justify-between p-3 br-1">
+					<span class="who flex-row gap-2 align-center">
+						<app-avatar [uuid]="invitation.inviter.uuid" />
+
+						<span class="flex-col gap-1">
+							<span class="fw-lg">{{ invitation.inviter.username }}</span>
+
+							<ng-container
+								[ngTemplateOutlet]="terms"
+								[ngTemplateOutletContext]="{ $implicit: invitation, isReceived: true }"
+							/>
+						</span>
+					</span>
+
+					<span class="flex-row gap-2">
+						<button
+							appThemed
+							color="accent"
+							[disabled]="store.isSubmitting()"
+							(click)="accept(invitation.uuid)"
+						>
+							{{ I18n.match.INVITATION_ACCEPT | i18n }}
+						</button>
+
+						<button appThemed [disabled]="store.isSubmitting()" (click)="decline(invitation.uuid)">
+							{{ I18n.match.INVITATION_DECLINE | i18n }}
+						</button>
+					</span>
+				</li>
+			}
+		</ul>
+	</div>
+}
+
+@if (0 < store.sent().length) {
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.match.INVITATIONS_SENT | i18n }}</h4>
+
+		<ul class="flex-col gap-2">
+			@for (invitation of store.sent(); track invitation.uuid) {
+				<li class="row flex-row flex-wrap gap-3 align-center justify-between p-3 br-1">
+					<span class="who flex-row gap-2 align-center">
+						<app-avatar [uuid]="invitation.invitee.uuid" />
+
+						<span class="flex-col gap-1">
+							<span class="fw-lg">{{ invitation.invitee.username }}</span>
+
+							<ng-container
+								[ngTemplateOutlet]="terms"
+								[ngTemplateOutletContext]="{ $implicit: invitation, isReceived: false }"
+							/>
+						</span>
+					</span>
+
+					<button appThemed [disabled]="store.isSubmitting()" (click)="cancel(invitation.uuid)">
+						{{ I18n.common.CANCEL | i18n }}
+					</button>
+				</li>
+			}
+		</ul>
+	</div>
+}

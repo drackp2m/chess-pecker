@@ -572,39 +572,22 @@
           ],
           "mappedType": "enum"
         },
-        "time_control_increment_ms": {
-          "name": "time_control_increment_ms",
-          "type": "int",
+        "time_control": {
+          "name": "time_control",
+          "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": null,
+          "length": 255,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "integer"
-        },
-        "time_control_initial_ms": {
-          "name": "time_control_initial_ms",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "string"
         },
         "updated_at": {
           "name": "updated_at",
@@ -824,9 +807,9 @@
           "definition": "check ((status = 'playing' and termination is null) or (status = 'over' and (termination is not null or kind = 'imported')))"
         },
         {
-          "name": "game_time_control_complete_check",
-          "expression": "(time_control_initial_ms is null) = (time_control_increment_ms is null)",
-          "definition": "check ((time_control_initial_ms is null) = (time_control_increment_ms is null))"
+          "name": "game_time_control_format_check",
+          "expression": "time_control is null or time_control ~ '^([1-9][0-9]{0,6}|(0|[1-9][0-9]{0,6})[+~][1-9][0-9]{0,6}|1/[1-9][0-9]{0,6})$'",
+          "definition": "check (time_control is null or time_control ~ '^([1-9][0-9]{0,6}|(0|[1-9][0-9]{0,6})[+~][1-9][0-9]{0,6}|1/[1-9][0-9]{0,6})$')"
         },
         {
           "name": "game_white_visibility_check",
@@ -893,6 +876,302 @@
           "referencedTableName": "public.user",
           "updateRule": "cascade",
           "deleteRule": "set null"
+        }
+      },
+      "comment": null
+    },
+    {
+      "name": "game_invitation",
+      "schema": "public",
+      "columns": {
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "game_uuid": {
+          "name": "game_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "invitee_uuid": {
+          "name": "invitee_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "inviter_color": {
+          "name": "inviter_color",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "white",
+            "black"
+          ],
+          "mappedType": "enum"
+        },
+        "inviter_uuid": {
+          "name": "inviter_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "start_fen": {
+          "name": "start_fen",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'pending'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "pending",
+            "accepted",
+            "declined"
+          ],
+          "mappedType": "enum"
+        },
+        "time_control": {
+          "name": "time_control",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "uuid": {
+          "name": "uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        }
+      },
+      "indexes": [
+        {
+          "columnNames": [
+            "invitee_uuid"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "game_invitation_invitee_uuid_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "inviter_uuid"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "game_invitation_inviter_uuid_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "keyName": "game_invitation_pending_pair_unique",
+          "primary": false,
+          "unique": false,
+          "expression": "create unique index \"game_invitation_pending_pair_unique\" on \"game_invitation\" (\"inviter_uuid\", \"invitee_uuid\") where \"status\" = 'pending'"
+        },
+        {
+          "columnNames": [
+            "uuid"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "game_invitation_pkey",
+          "primary": true,
+          "unique": true
+        }
+      ],
+      "checks": [
+        {
+          "name": "game_invitation_game_only_accepted_check",
+          "expression": "game_uuid is null or status = 'accepted'",
+          "definition": "check (game_uuid is null or status = 'accepted')"
+        },
+        {
+          "name": "game_invitation_inviter_color_check",
+          "expression": "\"inviter_color\" in ('white', 'black')",
+          "definition": "check (\"inviter_color\" in ('white', 'black'))",
+          "columnName": "inviter_color"
+        },
+        {
+          "name": "game_invitation_status_check",
+          "expression": "\"status\" in ('pending', 'accepted', 'declined')",
+          "definition": "check (\"status\" in ('pending', 'accepted', 'declined'))",
+          "columnName": "status"
+        },
+        {
+          "name": "game_invitation_time_control_format_check",
+          "expression": "time_control ~ '^([1-9][0-9]{0,6}|(0|[1-9][0-9]{0,6})[+~][1-9][0-9]{0,6}|1/[1-9][0-9]{0,6})$'",
+          "definition": "check (time_control ~ '^([1-9][0-9]{0,6}|(0|[1-9][0-9]{0,6})[+~][1-9][0-9]{0,6}|1/[1-9][0-9]{0,6})$')"
+        },
+        {
+          "name": "game_invitation_two_people_check",
+          "expression": "inviter_uuid <> invitee_uuid",
+          "definition": "check (inviter_uuid <> invitee_uuid)"
+        }
+      ],
+      "triggers": [],
+      "foreignKeys": {
+        "game_invitation_game_uuid_foreign": {
+          "columnNames": [
+            "game_uuid"
+          ],
+          "constraintName": "game_invitation_game_uuid_foreign",
+          "localTableName": "public.game_invitation",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.game",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "game_invitation_invitee_uuid_foreign": {
+          "columnNames": [
+            "invitee_uuid"
+          ],
+          "constraintName": "game_invitation_invitee_uuid_foreign",
+          "localTableName": "public.game_invitation",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "game_invitation_inviter_uuid_foreign": {
+          "columnNames": [
+            "inviter_uuid"
+          ],
+          "constraintName": "game_invitation_inviter_uuid_foreign",
+          "localTableName": "public.game_invitation",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
         }
       },
       "comment": null
@@ -4271,6 +4550,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "invitation_uuid": {
+          "name": "invitation_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "read_at": {
           "name": "read_at",
           "type": "timestamptz(6)",
@@ -4321,7 +4617,9 @@
           "collation": null,
           "enumItems": [
             "puzzle-share-received",
-            "puzzle-share-solved"
+            "puzzle-share-solved",
+            "game-invitation",
+            "game-invitation-accepted"
           ],
           "mappedType": "enum"
         },
@@ -4403,8 +4701,8 @@
       "checks": [
         {
           "name": "user_notification_type_check",
-          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved')",
-          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved'))",
+          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted')",
+          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted'))",
           "columnName": "type"
         }
       ],
@@ -4420,6 +4718,19 @@
             "uuid"
           ],
           "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "user_notification_invitation_uuid_foreign": {
+          "columnNames": [
+            "invitation_uuid"
+          ],
+          "constraintName": "user_notification_invitation_uuid_foreign",
+          "localTableName": "public.user_notification",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.game_invitation",
           "updateRule": "cascade",
           "deleteRule": "cascade"
         },

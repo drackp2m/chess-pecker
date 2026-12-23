@@ -7,30 +7,51 @@ import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
-import { I18n, provideI18nScope } from '@app/i18n';
+import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
+import { FriendGameFormComponent } from '@app/page/play/component/friend-game-form/friend-game-form.component';
 import { STOCKFISH_ELO_LEVELS } from '@app/page/play/service/stockfish-opponent.service';
-import { GameSetup, gameOfSetup, setupAfter } from '@app/page/play/store/game-setup';
+import { INITIAL_FRIEND_CHOICE, invitationOf } from '@app/page/play/store/friend-choice';
+import {
+	GameSetup,
+	gameOfSetup,
+	isOverFen,
+	isReadableFen,
+	setupAfter,
+} from '@app/page/play/store/game-setup';
 import { normalizeElo } from '@app/page/play/store/match-state';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRepository } from '@app/repository/game.repository';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
+import { NotificationService } from '@app/service/notification.service';
+import { GameInvitationStore } from '@app/store/game-invitation.store';
 import { PageLoadStore } from '@app/store/page-load.store';
+import { SessionStore } from '@app/store/session.store';
+import { HttpError } from '@app/util/http-error';
+
+type RivalKind = GameKind | 'friend';
 
 @Component({
 	templateUrl: './play-new.page.html',
 	styleUrl: './play-new.page.scss',
-	imports: [SelectDirective, InputDirective, RadioCheckboxDirective, ButtonDirective, I18nPipe],
+	imports: [
+		FriendGameFormComponent,
+		SelectDirective,
+		InputDirective,
+		RadioCheckboxDirective,
+		ButtonDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('match')],
 })
 export class PlayNewPage implements OnInit {
 	protected readonly I18n = I18n;
 
 	readonly stockfishEloLevels = STOCKFISH_ELO_LEVELS;
-	readonly kinds: readonly GameKind[] = ['engine', 'local'];
 	readonly kindLabel = {
 		engine: I18n.match.ENGINE_OPPONENT,
 		local: I18n.match.LOCAL_OPPONENT,
-	} as const satisfies Record<GameKind, string>;
+		friend: I18n.match.FRIEND_OPPONENT,
+	} as const satisfies Record<RivalKind, string>;
 
 	readonly sides: readonly PieceColor[] = ['white', 'black'];
 	readonly sideLabel = {
@@ -42,11 +63,25 @@ export class PlayNewPage implements OnInit {
 	private readonly router = inject(Router);
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly pageLoad = inject(PageLoadStore);
+	private readonly session = inject(SessionStore);
+	private readonly invitations = inject(GameInvitationStore);
+	private readonly notificationService = inject(NotificationService);
 
 	readonly setup = signal<GameSetup>(setupAfter(undefined));
 	readonly isLoaded = signal(false);
-	readonly isFenUnreadable = signal(false);
+	readonly fenError = signal<string | undefined>(undefined);
 	readonly isStarting = signal(false);
+	readonly friendChoice = signal(INITIAL_FRIEND_CHOICE);
+
+	private readonly isFriendChosen = signal(false);
+
+	readonly kinds = computed<readonly RivalKind[]>(() =>
+		this.session.isAuthenticated() ? ['engine', 'local', 'friend'] : ['engine', 'local'],
+	);
+
+	readonly rival = computed<RivalKind>(() =>
+		this.isFriendChosen() && this.session.isAuthenticated() ? 'friend' : this.setup().kind,
+	);
 
 	readonly isAnalysisShown = computed(
 		() => this.setup().showAnalysis ?? this.analysisPreference.isBarShown(),
@@ -56,8 +91,12 @@ export class PlayNewPage implements OnInit {
 		void this.pageLoad.track(this.load());
 	}
 
-	selectKind(kind: GameKind): void {
-		this.patch({ kind });
+	selectKind(kind: RivalKind): void {
+		this.isFriendChosen.set('friend' === kind);
+
+		if ('friend' !== kind) {
+			this.patch({ kind });
+		}
 	}
 
 	selectSide(playerColor: PieceColor): void {
@@ -77,7 +116,7 @@ export class PlayNewPage implements OnInit {
 	}
 
 	updateFen(event: Event): void {
-		this.isFenUnreadable.set(false);
+		this.fenError.set(undefined);
 		this.patch({ fen: (event.target as HTMLInputElement).value });
 	}
 
@@ -86,7 +125,7 @@ export class PlayNewPage implements OnInit {
 		const game = gameOfSetup(setup, { uuid: crypto.randomUUID(), at: new Date() });
 
 		if (undefined === game) {
-			this.isFenUnreadable.set(true);
+			this.fenError.set(I18n.match.FEN_UNREADABLE);
 
 			return;
 		}
@@ -102,6 +141,38 @@ export class PlayNewPage implements OnInit {
 		}
 
 		await this.router.navigateByUrl(`/play/game/${game.uuid}`);
+	}
+
+	async invite(): Promise<void> {
+		const { friend } = this.friendChoice();
+		const { fen } = this.setup();
+		const request = invitationOf(this.friendChoice(), fen);
+
+		if (undefined === friend || undefined === request) {
+			return;
+		}
+
+		if (!isReadableFen(fen) || isOverFen(fen)) {
+			this.fenError.set(isReadableFen(fen) ? I18n.match.FEN_OVER : I18n.match.FEN_UNREADABLE);
+
+			return;
+		}
+
+		this.isStarting.set(true);
+
+		try {
+			await this.invitations.invite(request);
+		} catch (error: unknown) {
+			this.isStarting.set(false);
+			this.notificationService.notify(HttpError.toRef(error, i18nRef(I18n.match.INVITATION_ERROR)));
+
+			return;
+		}
+
+		this.notificationService.notify(
+			i18nRef(I18n.match.INVITATION_SENT, { username: friend.username }),
+		);
+		await this.router.navigateByUrl('/play');
 	}
 
 	private patch(change: Partial<GameSetup>): void {

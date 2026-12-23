@@ -1,6 +1,7 @@
 <section class="flex-col gap-6">
 	@if (isLoaded()) {
 		@let current = setup();
+		@let chosen = rival();
 
 		<div class="flex-col gap-4">
 			<div class="flex-col gap-2">
@@ -11,20 +12,22 @@
 					role="radiogroup"
 					[attr.aria-label]="I18n.match.OPPONENT | i18n"
 				>
-					@for (kind of kinds; track kind) {
+					@for (kind of kinds(); track kind) {
 						<input
 							appThemed
 							type="radio"
 							name="opponent-kind"
 							[label]="kindLabel[kind] | i18n"
-							[checked]="kind === current.kind"
+							[checked]="kind === chosen"
 							(change)="selectKind(kind)"
 						/>
 					}
 				</div>
 			</div>
 
-			@if ('local' === current.kind) {
+			@if ('friend' === chosen) {
+				<app-friend-game-form [(choice)]="friendChoice" />
+			} @else if ('local' === chosen) {
 				<p class="fs-sm color-contrast-mid">{{ I18n.match.LOCAL_INTRO | i18n }}</p>
 			} @else {
 				<div class="flex-col gap-4">
@@ -53,7 +56,7 @@
 			}
 		</div>
 
-		@if ('engine' === current.kind) {
+		@if ('engine' === chosen) {
 			<div class="flex-col gap-2">
 				<h4>{{ I18n.match.SIDE | i18n }}</h4>
 
@@ -86,21 +89,32 @@
 				(input)="updateFen($event)"
 			/>
 
-			@if (isFenUnreadable()) {
-				<p class="error fs-sm" role="alert">{{ I18n.match.FEN_UNREADABLE | i18n }}</p>
+			@if (fenError(); as error) {
+				<p class="error fs-sm" role="alert">{{ error | i18n }}</p>
 			}
 		</div>
 
-		<input
-			appThemed
-			type="checkbox"
-			[label]="I18n.match.SHOW_ANALYSIS | i18n"
-			[checked]="isAnalysisShown()"
-			(change)="toggleAnalysis($event)"
-		/>
+		@if ('friend' === chosen) {
+			<button
+				appThemed
+				color="contrast"
+				[disabled]="isStarting() || undefined === friendChoice().friend"
+				(click)="invite()"
+			>
+				{{ I18n.match.INVITE | i18n }}
+			</button>
+		} @else {
+			<input
+				appThemed
+				type="checkbox"
+				[label]="I18n.match.SHOW_ANALYSIS | i18n"
+				[checked]="isAnalysisShown()"
+				(change)="toggleAnalysis($event)"
+			/>
 
-		<button appThemed color="contrast" [disabled]="isStarting()" (click)="play()">
-			{{ I18n.common.PLAY | i18n }}
-		</button>
+			<button appThemed color="contrast" [disabled]="isStarting()" (click)="play()">
+				{{ I18n.common.PLAY | i18n }}
+			</button>
+		}
 	}
 </section>

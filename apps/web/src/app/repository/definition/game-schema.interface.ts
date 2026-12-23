@@ -1,4 +1,3 @@
-import type { GameTimeControl } from '@chesspecker/api-definitions';
 import { ChessEvent, ChessExploration, PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
@@ -37,7 +36,7 @@ export type GameRow = LocalRecord &
 		readonly stockfishElo?: number;
 		readonly whiteLabel?: string;
 		readonly blackLabel?: string;
-		readonly timeControl?: GameTimeControl;
+		readonly timeControl?: string;
 		readonly boardSeed?: number;
 		readonly headers?: Readonly<Record<string, string>>;
 		readonly importKey?: string;

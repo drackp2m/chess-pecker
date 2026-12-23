@@ -15,6 +15,10 @@
 			}
 		</h4>
 
+		@if (timeControl) {
+			<p class="fs-sm color-contrast-mid"><app-time-control [value]="timeControl" /></p>
+		}
+
 		@let status = headline();
 
 		<p class="headline flex-row gap-2 align-center fs-lg fw-lg" [class.check]="isCheck()">

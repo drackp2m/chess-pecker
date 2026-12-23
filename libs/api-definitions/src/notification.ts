@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import type { UserSummary } from './user';
 
-export type UserNotificationType = 'puzzle-share-received' | 'puzzle-share-solved';
+export type UserNotificationType =
+	'puzzle-share-received' | 'puzzle-share-solved' | 'game-invitation' | 'game-invitation-accepted';
 
 /**
  * Something that happened to the user while they were not looking. Rows are kept after
@@ -15,6 +16,7 @@ export interface UserNotification {
 	readonly actor: UserSummary | null;
 	/** The challenge it is about, so a screen can open it. */
 	readonly shareUuid: string | null;
+	readonly gameUuid: string | null;
 	readonly readAt: string | null;
 	readonly createdAt: string;
 }

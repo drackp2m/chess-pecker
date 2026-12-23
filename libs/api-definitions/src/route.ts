@@ -9,6 +9,11 @@ import type {
 	UserBlock,
 } from './friendship';
 import type { GameDetail, PushGamesRequest, SyncGame } from './game';
+import type {
+	CreateGameInvitationRequest,
+	GameInvitation,
+	GameInvitations,
+} from './game-invitation';
 import type { Lineage, ViaRequest } from './lineage';
 import type {
 	ListNotificationsRequest,
@@ -74,6 +79,7 @@ export type ApiModule =
 	| 'auth'
 	| 'friendship'
 	| 'game'
+	| 'gameInvitation'
 	| 'notification'
 	| 'position'
 	| 'puzzle'
@@ -128,6 +134,23 @@ export interface GamePatchRoutes {
 		params: UpdateGameVisibilityRequest;
 		response: GameVisibility;
 	};
+}
+
+export interface GameInvitationGetRoutes {
+	'': { response: GameInvitations };
+}
+
+export interface GameInvitationPostRoutes {
+	'': { params: CreateGameInvitationRequest; response: GameInvitation };
+}
+
+export interface GameInvitationPatchRoutes {
+	'/:uuid/accept': { path: { uuid: string }; response: GameInvitation };
+	'/:uuid/decline': { path: { uuid: string }; response: undefined };
+}
+
+export interface GameInvitationDeleteRoutes {
+	'/:uuid': { path: { uuid: string }; response: undefined };
 }
 
 export interface NotificationGetRoutes {

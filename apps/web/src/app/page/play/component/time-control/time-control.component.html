@@ -1,0 +1,9 @@
+<span class="fw-lg">{{ label() }}</span>
+
+@if (time(); as text) {
+	· {{ text.key | i18n: text.params }}
+}
+
+@if (bonus(); as text) {
+	· {{ text.key | i18n: text.params }}
+}

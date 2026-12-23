@@ -76,4 +76,25 @@ export interface MatchI18nParams {
 	'match.01MAG76MKY9H5XAPMXB1Q3Z8X2': {
 		token: string;
 	};
+	'match.01MAJ582PQCJHXQBJ3Z009DDFX': {
+		minutes: number;
+	};
+	'match.01MAJ5839YS3X94E3J6G58PJEQ': {
+		hours: number;
+	};
+	'match.01MAJ583X65FQ3X891AP2EMJRD': {
+		days: number;
+	};
+	'match.01MAJ585PC2P6WVFF2VHXBA1Y2': {
+		seconds: number;
+	};
+	'match.01MAJ58695R60HKEB09DDNBBDY': {
+		seconds: number;
+	};
+	'match.01MAJ5880HS0WZRXSS30KEX9VF': {
+		username: string;
+	};
+	'match.01MAJ58CKR5DCNSCM2HJYHFK0T': {
+		side: 'white' | 'black';
+	};
 }

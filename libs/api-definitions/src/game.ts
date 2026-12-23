@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { PersonRef, PlayerRef } from './player';
 import { syncBatchNodeSchema, syncDateSchema } from './sync';
 import type { SYNC_CLASH_REASON, SyncNode } from './sync';
+import { timeControlSchema } from './time-control';
 import type { Visibility } from './visibility';
 
 export const GAME_KINDS = ['engine', 'local', 'friend', 'imported'] as const;
@@ -53,11 +54,6 @@ export const GAME_OPPONENT_MODELS = ['legacy', 'stockfish'] as const;
 
 export type GameOpponentModel = (typeof GAME_OPPONENT_MODELS)[number];
 
-export interface GameTimeControl {
-	readonly initialMs: number;
-	readonly incrementMs: number;
-}
-
 export interface GameFields {
 	readonly kind: ReplicaGameKind;
 	readonly playerColor: GameColor | null;
@@ -70,7 +66,7 @@ export interface GameFields {
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
-	readonly timeControl?: GameTimeControl;
+	readonly timeControl?: string;
 	readonly boardSeed?: number;
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly importKey?: string;
@@ -128,12 +124,7 @@ export const pushGameNodeSchema = z.object({
 	status: z.enum(GAME_STATUSES),
 	result: z.enum(GAME_RESULTS).nullable(),
 	termination: z.enum(GAME_TERMINATIONS).nullable(),
-	timeControl: z
-		.object({
-			initialMs: z.number().int().positive(),
-			incrementMs: z.number().int().nonnegative(),
-		})
-		.optional(),
+	timeControl: timeControlSchema.optional(),
 	boardSeed: z.number().int().nonnegative().max(0x7fff_ffff).optional(),
 	headers: z.record(z.string().min(1).max(100), z.string().max(1_000)).optional(),
 	importKey: z.string().min(1).max(200).optional(),

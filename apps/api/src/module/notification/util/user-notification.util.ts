@@ -17,6 +17,7 @@ export function presentNotification(notification: UserNotification): UserNotific
 		type: notification.type,
 		actor: undefined === actor ? null : presentUserSummary(actor),
 		shareUuid: notification.share?.uuid ?? null,
+		gameUuid: notification.invitation?.game?.uuid ?? null,
 		readAt: undefined === readAt ? null : toIsoDate(readAt),
 		createdAt: toIsoDate(notification.createdAt),
 	};

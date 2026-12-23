@@ -4,6 +4,7 @@ import {
 	GAME_RESULTS,
 	GAME_STATUSES,
 	GAME_TERMINATIONS,
+	TIME_CONTROL_PATTERN,
 	VISIBILITIES,
 } from '@chesspecker/api-definitions';
 import type {
@@ -59,8 +60,8 @@ import { GameRepository } from './game.repository';
 	expression: `black_visibility is null or black_uuid is not null`,
 })
 @Check({
-	name: 'game_time_control_complete_check',
-	expression: `(time_control_initial_ms is null) = (time_control_increment_ms is null)`,
+	name: 'game_time_control_format_check',
+	expression: `time_control is null or time_control ~ '${TIME_CONTROL_PATTERN}'`,
 })
 export class Game extends SyncableBaseEntity<Game> {
 	@ManyToOne(() => User, { deleteRule: 'cascade' })
@@ -110,11 +111,8 @@ export class Game extends SyncableBaseEntity<Game> {
 	@Enum({ items: [...GAME_TERMINATIONS], nullable: true })
 	termination?: GameTermination | null;
 
-	@Property({ type: 'number', nullable: true })
-	timeControlInitialMs?: number | null;
-
-	@Property({ type: 'number', nullable: true })
-	timeControlIncrementMs?: number | null;
+	@Property({ type: 'string', nullable: true })
+	timeControl?: string | null;
 
 	@Property({ type: 'number', nullable: true })
 	boardSeed?: number | null;

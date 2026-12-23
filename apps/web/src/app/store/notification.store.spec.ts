@@ -1,8 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import type { UserNotification } from '@chesspecker/api-definitions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AppNotification } from '@app/definition/service/notification.interface';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
@@ -17,6 +19,7 @@ function notice(uuid: string, readAt: string | null = null): UserNotification {
 		type: 'puzzle-share-received',
 		actor: { uuid: 'ada', username: 'ada' },
 		shareUuid: 'share-uuid',
+		gameUuid: null,
 		readAt,
 		createdAt: '2026-12-02T10:00:00.000Z',
 	};
@@ -27,7 +30,10 @@ function setup() {
 
 	const list = vi.fn((): Promise<UserNotification[]> => Promise.resolve([]));
 	const markRead = vi.fn(() => Promise.resolve());
-	const notify = vi.fn();
+	const notify = vi.fn(
+		(_message: unknown, _options?: Pick<AppNotification, 'action'>): string => 'toast',
+	);
+	const navigateByUrl = vi.fn(() => Promise.resolve(true));
 	const sessionStore = { isAuthenticated: signal(false) };
 	const apiSocket = {
 		isConnected: signal(false),
@@ -47,6 +53,7 @@ function setup() {
 			{ provide: ApiSocketService, useValue: apiSocket },
 			{ provide: NotificationService, useValue: { notify } },
 			{ provide: SessionStore, useValue: sessionStore },
+			{ provide: Router, useValue: { navigateByUrl } },
 		],
 	});
 
@@ -62,7 +69,7 @@ function setup() {
 		await flush();
 	};
 
-	return { store, list, markRead, notify, sessionStore, apiSocket, flush, push };
+	return { store, list, markRead, notify, navigateByUrl, sessionStore, apiSocket, flush, push };
 }
 
 describe('NotificationStore', () => {
@@ -200,5 +207,21 @@ describe('NotificationStore', () => {
 		await push(notice('first'));
 
 		expect(notify).toHaveBeenCalledTimes(2);
+	});
+
+	it.each([
+		['puzzle-share-received', null, undefined],
+		['game-invitation', null, '/play'],
+		['game-invitation-accepted', 'game-1', '/play/game/game-1'],
+		['game-invitation-accepted', null, undefined],
+	] as const)('leads %s with game %s to %s', async (type, gameUuid, url) => {
+		const { notify, navigateByUrl, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push({ ...notice('first'), type, gameUuid });
+		notify.mock.calls[0]?.[1]?.action?.callback();
+
+		expect(navigateByUrl.mock.calls).toEqual(undefined === url ? [] : [[url]]);
 	});
 });

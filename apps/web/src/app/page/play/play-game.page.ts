@@ -16,6 +16,7 @@ import { GameVisibilityComponent } from '@app/page/play/component/game-visibilit
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
+import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
@@ -77,6 +78,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		GameVisibilityComponent,
 		LineagePathComponent,
 		MatchAnalysisComponent,
+		TimeControlComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,
@@ -108,6 +110,8 @@ export class PlayGamePage implements OnInit {
 	private readonly exporter = inject(PgnExporterService);
 
 	readonly uuid = this.opened.game.uuid;
+
+	readonly timeControl = this.opened.game.timeControl;
 
 	readonly seen = viewOf(this.opened);
 

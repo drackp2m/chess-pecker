@@ -10,6 +10,7 @@ import { jwtConfig } from '../../shared/module/config/register/jwt-config';
 import { AuthModule } from '../auth/auth.module';
 import { FriendshipModule } from '../friendship/friendship.module';
 import { GameModule } from '../game/game.module';
+import { GameInvitationModule } from '../game-invitation/game-invitation.module';
 import { NotificationModule } from '../notification/notification.module';
 import { PositionModule } from '../position/position.module';
 import { PuzzleModule } from '../puzzle/puzzle.module';
@@ -40,6 +41,7 @@ import { AppController } from './app.controller';
 		PuzzleBookmarkModule,
 		TrainingModule,
 		GameModule,
+		GameInvitationModule,
 		PositionModule,
 		SyncModule,
 		NotificationModule,

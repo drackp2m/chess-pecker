@@ -37,6 +37,12 @@ export function isReadableFen(fen: string): boolean {
 	return '' === trimmed || ChessFen.isValid(trimmed);
 }
 
+export function isOverFen(fen: string): boolean {
+	const trimmed = fen.trim();
+
+	return '' !== trimmed && 'playing' !== lineStatus([ChessFen.parse(trimmed)]);
+}
+
 export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undefined {
 	if (!isReadableFen(setup.fen)) {
 		return undefined;

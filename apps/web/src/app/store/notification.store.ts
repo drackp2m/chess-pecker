@@ -1,9 +1,11 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 import type { UserNotification } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { Resettable } from '@app/definition/resettable.interface';
+import type { NotificationAction } from '@app/definition/service/notification.interface';
 import { I18n, i18nRef } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
@@ -49,6 +51,7 @@ export class NotificationStore
 	private readonly apiSocket = inject(ApiSocketService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
+	private readonly router = inject(Router);
 
 	private readonly announced = new Set<string>();
 
@@ -208,7 +211,10 @@ export class NotificationStore
 
 		for (const notification of fresh) {
 			this.announced.add(notification.uuid);
-			this.notificationService.notify(describeNotification(notification));
+			this.notificationService.notify(
+				describeNotification(notification),
+				this.optionsOf(notification),
+			);
 		}
 
 		try {
@@ -218,6 +224,25 @@ export class NotificationStore
 		} catch (error: unknown) {
 			console.error('Could not mark the notifications as read', error);
 		}
+	}
+
+	private optionsOf({ type, gameUuid }: UserNotification): { action?: NotificationAction } {
+		if ('game-invitation' === type) {
+			return { action: this.linkTo('/play', i18nRef(I18n.common.INVITATION_VIEW)) };
+		}
+
+		return 'game-invitation-accepted' === type && null !== gameUuid
+			? { action: this.linkTo(`/play/game/${gameUuid}`, i18nRef(I18n.common.INVITATION_PLAY)) }
+			: {};
+	}
+
+	private linkTo(url: string, label: TranslationRef): NotificationAction {
+		return {
+			label,
+			callback: () => {
+				void this.router.navigateByUrl(url);
+			},
+		};
 	}
 }
 
@@ -229,5 +254,9 @@ function describeNotification(notification: UserNotification): TranslationRef {
 			return i18nRef(I18n.common.SHARE_CHALLENGE_RECEIVED, { username });
 		case 'puzzle-share-solved':
 			return i18nRef(I18n.common.SHARE_CHALLENGE_SOLVED, { username });
+		case 'game-invitation':
+			return i18nRef(I18n.common.INVITATION_RECEIVED, { username });
+		case 'game-invitation-accepted':
+			return i18nRef(I18n.common.INVITATION_ACCEPTED, { username });
 	}
 }

@@ -25,7 +25,7 @@ export class ListNotificationsUseCase {
 		const notifications = await this.userNotificationRepository.getMany(
 			{ user: user.uuid },
 			{
-				populate: ['actor', 'share'],
+				populate: ['actor', 'share', 'invitation'],
 				orderBy: { createdAt: 'desc', uuid: 'desc' },
 				limit: query.limit ?? DEFAULT_LIMIT,
 			},

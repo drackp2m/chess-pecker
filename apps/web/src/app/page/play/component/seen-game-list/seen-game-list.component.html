@@ -7,6 +7,9 @@
 				<span class="fs-sm color-contrast-mid">
 					{{ I18n.match.MOVE_COUNT | i18n: { moves: row.view.moveCount } }} ·
 					{{ row.outcome.key | i18n: row.outcome.params }} · {{ row.date }}
+					@if (row.game.timeControl; as timeControl) {
+						· <app-time-control [value]="timeControl" />
+					}
 				</span>
 			</a>
 
