@@ -97,4 +97,10 @@ export interface MatchI18nParams {
 	'match.01MAJ58CKR5DCNSCM2HJYHFK0T': {
 		side: 'white' | 'black';
 	};
+	'match.01MAJ79WQ8RJBVMRZHHA4MX0BB': {
+		username: string;
+	};
+	'match.01MAJ79XAV7VMQEVJCCAZ9C68G': {
+		username: string;
+	};
 }

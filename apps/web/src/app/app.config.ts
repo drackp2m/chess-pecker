@@ -15,6 +15,7 @@ import { authInterceptor } from '@app/interceptor/auth.interceptor';
 import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
 import { DocumentScrollService } from '@app/service/document-scroll.service';
 import { LanguageService } from '@app/service/language.service';
+import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { ThemeService } from '@app/service/theme.service';
 import { UpdateService } from '@app/service/update.service';
 import { NotificationStore } from '@app/store/notification.store';
@@ -44,6 +45,7 @@ export const appConfig: ApplicationConfig = {
 			// Polls the account for as long as a session is open, and nothing while there is
 			// none: it starts itself off the session, so injecting it is all it needs.
 			const _notificationStore = inject(NotificationStore);
+			const _liveInvitationService = inject(LiveInvitationService);
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 			const _notifyDatabaseUpgradeUseCase = inject(NotifyDatabaseUpgradeUseCase);
 

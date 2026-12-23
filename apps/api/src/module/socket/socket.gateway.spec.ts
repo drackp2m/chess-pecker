@@ -153,4 +153,15 @@ describe('SocketGateway', () => {
 			expect(server.to).toHaveBeenCalledWith('user:ada');
 		});
 	});
+
+	describe('isOnline', () => {
+		it('knows who has a socket open', () => {
+			const rooms = new Map([['user:ada', new Set(['socket-1'])]]);
+
+			Object.assign(server, { sockets: { adapter: { rooms } } });
+
+			expect(gateway.isOnline('ada')).toBe(true);
+			expect(gateway.isOnline('bob')).toBe(false);
+		});
+	});
 });

@@ -8,6 +8,8 @@ import { User } from '../../user/user.entity';
 import { GameInvitationStatus } from '../definition/game-invitation-status.enum';
 import { GameInvitation } from '../game-invitation.entity';
 
+export const EXPIRED_AT = new Date('2026-01-01T00:00:00.000Z');
+
 export interface SeededInvitation {
 	readonly uuid: string;
 	readonly inviter: User;

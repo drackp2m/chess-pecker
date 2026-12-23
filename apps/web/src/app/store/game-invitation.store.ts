@@ -11,12 +11,14 @@ import { ApiCancelledError } from '@app/util/api-cancelled-error';
 interface GameInvitationStoreProps {
 	received: readonly GameInvitation[];
 	sent: readonly GameInvitation[];
+	waiting: GameInvitation | null;
 	isSubmitting: boolean;
 }
 
 const initialState: GameInvitationStoreProps = {
 	received: [],
 	sent: [],
+	waiting: null,
 	isSubmitting: false,
 };
 
@@ -67,12 +69,38 @@ export class GameInvitationStore
 		await this.submit(() => this.apiSdk.POST.gameInvitation('', { params: request }));
 	}
 
-	async accept(uuid: string): Promise<string | null> {
-		const { gameUuid } = await this.submit(() =>
-			this.apiSdk.PATCH.gameInvitation('/:uuid/accept', { path: { uuid } }),
-		);
+	async find(uuid: string): Promise<GameInvitation> {
+		return this.apiSdk.GET.gameInvitation('/:uuid', { path: { uuid }, cancellable: false });
+	}
 
-		return gameUuid;
+	async accept(uuid: string): Promise<GameInvitation> {
+		return this.submit(async () => {
+			const invitation = await this.apiSdk.PATCH.gameInvitation('/:uuid/accept', {
+				path: { uuid },
+			});
+
+			if (null !== invitation.confirmWithinMs) {
+				this.wait(invitation);
+			}
+
+			return invitation;
+		});
+	}
+
+	async confirm(uuid: string): Promise<GameInvitation> {
+		return this.submit(() =>
+			this.apiSdk.PATCH.gameInvitation('/:uuid/confirm', { path: { uuid } }),
+		);
+	}
+
+	async postpone(uuid: string): Promise<void> {
+		await this.submit(() =>
+			this.apiSdk.PATCH.gameInvitation('/:uuid/postpone', { path: { uuid } }),
+		);
+	}
+
+	stopWaiting(): void {
+		patchState(this, { waiting: null });
 	}
 
 	async decline(uuid: string): Promise<void> {
@@ -86,6 +114,15 @@ export class GameInvitationStore
 	reset(): void {
 		this.latestRead++;
 		patchState(this, initialState);
+	}
+
+	private wait(waiting: GameInvitation): void {
+		patchState(this, ({ received }) => ({
+			waiting,
+			received: received.map((invitation) =>
+				waiting.uuid === invitation.uuid ? waiting : invitation,
+			),
+		}));
 	}
 
 	private async submit<T>(send: () => Promise<T>): Promise<T> {

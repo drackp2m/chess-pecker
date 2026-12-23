@@ -9,6 +9,7 @@ export const API_FAILURE = {
 	staleTrainingList: 'training/already in progress',
 	missingGoal: 'goal/goal is required',
 	pendingInvitation: 'invitation/already exists',
+	inviterOffline: 'inviter/not online',
 } as const;
 
 const FAILURE_KEYS: Readonly<Record<string, string>> = {

@@ -19,6 +19,7 @@ function invitation(over: Partial<GameInvitation> = {}): GameInvitation {
 		timeControl: '600',
 		startFen: 'fen',
 		gameUuid: null,
+		confirmWithinMs: null,
 		createdAt: '2026-12-23T10:00:00.000Z',
 		...over,
 	};
@@ -130,8 +131,27 @@ describe('GameInvitationStore', () => {
 	it('hands back the game an accepted invitation starts', async () => {
 		const { store, answer } = setup();
 
-		await expect(store.accept('invitation-1')).resolves.toBe('game-1');
+		await expect(store.accept('invitation-1')).resolves.toMatchObject({ gameUuid: 'game-1' });
 		expect(answer).toHaveBeenCalledWith('/:uuid/accept', { path: { uuid: 'invitation-1' } });
+		expect(store.waiting()).toBeNull();
+	});
+
+	it('waits for the inviter when the game is not started yet', async () => {
+		const { store, list, answer } = setup();
+		const ready = invitation({ confirmWithinMs: 30_000 });
+
+		list.mockResolvedValueOnce({ received: [invitation()], sent: [] });
+		await store.refresh();
+		list.mockResolvedValueOnce({ received: [ready], sent: [] });
+		answer.mockResolvedValueOnce(ready);
+		await store.accept('invitation-1');
+
+		expect(store.waiting()).toEqual(ready);
+		expect(store.received()).toEqual([ready]);
+
+		store.stopWaiting();
+
+		expect(store.waiting()).toBeNull();
 	});
 
 	it('reads the list again when the server says it has changed', () => {

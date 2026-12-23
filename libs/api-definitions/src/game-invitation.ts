@@ -13,6 +13,7 @@ export interface GameInvitation {
 	readonly timeControl: string;
 	readonly startFen: string;
 	readonly gameUuid: string | null;
+	readonly confirmWithinMs: number | null;
 	readonly createdAt: string;
 }
 

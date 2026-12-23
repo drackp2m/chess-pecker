@@ -1,0 +1,19 @@
+<div class="flex-col gap-4">
+	@if (terms(); as terms) {
+		<p>{{ I18n.common.INVITATION_CONFIRM_MESSAGE | i18n: terms }}</p>
+
+		<p class="fs-sm color-contrast-mid">
+			{{ I18n.common.INVITATION_CONFIRM_TIME | i18n: { seconds: seconds() } }}
+		</p>
+	}
+
+	<div class="flex-row gap-2">
+		<button appThemed class="flex-grow" (click)="close('postpone')">
+			{{ I18n.common.INVITATION_NOT_NOW | i18n }}
+		</button>
+
+		<button appThemed class="flex-grow" color="accent" (click)="close('play')">
+			{{ I18n.common.INVITATION_PLAY | i18n }}
+		</button>
+	</div>
+</div>

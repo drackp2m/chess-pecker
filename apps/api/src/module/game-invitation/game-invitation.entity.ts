@@ -47,6 +47,9 @@ export class GameInvitation extends CustomBaseEntity<GameInvitation> {
 	@Enum({ items: () => GameInvitationStatus, default: GameInvitationStatus.Pending })
 	status!: GameInvitationStatus;
 
+	@Property({ type: 'datetime', nullable: true })
+	readyAt?: Date | null;
+
 	@ManyToOne(() => Game, { deleteRule: 'cascade', nullable: true })
 	game?: Game | null;
 }

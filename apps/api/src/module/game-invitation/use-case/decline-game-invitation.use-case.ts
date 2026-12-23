@@ -18,7 +18,7 @@ export class DeclineGameInvitationUseCase {
 
 	async execute(user: User, uuid: string): Promise<void> {
 		const invitation = await this.entityManager.transactional(async (entityManager) => {
-			const pending = await lockPendingInvitation(entityManager, uuid, 'invitee', user);
+			const pending = await lockPendingInvitation(entityManager, uuid, ['invitee'], user);
 
 			pending.status = GameInvitationStatus.Declined;
 

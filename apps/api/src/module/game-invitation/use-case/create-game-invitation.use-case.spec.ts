@@ -71,6 +71,7 @@ describe('CreateGameInvitationUseCase', () => {
 		const sent = await useCase.execute(ada, REQUEST);
 		const kept = repository.insert.mock.calls[0]?.[0];
 
+		expect(repository.deleteExpired).toHaveBeenCalledWith('ada', 'bob');
 		expect(kept).toMatchObject({
 			inviter: ada,
 			invitee: bob,

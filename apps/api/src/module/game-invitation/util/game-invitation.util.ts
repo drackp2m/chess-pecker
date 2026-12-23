@@ -4,6 +4,8 @@ import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { presentUserSummary } from '../../user/util/user-summary.util';
 import { GameInvitation } from '../game-invitation.entity';
 
+import { confirmWithinMs } from './invitation-window.util';
+
 export function presentInvitation(invitation: GameInvitation): GameInvitationResponse {
 	return {
 		uuid: invitation.uuid,
@@ -13,6 +15,7 @@ export function presentInvitation(invitation: GameInvitation): GameInvitationRes
 		timeControl: invitation.timeControl,
 		startFen: invitation.startFen,
 		gameUuid: invitation.game?.uuid ?? null,
+		confirmWithinMs: confirmWithinMs(invitation.readyAt),
 		createdAt: toIsoDate(invitation.createdAt),
 	};
 }

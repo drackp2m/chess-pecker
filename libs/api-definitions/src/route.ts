@@ -138,6 +138,7 @@ export interface GamePatchRoutes {
 
 export interface GameInvitationGetRoutes {
 	'': { response: GameInvitations };
+	'/:uuid': { path: { uuid: string }; response: GameInvitation };
 }
 
 export interface GameInvitationPostRoutes {
@@ -146,6 +147,8 @@ export interface GameInvitationPostRoutes {
 
 export interface GameInvitationPatchRoutes {
 	'/:uuid/accept': { path: { uuid: string }; response: GameInvitation };
+	'/:uuid/confirm': { path: { uuid: string }; response: GameInvitation };
+	'/:uuid/postpone': { path: { uuid: string }; response: undefined };
 	'/:uuid/decline': { path: { uuid: string }; response: undefined };
 }
 

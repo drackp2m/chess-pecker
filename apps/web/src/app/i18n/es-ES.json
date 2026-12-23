@@ -213,5 +213,11 @@
 	"01MAJ58EATR0T52P23DDRVCXES": "{username} ha aceptado tu invitación.",
 	"01MAJ58EX1W5PWEBZQ1S2DPKMP": "Ver",
 	"01MAJ58FEYJP3KQJTYQ8DYCBSW": "Jugar",
-	"01MAJ58G1JCTRN6ZKN6ZGW95YC": "Ya has invitado a esta persona. Espera a que responda o cancela la invitación."
+	"01MAJ58G1JCTRN6ZKN6ZGW95YC": "Ya has invitado a esta persona. Espera a que responda o cancela la invitación.",
+	"01MAJ79RQBSECS0QZ5CXRC8DER": "¿Empezar la partida?",
+	"01MAJ79SDBCTR0RQ7CR2CTAP44": "{username} está esperando para jugar la partida de {timeControl}.",
+	"01MAJ79T498P7WTCW8MM9W0TSD": "Tiempo para responder: {seconds} s",
+	"01MAJ79TV403RVYZNQ44CX5WZS": "Ahora no",
+	"01MAJ79VEY675BNAND6SK31XKT": "{username} no puede jugar ahora.",
+	"01MAJ79W3HBAD3BA65M1J55G3F": "{username} ya no está esperando."
 }

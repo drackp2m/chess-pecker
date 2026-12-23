@@ -18,7 +18,7 @@ export class CancelGameInvitationUseCase {
 
 	async execute(user: User, uuid: string): Promise<void> {
 		const invitation = await this.entityManager.transactional(async (entityManager) => {
-			const pending = await lockPendingInvitation(entityManager, uuid, 'inviter', user);
+			const pending = await lockPendingInvitation(entityManager, uuid, ['inviter'], user);
 
 			await entityManager.nativeDelete(GameInvitation, { uuid });
 

@@ -153,5 +153,7 @@
 	"01MAJ58C0VPP8BDHBNZCMY105F": "Rechazar",
 	"01MAJ58CKR5DCNSCM2HJYHFK0T": "{side, select, white {Juegas con blancas} black {Juegas con negras} other {Color al azar}}",
 	"01MAJ58D6JQFDXHJN1CKJC9R4D": "Desde otra posición",
-	"01MAJ5D57XT4KG47DCHPQWKM1P": "En esa posición la partida ya ha terminado."
+	"01MAJ5D57XT4KG47DCHPQWKM1P": "En esa posición la partida ya ha terminado.",
+	"01MAJ79WQ8RJBVMRZHHA4MX0BB": "Esperando a que {username} confirme…",
+	"01MAJ79XAV7VMQEVJCCAZ9C68G": "{username} no está en línea. Una partida con reloj sólo empieza si estáis los dos."
 }

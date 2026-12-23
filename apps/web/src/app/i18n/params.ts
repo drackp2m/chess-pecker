@@ -122,4 +122,17 @@ export interface CommonI18nParams {
 	'01MAJ58EATR0T52P23DDRVCXES': {
 		username: string;
 	};
+	'01MAJ79SDBCTR0RQ7CR2CTAP44': {
+		username: string;
+		timeControl: string;
+	};
+	'01MAJ79T498P7WTCW8MM9W0TSD': {
+		seconds: string;
+	};
+	'01MAJ79VEY675BNAND6SK31XKT': {
+		username: string;
+	};
+	'01MAJ79W3HBAD3BA65M1J55G3F': {
+		username: string;
+	};
 }

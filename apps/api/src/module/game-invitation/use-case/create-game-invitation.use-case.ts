@@ -42,6 +42,8 @@ export class CreateGameInvitationUseCase {
 			throw new PreconditionFailedException('already exists', 'invitation');
 		}
 
+		await this.gameInvitationRepository.deleteExpired(inviter.uuid, invitee.uuid);
+
 		const invitation = await this.gameInvitationRepository.insert(
 			new GameInvitation({
 				inviter,
@@ -53,14 +55,7 @@ export class CreateGameInvitationUseCase {
 			}),
 		);
 
-		await this.createNotificationsUseCase.execute([
-			{
-				user: invitee,
-				type: UserNotificationType.GameInvitation,
-				actor: inviter,
-				invitation,
-			},
-		]);
+		await this.notifyInvitee(invitation);
 		this.announceGameInvitationUseCase.execute(invitation);
 
 		return presentInvitation(invitation);
@@ -75,5 +70,16 @@ export class CreateGameInvitationUseCase {
 		}
 
 		return invitee;
+	}
+
+	private async notifyInvitee(invitation: GameInvitation): Promise<void> {
+		await this.createNotificationsUseCase.execute([
+			{
+				user: invitation.invitee,
+				type: UserNotificationType.GameInvitation,
+				actor: invitation.inviter,
+				invitation,
+			},
+		]);
 	}
 }

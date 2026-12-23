@@ -53,6 +53,10 @@ export class SocketGateway implements OnGatewayInit<AppServer>, OnGatewayConnect
 	toUser(userUuid: string): AppBroadcast {
 		return this.server.to(userRoom(userUuid));
 	}
+
+	isOnline(userUuid: string): boolean {
+		return this.server.sockets.adapter.rooms.has(userRoom(userUuid));
+	}
 }
 
 function untilExpiry(expiresAt: number): number {

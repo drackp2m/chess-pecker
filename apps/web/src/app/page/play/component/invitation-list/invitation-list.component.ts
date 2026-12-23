@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, effect, inject, untracked } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import type { GameInvitation } from '@chesspecker/api-definitions';
 import { ChessFen, PieceColor } from '@chesspecker/chess';
@@ -10,10 +10,10 @@ import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, i18nRef } from '@app/i18n';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { ApiSocketService } from '@app/service/api-socket.service';
+import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { NotificationService } from '@app/service/notification.service';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
-import { SessionStore } from '@app/store/session.store';
+import { API_FAILURE, HttpError } from '@app/util/http-error';
 
 const USUAL_START = ChessFen.serialize(ChessFen.initial());
 
@@ -23,23 +23,17 @@ const USUAL_START = ChessFen.serialize(ChessFen.initial());
 	styleUrl: './invitation-list.component.scss',
 	imports: [AvatarComponent, ButtonDirective, NgTemplateOutlet, TimeControlComponent, I18nPipe],
 })
-export class InvitationListComponent {
+export class InvitationListComponent implements OnInit {
 	protected readonly I18n = I18n;
 
 	readonly store = inject(GameInvitationStore);
 
-	private readonly session = inject(SessionStore);
-	private readonly apiSocket = inject(ApiSocketService);
+	private readonly liveInvitation = inject(LiveInvitationService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly router = inject(Router);
 
-	constructor() {
-		effect(() => {
-			this.session.isAuthenticated();
-			this.apiSocket.isConnected();
-
-			void untracked(() => this.store.refresh());
-		});
+	ngOnInit(): void {
+		void this.store.refresh();
 	}
 
 	sideOf(invitation: GameInvitation, isReceived: boolean): TranslationRef {
@@ -53,16 +47,29 @@ export class InvitationListComponent {
 		return USUAL_START !== invitation.startFen;
 	}
 
-	async accept(uuid: string): Promise<void> {
+	isWaiting(invitation: GameInvitation): boolean {
+		return invitation.uuid === this.store.waiting()?.uuid;
+	}
+
+	async accept({ uuid, inviter: { username } }: GameInvitation): Promise<void> {
 		try {
-			const gameUuid = await this.store.accept(uuid);
+			const { gameUuid } = await this.store.accept(uuid);
 
 			if (null !== gameUuid) {
 				await this.router.navigateByUrl(`/play/game/${gameUuid}`);
 			}
 		} catch (error: unknown) {
-			this.report(error, i18nRef(I18n.match.INVITATION_ANSWER_ERROR));
+			this.report(
+				error,
+				API_FAILURE.inviterOffline === HttpError.toFailure(error)
+					? i18nRef(I18n.match.INVITATION_OFFLINE, { username })
+					: i18nRef(I18n.match.INVITATION_ANSWER_ERROR),
+			);
 		}
+	}
+
+	async stopWaiting(invitation: GameInvitation): Promise<void> {
+		await this.liveInvitation.stopWaiting(invitation);
 	}
 
 	async decline(uuid: string): Promise<void> {

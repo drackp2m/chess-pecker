@@ -10,9 +10,12 @@ import { GameInvitation } from './game-invitation.entity';
 import { AcceptGameInvitationUseCase } from './use-case/accept-game-invitation.use-case';
 import { AnnounceGameInvitationUseCase } from './use-case/announce-game-invitation.use-case';
 import { CancelGameInvitationUseCase } from './use-case/cancel-game-invitation.use-case';
+import { ConfirmGameInvitationUseCase } from './use-case/confirm-game-invitation.use-case';
 import { CreateGameInvitationUseCase } from './use-case/create-game-invitation.use-case';
 import { DeclineGameInvitationUseCase } from './use-case/decline-game-invitation.use-case';
+import { GetGameInvitationUseCase } from './use-case/get-game-invitation.use-case';
 import { ListGameInvitationsUseCase } from './use-case/list-game-invitations.use-case';
+import { PostponeGameInvitationUseCase } from './use-case/postpone-game-invitation.use-case';
 
 @Module({
 	imports: [
@@ -24,8 +27,11 @@ import { ListGameInvitationsUseCase } from './use-case/list-game-invitations.use
 	providers: [
 		AnnounceGameInvitationUseCase,
 		ListGameInvitationsUseCase,
+		GetGameInvitationUseCase,
 		CreateGameInvitationUseCase,
 		AcceptGameInvitationUseCase,
+		ConfirmGameInvitationUseCase,
+		PostponeGameInvitationUseCase,
 		DeclineGameInvitationUseCase,
 		CancelGameInvitationUseCase,
 	],

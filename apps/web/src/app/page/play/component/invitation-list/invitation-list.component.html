@@ -30,20 +30,38 @@
 						</span>
 					</span>
 
-					<span class="flex-row gap-2">
-						<button
-							appThemed
-							color="accent"
-							[disabled]="store.isSubmitting()"
-							(click)="accept(invitation.uuid)"
-						>
-							{{ I18n.match.INVITATION_ACCEPT | i18n }}
-						</button>
+					@if (isWaiting(invitation)) {
+						<span class="flex-row flex-wrap gap-2 align-center">
+							<span class="fs-sm" role="status">
+								{{
+									I18n.match.INVITATION_WAITING | i18n: { username: invitation.inviter.username }
+								}}
+							</span>
 
-						<button appThemed [disabled]="store.isSubmitting()" (click)="decline(invitation.uuid)">
-							{{ I18n.match.INVITATION_DECLINE | i18n }}
-						</button>
-					</span>
+							<button appThemed [disabled]="store.isSubmitting()" (click)="stopWaiting(invitation)">
+								{{ I18n.common.CANCEL | i18n }}
+							</button>
+						</span>
+					} @else {
+						<span class="flex-row gap-2">
+							<button
+								appThemed
+								color="accent"
+								[disabled]="store.isSubmitting() || null !== store.waiting()"
+								(click)="accept(invitation)"
+							>
+								{{ I18n.match.INVITATION_ACCEPT | i18n }}
+							</button>
+
+							<button
+								appThemed
+								[disabled]="store.isSubmitting()"
+								(click)="decline(invitation.uuid)"
+							>
+								{{ I18n.match.INVITATION_DECLINE | i18n }}
+							</button>
+						</span>
+					}
 				</li>
 			}
 		</ul>

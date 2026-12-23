@@ -22,19 +22,28 @@ import { User } from '../user/user.entity';
 
 import { AcceptGameInvitationUseCase } from './use-case/accept-game-invitation.use-case';
 import { CancelGameInvitationUseCase } from './use-case/cancel-game-invitation.use-case';
+import { ConfirmGameInvitationUseCase } from './use-case/confirm-game-invitation.use-case';
 import { CreateGameInvitationUseCase } from './use-case/create-game-invitation.use-case';
 import { DeclineGameInvitationUseCase } from './use-case/decline-game-invitation.use-case';
+import { GetGameInvitationUseCase } from './use-case/get-game-invitation.use-case';
 import { ListGameInvitationsUseCase } from './use-case/list-game-invitations.use-case';
+import { PostponeGameInvitationUseCase } from './use-case/postpone-game-invitation.use-case';
 
 @Controller('game-invitation')
 export class GameInvitationController {
 	constructor(
 		@Inject(ListGameInvitationsUseCase)
 		private readonly listGameInvitationsUseCase: ListGameInvitationsUseCase,
+		@Inject(GetGameInvitationUseCase)
+		private readonly getGameInvitationUseCase: GetGameInvitationUseCase,
 		@Inject(CreateGameInvitationUseCase)
 		private readonly createGameInvitationUseCase: CreateGameInvitationUseCase,
 		@Inject(AcceptGameInvitationUseCase)
 		private readonly acceptGameInvitationUseCase: AcceptGameInvitationUseCase,
+		@Inject(ConfirmGameInvitationUseCase)
+		private readonly confirmGameInvitationUseCase: ConfirmGameInvitationUseCase,
+		@Inject(PostponeGameInvitationUseCase)
+		private readonly postponeGameInvitationUseCase: PostponeGameInvitationUseCase,
 		@Inject(DeclineGameInvitationUseCase)
 		private readonly declineGameInvitationUseCase: DeclineGameInvitationUseCase,
 		@Inject(CancelGameInvitationUseCase)
@@ -44,6 +53,11 @@ export class GameInvitationController {
 	@Get()
 	async list(@CurrentUser() user: User): Promise<GameInvitations> {
 		return this.listGameInvitationsUseCase.execute(user);
+	}
+
+	@Get(':uuid')
+	async get(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<GameInvitation> {
+		return this.getGameInvitationUseCase.execute(user, uuid);
 	}
 
 	@Post()
@@ -57,6 +71,17 @@ export class GameInvitationController {
 	@Patch(':uuid/accept')
 	async accept(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<GameInvitation> {
 		return this.acceptGameInvitationUseCase.execute(user, uuid);
+	}
+
+	@Patch(':uuid/confirm')
+	async confirm(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<GameInvitation> {
+		return this.confirmGameInvitationUseCase.execute(user, uuid);
+	}
+
+	@Patch(':uuid/postpone')
+	@HttpCode(HttpStatus.NO_CONTENT)
+	async postpone(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<void> {
+		return this.postponeGameInvitationUseCase.execute(user, uuid);
 	}
 
 	@Patch(':uuid/decline')

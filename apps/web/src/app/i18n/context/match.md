@@ -160,4 +160,4 @@ En la posición pegada ya hay mate, ahogado o tablas, así que no se puede jugar
 
 ## INVITE, INVITATION*
 
-Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invitación. `INVITATIONS_RECEIVED` e `INVITATIONS_SENT` son los títulos de dos listas: las que esperan la respuesta de quien lee y las que esperan la del amigo. `INVITATION_ACCEPT` e `INVITATION_DECLINE` son los botones de respuesta; el primero empieza la partida. `INVITATION_SIDE` dice con qué color juega quien lee.
+Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invitación. `INVITATIONS_RECEIVED` e `INVITATIONS_SENT` son los títulos de dos listas: las que esperan la respuesta de quien lee y las que esperan la del amigo. `INVITATION_ACCEPT` e `INVITATION_DECLINE` son los botones de respuesta; el primero empieza la partida. `INVITATION_SIDE` dice con qué color juega quien lee. `INVITATION_WAITING` sale al aceptar una partida con reloj, mientras `{username}`, que es quien invitó, confirma que sigue ahí. `INVITATION_OFFLINE` lo dice cuando esa persona no tiene la aplicación abierta: los dos tienen que estar para empezar.

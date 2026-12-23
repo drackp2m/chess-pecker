@@ -1,5 +1,6 @@
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
+import type { MockInstance } from 'vitest';
 
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { NotFoundException } from '../../../shared/exception/not-found.exception';
@@ -10,23 +11,33 @@ import { Friendship } from '../../friendship/friendship.entity';
 import { Game } from '../../game/game.entity';
 import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
 import { UserNotification } from '../../notification/user-notification.entity';
+import { SocketGateway } from '../../socket/socket.gateway';
 import { START_FEN } from '../../sync/test/game.fixture';
 import { GameInvitationStatus } from '../definition/game-invitation-status.enum';
-import { SeededInvitation, findInvitation, seedInvitation } from '../test/game-invitation.fixture';
+import {
+	EXPIRED_AT,
+	SeededInvitation,
+	findInvitation,
+	seedInvitation,
+} from '../test/game-invitation.fixture';
 
 import { AcceptGameInvitationUseCase } from './accept-game-invitation.use-case';
+
+const BY_MOVE = { timeControl: '1/172800' };
 
 describe('AcceptGameInvitationUseCase', () => {
 	let module: TestingModule;
 	let entityManager: EntityManager;
 	let useCase: AcceptGameInvitationUseCase;
 	let seeded: SeededInvitation;
+	let isOnline: MockInstance<SocketGateway['isOnline']>;
 
 	beforeAll(async () => {
 		module = await createIntegrationTestingModule({ imports: [AppModule] });
 
 		entityManager = module.get(EntityManager);
 		useCase = module.get(AcceptGameInvitationUseCase, { strict: false });
+		isOnline = vi.spyOn(module.get(SocketGateway, { strict: false }), 'isOnline');
 	});
 
 	afterAll(async () => {
@@ -34,7 +45,8 @@ describe('AcceptGameInvitationUseCase', () => {
 	});
 
 	beforeEach(async () => {
-		seeded = await seedInvitation(entityManager);
+		isOnline.mockReturnValue(true);
+		seeded = await seedInvitation(entityManager, BY_MOVE);
 	});
 
 	it('answers not found to whoever sent it', async () => {
@@ -50,11 +62,43 @@ describe('AcceptGameInvitationUseCase', () => {
 		);
 	});
 
+	it('answers not found once it has expired', async () => {
+		seeded = await seedInvitation(entityManager, { ...BY_MOVE, createdAt: EXPIRED_AT });
+
+		await expect(useCase.execute(seeded.invitee, seeded.uuid)).rejects.toThrow(NotFoundException);
+		expect(await entityManager.fork().count(Game)).toBe(0);
+	});
+
 	it('refuses to start a game with somebody who is no longer a friend', async () => {
 		await entityManager.fork().nativeDelete(Friendship, {});
 
 		await expect(useCase.execute(seeded.invitee, seeded.uuid)).rejects.toThrow(ForbiddenException);
 		expect(await entityManager.fork().count(Game)).toBe(0);
+	});
+
+	it('refuses a clock game while the inviter is away', async () => {
+		seeded = await seedInvitation(entityManager);
+		isOnline.mockReturnValue(false);
+
+		await expect(useCase.execute(seeded.invitee, seeded.uuid)).rejects.toMatchObject({
+			response: { inviter: 'not online' },
+		});
+		expect(isOnline).toHaveBeenCalledWith(seeded.inviter.uuid);
+		expect((await findInvitation(entityManager, seeded.uuid))?.readyAt).toBeNull();
+	});
+
+	it('waits for the inviter to confirm a clock game', async () => {
+		seeded = await seedInvitation(entityManager);
+
+		const { gameUuid, confirmWithinMs } = await useCase.execute(seeded.invitee, seeded.uuid);
+		const invitation = await findInvitation(entityManager, seeded.uuid);
+
+		expect(gameUuid).toBeNull();
+		expect(confirmWithinMs).toBeGreaterThan(0);
+		expect(invitation?.status).toBe(GameInvitationStatus.Pending);
+		expect(invitation?.readyAt).toBeInstanceOf(Date);
+		expect(await entityManager.fork().count(Game)).toBe(0);
+		expect(await entityManager.fork().count(UserNotification)).toBe(0);
 	});
 
 	it('starts a single game when it is accepted twice at once', async () => {
@@ -67,7 +111,9 @@ describe('AcceptGameInvitationUseCase', () => {
 		expect(await entityManager.fork().count(Game)).toBe(1);
 	});
 
-	it('starts the game with the terms of the invitation and tells the inviter', async () => {
+	it('starts a game by days without the inviter, and tells them', async () => {
+		isOnline.mockReturnValue(false);
+
 		const { inviter, invitee, uuid } = seeded;
 		const { gameUuid } = await useCase.execute(invitee, uuid);
 		const game = await entityManager.fork().findOneOrFail(Game, { uuid: gameUuid ?? '' });
@@ -77,7 +123,7 @@ describe('AcceptGameInvitationUseCase', () => {
 		expect(invitation?.status).toBe(GameInvitationStatus.Accepted);
 		expect(game).toMatchObject({
 			kind: 'friend',
-			timeControl: '600+2',
+			timeControl: '1/172800',
 			startFen: START_FEN,
 			record: [],
 			status: 'playing',
