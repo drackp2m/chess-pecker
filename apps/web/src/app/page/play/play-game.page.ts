@@ -7,6 +7,7 @@ import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.comp
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
+import { GameResult } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
@@ -23,7 +24,7 @@ import { PositionAnalysisService } from '@app/page/play/service/position-analysi
 import { PositionSaverService } from '@app/page/play/service/position-saver.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
-import { snapshotOfDetail } from '@app/page/play/store/match-game';
+import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
@@ -104,6 +105,12 @@ export class PlayGamePage implements OnInit {
 
 	readonly isAnalysisShown = computed(
 		() => this.store.showAnalysis() ?? this.analysisPreference.isBarShown(),
+	);
+
+	readonly result = computed<GameResult | null>(() =>
+		'own' === this.opened.kind
+			? outcomeOf(this.store.snapshot(), this.opened.game.kind).result
+			: this.opened.game.result,
 	);
 
 	ngOnInit(): void {

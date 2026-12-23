@@ -94,7 +94,7 @@ function endingOf(game: Pick<GameRow, 'termination'>): MatchPhase {
 	return null === game.termination ? 'playing' : ENDING[game.termination];
 }
 
-function outcomeOf(snapshot: MatchSnapshot, kind: StoredGameKind): GameOutcome {
+export function outcomeOf(snapshot: MatchSnapshot, kind: StoredGameKind): GameOutcome {
 	const { status } = snapshot;
 
 	if ('playing' === status) {

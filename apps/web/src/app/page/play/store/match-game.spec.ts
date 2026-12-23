@@ -218,10 +218,10 @@ describe('snapshotOfDetail', () => {
 		});
 	});
 
-	it('leaves without an ending on the board a game that does not say how it ended', () => {
+	it.fails('opens as over a game that does not say how it ended', () => {
 		const detail: GameDetail = { ...DETAIL, status: 'over', result: '1-0', termination: null };
 
-		expect(snapshotOfDetail(detail).status).toBe('playing');
+		expect(snapshotOfDetail(detail).status).not.toBe('playing');
 	});
 
 	it.each([

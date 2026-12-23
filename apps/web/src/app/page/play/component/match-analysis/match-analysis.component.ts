@@ -3,13 +3,14 @@ import { ChessMoveGenerator, PieceColor } from '@chesspecker/chess';
 
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import { MoveHistoryComponent } from '@app/component/move-history/move-history.component';
+import { GameResult } from '@app/definition/match.type';
 import { I18n } from '@app/i18n';
 import {
 	CapturedGroup,
 	capturedBy,
 	materialOf,
 } from '@app/page/play/component/match-analysis/captured-pieces';
-import { readGauge } from '@app/page/play/component/match-analysis/evaluation-gauge';
+import { readGauge, readResult } from '@app/page/play/component/match-analysis/evaluation-gauge';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -50,6 +51,8 @@ export class MatchAnalysisComponent {
 
 	readonly isGaugeShown = input(false);
 
+	readonly result = input<GameResult | null>(null);
+
 	readonly store = inject(MatchStore);
 
 	readonly analysis = inject(PositionAnalysisService);
@@ -64,6 +67,10 @@ export class MatchAnalysisComponent {
 			replay.positions.slice(0, replay.cursor),
 		);
 	});
+
+	private readonly shownResult = computed(() =>
+		this.store.isLive() && !this.store.isExploring() ? this.result() : null,
+	);
 
 	readonly sides = computed<CapturedSide[]>(() => {
 		const leading = this.store.orientation();
@@ -85,7 +92,11 @@ export class MatchAnalysisComponent {
 	});
 
 	readonly bar = computed<GaugeBar>(() => {
-		const gauge = readGauge(this.status(), this.store.position(), this.analysis.evaluation());
+		const result = this.shownResult();
+		const gauge =
+			null === result
+				? readGauge(this.status(), this.store.position(), this.analysis.evaluation())
+				: readResult(result);
 		const leading = this.store.orientation();
 		const split = 'white' === leading ? gauge.whiteShare : FULL_SHARE - gauge.whiteShare;
 
@@ -102,7 +113,7 @@ export class MatchAnalysisComponent {
 
 	constructor() {
 		effect(() => {
-			if (this.isGaugeShown() && 'playing' === this.status()) {
+			if (this.isGaugeShown() && null === this.shownResult() && 'playing' === this.status()) {
 				const replay = this.store.replay();
 				const position = this.store.position();
 				const game = {

@@ -1,7 +1,7 @@
 import { ChessFen } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { readGauge } from '@app/page/play/component/match-analysis/evaluation-gauge';
+import { readGauge, readResult } from '@app/page/play/component/match-analysis/evaluation-gauge';
 import { EngineEvaluation, EngineScore } from '@app/page/play/service/engine-evaluation';
 
 const POSITION = ChessFen.initial();
@@ -9,6 +9,16 @@ const POSITION = ChessFen.initial();
 function evaluation(unit: EngineScore['unit'], value: number): EngineEvaluation {
 	return { fen: '', depth: 18, score: { unit, value } };
 }
+
+describe('readResult', () => {
+	it.each([
+		['1-0', { whiteShare: 100, leader: 'white', label: '1-0' }],
+		['0-1', { whiteShare: 0, leader: 'black', label: '0-1' }],
+		['1/2-1/2', { whiteShare: 50, leader: 'white', label: '½-½' }],
+	] as const)('fills the bar for whoever a %s gives the game to', (result, reading) => {
+		expect(readResult(result)).toEqual(reading);
+	});
+});
 
 describe('readGauge', () => {
 	it('writes the lead with one decimal on the side ahead', () => {

@@ -1,5 +1,6 @@
 import { ChessPosition, MatchStatus, PieceColor } from '@chesspecker/chess';
 
+import { GameResult } from '@app/definition/match.type';
 import { EngineEvaluation } from '@app/page/play/service/engine-evaluation';
 
 const EVEN_SHARE = 50;
@@ -14,19 +15,27 @@ export interface GaugeReading {
 	readonly label: string | undefined;
 }
 
+const RESULT_READING: Readonly<Record<GameResult, GaugeReading>> = {
+	'1-0': { whiteShare: FULL_SHARE, leader: 'white', label: '1-0' },
+	'0-1': { whiteShare: 0, leader: 'black', label: '0-1' },
+	'1/2-1/2': { whiteShare: EVEN_SHARE, leader: 'white', label: '½-½' },
+};
+
+export function readResult(result: GameResult): GaugeReading {
+	return RESULT_READING[result];
+}
+
 export function readGauge(
 	status: MatchStatus,
 	position: ChessPosition,
 	evaluation: EngineEvaluation | undefined,
 ): GaugeReading {
 	if ('checkmate' === status) {
-		return 'white' === position.turn
-			? { whiteShare: 0, leader: 'black', label: '0-1' }
-			: { whiteShare: FULL_SHARE, leader: 'white', label: '1-0' };
+		return readResult('white' === position.turn ? '0-1' : '1-0');
 	}
 
 	if ('playing' !== status) {
-		return { whiteShare: EVEN_SHARE, leader: 'white', label: '½-½' };
+		return readResult('1/2-1/2');
 	}
 
 	if (undefined === evaluation) {
