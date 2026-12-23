@@ -2,6 +2,7 @@ import type { LoginRequest, RegisterRequest } from '@chesspecker/api-definitions
 import { Test, TestingModule } from '@nestjs/testing';
 import { mock } from 'vitest-mock-extended';
 
+import { UserFaker } from '../user/factory/user.faker';
 import { User } from '../user/user.entity';
 
 import { AuthController } from './auth.controller';
@@ -74,6 +75,20 @@ describe('AuthController', () => {
 			authController.refreshSession();
 
 			expect(refreshSessionUseCase.execute).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('me', () => {
+		it('should tell the user who can use their positions, and never their password', () => {
+			const user = UserFaker.makeOne({ positionVisibility: 'everyone' });
+			const me = authController.me(user);
+
+			expect(me).toMatchObject({
+				uuid: user.uuid,
+				username: user.username,
+				positionVisibility: 'everyone',
+			});
+			expect(me).not.toHaveProperty('password');
 		});
 	});
 });

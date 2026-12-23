@@ -1,10 +1,12 @@
 import type {
+	AuthUser,
 	Avatar as AvatarResponse,
 	PublicUser,
 	UserAvatar,
 	UserSummary,
 } from '@chesspecker/api-definitions';
 
+import { optionalField } from '../../../shared/util/optional-field';
 import { Avatar, User } from '../user.entity';
 
 export function toAvatarResponse(avatar: Avatar): AvatarResponse {
@@ -21,6 +23,15 @@ export function presentUserAvatar(user: User): UserAvatar {
 	return {
 		uuid: user.uuid,
 		avatar: null === avatar || undefined === avatar ? null : toAvatarResponse(avatar),
+	};
+}
+
+export function presentAuthUser(user: User): AuthUser {
+	return {
+		...presentPublicUser(user),
+		role: user.role,
+		...optionalField('email', user.email),
+		positionVisibility: user.positionVisibility,
 	};
 }
 

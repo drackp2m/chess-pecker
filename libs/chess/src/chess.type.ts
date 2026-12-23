@@ -88,6 +88,11 @@ export interface ChessExploration {
 	readonly events: readonly ChessEvent[];
 }
 
+export interface ChessRecordAnchor {
+	readonly at: number;
+	readonly moves: readonly string[];
+}
+
 export interface ChessReplay {
 	readonly positions: readonly ChessPosition[];
 	readonly moves: readonly ChessMoveRecord[];

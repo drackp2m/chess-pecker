@@ -14,6 +14,9 @@ export abstract class PositionMapper {
 			fen: row.fen,
 			...(undefined === row.title ? {} : { title: row.title }),
 			...(undefined === sourceGameUuid ? {} : linkOf(sourceGameUuid, row)),
+			...(undefined === sourceGameUuid || undefined === row.sourceVia
+				? {}
+				: { sourceVia: row.sourceVia }),
 			visibility: row.visibility,
 		};
 	}
@@ -24,13 +27,19 @@ export abstract class PositionMapper {
 			...(undefined === position.clientRef ? {} : { clientRef: position.clientRef }),
 			fen: position.fen,
 			...(undefined === position.title ? {} : { title: position.title }),
-			...(undefined === position.sourceGameUuid ? {} : linkOf(position.sourceGameUuid, position)),
+			...(undefined === position.sourceGameUuid
+				? lostLinkOf(position)
+				: linkOf(position.sourceGameUuid, position)),
 			visibility: position.visibility,
 			createdAt: new Date(position.createdAt),
 			updatedAt: new Date(position.updatedAt),
 			syncedAt: new Date(position.receivedAt),
 		};
 	}
+}
+
+function lostLinkOf({ sourceAt }: SyncPosition): Pick<PositionRow, 'sourceAt'> {
+	return undefined === sourceAt ? {} : { sourceAt };
 }
 
 function linkOf(

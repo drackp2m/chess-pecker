@@ -242,6 +242,61 @@ describe('ChessRecord.cut', () => {
 	});
 });
 
+describe('ChessRecord.locate', () => {
+	it('places a line that shares nothing with the record at its start', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5'], ['d2d4'])).toEqual({ at: 0, moves: ['d2d4'] });
+	});
+
+	it('places the start of the game before the first move', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5'], [])).toEqual({ at: 0, moves: [] });
+	});
+
+	it('places the end of the line at the end of the record', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5'], ['e2e4', 'e7e5'])).toEqual({ at: 2, moves: [] });
+	});
+
+	it('places a board looked back at where the move that made it was played', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5', 'g1f3'], ['e2e4'])).toEqual({ at: 1, moves: [] });
+	});
+
+	it('takes the last time the record stood on that board, also halfway through a step', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5', 'g1f3', -3], ['e2e4'])).toEqual({
+			at: 5,
+			moves: [],
+		});
+	});
+
+	it('leaves apart the moves that were never played from there', () => {
+		expect(ChessRecord.locate(['e2e4', 'e7e5'], ['e2e4', 'c7c5', 'g1f3'])).toEqual({
+			at: 1,
+			moves: ['c7c5', 'g1f3'],
+		});
+	});
+
+	it('finds the moves of a variation that was taken back', () => {
+		const record = ['e2e4', 'e7e5', -1, 'c7c5'];
+
+		expect(ChessRecord.locate(record, ['e2e4', 'e7e5', 'g1f3'])).toEqual({
+			at: 2,
+			moves: ['g1f3'],
+		});
+	});
+
+	it('leads back to the board of the line when it is cut and played on', () => {
+		const record = ['e2e4', 'e7e5', 'g1f3', -2, 'c7c5', 'b1c3', -3, 1];
+		const { at, moves } = ChessRecord.locate(record, ['e2e4', 'c7c5', 'd2d4']);
+		const replay = requireReplay(
+			ChessRecord.replay(INITIAL_FEN, [...ChessRecord.cut(record, at), ...moves]),
+		);
+
+		expect(replay.moves.slice(0, replay.cursor).map((move) => move.san)).toEqual([
+			'e4',
+			'c5',
+			'd4',
+		]);
+	});
+});
+
 describe('ChessRecord.status', () => {
 	it('reads the end of the line as the rules see it', () => {
 		const replay = ChessRecord.replay(INITIAL_FEN, ['f2f3', 'e7e5', 'g2g4', 'd8h4']);

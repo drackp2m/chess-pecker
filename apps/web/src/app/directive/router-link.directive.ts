@@ -4,7 +4,7 @@ import { RouterLink, RouterLinkActive, RouterLinkWithHref } from '@angular/route
 @Directive({
 	selector: '[appRouterLink]',
 	hostDirectives: [
-		RouterLink,
+		{ directive: RouterLink, inputs: ['queryParams'] },
 		{
 			directive: RouterLinkActive,
 		},

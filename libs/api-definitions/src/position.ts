@@ -7,6 +7,8 @@ import type { SyncNode } from './sync';
 import { VISIBILITIES } from './visibility';
 import type { Visibility } from './visibility';
 
+export const MAX_POSITION_TITLE = 200;
+
 export interface PositionFields {
 	readonly fen: string;
 	readonly title?: string;
@@ -31,7 +33,7 @@ export const pushPositionNodeSchema = z.object({
 	createdAt: syncDateSchema.optional(),
 	updatedAt: syncDateSchema.optional(),
 	fen: z.string().min(1).max(100),
-	title: z.string().min(1).max(200).optional(),
+	title: z.string().min(1).max(MAX_POSITION_TITLE).optional(),
 	sourceGameUuid: z.uuid().optional(),
 	sourceVia: z.uuid().optional(),
 	sourceAt: z.number().int().nonnegative().max(0x7fff_ffff).optional(),

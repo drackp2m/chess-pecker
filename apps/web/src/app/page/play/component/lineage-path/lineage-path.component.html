@@ -1,0 +1,52 @@
+@let ending = note();
+
+@if (0 < steps().length || undefined !== ending) {
+	<section class="flex-col gap-2">
+		<h5>{{ I18n.match.LINEAGE_TITLE | i18n }}</h5>
+
+		@if (0 < steps().length) {
+			<ol class="flex-col gap-2">
+				@for (step of steps(); track step.uuid) {
+					<li>
+						<a
+							class="step flex-col gap-1 p-3 br-1"
+							[class.current]="$first"
+							[attr.aria-current]="$first ? 'page' : null"
+							[appRouterLink]="link(step)"
+							[queryParams]="viaOf(step)"
+						>
+							@if ('game' === step.entity) {
+								@let result = outcome(step);
+
+								<span class="fw-lg">{{ names.versus(step) }}</span>
+
+								<span class="fs-sm color-contrast-mid">
+									{{ I18n.match.MOVE_COUNT | i18n: { moves: step.moveCount } }} ·
+									{{ result.key | i18n: result.params }} · {{ date(step) }}
+								</span>
+							} @else {
+								<span class="fw-lg">
+									{{ step.title ?? (I18n.match.POSITION_UNTITLED | i18n) }}
+								</span>
+
+								<span class="fs-sm color-contrast-mid">
+									{{ names.person(step.owner) }} · {{ date(step) }}
+								</span>
+
+								@if (step.isExplored) {
+									<span class="fs-sm color-contrast-mid">
+										{{ I18n.match.POSITION_EXPLORED | i18n }}
+									</span>
+								}
+							}
+						</a>
+					</li>
+				}
+			</ol>
+		}
+
+		@if (undefined !== ending) {
+			<p class="fs-sm color-contrast-mid">{{ ending | i18n }}</p>
+		}
+	</section>
+}

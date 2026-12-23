@@ -3,6 +3,8 @@ import { ChessMoveRecord, ChessPosition, PieceColor } from '@chesspecker/chess';
 
 import { GameKind, MatchSnapshot } from '@app/definition/match.type';
 
+export type MatchOpponentKind = GameKind | 'spectator';
+
 export interface OpponentTurn {
 	readonly start: ChessPosition;
 	readonly moves: readonly ChessMoveRecord[];
@@ -11,7 +13,7 @@ export interface OpponentTurn {
 }
 
 export interface MatchOpponent {
-	readonly kind: GameKind;
+	readonly kind: MatchOpponentKind;
 	readonly allowsAssistance: boolean;
 
 	start?(game: MatchSnapshot): void;

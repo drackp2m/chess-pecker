@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { PieceColor } from '@chesspecker/chess';
+import { ChessNotation, ChessRecord, PieceColor } from '@chesspecker/chess';
 import { firstValueFrom } from 'rxjs';
 
 import { ChessBoardComponent } from '@app/component/chess-board/chess-board.component';
@@ -10,6 +10,7 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
+import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
@@ -17,14 +18,30 @@ import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
+import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
+import { PositionSaverService } from '@app/page/play/service/position-saver.service';
+import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
+import { neutralOutcome } from '@app/page/play/store/game-summary';
+import { snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
 import { ModalStore } from '@app/store/modal.store';
+import { LineageMapper } from '@app/util/lineage-mapper';
 
 function opposite(color: PieceColor): PieceColor {
 	return 'white' === color ? 'black' : 'white';
+}
+
+function injectOpponent(): MatchOpponent {
+	const opened = injectResolvedGame();
+
+	if ('seen' === opened.kind) {
+		return inject(SpectatorOpponent);
+	}
+
+	return 'local' === opened.game.kind ? inject(LocalOpponent) : inject(EngineOpponent);
 }
 
 @Component({
@@ -33,6 +50,7 @@ function opposite(color: PieceColor): PieceColor {
 	imports: [
 		ChessBoardComponent,
 		ChessPieceComponent,
+		LineagePathComponent,
 		MatchAnalysisComponent,
 		ButtonDirective,
 		RouterLinkDirective,
@@ -42,11 +60,8 @@ function opposite(color: PieceColor): PieceColor {
 		provideI18nScope('match'),
 		EngineOpponent,
 		LocalOpponent,
-		{
-			provide: MATCH_OPPONENT,
-			useFactory: (): MatchOpponent =>
-				'local' === injectResolvedGame().kind ? inject(LocalOpponent) : inject(EngineOpponent),
-		},
+		SpectatorOpponent,
+		{ provide: MATCH_OPPONENT, useFactory: injectOpponent },
 		MatchStore,
 		MatchPersistenceService,
 		PositionAnalysisService,
@@ -58,10 +73,20 @@ export class PlayGamePage implements OnInit {
 
 	readonly store = inject(MatchStore);
 
-	private readonly game = injectResolvedGame();
+	readonly names = inject(PlayerNameService);
+
+	private readonly opened = injectResolvedGame();
 	private readonly persistence = inject(MatchPersistenceService);
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly modalStore = inject(ModalStore);
+	private readonly positionSaver = inject(PositionSaverService);
+
+	readonly uuid = this.opened.game.uuid;
+
+	readonly seen =
+		'seen' === this.opened.kind ? LineageMapper.ofGameDetail(this.opened.game) : undefined;
+
+	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
 
 	readonly headline = computed<TranslationRef>(() => {
 		if (this.store.isExploring()) {
@@ -82,7 +107,11 @@ export class PlayGamePage implements OnInit {
 	);
 
 	ngOnInit(): void {
-		this.persistence.open(this.game);
+		if ('own' === this.opened.kind) {
+			this.persistence.open(this.opened.game);
+		} else {
+			this.store.restore(snapshotOfDetail(this.opened.game));
+		}
 	}
 
 	async resign(): Promise<void> {
@@ -99,7 +128,24 @@ export class PlayGamePage implements OnInit {
 		void this.store.offerDraw();
 	}
 
+	savePosition(): void {
+		const line = this.store.history().map((move) => ChessNotation.describeLong(move));
+
+		void this.positionSaver.ask({
+			fen: this.store.fen(),
+			source: {
+				gameUuid: this.uuid,
+				...ChessRecord.locate(this.store.record(), line),
+				...(undefined === this.via ? {} : { via: this.via }),
+			},
+		});
+	}
+
 	private describeStatus(): TranslationRef {
+		if (undefined !== this.seen) {
+			return neutralOutcome(this.seen);
+		}
+
 		const status = this.store.status();
 		const side = this.store.livePosition().turn;
 

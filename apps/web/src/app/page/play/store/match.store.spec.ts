@@ -14,6 +14,7 @@ import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { I18n } from '@app/i18n';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
 import { MATCH_OPPONENT, OpponentTurn } from '@app/page/play/service/match-opponent';
+import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { StockfishOpponentService } from '@app/page/play/service/stockfish-opponent.service';
 import type { StockfishElo } from '@app/page/play/service/stockfish-opponent.service';
 import { UciGame } from '@app/page/play/service/uci-engine';
@@ -795,5 +796,66 @@ describe('MatchStore face to face', () => {
 			{ at: 2, events: ['g1f3'] },
 			{ at: 2, events: [] },
 		]);
+	});
+});
+
+describe('MatchStore watching the game of somebody else', () => {
+	function createWatchedStore(over: Partial<MatchSnapshot> = {}): MatchStore {
+		TestBed.configureTestingModule({
+			providers: [
+				MatchStore,
+				{ provide: MATCH_OPPONENT, useClass: SpectatorOpponent },
+				{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
+			],
+		});
+
+		const store = TestBed.inject(MatchStore);
+
+		store.restore(savedGame({ record: ['e2e4', 'e7e5'], ...over }));
+
+		return store;
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		TestBed.resetTestingModule();
+	});
+
+	it('plays for neither side of a game that is still going', async () => {
+		const store = createWatchedStore({ record: ['e2e4'] });
+
+		store.selectSquare('e7');
+		store.selectSquare('e5');
+		await letMachineMove();
+
+		expect(store.moves()).toHaveLength(1);
+		expect(store.isLocked()).toBe(true);
+		expect(store.isOpponentThinking()).toBe(false);
+	});
+
+	it('neither resigns it nor offers a draw in it', () => {
+		const store = createWatchedStore();
+
+		store.resign();
+
+		expect(store.status()).toBe('playing');
+		expect(store.canOfferDraw()).toBe(false);
+	});
+
+	it('looks back and explores without writing anything in its record', () => {
+		const store = createWatchedStore();
+
+		store.stepBackward();
+		store.toggleExploration();
+		store.selectSquare('c7');
+		store.selectSquare('c5');
+
+		expect(store.history().map((move) => move.san)).toEqual(['e4', 'c5']);
+		expect(store.record()).toEqual(['e2e4', 'e7e5']);
+		expect(store.explorations()).toEqual([]);
 	});
 });

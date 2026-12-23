@@ -19,7 +19,10 @@ import {
 	snapshotOf,
 } from '@app/page/play/store/match-state';
 
-type MatchState = StateSignals<MatchStoreProps> & { readonly isFaceToFace: boolean };
+type MatchState = StateSignals<MatchStoreProps> & {
+	readonly isFaceToFace: boolean;
+	readonly isSpectator: boolean;
+};
 
 interface MatchTurn {
 	readonly isExploring: Signal<boolean>;
@@ -31,7 +34,7 @@ interface MatchTurn {
 }
 
 function isHuman(store: MatchState, color: PieceColor): boolean {
-	return store.isFaceToFace || color === store.playerColor();
+	return !store.isSpectator && (store.isFaceToFace || color === store.playerColor());
 }
 
 function replayComputed(store: MatchState) {
@@ -90,7 +93,8 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 		isFinished: computed(() => 'playing' !== store.status()),
 		hasPlayerMoved: computed(() => store.moves().some((move) => isHuman(store, move.color))),
 		isOpponentTurn: computed(
-			() => 'playing' === store.status() && !isHuman(store, livePosition().turn),
+			() =>
+				!store.isSpectator && 'playing' === store.status() && !isHuman(store, livePosition().turn),
 		),
 	};
 }
@@ -106,7 +110,9 @@ function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessRepl
 
 	return {
 		canMove,
-		isLocked: computed(() => !canMove() && !(turn.isLive() && 'playing' === store.status())),
+		isLocked: computed(
+			() => !canMove() && (store.isSpectator || !turn.isLive() || 'playing' !== store.status()),
+		),
 	};
 }
 
@@ -115,7 +121,7 @@ function actionComputed(store: MatchState, turn: MatchTurn) {
 		opponentColor: computed<PieceColor>(() =>
 			'white' === store.playerColor() ? 'black' : 'white',
 		),
-		canResign: computed(() => 'playing' === store.status()),
+		canResign: computed(() => !store.isSpectator && 'playing' === store.status()),
 		canOfferDraw: computed(
 			() => turn.isPlayerTurn() && store.drawOfferedPly() !== store.moves().length,
 		),
@@ -175,7 +181,11 @@ function matchComputed(store: MatchState) {
 export function withMatchComputed() {
 	return signalStoreFeature(
 		{ state: type<MatchStoreProps>() },
-		withProps(() => ({ isFaceToFace: 'local' === inject(MATCH_OPPONENT).kind })),
+		withProps(() => {
+			const { kind } = inject(MATCH_OPPONENT);
+
+			return { isFaceToFace: 'local' === kind, isSpectator: 'spectator' === kind };
+		}),
 		withComputed(matchComputed),
 	);
 }

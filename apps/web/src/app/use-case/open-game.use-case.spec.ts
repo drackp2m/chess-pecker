@@ -1,0 +1,70 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiSdkService } from '@app/service/api-sdk.service';
+import { SyncStore } from '@app/store/sync.store';
+import { configureGameDatabase, gameRow, seedGames } from '@app/testing/game.harness';
+import { OpenGameUseCase } from '@app/use-case/open-game.use-case';
+
+const FRIEND_GAME = { uuid: 'friend-game' };
+
+function configure(options: { isReady?: boolean; get?: () => Promise<unknown> } = {}) {
+	const get = vi.fn(options.get ?? (() => Promise.resolve(FRIEND_GAME)));
+	const whenReady = vi.fn(() => Promise.resolve());
+	const repository = configureGameDatabase([
+		{ provide: ApiSdkService, useValue: { GET: { game: get } } },
+		{
+			provide: SyncStore,
+			useValue: { isReady: () => options.isReady ?? true, whenReady },
+		},
+	]);
+
+	return { get, whenReady, repository, open: TestBed.inject(OpenGameUseCase) };
+}
+
+describe('OpenGameUseCase', () => {
+	afterEach(() => {
+		TestBed.resetTestingModule();
+	});
+
+	it('opens nothing when the game is neither here nor within reach', async () => {
+		const { open } = configure({ get: () => Promise.reject(new Error('not exists')) });
+
+		await expect(open.execute('missing')).resolves.toBeUndefined();
+	});
+
+	it('opens a game of the device without asking the server', async () => {
+		const { open, get, repository } = configure();
+
+		await seedGames(repository, [gameRow()]);
+
+		await expect(open.execute('game-1', 'position-1')).resolves.toMatchObject({
+			kind: 'own',
+			game: { uuid: 'game-1' },
+		});
+		expect(get).not.toHaveBeenCalled();
+	});
+
+	it('waits for the first pass before taking a game for somebody else’s', async () => {
+		const { open, get, whenReady, repository } = configure({ isReady: false });
+
+		whenReady.mockImplementation(() => seedGames(repository, [gameRow()]));
+
+		await expect(open.execute('game-1')).resolves.toMatchObject({ kind: 'own' });
+		expect(get).not.toHaveBeenCalled();
+	});
+
+	it('asks for a game of somebody else through the link it was reached by', async () => {
+		const { open, get } = configure();
+
+		await expect(open.execute('friend-game', 'position-1')).resolves.toEqual({
+			kind: 'seen',
+			game: FRIEND_GAME,
+			via: 'position-1',
+		});
+		expect(get).toHaveBeenCalledWith('/:uuid', {
+			path: { uuid: 'friend-game' },
+			query: { via: 'position-1' },
+		});
+	});
+});

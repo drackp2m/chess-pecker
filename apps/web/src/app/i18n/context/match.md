@@ -99,3 +99,23 @@ Las partidas empezadas y no terminadas, en el inicio de la sección «Jugar». `
 ## RESULT_*
 
 La etiqueta con el resultado de una partida terminada en la lista de partidas, visto desde el jugador: ganada, perdida o tablas. `LOCAL_WINNER` es su equivalente cara a cara, que dice qué bando ganó.
+
+## SAVE_POSITION*
+
+Guardar la posición que se ve en el tablero de una partida, para tenerla en la lista de posiciones. `SAVE_POSITION` es el botón y el título de la ventana, y `SAVE_POSITION_CONFIRM` el botón que la guarda. «Vincular» es dejar anotado de qué partida salió; «explorar» es mover piezas por probar, sin que esas jugadas cuenten en la partida.
+
+## VISIBILITY*
+
+Quién puede ver y usar una posición guardada. `VISIBILITY` es el título del selector y el resto sus opciones: la del perfil, que copia el ajuste general de la cuenta (`VISIBILITY_PROFILE_LEVEL` dice entre paréntesis cuál es), y las tres propias. `VISIBILITY_NOBODY_HINT` explica que «nadie» esconde de quién es la posición, no la posición en sí.
+
+## LINEAGE_*
+
+De dónde viene una partida o una posición: la posición salió de una partida, que a su vez pudo empezar en otra posición, y así hasta la primera. Se enseña como una lista, de lo más reciente a lo más antiguo. `LINEAGE_SOURCE_GONE` avisa de que la partida se borró con la cuenta de su dueño.
+
+## VERSUS
+
+Los dos jugadores de una partida. `{white}` y `{black}` son nombres de usuario, el del motor o uno de los `PLAYER_*`, y se copian tal cual.
+
+## PLAYER_*
+
+Lo que se pone en el sitio del nombre de un jugador: la propia persona, alguien que ha decidido no mostrar su nombre y quien juega cara a cara sin cuenta. Tienen que poder ir dentro de `VERSUS`.

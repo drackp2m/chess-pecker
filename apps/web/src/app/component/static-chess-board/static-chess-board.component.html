@@ -1,4 +1,4 @@
-<div class="board" role="img" aria-label="Posición del ejercicio">
+<div class="board" role="img" [attr.aria-label]="label()">
 	@for (square of squares(); track $index) {
 		<div
 			class="square"

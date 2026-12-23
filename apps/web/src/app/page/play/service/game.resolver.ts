@@ -1,20 +1,21 @@
 import { inject } from '@angular/core';
 import { ActivatedRoute, RedirectCommand, ResolveFn, Router } from '@angular/router';
 
-import { GameRow } from '@app/repository/definition/game-schema.interface';
-import { GameRepository } from '@app/repository/game.repository';
+import { OpenGameUseCase, OpenedGame } from '@app/use-case/open-game.use-case';
 
 export const GAME_DATA = 'game';
 
-export const resolveGame: ResolveFn<GameRow | RedirectCommand> = async (route) => {
-	const repository = inject(GameRepository);
+export const resolveGame: ResolveFn<OpenedGame | RedirectCommand> = async (route) => {
+	const openGameUseCase = inject(OpenGameUseCase);
 	const router = inject(Router);
 	const uuid = route.paramMap.get('uuid') ?? '';
-	const game = await repository.findByRef(uuid).catch(() => undefined);
+	const via = route.queryParamMap.get('via') ?? undefined;
 
-	return game ?? new RedirectCommand(router.parseUrl('/play'));
+	return (
+		(await openGameUseCase.execute(uuid, via)) ?? new RedirectCommand(router.parseUrl('/play'))
+	);
 };
 
-export function injectResolvedGame(): GameRow {
-	return inject(ActivatedRoute).snapshot.data[GAME_DATA] as GameRow;
+export function injectResolvedGame(): OpenedGame {
+	return inject(ActivatedRoute).snapshot.data[GAME_DATA] as OpenedGame;
 }

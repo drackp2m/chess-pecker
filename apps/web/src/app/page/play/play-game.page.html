@@ -1,7 +1,9 @@
 <section class="flex-col gap-4">
 	<header class="flex-col gap-1">
 		<h4 class="color-contrast-mid">
-			@if (store.isFaceToFace) {
+			@if (seen) {
+				{{ names.versus(seen) }}
+			} @else if (store.isFaceToFace) {
 				{{ I18n.match.LOCAL_GAME | i18n }}
 			} @else {
 				@let opponent =
@@ -114,7 +116,7 @@
 		</div>
 
 		<aside class="panel flex-col gap-4">
-			@if (!store.isFaceToFace) {
+			@if (!store.isFaceToFace && !store.isSpectator) {
 				<div class="flex-col gap-2">
 					<h5>{{ I18n.match.OPPONENT | i18n }}</h5>
 
@@ -134,6 +136,10 @@
 			}
 
 			<p class="fen mono fs-sm color-contrast-mid">{{ store.fen() }}</p>
+
+			<button appThemed (click)="savePosition()">{{ I18n.match.SAVE_POSITION | i18n }}</button>
+
+			<app-lineage-path entity="game" [uuid]="uuid" [via]="via" />
 		</aside>
 	</div>
 

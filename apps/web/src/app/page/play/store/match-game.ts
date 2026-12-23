@@ -1,4 +1,5 @@
 import { PLAYED_GAME_KINDS } from '@chesspecker/api-definitions';
+import type { GameDetail } from '@chesspecker/api-definitions';
 import { ChessFen, ChessRecord, PieceColor } from '@chesspecker/chess';
 
 import {
@@ -72,7 +73,22 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 	};
 }
 
-function endingOf(game: GameRow): MatchPhase {
+export function snapshotOfDetail(game: GameDetail): MatchSnapshot {
+	return {
+		uuid: game.uuid,
+		startFen: game.startFen,
+		record: game.record,
+		explorations: [],
+		playerColor: 'white',
+		opponentModel: game.opponentModel ?? 'legacy',
+		stockfishElo: game.stockfishElo ?? DEFAULT_ELO,
+		showAnalysis: undefined,
+		orientation: 'white',
+		status: endingOf(game),
+	};
+}
+
+function endingOf(game: Pick<GameRow, 'termination'>): MatchPhase {
 	return null === game.termination ? 'playing' : (ENDING[game.termination] ?? 'playing');
 }
 

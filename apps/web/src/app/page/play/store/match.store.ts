@@ -298,7 +298,7 @@ export class MatchStore
 	}
 
 	private isRecording(): boolean {
-		return 'playing' === this.status();
+		return !this.isSpectator && 'playing' === this.status();
 	}
 
 	private playedRecord(from: number, move: ChessMove, back: number | undefined): ChessEvent[] {

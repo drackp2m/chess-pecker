@@ -1,0 +1,68 @@
+<div class="flex-col gap-4">
+	<input
+		appThemed
+		type="text"
+		[label]="I18n.match.SAVE_POSITION_NAME | i18n"
+		[attr.maxlength]="maxTitle"
+		[value]="title()"
+		(input)="updateTitle($event)"
+	/>
+
+	@if (hasSource()) {
+		<div class="flex-col gap-1">
+			<input
+				appThemed
+				type="checkbox"
+				[label]="I18n.match.SAVE_POSITION_LINK | i18n"
+				[checked]="isLinked()"
+				(change)="toggleLink($event)"
+			/>
+
+			@if (isExplored() && isLinked()) {
+				<p class="fs-sm color-contrast-mid">{{ I18n.match.SAVE_POSITION_EXPLORED | i18n }}</p>
+			}
+		</div>
+	}
+
+	<div class="flex-col gap-2">
+		<h5>{{ I18n.match.VISIBILITY | i18n }}</h5>
+
+		<div class="flex-col gap-1" role="radiogroup" [attr.aria-label]="I18n.match.VISIBILITY | i18n">
+			@let profile = profileLabel();
+
+			<input
+				appThemed
+				type="radio"
+				name="position-visibility"
+				[label]="profile.key | i18n: profile.params"
+				[checked]="null === visibility()"
+				(change)="selectVisibility(null)"
+			/>
+
+			@for (level of visibilities; track level) {
+				<input
+					appThemed
+					type="radio"
+					name="position-visibility"
+					[label]="visibilityLabel[level] | i18n"
+					[checked]="level === visibility()"
+					(change)="selectVisibility(level)"
+				/>
+			}
+		</div>
+
+		@if ('nobody' === visibility()) {
+			<p class="fs-sm color-contrast-mid">{{ I18n.match.VISIBILITY_NOBODY_HINT | i18n }}</p>
+		}
+	</div>
+
+	<p class="fs-sm color-contrast-mid">{{ I18n.match.SAVE_POSITION_PERMANENT | i18n }}</p>
+
+	<div class="flex-row gap-2">
+		<button appThemed class="flex-grow" (click)="dismiss()">{{ I18n.common.CANCEL | i18n }}</button>
+
+		<button appThemed class="flex-grow" color="accent" (click)="confirm()">
+			{{ I18n.match.SAVE_POSITION_CONFIRM | i18n }}
+		</button>
+	</div>
+</div>

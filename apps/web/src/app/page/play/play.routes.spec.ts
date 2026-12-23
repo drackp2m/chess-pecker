@@ -19,6 +19,11 @@ describe('PLAY_ROUTES back links', () => {
 		expect(backOf('game/:uuid')).toBe('/play/games');
 	});
 
+	it('sends the saved positions back to the start of the section, and one of them to the list', () => {
+		expect(backOf('positions')).toBe('/play');
+		expect(backOf('positions/:uuid')).toBe('/play/positions');
+	});
+
 	it('leaves the start of the section, a root of the menu, without a back link', () => {
 		expect(backOf('')).toBeUndefined();
 	});

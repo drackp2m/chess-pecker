@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Avatar } from './avatar';
 import type { UserRole } from './user';
+import type { Visibility } from './visibility';
 
 export const loginRequestSchema = z.object({
 	username: z.string().min(1),
@@ -24,4 +25,5 @@ export interface AuthUser {
 	readonly role: UserRole;
 	readonly email?: string;
 	readonly avatar?: Avatar | null;
+	readonly positionVisibility?: Visibility;
 }

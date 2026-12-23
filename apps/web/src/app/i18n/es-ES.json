@@ -204,5 +204,7 @@
 	"01MAAYSEDA4BYTX7WDWAX3ERZ6": "Migrando tus datos a la nueva versión…",
 	"01MAAYSEXD4PBHAW35PH2J52PS": "Datos migrados con éxito.",
 	"01MAAYSFDWANKTWDAT6JFTC1CB": "{count, plural, one {Datos migrados con éxito, se eliminó # exploración corrupta.} other {Datos migrados con éxito, se eliminaron # exploraciones corruptas.}}",
-	"01MAAYSFYNTM9PQXHVWBTQ832V": "No se han podido actualizar tus datos."
+	"01MAAYSFYNTM9PQXHVWBTQ832V": "No se han podido actualizar tus datos.",
+	"01MAFVMVEDCE4J0NX3WEHA4BJQ": "Posiciones guardadas",
+	"01MAFVMVZJZ3H189SFX1B394W1": "Posición"
 }

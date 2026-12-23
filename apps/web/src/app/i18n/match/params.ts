@@ -26,4 +26,11 @@ export interface MatchI18nParams {
 	'match.01M8WDSP8ZCMZVMXZEWWVK0YEK': {
 		side: 'white' | 'black';
 	};
+	'match.01MAFVN2ZE8KSD49QPY5CB21P0': {
+		level: 'nobody' | 'friends' | 'everyone';
+	};
+	'match.01MAFVNAA7DSCKM50A5XBMA0Z6': {
+		white: string;
+		black: string;
+	};
 }

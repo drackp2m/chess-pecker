@@ -1,0 +1,29 @@
+<section class="flex-col gap-4">
+	<header class="flex-col gap-1">
+		<h4 class="title">{{ position.title ?? (I18n.match.POSITION_UNTITLED | i18n) }}</h4>
+
+		<p class="fs-sm color-contrast-mid">{{ names.person(position.owner) }} · {{ date() }}</p>
+	</header>
+
+	<div class="layout">
+		<app-static-chess-board
+			side="turn"
+			[fen]="position.fen"
+			[label]="I18n.common.POSITION_TITLE | i18n"
+		/>
+
+		<aside class="panel flex-col gap-4">
+			@if (visibility) {
+				<div class="flex-col gap-1">
+					<h5>{{ I18n.match.VISIBILITY | i18n }}</h5>
+
+					<p>{{ visibility.key | i18n }}</p>
+				</div>
+			}
+
+			<p class="fen mono fs-sm color-contrast-mid">{{ position.fen }}</p>
+
+			<app-lineage-path entity="position" [uuid]="position.uuid" [via]="via" />
+		</aside>
+	</div>
+</section>

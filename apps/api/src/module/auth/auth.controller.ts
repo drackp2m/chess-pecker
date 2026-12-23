@@ -1,8 +1,9 @@
 import { loginRequestSchema, registerRequestSchema } from '@chesspecker/api-definitions';
-import type { LoginRequest, RegisterRequest } from '@chesspecker/api-definitions';
+import type { AuthUser, LoginRequest, RegisterRequest } from '@chesspecker/api-definitions';
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post } from '@nestjs/common';
 
 import { User } from '../user/user.entity';
+import { presentAuthUser } from '../user/util/user-summary.util';
 
 import { CurrentUser } from './decorator/current-user.decorator';
 import { Public } from './decorator/public.decorator';
@@ -60,7 +61,7 @@ export class AuthController {
 	 * reaches here, so an expired one gets a 401 and the client decides whether to refresh.
 	 */
 	@Get('me')
-	me(@CurrentUser() user: User): User {
-		return user;
+	me(@CurrentUser() user: User): AuthUser {
+		return presentAuthUser(user);
 	}
 }

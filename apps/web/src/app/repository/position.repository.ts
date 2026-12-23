@@ -13,7 +13,13 @@ export type PositionTable<M extends 'readonly' | 'readwrite'> = RepositoryTable<
 @Injectable({
 	providedIn: 'root',
 })
-export class PositionRepository extends GenericRepository<AppSchema> {}
+export class PositionRepository extends GenericRepository<AppSchema> {
+	async findByRef(ref: string): Promise<PositionRow | undefined> {
+		return this.transaction(['position'], 'readonly', (transaction) =>
+			findPositionByRef(transaction.table('position'), ref),
+		);
+	}
+}
 
 export async function findPositionByRef<M extends 'readonly' | 'readwrite'>(
 	table: PositionTable<M>,

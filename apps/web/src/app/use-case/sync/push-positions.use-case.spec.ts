@@ -135,6 +135,20 @@ describe('PushPositionsUseCase', () => {
 		]);
 	});
 
+	it('names a game of somebody else as it is, with the link it was reached through', async () => {
+		const { push, post } = await configure({
+			positions: [
+				positionRow({ sourceGameUuid: SERVER_GAME, sourceAt: 2, sourceVia: SERVER_POSITION }),
+			],
+		});
+
+		await push.execute();
+
+		expect(post.mock.calls[0]?.[1].params.positions).toEqual([
+			expect.objectContaining({ sourceGameUuid: SERVER_GAME, sourceVia: SERVER_POSITION }),
+		]);
+	});
+
 	it('refuses the whole batch when the server will never take it', async () => {
 		const { push, repository } = await configure({
 			send: () => Promise.reject(answeredWith(422)),

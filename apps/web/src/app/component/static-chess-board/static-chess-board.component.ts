@@ -20,7 +20,9 @@ interface StaticSquare {
 })
 export class StaticChessBoardComponent {
 	readonly fen = input.required<string>();
-	readonly firstMove = input.required<string | undefined>();
+	readonly firstMove = input<string>();
+	readonly side = input<'turn' | 'rival'>('rival');
+	readonly label = input('Posición del ejercicio');
 
 	readonly position = computed<ChessPosition | undefined>(() => {
 		try {
@@ -40,9 +42,13 @@ export class StaticChessBoardComponent {
 	});
 
 	readonly orientation = computed<PieceColor>(() => {
-		const position = this.position();
+		const turn = this.position()?.turn ?? 'white';
 
-		return 'black' !== position?.turn ? 'black' : 'white';
+		if ('turn' === this.side()) {
+			return turn;
+		}
+
+		return 'white' === turn ? 'black' : 'white';
 	});
 
 	readonly squares = computed<StaticSquare[]>(() => {

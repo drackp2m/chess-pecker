@@ -2,7 +2,14 @@ import { ChessFen } from './chess-fen';
 import { ChessMoveGenerator } from './chess-move-generator';
 import { ChessNotation } from './chess-notation';
 import { ChessReplayer } from './chess-replayer';
-import { ChessEvent, ChessMove, ChessReplay, ChessReplayResult, MatchStatus } from './chess.type';
+import {
+	ChessEvent,
+	ChessMove,
+	ChessRecordAnchor,
+	ChessReplay,
+	ChessReplayResult,
+	MatchStatus,
+} from './chess.type';
 
 /**
  * What happened on a board, in the order it happened: a UCI move is played where the line
@@ -85,10 +92,51 @@ export abstract class ChessRecord {
 		return kept;
 	}
 
+	static locate(record: readonly ChessEvent[], line: readonly string[]): ChessRecordAnchor {
+		const walked: string[] = [];
+		let cursor = 0;
+		let at = 0;
+		let anchor = { at: 0, plies: 0 };
+
+		for (const step of record.flatMap((event) => this.looseSteps(event))) {
+			if ('string' === typeof step) {
+				walked.length = cursor;
+				walked.push(step);
+				cursor += 1;
+			} else {
+				cursor += step;
+			}
+
+			at += 1;
+
+			if (anchor.plies <= cursor && this.isStartOf(walked, cursor, line)) {
+				anchor = { at, plies: cursor };
+			}
+		}
+
+		return { at: anchor.at, moves: line.slice(anchor.plies) };
+	}
+
 	static status(replay: ChessReplay): MatchStatus {
 		const last = replay.positions.at(-1) ?? ChessFen.initial();
 
 		return ChessMoveGenerator.status(last, replay.positions.slice(0, -1));
+	}
+
+	private static looseSteps(event: ChessEvent): ChessEvent[] {
+		return 'string' === typeof event
+			? [event]
+			: Array.from({ length: Math.abs(event) }, () => Math.sign(event));
+	}
+
+	private static isStartOf(
+		walked: readonly string[],
+		cursor: number,
+		line: readonly string[],
+	): boolean {
+		return (
+			cursor <= line.length && walked.slice(0, cursor).every((move, ply) => move === line[ply])
+		);
 	}
 
 	private static sizeOf(event: ChessEvent): number {

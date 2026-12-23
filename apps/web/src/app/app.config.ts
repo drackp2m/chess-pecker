@@ -1,7 +1,12 @@
 import { LocationStrategy } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer } from '@angular/core';
-import { TitleStrategy, provideRouter, withRouterConfig } from '@angular/router';
+import {
+	RouteReuseStrategy,
+	TitleStrategy,
+	provideRouter,
+	withRouterConfig,
+} from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { APP_ROUTES } from '@app/app.routes';
@@ -15,6 +20,7 @@ import { UpdateService } from '@app/service/update.service';
 import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
+import { RemountRouteReuseStrategy } from '@app/strategy/remount-route-reuse.strategy';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
 import { NotifyDatabaseUpgradeUseCase } from '@app/use-case/notify-database-upgrade.use-case';
@@ -66,6 +72,7 @@ export const appConfig: ApplicationConfig = {
 		),
 		provideI18n(),
 		{ provide: LocationStrategy, useClass: SingleEntryLocationStrategy },
+		{ provide: RouteReuseStrategy, useClass: RemountRouteReuseStrategy },
 		{ provide: TitleStrategy, useClass: TemplatePageTitleStrategy },
 		provideServiceWorker('ngsw-worker.js', {
 			enabled: !isDevMode(),
