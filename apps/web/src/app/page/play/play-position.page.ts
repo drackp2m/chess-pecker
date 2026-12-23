@@ -1,10 +1,13 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
+import type { LineagePath } from '@app/definition/lineage.type';
 import { VISIBILITY_LABEL } from '@app/definition/visibility.constant';
+import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
+import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { injectResolvedPosition } from '@app/page/play/service/position.resolver';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -14,7 +17,7 @@ import { LineageMapper } from '@app/util/lineage-mapper';
 @Component({
 	templateUrl: './play-position.page.html',
 	styleUrl: './play-position.page.scss',
-	imports: [StaticChessBoardComponent, LineagePathComponent, I18nPipe],
+	imports: [StaticChessBoardComponent, LineagePathComponent, ButtonDirective, I18nPipe],
 	providers: [provideI18nScope('match')],
 })
 export class PlayPositionPage {
@@ -24,6 +27,7 @@ export class PlayPositionPage {
 
 	private readonly opened = injectResolvedPosition();
 	private readonly language = inject(LanguageService);
+	private readonly exporter = inject(PgnExporterService);
 
 	readonly position =
 		'own' === this.opened.kind
@@ -32,6 +36,10 @@ export class PlayPositionPage {
 
 	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
 
+	readonly hasGame = signal(false);
+
+	readonly isExporting = signal(false);
+
 	readonly visibility = this.describeVisibility();
 
 	readonly date = computed(() =>
@@ -39,6 +47,24 @@ export class PlayPositionPage {
 			this.position.createdAt,
 		),
 	);
+
+	readPath({ steps }: LineagePath): void {
+		this.hasGame.set('game' === steps[1]?.entity);
+	}
+
+	copyFen(): void {
+		void this.exporter.copyFen(this.position.fen);
+	}
+
+	exportPgn(): void {
+		this.exporter.downloadPosition(this.position);
+	}
+
+	async exportWithGame(): Promise<void> {
+		this.isExporting.set(true);
+		await this.exporter.downloadWithGame(this.opened);
+		this.isExporting.set(false);
+	}
 
 	private describeVisibility(): TranslationRef | undefined {
 		if ('seen' === this.opened.kind) {

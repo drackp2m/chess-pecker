@@ -36,6 +36,7 @@ import { ActivityStore } from '@app/store/activity.store';
 import { AvatarStore } from '@app/store/avatar.store';
 import { BookmarkStore } from '@app/store/bookmark.store';
 import { FriendStore } from '@app/store/friend.store';
+import { GameImportStore } from '@app/store/game-import.store';
 import { ModalStore } from '@app/store/modal.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
@@ -93,6 +94,7 @@ const STORES = [
 	AvatarStore,
 	BookmarkStore,
 	FriendStore,
+	GameImportStore,
 	NotificationStore,
 	ProfileStore,
 	ReceivedShareStore,

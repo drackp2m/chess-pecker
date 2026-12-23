@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import type { LineageEntity } from '@chesspecker/api-definitions';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -25,6 +25,8 @@ export class LineagePathComponent implements OnInit {
 	readonly entity = input.required<LineageEntity>();
 	readonly uuid = input.required<string>();
 	readonly via = input<string>();
+
+	readonly loaded = output<LineagePath>();
 
 	readonly names = inject(PlayerNameService);
 
@@ -85,14 +87,15 @@ export class LineagePathComponent implements OnInit {
 	private async load(): Promise<void> {
 		const via = this.via();
 
-		this.path.set(
-			await this.getLineageUseCase
-				.execute({
-					entity: this.entity(),
-					uuid: this.uuid(),
-					...(undefined === via ? {} : { via }),
-				})
-				.catch(() => ({ ...NO_PATH, isCut: true })),
-		);
+		const path = await this.getLineageUseCase
+			.execute({
+				entity: this.entity(),
+				uuid: this.uuid(),
+				...(undefined === via ? {} : { via }),
+			})
+			.catch(() => ({ ...NO_PATH, isCut: true }));
+
+		this.path.set(path);
+		this.loaded.emit(path);
 	}
 }

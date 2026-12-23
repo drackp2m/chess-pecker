@@ -4,7 +4,7 @@ import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { GameListComponent } from '@app/page/play/component/game-list/game-list.component';
-import { latestFirst } from '@app/page/play/store/game-summary';
+import { isUnfinished, latestFirst } from '@app/page/play/store/game-summary';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameRepository } from '@app/repository/game.repository';
@@ -26,7 +26,7 @@ export class PlayPage implements OnInit {
 
 	readonly isLoaded = signal(false);
 
-	readonly unfinished = computed(() => this.games().filter((game) => 'playing' === game.status));
+	readonly unfinished = computed(() => this.games().filter(isUnfinished));
 
 	ngOnInit(): void {
 		void this.pageLoad.track(this.load());

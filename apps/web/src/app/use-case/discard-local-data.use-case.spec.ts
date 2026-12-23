@@ -6,6 +6,7 @@ import { ActivityStore } from '@app/store/activity.store';
 import { AvatarStore } from '@app/store/avatar.store';
 import { BookmarkStore } from '@app/store/bookmark.store';
 import { FriendStore } from '@app/store/friend.store';
+import { GameImportStore } from '@app/store/game-import.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
@@ -22,6 +23,7 @@ const STORES = [
 	AvatarStore,
 	BookmarkStore,
 	FriendStore,
+	GameImportStore,
 	NotificationStore,
 	ProfileStore,
 	ReceivedShareStore,
@@ -71,6 +73,7 @@ function configure(clearFails = false) {
 		reset: vi.fn(() => {
 			order.push(token.name);
 		}),
+		...(GameImportStore === token ? { stop: () => order.push('stop') } : {}),
 	}));
 
 	TestBed.configureTestingModule({
@@ -100,13 +103,13 @@ describe('DiscardLocalDataUseCase', () => {
 		expect(stores.every((store) => 0 === store.reset.mock.calls.length)).toBe(true);
 	});
 
-	it('resets the stores after the wipe, not before', async () => {
+	it('stops what is still writing before the wipe, and resets the stores after it', async () => {
 		const { discard, order } = configure();
 
 		await discard.execute();
 
-		expect(order[0]).toBe('clear');
-		expect(order).toHaveLength(1 + STORES.length);
+		expect(order.slice(0, 2)).toEqual(['stop', 'clear']);
+		expect(order).toHaveLength(2 + STORES.length);
 	});
 
 	it('resets every store holding user data once', async () => {

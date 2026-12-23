@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { I18n } from '@app/i18n';
-import { latestFirst, outcomeLabel } from '@app/page/play/store/game-summary';
+import { isUnfinished, latestFirst, outcomeLabel } from '@app/page/play/store/game-summary';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -42,7 +42,46 @@ describe('latestFirst', () => {
 	});
 });
 
+describe('latestFirst, among games imported at once', () => {
+	it('puts the one played last at the top', () => {
+		const games = ['2019.05.01', '2021.05.01', '2020.05.01'].map((date) => ({
+			...game(date, WHITE_WINS, 'imported'),
+			headers: { Date: date },
+		}));
+
+		expect(latestFirst(games).map(({ uuid }) => uuid)).toEqual([
+			'2021.05.01',
+			'2020.05.01',
+			'2019.05.01',
+		]);
+	});
+});
+
+describe('isUnfinished', () => {
+	it('never takes an imported game for one to go on with', () => {
+		expect(isUnfinished(game('a', PLAYING, 'imported'))).toBe(false);
+	});
+
+	it('takes the games being played here', () => {
+		expect(isUnfinished(game('a', PLAYING))).toBe(true);
+		expect(isUnfinished(game('a', WHITE_WINS))).toBe(false);
+	});
+});
+
 describe('outcomeLabel', () => {
+	it('says an imported game has no result instead of calling it ongoing', () => {
+		expect(outcomeLabel(game('a', PLAYING, 'imported'))).toEqual({
+			key: I18n.match.RESULT_UNKNOWN,
+		});
+	});
+
+	it('names the winning side of an imported game, where nobody is the player', () => {
+		expect(outcomeLabel(game('a', WHITE_WINS, 'imported'))).toEqual({
+			key: I18n.match.LOCAL_WINNER,
+			params: { side: 'white' },
+		});
+	});
+
 	it('marks a game still being played', () => {
 		expect(outcomeLabel(game('a', PLAYING))).toEqual({ key: I18n.match.ONGOING });
 	});

@@ -81,6 +81,15 @@ export interface PgnFailure {
 
 export type PgnEntry = PgnGame | PgnFailure;
 
+export type PgnDocument = Omit<PgnGame, 'kind'>;
+
+export interface PgnOutline {
+	readonly headers: PgnHeaders;
+	readonly key: string;
+	readonly start: number;
+	readonly end: number;
+}
+
 export type ChessEvent = string | number;
 
 export interface ChessExploration {

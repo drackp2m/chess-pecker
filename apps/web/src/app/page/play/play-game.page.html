@@ -139,6 +139,12 @@
 
 			<button appThemed (click)="savePosition()">{{ I18n.match.SAVE_POSITION | i18n }}</button>
 
+			<div class="flex-row flex-wrap gap-2">
+				<button appThemed (click)="copyFen()">{{ I18n.match.COPY_FEN | i18n }}</button>
+
+				<button appThemed (click)="exportPgn()">{{ I18n.match.EXPORT_PGN | i18n }}</button>
+			</div>
+
 			<app-lineage-path entity="game" [uuid]="uuid" [via]="via" />
 		</aside>
 	</div>

@@ -206,5 +206,6 @@
 	"01MAAYSFDWANKTWDAT6JFTC1CB": "{count, plural, one {Datos migrados con éxito, se eliminó # exploración corrupta.} other {Datos migrados con éxito, se eliminaron # exploraciones corruptas.}}",
 	"01MAAYSFYNTM9PQXHVWBTQ832V": "No se han podido actualizar tus datos.",
 	"01MAFVMVEDCE4J0NX3WEHA4BJQ": "Posiciones guardadas",
-	"01MAFVMVZJZ3H189SFX1B394W1": "Posición"
+	"01MAFVMVZJZ3H189SFX1B394W1": "Posición",
+	"01MAG75ZNK8TVZFP7WV5HQR405": "Importar"
 }

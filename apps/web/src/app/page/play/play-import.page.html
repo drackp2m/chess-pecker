@@ -1,0 +1,234 @@
+<section class="flex-col gap-6">
+	@switch (store.phase()) {
+		@case ('idle') {
+			<div class="flex-col gap-4">
+				<p class="fs-sm color-contrast-mid">{{ I18n.match.IMPORT_INTRO | i18n }}</p>
+
+				<textarea
+					appThemed
+					class="mono fs-sm"
+					spellcheck="false"
+					[label]="I18n.match.IMPORT_TEXT | i18n"
+					[rows]="6"
+					[value]="draft()"
+					(input)="updateDraft($event)"
+				></textarea>
+
+				<div class="flex-row flex-wrap gap-2">
+					<button appThemed color="accent" [disabled]="'' === draft().trim()" (click)="readDraft()">
+						{{ I18n.match.IMPORT_READ | i18n }}
+					</button>
+
+					<input
+						id="pgn-file"
+						type="file"
+						accept=".pgn,application/x-chess-pgn,text/plain"
+						class="file-input"
+						(change)="readFile($event)"
+					/>
+
+					<label
+						class="file-button align-center py-2 px-4 br-1 fw-lg color-contrast"
+						for="pgn-file"
+						>{{ I18n.match.IMPORT_CHOOSE_FILE | i18n }}</label
+					>
+				</div>
+			</div>
+		}
+
+		@case ('analyzing') {
+			<div class="flex-col gap-3">
+				<h4>{{ I18n.match.IMPORT_ANALYZING | i18n }}</h4>
+
+				<progress
+					max="1"
+					[value]="store.ratio()"
+					[attr.aria-label]="I18n.match.IMPORT_ANALYZING | i18n"
+				></progress>
+
+				<p class="fs-sm color-contrast-mid">
+					{{ I18n.match.IMPORT_FOUND | i18n: { games: store.found() } }}
+				</p>
+
+				<button appThemed (click)="store.stop()">{{ I18n.common.CANCEL | i18n }}</button>
+			</div>
+		}
+
+		@case ('choosing') {
+			@if (store.analysis(); as analysis) {
+				<div class="flex-col gap-2">
+					<h4>{{ I18n.match.IMPORT_FOUND | i18n: { games: store.found() } }}</h4>
+
+					@if (0 < analysis.skipped) {
+						<p class="fs-sm color-contrast-mid">
+							{{ I18n.match.IMPORT_SKIPPED | i18n: { games: analysis.skipped } }}
+						</p>
+					}
+				</div>
+
+				@if (0 === analysis.fresh.length) {
+					<p>{{ I18n.match.IMPORT_NONE_LEFT | i18n }}</p>
+				} @else if (0 === analysis.room) {
+					<p>{{ I18n.match.IMPORT_FULL | i18n }}</p>
+				} @else {
+					@for (gap of store.gaps(); track gap.header) {
+						<div class="flex-col gap-2">
+							<p>{{ gapLabel[gap.header] | i18n: { games: gap.games } }}</p>
+
+							<select
+								appThemed
+								[label]="I18n.match.IMPORT_HEADER"
+								(change)="chooseFallback(gap.header, $event)"
+							>
+								<option value="" [selected]="undefined === store.fallbacks()[gap.header]">
+									{{ I18n.match.IMPORT_HEADER_NONE | i18n }}
+								</option>
+
+								@for (candidate of gap.candidates; track candidate.name) {
+									<option
+										[value]="candidate.name"
+										[selected]="candidate.name === store.fallbacks()[gap.header]"
+									>
+										{{ candidate.name }} ({{ candidate.games }})
+									</option>
+								}
+							</select>
+						</div>
+					}
+
+					<div class="flex-col gap-2">
+						<h4>{{ I18n.match.IMPORT_SCOPE | i18n }}</h4>
+
+						<div
+							class="flex-col gap-1"
+							role="radiogroup"
+							[attr.aria-label]="I18n.match.IMPORT_SCOPE | i18n"
+						>
+							@for (scope of scopes; track scope) {
+								<input
+									appThemed
+									type="radio"
+									name="import-scope"
+									[label]="scopeLabel[scope] | i18n"
+									[checked]="scope === store.scope()"
+									(change)="store.chooseScope(scope)"
+								/>
+							}
+						</div>
+
+						@if ('all' !== store.scope()) {
+							<input
+								appThemed
+								type="number"
+								inputmode="numeric"
+								min="1"
+								[label]="I18n.match.IMPORT_COUNT | i18n"
+								[attr.max]="store.available()"
+								[value]="store.count()"
+								(input)="updateCount($event)"
+							/>
+
+							<p class="fs-sm color-contrast-mid">{{ I18n.match.IMPORT_ORDER_HINT | i18n }}</p>
+						}
+
+						@if (isCapped()) {
+							<p class="fs-sm color-contrast-mid">
+								{{ I18n.match.IMPORT_ROOM | i18n: { games: analysis.room } }}
+							</p>
+						}
+					</div>
+				}
+
+				<div class="flex-row gap-2">
+					<button appThemed class="flex-grow" (click)="store.reset()">
+						{{ I18n.common.CANCEL | i18n }}
+					</button>
+
+					@if (0 < store.available()) {
+						<button
+							appThemed
+							class="flex-grow"
+							color="accent"
+							[disabled]="0 === store.selected()"
+							(click)="store.start()"
+						>
+							{{ I18n.match.IMPORT_START | i18n: { games: store.selected() } }}
+						</button>
+					}
+				</div>
+			}
+		}
+
+		@case ('importing') {
+			<div class="flex-col gap-3">
+				<h4>{{ I18n.match.IMPORT_IMPORTING | i18n }}</h4>
+
+				<progress
+					[max]="store.total()"
+					[value]="store.read()"
+					[attr.aria-label]="I18n.match.IMPORT_IMPORTING | i18n"
+				></progress>
+
+				<p class="fs-sm color-contrast-mid">{{ I18n.match.IMPORT_PROGRESS | i18n: progress() }}</p>
+
+				@if (0 < store.failures().length) {
+					<p class="fs-sm color-contrast-mid">
+						{{ I18n.match.IMPORT_FAILED | i18n: { games: store.failures().length } }}
+					</p>
+				}
+
+				<button appThemed (click)="store.stop()">{{ I18n.common.CANCEL | i18n }}</button>
+			</div>
+		}
+
+		@case ('finished') {
+			<div class="flex-col gap-2">
+				<h4>{{ I18n.match.IMPORT_DONE | i18n: { games: store.imported() } }}</h4>
+
+				@if (store.isCancelled()) {
+					<p>{{ I18n.match.IMPORT_CANCELLED | i18n }}</p>
+				}
+			</div>
+
+			@if (0 < store.failures().length) {
+				<div class="flex-col gap-2">
+					<h5>{{ I18n.match.IMPORT_FAILED | i18n: { games: store.failures().length } }}</h5>
+
+					<ul class="flex-col gap-2">
+						@for (failure of shownFailures(); track $index) {
+							@let players = { white: failure.white, black: failure.black };
+
+							<li class="failure flex-col gap-1">
+								<span class="fw-lg">{{ I18n.match.VERSUS | i18n: players }}</span>
+
+								<span class="fs-sm color-contrast-mid">
+									{{ failureLabel[failure.reason] | i18n: { token: failure.token } }}
+								</span>
+							</li>
+						}
+					</ul>
+
+					@if (0 < hiddenFailures()) {
+						<p class="fs-sm color-contrast-mid">
+							{{ I18n.match.IMPORT_FAILED_MORE | i18n: { games: hiddenFailures() } }}
+						</p>
+					}
+				</div>
+			}
+
+			<div class="flex-row flex-wrap gap-2">
+				<button appThemed (click)="importAgain()">{{ I18n.match.IMPORT_AGAIN | i18n }}</button>
+
+				@if (0 < store.imported()) {
+					<button appThemed color="accent" appRouterLink="/play/games">
+						{{ I18n.match.ALL_GAMES | i18n }}
+					</button>
+				}
+			</div>
+		}
+	}
+
+	@if (store.error(); as error) {
+		<p class="fs-sm" role="alert">{{ error.key | i18n: error.params }}</p>
+	}
+</section>

@@ -23,7 +23,24 @@
 
 			<p class="fen mono fs-sm color-contrast-mid">{{ position.fen }}</p>
 
-			<app-lineage-path entity="position" [uuid]="position.uuid" [via]="via" />
+			<div class="flex-row flex-wrap gap-2">
+				<button appThemed (click)="copyFen()">{{ I18n.match.COPY_FEN | i18n }}</button>
+
+				<button appThemed (click)="exportPgn()">{{ I18n.match.EXPORT_PGN | i18n }}</button>
+
+				@if (hasGame()) {
+					<button appThemed [disabled]="isExporting()" (click)="exportWithGame()">
+						{{ I18n.match.EXPORT_WITH_GAME | i18n }}
+					</button>
+				}
+			</div>
+
+			<app-lineage-path
+				entity="position"
+				[uuid]="position.uuid"
+				[via]="via"
+				(loaded)="readPath($event)"
+			/>
 		</aside>
 	</div>
 </section>

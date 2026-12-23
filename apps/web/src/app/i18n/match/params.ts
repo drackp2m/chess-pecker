@@ -33,4 +33,47 @@ export interface MatchI18nParams {
 		white: string;
 		black: string;
 	};
+	'match.01MAG7642TP188ASHEWR3S7QKW': {
+		megabytes: string;
+	};
+	'match.01MAG765AJXTHF3NHKZPJZZJA5': {
+		games: number;
+	};
+	'match.01MAG765ZJQV1KK4PWX37JJNBB': {
+		games: number;
+	};
+	'match.01MAG7688TR3RER7WXYG25K4RE': {
+		games: number;
+	};
+	'match.01MAG768VSTDJGXQ3MTRB1E4XE': {
+		games: number;
+	};
+	'match.01MAG769JJ420YH23D2AXR4S8S': {
+		games: number;
+	};
+	'match.01MAG76A52SSRAQZRJ8SB5V392': {
+		games: number;
+	};
+	'match.01MAG76FCJBFYCKZCXF2VYJ1RT': {
+		games: number;
+	};
+	'match.01MAG76GJK8Z33B8WJPC5C6AJS': {
+		read: string;
+		total: string;
+	};
+	'match.01MAG76H4YWM62J4SF014NF511': {
+		games: number;
+	};
+	'match.01MAG76HQ4S30Y6ZPFFDTGZNA4': {
+		games: number;
+	};
+	'match.01MAG76J8X6Z7HWQT6GHA2QT1K': {
+		games: number;
+	};
+	'match.01MAG76M1VT624YQWSD39QDNS0': {
+		token: string;
+	};
+	'match.01MAG76MKY9H5XAPMXB1Q3Z8X2': {
+		token: string;
+	};
 }

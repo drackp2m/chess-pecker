@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
+import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -12,7 +13,7 @@ import { PageLoadStore } from '@app/store/page-load.store';
 @Component({
 	templateUrl: './play-positions.page.html',
 	styleUrl: './play-positions.page.scss',
-	imports: [StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
+	imports: [StaticChessBoardComponent, ButtonDirective, RouterLinkDirective, I18nPipe],
 	providers: [provideI18nScope('match')],
 })
 export class PlayPositionsPage implements OnInit {

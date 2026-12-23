@@ -15,6 +15,8 @@ export type ReplicaGameKind = (typeof REPLICA_GAME_KINDS)[number];
 
 export const PLAYED_GAME_KINDS: readonly ReplicaGameKind[] = ['engine', 'local'];
 
+export const MAX_IMPORTED_GAMES = 10_000;
+
 export const GAME_COLORS = ['white', 'black'] as const;
 
 export type GameColor = (typeof GAME_COLORS)[number];

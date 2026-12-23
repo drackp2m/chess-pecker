@@ -14,6 +14,19 @@ export class Async {
 		}
 	}
 
+	static async yieldThread(): Promise<void> {
+		const { port1, port2 } = new MessageChannel();
+
+		await new Promise<void>((resolve) => {
+			port1.onmessage = () => {
+				resolve();
+			};
+			port2.postMessage(null);
+		});
+
+		port1.close();
+	}
+
 	static async waitForFrames(frames = 1): Promise<void> {
 		for (let i = 0; i < frames; i++) {
 			await new Promise<void>((resolve) => {

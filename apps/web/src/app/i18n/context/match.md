@@ -119,3 +119,19 @@ Los dos jugadores de una partida. `{white}` y `{black}` son nombres de usuario, 
 ## PLAYER_*
 
 Lo que se pone en el sitio del nombre de un jugador: la propia persona, alguien que ha decidido no mostrar su nombre y quien juega cara a cara sin cuenta. Tienen que poder ir dentro de `VERSUS`.
+
+## IMPORT_*
+
+La página donde se importan partidas de un fichero PGN o se guarda una posición a partir de un FEN. «FEN» y «PGN» no se traducen. Primero se buscan las partidas del texto, después se elige cuáles importar y al final se guardan en el dispositivo.
+
+«Cabecera» es cada dato que un PGN lleva al principio de una partida (fecha, jugadores, torneo). `IMPORT_GAP_*` pide qué otra cabecera usar cuando falta la fecha o un nombre; `IMPORT_HEADER` es la etiqueta de ese selector e `IMPORT_HEADER_NONE` su opción vacía.
+
+`IMPORT_ALL`, `IMPORT_FIRST` e `IMPORT_LAST` son las tres opciones de `IMPORT_SCOPE`, y se refieren a partidas; `IMPORT_COUNT` es el campo con el número. En `IMPORT_ROOM`, «Todas» es la opción `IMPORT_ALL` y tiene que traducirse igual. En `IMPORT_FAILURE_*`, `{token}` es el texto del fichero que falla y se copia tal cual.
+
+## RESULT_UNKNOWN
+
+Una partida importada cuyo fichero no dice cómo acabó. Ocupa el mismo sitio que `RESULT_*`.
+
+## EXPORT_*
+
+Descargar una partida o una posición como fichero PGN. `EXPORT_WITH_GAME` descarga las jugadas de la partida de la que salió la posición, sólo hasta esa posición.

@@ -109,7 +109,7 @@ export class PlayNewPage implements OnInit {
 	}
 
 	private async load(): Promise<void> {
-		const latest = await this.repository.findLatest().catch(() => undefined);
+		const latest = await this.repository.findLatestPlayed().catch(() => undefined);
 
 		this.setup.set(setupAfter(latest));
 		this.isLoaded.set(true);

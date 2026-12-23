@@ -10,6 +10,8 @@
 					<span class="fw-lg">
 						@if ('local' === game.kind) {
 							{{ I18n.match.LOCAL_GAME | i18n }}
+						} @else if ('imported' === game.kind) {
+							{{ versus(game) }}
 						} @else {
 							@let opponent =
 								'stockfish' === game.opponentModel

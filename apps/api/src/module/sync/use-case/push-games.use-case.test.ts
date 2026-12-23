@@ -1,4 +1,4 @@
-import { SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
+import { MAX_IMPORTED_GAMES, SYNC_CLASH_REASON } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { HttpStatus } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
@@ -288,6 +288,43 @@ describe('PushGamesUseCase', () => {
 			});
 
 			expect(Object.keys(result.uuids)).toHaveLength(1);
+		});
+	});
+
+	describe('an imported game in an account with no room for more', () => {
+		function fillAccount(games: number): void {
+			vi.spyOn(EntityManager.prototype, 'count').mockResolvedValueOnce(games);
+		}
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('is refused past the limit while the ones that fit go up', async () => {
+			const fits = importedNode();
+			const spare = importedNode();
+			const played = gameNode();
+
+			fillAccount(MAX_IMPORTED_GAMES - 1);
+
+			const result = await useCase.execute(user, { games: [fits, spare, played] });
+
+			expect(result.rejected).toStrictEqual([
+				{ clientRef: spare.clientRef, reason: 'the account is full of imported games' },
+			]);
+			expect(Object.keys(result.uuids)).toStrictEqual([fits.clientRef, played.clientRef]);
+		});
+
+		it('is still confirmed when it had already gone up', async () => {
+			const node = importedNode();
+			const first = await useCase.execute(user, { games: [node] });
+
+			fillAccount(MAX_IMPORTED_GAMES);
+
+			const second = await useCase.execute(user, { games: [node] });
+
+			expect(second.rejected).toStrictEqual([]);
+			expect(second.uuids).toStrictEqual(first.uuids);
 		});
 	});
 

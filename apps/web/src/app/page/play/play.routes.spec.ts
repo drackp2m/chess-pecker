@@ -24,6 +24,13 @@ describe('PLAY_ROUTES back links', () => {
 		expect(backOf('positions/:uuid')).toBe('/play/positions');
 	});
 
+	it('sends the import back to the saved positions, and never takes it for one of them', () => {
+		const paths = PLAY_ROUTES.map(({ path }) => path);
+
+		expect(backOf('positions/import')).toBe('/play/positions');
+		expect(paths.indexOf('positions/import')).toBeLessThan(paths.indexOf('positions/:uuid'));
+	});
+
 	it('leaves the start of the section, a root of the menu, without a back link', () => {
 		expect(backOf('')).toBeUndefined();
 	});

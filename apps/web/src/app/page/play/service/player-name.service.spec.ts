@@ -108,4 +108,24 @@ describe('PlayerNameService', () => {
 		expect(names.versus({ ...GAME, opponentModel: 'legacy' })).toBe(legacy);
 		expect(names.versus(GAME)).toBe(legacy);
 	});
+
+	it('writes the username where the screen would say you, or nothing known without one', () => {
+		const names = createNames(ADA);
+
+		expect(names.written(GAME, 'white')).toBe('ada');
+		expect(names.written({ ...GAME, white: ADA_REF }, 'white')).toBe('ada');
+
+		TestBed.resetTestingModule();
+
+		expect(createNames().written(GAME, 'white')).toBe('?');
+	});
+
+	it('writes anybody else as the screen names them', () => {
+		const names = createNames(ADA);
+
+		expect(names.written({ ...GAME, white: { kind: 'anonymous' } }, 'white')).toBe(
+			I18n.match.PLAYER_ANONYMOUS,
+		);
+		expect(names.written(GAME, 'black')).toBe(I18n.match.LEGACY_ENGINE);
+	});
 });

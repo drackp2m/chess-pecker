@@ -24,10 +24,11 @@ const SAVED: GameSave = { kind: 'saved' };
 	providedIn: 'root',
 })
 export class GameRepository extends GenericRepository<GameSchema> {
-	async findLatest(): Promise<GameRow | undefined> {
+	async findLatestPlayed(): Promise<GameRow | undefined> {
 		const games = await this.list('game');
+		const played = games.filter((game) => 'imported' !== game.kind);
 
-		return games.reduce<GameRow | undefined>(
+		return played.reduce<GameRow | undefined>(
 			(latest, game) =>
 				undefined === latest || latest.updatedAt.getTime() < game.updatedAt.getTime()
 					? game

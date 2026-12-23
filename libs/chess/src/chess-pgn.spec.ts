@@ -157,3 +157,52 @@ describe('ChessPgn.read', () => {
 		expect(requireGame(entries[0]).result).toBe('1-0');
 	});
 });
+
+describe('ChessPgn.scan', () => {
+	function keyOf(pgn: string): string | undefined {
+		return [...ChessPgn.scan(pgn)][0]?.key;
+	}
+
+	it('finds nothing in a text without headers or moves', () => {
+		expect([...ChessPgn.scan('  \n\n ')]).toEqual([]);
+	});
+
+	it('outlines a game that cannot be played, because it plays none', () => {
+		const [outline] = ChessPgn.scan('[Event "Bad"]\n1. e5 *');
+
+		expect(outline?.headers).toEqual({ Event: 'Bad' });
+	});
+
+	it('says where each game is, so it can be read on its own', () => {
+		const pgn = [
+			'[Event "One"]',
+			'1. f3 {a ( in a comment} e5 (1... d5 0-1) 2. g4 Qh4# 0-1',
+			'',
+			'[Event "Two"]',
+			'1. d4 d5',
+			'[Event "Three"]',
+			'1. c4 *',
+		].join('\n');
+		const alone = [...ChessPgn.scan(pgn)].flatMap(({ start, end }) =>
+			ChessPgn.read(pgn.slice(start, end)),
+		);
+
+		expect(alone).toEqual(ChessPgn.read(pgn));
+		expect(alone).toHaveLength(3);
+	});
+
+	it('gives the same key to a game with other comments, variations, marks or spacing', () => {
+		const plain = '[White "Ana"]\n[Black "Bea"]\n\n1. e4 e5 2. Nf3 1-0';
+		const noted =
+			'[Black "Bea"]\n[White "Ana"]\n1.e4! {[%clk 0:03:00]} 1... e5 $2 (1... c5) 2.Nf3?! 1-0';
+
+		expect(keyOf(noted)).toBe(keyOf(plain));
+	});
+
+	it('gives another key to other headers or other moves', () => {
+		const key = keyOf('[White "Ana"]\n1. e4 e5 *');
+
+		expect(keyOf('[White "Eva"]\n1. e4 e5 *')).not.toBe(key);
+		expect(keyOf('[White "Ana"]\n1. e4 c5 *')).not.toBe(key);
+	});
+});

@@ -14,6 +14,8 @@ export * from './chess-notation';
 
 export * from './chess-pgn';
 
+export * from './chess-pgn-writer';
+
 export * from './chess-record';
 
 export * from './chess-square';

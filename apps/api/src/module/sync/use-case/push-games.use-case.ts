@@ -19,12 +19,14 @@ import { User } from '../../user/user.entity';
 import { BatchPushOutcome, assertDistinct } from '../definition/batch-push-outcome';
 import { GameSyncClashException } from '../definition/game-sync-clash.exception';
 import { GameIndex, loadGameIndex } from '../util/game-index.util';
+import { ImportRoom, loadImportRoom } from '../util/import-room.util';
 import { lockUserPushes } from '../util/sync-push-lock.util';
 
 interface GamePushContext {
 	readonly entityManager: EntityManager;
 	readonly user: User;
 	readonly stored: GameIndex;
+	readonly room: ImportRoom;
 	readonly starts: ReadonlyMap<string, Position>;
 	readonly outcome: BatchPushOutcome;
 }
@@ -53,6 +55,7 @@ export class PushGamesUseCase {
 				entityManager,
 				user,
 				stored: await loadGameIndex(entityManager, user, games),
+				room: await loadImportRoom(entityManager, user, games),
 				starts: await loadStarts(entityManager, user, games),
 				outcome: batch,
 			};
@@ -90,10 +93,10 @@ export class PushGamesUseCase {
 			throw new GameSyncClashException(node.clientRef, twin.uuid);
 		}
 
-		const startReason = checkStart(context, node);
+		const refusal = context.room.refusalOf(node) ?? checkStart(context, node);
 
-		if (undefined !== startReason) {
-			context.outcome.reject(node.clientRef, startReason);
+		if (undefined !== refusal) {
+			context.outcome.reject(node.clientRef, refusal);
 
 			return;
 		}
@@ -177,6 +180,7 @@ export class PushGamesUseCase {
 
 		context.entityManager.persist(game);
 		context.stored.add(game);
+		context.room.add(game);
 		context.outcome.keep(node.clientRef, game.uuid);
 	}
 }

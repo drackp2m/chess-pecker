@@ -1,4 +1,8 @@
 <section class="flex-col gap-6">
+	<button appThemed appRouterLink="/play/positions/import">
+		{{ I18n.common.IMPORT_TITLE | i18n }}
+	</button>
+
 	@if (isLoaded()) {
 		@if (0 === games().length) {
 			<p class="fs-sm color-contrast-mid">{{ I18n.match.GAMES_NONE | i18n }}</p>
@@ -16,7 +20,11 @@
 			<div class="flex-col gap-2">
 				<h4>{{ I18n.match.FINISHED | i18n }}</h4>
 
-				<app-game-list [games]="finished()" />
+				<app-game-list [games]="shown()" />
+
+				@if (shown().length < finished().length) {
+					<button appThemed (click)="showMore()">{{ I18n.match.GAMES_MORE | i18n }}</button>
+				}
 			</div>
 		}
 	}

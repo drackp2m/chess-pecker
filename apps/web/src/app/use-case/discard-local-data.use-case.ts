@@ -13,12 +13,18 @@ export class DiscardLocalDataUseCase {
 	private readonly resettableStores = inject(RESETTABLE_STORES);
 
 	async execute(): Promise<void> {
+		const stores = ENTITIES.filter(isClearedOnLogout).flatMap(
+			(entity) => this.resettableStores[entity],
+		);
+
+		for (const store of stores) {
+			store.stop?.();
+		}
+
 		await withExclusiveLock(SYNC_LOCK, () => this.localDataRepository.clearUserData());
 
-		for (const entity of ENTITIES.filter(isClearedOnLogout)) {
-			for (const store of this.resettableStores[entity]) {
-				store.reset();
-			}
+		for (const store of stores) {
+			store.reset();
 		}
 	}
 }

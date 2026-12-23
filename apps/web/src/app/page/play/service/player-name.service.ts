@@ -34,6 +34,19 @@ export class PlayerNameService {
 		});
 	}
 
+	written(game: GameView, color: 'white' | 'black'): string {
+		const player = game[color];
+
+		switch (player.kind) {
+			case 'self':
+				return this.session.user()?.username ?? UNKNOWN;
+			case 'user':
+				return player.user.username;
+			default:
+				return this.player(game, color);
+		}
+	}
+
 	private player(game: GameView, color: 'white' | 'black'): string {
 		const player = game[color];
 

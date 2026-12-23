@@ -1,8 +1,16 @@
 import { ChessBoard } from './chess-board';
 import { ChessFen } from './chess-fen';
 import { ChessNotation } from './chess-notation';
+import { ChessPgnKey } from './chess-pgn-key';
 import { INITIAL_FEN } from './chess.constant';
-import { ChessMoveRecord, ChessPosition, PgnEntry, PgnHeaders, PgnResult } from './chess.type';
+import {
+	ChessMoveRecord,
+	ChessPosition,
+	PgnEntry,
+	PgnHeaders,
+	PgnOutline,
+	PgnResult,
+} from './chess.type';
 
 const SKIPPED: readonly RegExp[] = [
 	/\s+/y,
@@ -28,11 +36,19 @@ interface PgnRead {
 	readonly length: number;
 }
 
+interface PgnSpan {
+	readonly token: PgnToken;
+	readonly start: number;
+	readonly end: number;
+}
+
 interface PgnDraft {
 	readonly headers: Record<string, string>;
 	readonly moves: string[];
 	result: PgnResult | undefined;
 	depth: number;
+	start: number | undefined;
+	end: number;
 }
 
 interface PgnPlay {
@@ -42,28 +58,42 @@ interface PgnPlay {
 
 export abstract class ChessPgn {
 	static read(pgn: string): PgnEntry[] {
-		const drafts: PgnDraft[] = [];
+		return Array.from(this.drafts(pgn), (draft) => this.resolve(draft));
+	}
+
+	static *scan(pgn: string): Generator<PgnOutline> {
+		for (const draft of this.drafts(pgn)) {
+			yield {
+				headers: { ...draft.headers },
+				key: ChessPgnKey.of(draft.headers, draft.moves),
+				start: draft.start ?? draft.end,
+				end: draft.end,
+			};
+		}
+	}
+
+	private static *drafts(pgn: string): Generator<PgnDraft> {
 		let draft = this.emptyDraft();
 
-		for (const token of this.tokenize(pgn)) {
+		for (const { token, start, end } of this.tokenize(pgn)) {
 			if ('header' === token.kind && 0 < draft.moves.length) {
-				drafts.push(draft);
+				yield draft;
 				draft = this.emptyDraft();
 			}
 
 			this.absorb(draft, token);
+			draft.start ??= start;
+			draft.end = end;
 
 			if (undefined !== draft.result) {
-				drafts.push(draft);
+				yield draft;
 				draft = this.emptyDraft();
 			}
 		}
 
 		if (0 < draft.moves.length || 0 < Object.keys(draft.headers).length) {
-			drafts.push(draft);
+			yield draft;
 		}
-
-		return drafts.map((finished) => this.resolve(finished));
 	}
 
 	private static emptyDraft(): PgnDraft {
@@ -72,19 +102,22 @@ export abstract class ChessPgn {
 			moves: [],
 			result: undefined,
 			depth: 0,
+			start: undefined,
+			end: 0,
 		};
 	}
 
-	private static *tokenize(pgn: string): Generator<PgnToken> {
+	private static *tokenize(pgn: string): Generator<PgnSpan> {
 		let index = 0;
 
 		while (index < pgn.length) {
-			const read = this.readToken(pgn, index);
+			const { token, length } = this.readToken(pgn, index);
+			const start = index;
 
-			index += read.length;
+			index += length;
 
-			if (undefined !== read.token) {
-				yield read.token;
+			if (undefined !== token) {
+				yield { token, start, end: index };
 			}
 		}
 	}

@@ -7,6 +7,7 @@ import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.comp
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
+import type { GameView } from '@app/definition/lineage.type';
 import { GameResult } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
@@ -19,16 +20,23 @@ import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
+import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { PositionSaverService } from '@app/page/play/service/position-saver.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
-import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
+import {
+	gameOf,
+	outcomeOf,
+	snapshotOfDetail,
+	snapshotOfGame,
+} from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
 import { ModalStore } from '@app/store/modal.store';
+import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { LineageMapper } from '@app/util/lineage-mapper';
 
 function opposite(color: PieceColor): PieceColor {
@@ -38,11 +46,19 @@ function opposite(color: PieceColor): PieceColor {
 function injectOpponent(): MatchOpponent {
 	const opened = injectResolvedGame();
 
-	if ('seen' === opened.kind) {
+	if ('seen' === opened.kind || 'imported' === opened.game.kind) {
 		return inject(SpectatorOpponent);
 	}
 
 	return 'local' === opened.game.kind ? inject(LocalOpponent) : inject(EngineOpponent);
+}
+
+function viewOf(opened: OpenedGame): GameView | undefined {
+	if ('seen' === opened.kind) {
+		return LineageMapper.ofGameDetail(opened.game);
+	}
+
+	return 'imported' === opened.game.kind ? LineageMapper.ofGameRow(opened.game) : undefined;
 }
 
 @Component({
@@ -81,11 +97,11 @@ export class PlayGamePage implements OnInit {
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly modalStore = inject(ModalStore);
 	private readonly positionSaver = inject(PositionSaverService);
+	private readonly exporter = inject(PgnExporterService);
 
 	readonly uuid = this.opened.game.uuid;
 
-	readonly seen =
-		'seen' === this.opened.kind ? LineageMapper.ofGameDetail(this.opened.game) : undefined;
+	readonly seen = viewOf(this.opened);
 
 	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
 
@@ -107,17 +123,23 @@ export class PlayGamePage implements OnInit {
 		() => this.store.showAnalysis() ?? this.analysisPreference.isBarShown(),
 	);
 
-	readonly result = computed<GameResult | null>(() =>
-		'own' === this.opened.kind
-			? outcomeOf(this.store.snapshot(), this.opened.game.kind).result
-			: this.opened.game.result,
-	);
+	readonly result = computed<GameResult | null>(() => {
+		if (undefined !== this.seen) {
+			return this.seen.result;
+		}
+
+		const kind = 'local' === this.opened.game.kind ? 'local' : 'engine';
+
+		return outcomeOf(this.store.snapshot(), kind).result;
+	});
 
 	ngOnInit(): void {
-		if ('own' === this.opened.kind) {
-			this.persistence.open(this.opened.game);
-		} else {
+		if ('seen' === this.opened.kind) {
 			this.store.restore(snapshotOfDetail(this.opened.game));
+		} else if ('imported' === this.opened.game.kind) {
+			this.store.restore(snapshotOfGame(this.opened.game));
+		} else {
+			this.persistence.open(this.opened.game);
 		}
 	}
 
@@ -146,6 +168,30 @@ export class PlayGamePage implements OnInit {
 				...(undefined === this.via ? {} : { via: this.via }),
 			},
 		});
+	}
+
+	exportPgn(): void {
+		this.exporter.downloadGame(this.current());
+	}
+
+	copyFen(): void {
+		void this.exporter.copyFen(this.store.fen());
+	}
+
+	private current(): OpenedGame {
+		if ('seen' === this.opened.kind || 'imported' === this.opened.game.kind) {
+			return this.opened;
+		}
+
+		const { uuid, kind, createdAt, updatedAt } = this.opened.game;
+
+		return {
+			kind: 'own',
+			game: {
+				...this.opened.game,
+				...gameOf(this.store.snapshot(), { uuid, kind, createdAt, updatedAt }),
+			},
+		};
 	}
 
 	private describeStatus(): TranslationRef {

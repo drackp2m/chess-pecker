@@ -1,0 +1,46 @@
+section {
+	min-height: 100%;
+}
+
+progress {
+	width: 100%;
+	accent-color: var(--color-accent);
+}
+
+.failure {
+	overflow-wrap: anywhere;
+}
+
+ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.file-input {
+	position: absolute;
+
+	overflow: hidden;
+
+	width: 1px;
+	height: 1px;
+
+	clip-path: inset(50%);
+
+	&:focus-visible + .file-button {
+		outline: 2px solid var(--color-contrast);
+		outline-offset: 2px;
+	}
+}
+
+.file-button {
+	cursor: pointer;
+	display: inline-flex;
+	background-color: var(--color-primary-mid);
+
+	@media (hover: hover) {
+		&:hover {
+			background-color: var(--color-primary-mid-hover);
+		}
+	}
+}

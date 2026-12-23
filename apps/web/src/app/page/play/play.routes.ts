@@ -28,6 +28,13 @@ export default [
 		loadComponent: () => import('./play-games.page').then(({ PlayGamesPage }) => PlayGamesPage),
 	},
 	{
+		path: 'positions/import',
+		title: I18n.common.IMPORT_TITLE,
+		data: { back: '/play/positions' },
+		resolve: { i18n: resolveI18n('match') },
+		loadComponent: () => import('./play-import.page').then(({ PlayImportPage }) => PlayImportPage),
+	},
+	{
 		path: 'positions/:uuid',
 		title: I18n.common.POSITION_TITLE,
 		data: { back: '/play/positions', remountOnUuid: true },
