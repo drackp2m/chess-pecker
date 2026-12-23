@@ -1,3 +1,6 @@
+import { VISIBILITIES } from '@chesspecker/api-definitions';
+import type { Visibility } from '@chesspecker/api-definitions';
+
 import type { User } from '../../user/user.entity';
 
 import type { Person } from './person.interface';
@@ -18,21 +21,18 @@ export class Viewer {
 	}
 
 	isIncludedBy(person: Person): boolean {
-		if (this.is(person.user)) {
-			return true;
+		return this.levelsOf(person.user).includes(person.visibility);
+	}
+
+	levelsOf(user: User): readonly Visibility[] {
+		if (this.is(user)) {
+			return VISIBILITIES;
 		}
 
-		if (this.relations.blocked.has(person.user.uuid)) {
-			return false;
+		if (this.relations.blocked.has(user.uuid)) {
+			return [];
 		}
 
-		switch (person.visibility) {
-			case 'everyone':
-				return true;
-			case 'friends':
-				return this.relations.friends.has(person.user.uuid);
-			case 'nobody':
-				return false;
-		}
+		return this.relations.friends.has(user.uuid) ? ['friends', 'everyone'] : ['everyone'];
 	}
 }

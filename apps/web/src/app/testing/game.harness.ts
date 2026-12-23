@@ -1,6 +1,11 @@
 import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { SyncGame, SyncPosition } from '@chesspecker/api-definitions';
+import type {
+	GameDetail,
+	PositionDetail,
+	SyncGame,
+	SyncPosition,
+} from '@chesspecker/api-definitions';
 import {
 	IDBCursor,
 	IDBDatabase,
@@ -95,6 +100,34 @@ export function syncPosition(over: Partial<SyncPosition> = {}): SyncPosition {
 		createdAt: GAME_UPDATED.toISOString(),
 		updatedAt: GAME_UPDATED.toISOString(),
 		receivedAt: GAME_RECEIVED,
+		...over,
+	};
+}
+
+export function gameDetail(over: Partial<GameDetail> = {}): GameDetail {
+	return {
+		uuid: SERVER_GAME,
+		createdAt: GAME_CREATED.toISOString(),
+		kind: 'engine',
+		white: { kind: 'user', user: { uuid: 'uuid-ada', username: 'ada', avatar: null } },
+		black: { kind: 'label', label: null },
+		startFen: INITIAL_FEN,
+		record: ['e2e4', 'e7e5'],
+		status: 'playing',
+		result: null,
+		termination: null,
+		opponentModel: 'stockfish',
+		stockfishElo: 1500,
+		...over,
+	};
+}
+
+export function positionDetail(over: Partial<PositionDetail> = {}): PositionDetail {
+	return {
+		uuid: SERVER_POSITION,
+		createdAt: GAME_UPDATED.toISOString(),
+		fen: AFTER_E4_E5,
+		owner: { kind: 'user', user: { uuid: 'uuid-ada', username: 'ada', avatar: null } },
 		...over,
 	};
 }

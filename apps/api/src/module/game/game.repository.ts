@@ -1,7 +1,11 @@
 import { REPLICA_GAME_KINDS } from '@chesspecker/api-definitions';
+import type { Visibility } from '@chesspecker/api-definitions';
+import type { FilterQuery } from '@mikro-orm/core';
 
 import { CustomRepository } from '../../shared/util/custom-entity.repository';
+import { NEWEST_FIRST, NewestPage, createdBefore } from '../../shared/util/newest-page';
 import { SYNC_PAGE_ORDER, SyncPage, changedSince } from '../../shared/util/sync-page';
+import type { User } from '../user/user.entity';
 
 import { Game } from './game.entity';
 
@@ -18,7 +22,32 @@ export class GameRepository extends CustomRepository<Game> {
 		);
 	}
 
+	async getManyShownBy(
+		user: User,
+		levels: readonly Visibility[],
+		page: NewestPage,
+	): Promise<Game[]> {
+		return this.getMany(
+			{ $and: [shownBy(user, levels), createdBefore<Game>(page)] },
+			{ populate: ['owner', 'white', 'black'], orderBy: NEWEST_FIRST, limit: page.limit },
+		);
+	}
+
 	async getOwnedReplica(ownerUuid: string, uuid: string): Promise<Game> {
 		return this.getOne({ uuid, owner: ownerUuid, kind: { $in: [...REPLICA_GAME_KINDS] } });
 	}
+}
+
+function shownBy({ uuid, gameVisibility }: User, levels: readonly Visibility[]): FilterQuery<Game> {
+	const exceptions: FilterQuery<Game>[] = [
+		{ white: uuid, whiteVisibility: { $in: [...levels] } },
+		{ black: uuid, blackVisibility: { $in: [...levels] } },
+	];
+	const inherited: FilterQuery<Game>[] = [
+		{ white: uuid, whiteVisibility: null },
+		{ black: uuid, blackVisibility: null },
+		{ owner: uuid, kind: 'imported' },
+	];
+
+	return { $or: levels.includes(gameVisibility) ? [...exceptions, ...inherited] : exceptions };
 }

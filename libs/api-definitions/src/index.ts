@@ -4,6 +4,7 @@ export * from './friendship';
 export * from './game';
 export * from './lineage';
 export * from './notification';
+export * from './page';
 export * from './player';
 export * from './position';
 export * from './puzzle';

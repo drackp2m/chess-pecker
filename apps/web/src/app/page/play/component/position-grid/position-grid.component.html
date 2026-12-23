@@ -1,0 +1,21 @@
+<ul class="position-grid">
+	@for (position of positions(); track position.uuid) {
+		<li>
+			<a class="position-card flex-col gap-2" [appRouterLink]="link(position)">
+				<app-static-chess-board
+					side="turn"
+					[fen]="position.fen"
+					[label]="I18n.common.POSITION_TITLE | i18n"
+				/>
+
+				<span class="flex-col gap-1">
+					<span class="position-title fw-lg">
+						{{ position.title ?? (I18n.match.POSITION_UNTITLED | i18n) }}
+					</span>
+
+					<span class="fs-sm color-contrast-mid">{{ date(position) }}</span>
+				</span>
+			</a>
+		</li>
+	}
+</ul>

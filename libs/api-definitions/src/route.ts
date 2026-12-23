@@ -15,6 +15,7 @@ import type {
 	ReadNotificationsRequest,
 	UserNotification,
 } from './notification';
+import type { ListOfUserRequest, ListPage } from './page';
 import type { PositionDetail, PushPositionsRequest, SyncPosition } from './position';
 import type {
 	ApiPuzzle,
@@ -109,6 +110,7 @@ export interface FriendshipDeleteRoutes {
 }
 
 export interface GameGetRoutes {
+	'': { query: ListOfUserRequest; response: ListPage<GameDetail> };
 	'/:uuid': { path: { uuid: string }; query: ViaRequest; response: GameDetail };
 	'/:uuid/lineage': { path: { uuid: string }; query: ViaRequest; response: Lineage };
 }
@@ -123,6 +125,7 @@ export interface NotificationPostRoutes {
 }
 
 export interface PositionGetRoutes {
+	'': { query: ListOfUserRequest; response: ListPage<PositionDetail> };
 	'/:uuid': { path: { uuid: string }; query: ViaRequest; response: PositionDetail };
 	'/:uuid/lineage': { path: { uuid: string }; query: ViaRequest; response: Lineage };
 }
@@ -207,6 +210,7 @@ export interface TrainingGetRoutes {
 export interface UserGetRoutes {
 	'': { query: SearchUserRequest; response: readonly PublicUser[] };
 	'/avatar': { query: GetUserAvatarsRequest; response: readonly UserAvatar[] };
+	'/profile/:username': { path: { username: string }; response: PublicUser };
 }
 
 export interface UserPatchRoutes {

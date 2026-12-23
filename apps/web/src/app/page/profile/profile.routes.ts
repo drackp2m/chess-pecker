@@ -80,6 +80,15 @@ export default [
 			import('./profile-account.page').then(({ ProfileAccountPage }) => ProfileAccountPage),
 	},
 	{
+		path: 'users/:username',
+		title: I18n.common.PROFILE,
+		canActivate: [authenticatedGuard],
+		data: { back: '/profile/friends' },
+		resolve: { i18n: resolveI18n('profile', 'match') },
+		loadComponent: () =>
+			import('./profile-user.page').then(({ ProfileUserPage }) => ProfileUserPage),
+	},
+	{
 		path: 'friends',
 		title: I18n.common.FRIENDS_TITLE,
 		canActivate: [authenticatedGuard],

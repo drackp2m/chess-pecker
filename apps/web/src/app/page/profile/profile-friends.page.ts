@@ -5,6 +5,7 @@ import type { FriendUser } from '@chesspecker/api-definitions';
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
+import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { PageLoadStore } from '@app/store/page-load.store';
@@ -13,7 +14,14 @@ import { ProfileStore } from '@app/store/profile.store';
 @Component({
 	templateUrl: './profile-friends.page.html',
 	styleUrl: './profile-friends.page.scss',
-	imports: [AvatarComponent, ReactiveFormsModule, InputDirective, ButtonDirective, I18nPipe],
+	imports: [
+		AvatarComponent,
+		ReactiveFormsModule,
+		InputDirective,
+		ButtonDirective,
+		RouterLinkDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('profile')],
 })
 export class ProfileFriendsPage implements OnInit {
@@ -31,6 +39,10 @@ export class ProfileFriendsPage implements OnInit {
 		this.store.clearFeedback();
 		this.store.clearSearch();
 		void this.pageLoad.track(this.store.load());
+	}
+
+	profileOf(username: string): readonly string[] {
+		return ['/profile/users', username];
 	}
 
 	submit(): void {

@@ -10,11 +10,11 @@
 			<ul class="flex-col gap-2">
 				@for (friend of store.friends(); track friend.uuid) {
 					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<span class="who flex-row gap-2 align-center">
+						<a class="who flex-row gap-2 align-center" [appRouterLink]="profileOf(friend.username)">
 							<app-avatar [uuid]="friend.uuid" />
 
 							<span class="name fw-lg">{{ friend.username }}</span>
-						</span>
+						</a>
 
 						<span class="flex-row gap-2">
 							<button appThemed [disabled]="store.isSubmitting()" (click)="unfriend(friend)">
@@ -59,11 +59,14 @@
 				<ul class="flex-col gap-2">
 					@for (match of store.matches(); track match.uuid) {
 						<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-							<span class="who flex-row gap-2 align-center">
+							<a
+								class="who flex-row gap-2 align-center"
+								[appRouterLink]="profileOf(match.username)"
+							>
 								<app-avatar [uuid]="match.uuid" />
 
 								<span class="name fw-lg">{{ match.username }}</span>
-							</span>
+							</a>
 
 							<span class="flex-row gap-2">
 								<button
@@ -103,11 +106,14 @@
 			<ul class="flex-col gap-2">
 				@for (request of store.received(); track request.uuid) {
 					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<span class="who flex-row gap-2 align-center">
+						<a
+							class="who flex-row gap-2 align-center"
+							[appRouterLink]="profileOf(request.requester.username)"
+						>
 							<app-avatar [uuid]="request.requester.uuid" />
 
 							<span class="name fw-lg">{{ request.requester.username }}</span>
-						</span>
+						</a>
 
 						<span class="flex-row gap-2">
 							<button appThemed color="accent" (click)="accept(request.uuid)">
@@ -137,11 +143,14 @@
 			<ul class="flex-col gap-2">
 				@for (request of store.sent(); track request.uuid) {
 					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<span class="who flex-row gap-2 align-center">
+						<a
+							class="who flex-row gap-2 align-center"
+							[appRouterLink]="profileOf(request.addressee.username)"
+						>
 							<app-avatar [uuid]="request.addressee.uuid" />
 
 							<span class="name fw-lg">{{ request.addressee.username }}</span>
-						</span>
+						</a>
 
 						<button appThemed (click)="remove(request.uuid)">
 							{{ I18n.common.CANCEL | i18n }}

@@ -1,0 +1,47 @@
+<section class="flex-col gap-6">
+	@if (user(); as shown) {
+		<header class="flex-col gap-2 align-center">
+			<app-avatar class="avatar" [uuid]="shown.uuid" />
+
+			<h4 class="username">{{ shown.username }}</h4>
+		</header>
+
+		<div class="flex-col gap-2">
+			<h4>{{ I18n.common.GAMES_TITLE | i18n }}</h4>
+
+			@if (0 === games.items().length) {
+				<p class="fs-sm color-contrast-mid">{{ I18n.profile.USER_GAMES_NONE | i18n }}</p>
+			} @else {
+				<app-seen-game-list [games]="games.items()" />
+
+				@if (games.hasMore()) {
+					<button appThemed [disabled]="games.isLoading()" (click)="showMoreGames()">
+						{{ I18n.match.GAMES_MORE | i18n }}
+					</button>
+				}
+			}
+		</div>
+
+		<div class="flex-col gap-2">
+			<h4>{{ I18n.common.POSITIONS_TITLE | i18n }}</h4>
+
+			@if (0 === positionCards().length) {
+				<p class="fs-sm color-contrast-mid">{{ I18n.profile.USER_POSITIONS_NONE | i18n }}</p>
+			} @else {
+				<app-position-grid [positions]="positionCards()" />
+
+				@if (positions.hasMore()) {
+					<button appThemed [disabled]="positions.isLoading()" (click)="showMorePositions()">
+						{{ I18n.match.POSITIONS_MORE | i18n }}
+					</button>
+				}
+			}
+		</div>
+	} @else if (null === error()) {
+		<p class="fs-sm color-contrast-mid">{{ I18n.common.LOADING | i18n }}</p>
+	}
+
+	@if (error(); as message) {
+		<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+	}
+</section>

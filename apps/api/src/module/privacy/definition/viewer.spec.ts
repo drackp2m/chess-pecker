@@ -48,4 +48,19 @@ describe('Viewer', () => {
 			expect(friend.isIncludedBy({ user: bob, visibility: 'nobody' })).toBe(false);
 		});
 	});
+
+	describe('levelsOf', () => {
+		it('reaches every level of yourself', () => {
+			expect(viewer().levelsOf(ada)).toStrictEqual(['nobody', 'friends', 'everyone']);
+		});
+
+		it('reaches no level of somebody blocked, even a friend', () => {
+			expect(viewer({ friends: ['bob'], blocked: ['bob'] }).levelsOf(bob)).toStrictEqual([]);
+		});
+
+		it('reaches only everyone of a stranger, and friends too of a friend', () => {
+			expect(viewer().levelsOf(bob)).toStrictEqual(['everyone']);
+			expect(viewer({ friends: ['bob'] }).levelsOf(bob)).toStrictEqual(['friends', 'everyone']);
+		});
+	});
 });

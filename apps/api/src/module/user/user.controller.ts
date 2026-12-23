@@ -11,11 +11,12 @@ import type {
 	UpdateAvatarRequest,
 	UserAvatar,
 } from '@chesspecker/api-definitions';
-import { Body, Controller, Get, Inject, Patch, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Patch, Query } from '@nestjs/common';
 
 import { CurrentUser } from '../auth/decorator/current-user.decorator';
 
 import { GetUserAvatarsUseCase } from './use-case/get-user-avatars.use-case';
+import { GetUserProfileUseCase } from './use-case/get-user-profile.use-case';
 import { SearchUsersUseCase } from './use-case/search-users.use-case';
 import { UpdateAvatarUseCase } from './use-case/update-avatar.use-case';
 import { User } from './user.entity';
@@ -29,6 +30,8 @@ export class UserController {
 		private readonly updateAvatarUseCase: UpdateAvatarUseCase,
 		@Inject(GetUserAvatarsUseCase)
 		private readonly getUserAvatarsUseCase: GetUserAvatarsUseCase,
+		@Inject(GetUserProfileUseCase)
+		private readonly getUserProfileUseCase: GetUserProfileUseCase,
 	) {}
 
 	@Get()
@@ -44,6 +47,11 @@ export class UserController {
 		@Query({ schema: getUserAvatarsRequestSchema }) request: GetUserAvatarsRequestParsed,
 	): Promise<UserAvatar[]> {
 		return this.getUserAvatarsUseCase.execute(request);
+	}
+
+	@Get('profile/:username')
+	async getProfile(@Param('username') username: string): Promise<PublicUser> {
+		return this.getUserProfileUseCase.execute(username);
 	}
 
 	@Patch('avatar')

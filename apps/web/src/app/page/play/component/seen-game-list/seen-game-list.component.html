@@ -1,0 +1,14 @@
+<ul class="flex-col gap-2">
+	@for (row of rows(); track row.view.uuid) {
+		<li>
+			<a class="game flex-col gap-1 p-3 br-1" [appRouterLink]="link(row.view)">
+				<span class="fw-lg">{{ names.versus(row.view) }}</span>
+
+				<span class="fs-sm color-contrast-mid">
+					{{ I18n.match.MOVE_COUNT | i18n: { moves: row.view.moveCount } }} ·
+					{{ row.outcome.key | i18n: row.outcome.params }} · {{ row.date }}
+				</span>
+			</a>
+		</li>
+	}
+</ul>

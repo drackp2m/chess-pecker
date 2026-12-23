@@ -42,6 +42,10 @@ describe('PROFILE_ROUTES back links', () => {
 		expect(backOf('friends')).toBe('/profile');
 	});
 
+	it('sends the profile of somebody else back to the friends', () => {
+		expect(backOf('users/:username', { username: 'ada' })).toBe('/profile/friends');
+	});
+
 	it('asks for a session on every page that needs one, and not on the profile or bookmarks', () => {
 		const guarded = PROFILE_ROUTES.filter((route) => undefined !== route.canActivate).map(
 			(route) => route.path,
@@ -53,6 +57,7 @@ describe('PROFILE_ROUTES back links', () => {
 			'challenges/:direction',
 			'avatar',
 			'account',
+			'users/:username',
 			'friends',
 		]);
 	});

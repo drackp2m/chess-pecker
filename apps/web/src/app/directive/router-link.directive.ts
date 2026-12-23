@@ -11,7 +11,7 @@ import { RouterLink, RouterLinkActive, RouterLinkWithHref } from '@angular/route
 	],
 })
 export class RouterLinkDirective implements OnInit {
-	appRouterLink = input<string>();
+	appRouterLink = input<string | readonly string[]>();
 	routerLinkActive = input('active');
 	routerLinkActiveOptions = input({ exact: true });
 

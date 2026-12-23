@@ -1,17 +1,16 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { ChessRecord } from '@chesspecker/chess';
 
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n } from '@app/i18n';
+import { GameDateService } from '@app/page/play/service/game-date.service';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { outcomeLabel } from '@app/page/play/store/game-summary';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
-import { LanguageService } from '@app/service/language.service';
 import { LineageMapper } from '@app/util/lineage-mapper';
-import { PgnHeader } from '@app/util/pgn-header';
 
 @Component({
 	selector: 'app-game-list',
@@ -24,20 +23,8 @@ export class GameListComponent {
 
 	readonly games = input.required<readonly GameRow[]>();
 
-	private readonly language = inject(LanguageService);
+	private readonly dates = inject(GameDateService);
 	private readonly names = inject(PlayerNameService);
-
-	private readonly formatter = computed(
-		() => new Intl.DateTimeFormat(this.language.selectedLanguage(), { dateStyle: 'medium' }),
-	);
-
-	private readonly dayFormatter = computed(
-		() =>
-			new Intl.DateTimeFormat(this.language.selectedLanguage(), {
-				dateStyle: 'medium',
-				timeZone: 'UTC',
-			}),
-	);
 
 	link(game: GameRow): string {
 		return `/play/game/${game.uuid}`;
@@ -56,10 +43,6 @@ export class GameListComponent {
 	}
 
 	date(game: GameRow): string {
-		const day = PgnHeader.dayOf(game.headers ?? {});
-
-		return undefined === day
-			? this.formatter().format(game.updatedAt)
-			: this.dayFormatter().format(day);
+		return this.dates.describe(game.headers, game.updatedAt);
 	}
 }

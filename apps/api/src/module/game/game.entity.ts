@@ -69,9 +69,11 @@ export class Game extends SyncableBaseEntity<Game> {
 	@Enum({ items: [...GAME_KINDS] })
 	kind!: GameKind;
 
+	@Index()
 	@ManyToOne(() => User, { deleteRule: 'set null', nullable: true })
 	white?: User | null;
 
+	@Index()
 	@ManyToOne(() => User, { deleteRule: 'set null', nullable: true })
 	black?: User | null;
 

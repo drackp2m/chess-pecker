@@ -51,3 +51,7 @@ Confirmaciones que salen en un aviso pasajero después de una acción. Muy corta
 ## *_ERROR
 
 Errores de una operación de amistad que no salió. Frase completa con punto, impersonal, sin pedir perdón.
+
+## USER_*
+
+El perfil de otra persona, con las partidas y las posiciones que deja ver a quien mira. `USER_GAMES_NONE` y `USER_POSITIONS_NONE` son los textos de lista vacía: dicen que no hay nada que se pueda ver, sin aclarar si es que no existe o que está oculto, y esa ambigüedad hay que conservarla.

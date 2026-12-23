@@ -699,6 +699,16 @@
       "indexes": [
         {
           "columnNames": [
+            "black_uuid"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "game_black_uuid_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
             "client_ref"
           ],
           "composite": false,
@@ -739,6 +749,16 @@
           "keyName": "game_pkey",
           "primary": true,
           "unique": true
+        },
+        {
+          "columnNames": [
+            "white_uuid"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "game_white_uuid_index",
+          "primary": false,
+          "unique": false
         }
       ],
       "checks": [
