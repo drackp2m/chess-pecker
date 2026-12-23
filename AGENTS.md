@@ -8,6 +8,7 @@ Guidance for any coding agent working in this repository.
 - **Never commit.** The user makes every commit. If asked for a message, propose it as `<emoji> <type>: <subject>` (subject 10–75 chars, header ≤100; ✨ feat, 🐛 fix, ♻️ refactor, 🎨 style, 🧪 test, 📚 docs, 🚀 perf, 🏗️ build, 💻 ci, 🎒 chore, ⏪ revert) and **never add a `Co-Authored-By` trailer for yourself.**
 - **Never add comments, docstrings or JSDoc** to generated code, unless explicitly asked.
 - **Never hand-write or edit a migration** — change the entity under `apps/api/src/module/**/*.entity.ts` and the user generates the migration.
+- **Never change what a committed IndexedDB migration writes** (`apps/web/src/app/repository/migration/`), released or not: a browser that already ran it never runs it again. When a stored shape changes, freeze the old row type (`AttemptRowV33`), point the earlier `AppSchemaV*` at it and add a new version that converts the rows. Type-only edits are fine.
 - **Never touch `tools/test-lock.json`** — neither by hand nor with `pnpm test:lock --update`. If a locked test has to change, say so; the user re-locks it.
 - **Explain things once.** Don't narrate an explanation while editing and then repeat it in the summary.
 - Package manager is **pnpm** — never npm or yarn.
