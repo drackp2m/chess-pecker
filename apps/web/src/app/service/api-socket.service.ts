@@ -1,7 +1,10 @@
 import { Injectable, InjectionToken, effect, inject, signal, untracked } from '@angular/core';
 import { SOCKET_PATH, SOCKET_UNAUTHORIZED } from '@chesspecker/api-definitions';
 import type {
+	ClientToServerEvent,
 	ClientToServerEvents,
+	ClientToServerRequest,
+	LiveGameReply,
 	ServerToClientEvent,
 	ServerToClientEvents,
 } from '@chesspecker/api-definitions';
@@ -15,6 +18,12 @@ export type SocketClient = typeof io;
 type AppSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 type SocketListener = (...args: unknown[]) => void;
+
+interface ReplySender {
+	emitWithAck(event: string, request: unknown): Promise<LiveGameReply>;
+}
+
+const REPLY_TIMEOUT_MS = 5_000;
 
 export const SOCKET_CLIENT = new InjectionToken<() => Promise<SocketClient>>('SOCKET_CLIENT', {
 	providedIn: 'root',
@@ -53,6 +62,21 @@ export class ApiSocketService {
 		return () => {
 			listeners.delete(entry);
 		};
+	}
+
+	async request<E extends ClientToServerEvent>(
+		event: E,
+		request: ClientToServerRequest<E>,
+	): Promise<LiveGameReply> {
+		const socket = this.socket;
+
+		if (null === socket || !this.connected()) {
+			throw new Error('There is no live connection');
+		}
+
+		const sender = socket.timeout(REPLY_TIMEOUT_MS) as unknown as ReplySender;
+
+		return sender.emitWithAck(event, request);
 	}
 
 	private watchSession(): void {

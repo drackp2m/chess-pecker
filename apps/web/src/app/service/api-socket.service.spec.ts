@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { UserNotification } from '@chesspecker/api-definitions';
+import type { LiveGameReply, UserNotification } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { API_BASE_URL } from '@app/definition/api.constant';
@@ -8,6 +8,8 @@ import { ApiSocketService, SOCKET_CLIENT, SocketClient } from '@app/service/api-
 import { SessionStore } from '@app/store/session.store';
 
 type Handler = (...args: unknown[]) => void;
+
+const REPLY: LiveGameReply = { kind: 'refused', reason: 'over' };
 
 class FakeSocket {
 	active = false;
@@ -19,6 +21,10 @@ class FakeSocket {
 	readonly disconnect = vi.fn(() => {
 		this.active = false;
 	});
+
+	readonly emitWithAck = vi.fn((_event: string, _request: unknown) => Promise.resolve(REPLY));
+
+	readonly timeout = vi.fn((_delay: number) => ({ emitWithAck: this.emitWithAck }));
 
 	private readonly handlers = new Map<string, Handler>();
 	private anyHandler: Handler | null = null;
@@ -168,6 +174,26 @@ describe('ApiSocketService', () => {
 
 		expect(listener).toHaveBeenCalledTimes(1);
 		expect(listener).toHaveBeenCalledWith(notification);
+	});
+
+	it('refuses to send anything while there is no connection', async () => {
+		const { service, socket, signIn } = setup();
+
+		await signIn();
+
+		await expect(service.request('live-game:open', { uuid: 'game-1' })).rejects.toThrow();
+		expect(socket.emitWithAck).not.toHaveBeenCalled();
+	});
+
+	it('sends a request and waits for its answer, but not forever', async () => {
+		const { service, socket, signIn } = setup();
+
+		await signIn();
+		socket.fire('connect');
+
+		await expect(service.request('live-game:open', { uuid: 'game-1' })).resolves.toEqual(REPLY);
+		expect(socket.timeout).toHaveBeenCalledWith(5_000);
+		expect(socket.emitWithAck).toHaveBeenCalledWith('live-game:open', { uuid: 'game-1' });
 	});
 
 	it('leaves any other failed handshake to the client, which retries on its own', async () => {

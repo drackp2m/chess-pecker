@@ -204,6 +204,13 @@ describe('snapshotOfDetail', () => {
 		});
 	});
 
+	it('opens a game of ours from our side', () => {
+		expect(snapshotOfDetail(DETAIL, 'black')).toMatchObject({
+			playerColor: 'black',
+			orientation: 'black',
+		});
+	});
+
 	it('keeps the engine it was played against', () => {
 		const detail: GameDetail = {
 			...DETAIL,

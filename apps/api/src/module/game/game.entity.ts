@@ -100,6 +100,9 @@ export class Game extends SyncableBaseEntity<Game> {
 	record!: ChessEvent[];
 
 	@Property({ type: 'json', nullable: true })
+	elapsedMs?: number[] | null;
+
+	@Property({ type: 'json', nullable: true })
 	explorations?: ChessExploration[] | null;
 
 	@Enum({ items: [...GAME_STATUSES] })

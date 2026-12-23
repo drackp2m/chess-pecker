@@ -65,6 +65,17 @@ export class GameRepository extends CustomRepository<Game> {
 			);
 	}
 
+	async getManyLiveOf(userUuid: string): Promise<Game[]> {
+		return this.getMany(
+			{
+				kind: 'friend',
+				status: 'playing',
+				$or: [{ white: userUuid }, { black: userUuid }],
+			},
+			{ populate: ['white', 'black'], orderBy: { updatedAt: 'desc', uuid: 'desc' } },
+		);
+	}
+
 	async getOwnedReplica(ownerUuid: string, uuid: string): Promise<Game> {
 		return this.getOne({ uuid, owner: ownerUuid, kind: { $in: [...REPLICA_GAME_KINDS] } });
 	}

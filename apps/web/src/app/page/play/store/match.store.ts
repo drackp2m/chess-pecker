@@ -21,12 +21,15 @@ import { withMatchComputed } from '@app/page/play/store/match-computed';
 import {
 	EventWrite,
 	exploreFurther,
+	isNextEvent,
+	isSameRecord,
 	openExploration,
 	playRecord,
 } from '@app/page/play/store/match-record';
 import {
 	MatchStoreProps,
 	buildInitialState,
+	isEndedByAction,
 	lineStatus,
 	playOn,
 	positionAt,
@@ -65,6 +68,23 @@ export class MatchStore
 		patchState(this, restoredState(snapshot));
 		this.opponent.start?.(this.snapshot());
 		this.scheduleOpponentMove();
+	}
+
+	follow(snapshot: MatchSnapshot): void {
+		const known = this.record();
+		const next = snapshot.record.at(-1);
+
+		if ('string' === typeof next && isNextEvent(known, snapshot.record)) {
+			this.playNotation(next);
+		} else if (!isSameRecord(known, snapshot.record)) {
+			const orientation = this.orientation();
+
+			patchState(this, restoredState({ ...snapshot, orientation }));
+		}
+
+		if (isEndedByAction(snapshot.status)) {
+			patchState(this, { status: snapshot.status });
+		}
 	}
 
 	selectSquare(square: Square): void {
@@ -133,9 +153,14 @@ export class MatchStore
 			return;
 		}
 
+		this.opponent.resign?.();
+
+		if (this.isRefereed) {
+			return;
+		}
+
 		this.scheduled.cancel();
 		this.opponentRequest += 1;
-		this.opponent.resign?.();
 		patchState(this, { status: 'resigned', isOpponentThinking: false, announced: undefined });
 	}
 
@@ -253,7 +278,10 @@ export class MatchStore
 		const exploration = this.exploration();
 
 		if (undefined === exploration) {
+			const known = this.record().length;
+
 			this.commit(this.cursor(), move);
+			this.opponent.played?.(move, known);
 
 			return;
 		}
@@ -298,13 +326,17 @@ export class MatchStore
 	}
 
 	private isRecording(): boolean {
-		return !this.isSpectator && 'playing' === this.status();
+		return !this.isSpectator && !this.isRefereed && 'playing' === this.status();
 	}
 
 	private playedRecord(from: number, move: ChessMove, back: number | undefined): ChessEvent[] {
 		const stood = this.isRecording() ? this.cursor() : this.moves().length;
 
-		return playRecord(this.record(), move, { from, stood, back });
+		return playRecord(this.record(), move, {
+			from,
+			stood,
+			back: this.isRefereed ? undefined : back,
+		});
 	}
 
 	private logged(write: EventWrite): Partial<MatchStoreProps> {
@@ -322,7 +354,7 @@ export class MatchStore
 		this.scheduled.cancel();
 		const request = ++this.opponentRequest;
 
-		if (!this.isOpponentTurn()) {
+		if (this.isRefereed || !this.isOpponentTurn()) {
 			patchState(this, { isOpponentThinking: false });
 
 			return;

@@ -5,7 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
 import { ListFriendsUseCase } from '../../friendship/use-case/list-friends.use-case';
-import { SocketGateway } from '../../socket/socket.gateway';
+import { LiveGameRefereeService } from '../../live-game/live-game-referee.service';
 import { User } from '../../user/user.entity';
 import { startFriendGame } from '../util/friend-game.util';
 import { presentInvitation } from '../util/game-invitation.util';
@@ -13,6 +13,7 @@ import { confirmWithinMs } from '../util/invitation-window.util';
 import { lockPendingInvitation } from '../util/lock-pending-invitation.util';
 
 import { AnnounceGameInvitationUseCase } from './announce-game-invitation.use-case';
+import { CheckClockPlayersUseCase } from './check-clock-players.use-case';
 
 @Injectable()
 export class ConfirmGameInvitationUseCase {
@@ -21,8 +22,10 @@ export class ConfirmGameInvitationUseCase {
 		private readonly entityManager: EntityManager,
 		@Inject(ListFriendsUseCase)
 		private readonly listFriendsUseCase: ListFriendsUseCase,
-		@Inject(SocketGateway)
-		private readonly socketGateway: SocketGateway,
+		@Inject(CheckClockPlayersUseCase)
+		private readonly checkClockPlayersUseCase: CheckClockPlayersUseCase,
+		@Inject(LiveGameRefereeService)
+		private readonly liveGameRefereeService: LiveGameRefereeService,
 		@Inject(AnnounceGameInvitationUseCase)
 		private readonly announceGameInvitationUseCase: AnnounceGameInvitationUseCase,
 	) {}
@@ -40,15 +43,13 @@ export class ConfirmGameInvitationUseCase {
 				throw new PreconditionFailedException('not ready', 'invitation');
 			}
 
-			if (!this.socketGateway.isOnline(pending.invitee.uuid)) {
-				throw new PreconditionFailedException('not online', 'invitee');
-			}
-
+			await this.checkClockPlayersUseCase.execute(pending, 'invitee');
 			startFriendGame(entityManager, pending);
 
 			return pending;
 		});
 
+		await this.liveGameRefereeService.settle({ uuid: invitation.game?.uuid ?? '' });
 		this.announceGameInvitationUseCase.execute(invitation);
 
 		return presentInvitation(invitation);

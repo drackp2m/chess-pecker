@@ -13,6 +13,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { NotificationService } from '@app/service/notification.service';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
+import { LiveGameStore, hasClock } from '@app/store/live-game.store';
 import { API_FAILURE, HttpError } from '@app/util/http-error';
 
 const USUAL_START = ChessFen.serialize(ChessFen.initial());
@@ -28,6 +29,7 @@ export class InvitationListComponent implements OnInit {
 
 	readonly store = inject(GameInvitationStore);
 
+	private readonly liveGames = inject(LiveGameStore);
 	private readonly liveInvitation = inject(LiveInvitationService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly router = inject(Router);
@@ -51,6 +53,10 @@ export class InvitationListComponent implements OnInit {
 		return invitation.uuid === this.store.waiting()?.uuid;
 	}
 
+	isBusyFor(invitation: GameInvitation): boolean {
+		return this.liveGames.isPlayingClock() && hasClock(invitation.timeControl);
+	}
+
 	async accept({ uuid, inviter: { username } }: GameInvitation): Promise<void> {
 		try {
 			const { gameUuid } = await this.store.accept(uuid);
@@ -59,12 +65,7 @@ export class InvitationListComponent implements OnInit {
 				await this.router.navigateByUrl(`/play/game/${gameUuid}`);
 			}
 		} catch (error: unknown) {
-			this.report(
-				error,
-				API_FAILURE.inviterOffline === HttpError.toFailure(error)
-					? i18nRef(I18n.match.INVITATION_OFFLINE, { username })
-					: i18nRef(I18n.match.INVITATION_ANSWER_ERROR),
-			);
+			this.report(error, refusalOf(error, username));
 		}
 	}
 
@@ -91,6 +92,19 @@ export class InvitationListComponent implements OnInit {
 	private report(error: unknown, message: TranslationRef): void {
 		console.error('Could not answer or cancel a game invitation', error);
 		this.notificationService.notify(message);
+	}
+}
+
+function refusalOf(error: unknown, username: string): TranslationRef {
+	switch (HttpError.toFailure(error)) {
+		case API_FAILURE.inviterOffline:
+			return i18nRef(I18n.match.INVITATION_OFFLINE, { username });
+		case API_FAILURE.inviterPlaying:
+			return i18nRef(I18n.match.INVITATION_RIVAL_BUSY, { username });
+		case API_FAILURE.inviteePlaying:
+			return i18nRef(I18n.match.INVITATION_BUSY);
+		default:
+			return i18nRef(I18n.match.INVITATION_ANSWER_ERROR);
 	}
 }
 

@@ -18,6 +18,14 @@ export function playRecord(
 	return undefined === play.back ? played : ChessRecord.walk(played, play.back - play.from - 1);
 }
 
+export function isNextEvent(known: readonly ChessEvent[], record: readonly ChessEvent[]): boolean {
+	return known.length + 1 === record.length && isStartOf(known, record);
+}
+
+export function isSameRecord(known: readonly ChessEvent[], record: readonly ChessEvent[]): boolean {
+	return known.length === record.length && isStartOf(known, record);
+}
+
 export function openExploration(
 	record: readonly ChessEvent[],
 	explorations: readonly ChessExploration[],
@@ -36,4 +44,8 @@ export function exploreFurther(
 	}
 
 	return [...explorations.slice(0, -1), { ...open, events: write(open.events) }];
+}
+
+function isStartOf(known: readonly ChessEvent[], record: readonly ChessEvent[]): boolean {
+	return known.every((event, index) => event === record[index]);
 }

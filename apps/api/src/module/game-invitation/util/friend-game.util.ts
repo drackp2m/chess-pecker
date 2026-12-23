@@ -19,6 +19,7 @@ export function buildFriendGame(invitation: GameInvitation): Game {
 		startFen,
 		timeControl,
 		record: [],
+		elapsedMs: [],
 		status: 'playing',
 	});
 }

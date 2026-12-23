@@ -4,11 +4,10 @@ import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
-import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
 import { ListFriendsUseCase } from '../../friendship/use-case/list-friends.use-case';
+import { LiveGameRefereeService } from '../../live-game/live-game-referee.service';
 import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
 import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
-import { SocketGateway } from '../../socket/socket.gateway';
 import { User } from '../../user/user.entity';
 import { GameInvitationStatus } from '../definition/game-invitation-status.enum';
 import { GameInvitation } from '../game-invitation.entity';
@@ -17,6 +16,7 @@ import { presentInvitation } from '../util/game-invitation.util';
 import { lockPendingInvitation } from '../util/lock-pending-invitation.util';
 
 import { AnnounceGameInvitationUseCase } from './announce-game-invitation.use-case';
+import { CheckClockPlayersUseCase } from './check-clock-players.use-case';
 
 @Injectable()
 export class AcceptGameInvitationUseCase {
@@ -27,8 +27,10 @@ export class AcceptGameInvitationUseCase {
 		private readonly listFriendsUseCase: ListFriendsUseCase,
 		@Inject(CreateNotificationsUseCase)
 		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
-		@Inject(SocketGateway)
-		private readonly socketGateway: SocketGateway,
+		@Inject(CheckClockPlayersUseCase)
+		private readonly checkClockPlayersUseCase: CheckClockPlayersUseCase,
+		@Inject(LiveGameRefereeService)
+		private readonly liveGameRefereeService: LiveGameRefereeService,
 		@Inject(AnnounceGameInvitationUseCase)
 		private readonly announceGameInvitationUseCase: AnnounceGameInvitationUseCase,
 	) {}
@@ -37,6 +39,7 @@ export class AcceptGameInvitationUseCase {
 		const invitation = await this.answer(user, uuid);
 
 		if (GameInvitationStatus.Accepted === invitation.status) {
+			await this.liveGameRefereeService.settle({ uuid: invitation.game?.uuid ?? '' });
 			await this.notifyInviter(invitation);
 		}
 
@@ -56,21 +59,14 @@ export class AcceptGameInvitationUseCase {
 			}
 
 			if ('clock' === parseTimeControl(invitation.timeControl)?.kind) {
-				this.waitForInviter(invitation);
+				await this.checkClockPlayersUseCase.execute(invitation, 'inviter');
+				invitation.readyAt = new Date();
 			} else {
 				startFriendGame(entityManager, invitation);
 			}
 
 			return invitation;
 		});
-	}
-
-	private waitForInviter(invitation: GameInvitation): void {
-		if (!this.socketGateway.isOnline(invitation.inviter.uuid)) {
-			throw new PreconditionFailedException('not online', 'inviter');
-		}
-
-		invitation.readyAt = new Date();
 	}
 
 	private async notifyInviter(invitation: GameInvitation): Promise<void> {

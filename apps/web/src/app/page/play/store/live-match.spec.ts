@@ -1,0 +1,86 @@
+import type { GameDetail } from '@chesspecker/api-definitions';
+import { describe, expect, it } from 'vitest';
+
+import { I18n } from '@app/i18n';
+import { LiveStanding, liveHeadline, seatOf, turnOf } from '@app/page/play/store/live-match';
+import { INITIAL_FEN, gameDetail, gameRow, liveGame } from '@app/testing/game.harness';
+import { OpenedGame } from '@app/use-case/open-game.use-case';
+
+const BOB = { uuid: 'uuid-bob', username: 'bob', avatar: null };
+
+function opened(over: Partial<GameDetail> = {}): OpenedGame {
+	return {
+		kind: 'seen',
+		game: gameDetail({ kind: 'friend', black: { kind: 'user', user: BOB }, ...over }),
+	};
+}
+
+function standing(over: Partial<LiveStanding> = {}): LiveStanding {
+	return { status: 'playing', result: null, isMyTurn: true, isConnected: true, ...over };
+}
+
+describe('seatOf', () => {
+	it('has no seat in a game of the device, over, or of others', () => {
+		expect(seatOf({ kind: 'own', game: gameRow() }, 'uuid-ada')).toBeUndefined();
+		expect(seatOf(opened({ status: 'over' }), 'uuid-ada')).toBeUndefined();
+		expect(seatOf(opened(), 'uuid-carol')).toBeUndefined();
+		expect(seatOf(opened(), undefined)).toBeUndefined();
+	});
+
+	it('knows the colour and the rival of whoever plays', () => {
+		expect(seatOf(opened(), 'uuid-ada')).toMatchObject({
+			color: 'white',
+			me: { username: 'ada' },
+			rival: { username: 'bob' },
+		});
+		expect(seatOf(opened(), 'uuid-bob')).toMatchObject({
+			color: 'black',
+			me: { username: 'bob' },
+			rival: { username: 'ada' },
+		});
+	});
+});
+
+describe('turnOf', () => {
+	it('alternates from whoever starts', () => {
+		const startFen = INITIAL_FEN.replace(' w ', ' b ');
+
+		expect(turnOf(liveGame())).toBe('white');
+		expect(turnOf(liveGame({ record: ['e2e4'] }))).toBe('black');
+		expect(turnOf(liveGame({ startFen }))).toBe('black');
+	});
+});
+
+describe('liveHeadline', () => {
+	const asWhite = { color: 'white', rival: BOB } as const;
+	const asBlack = { color: 'black', rival: BOB } as const;
+
+	it('says the connection is lost before whose turn it is', () => {
+		expect(liveHeadline(asWhite, standing({ isConnected: false })).key).toBe(
+			I18n.match.LIVE_RECONNECTING,
+		);
+	});
+
+	it('says whose turn it is', () => {
+		expect(liveHeadline(asWhite, standing()).key).toBe(I18n.match.YOUR_MOVE);
+		expect(liveHeadline(asWhite, standing({ isMyTurn: false }))).toEqual({
+			key: I18n.match.LIVE_RIVAL_TURN,
+			params: { username: 'bob' },
+		});
+	});
+
+	it.each([
+		['checkmate', I18n.match.CHECKMATE_WON, I18n.match.CHECKMATE_LOST],
+		['resigned', I18n.match.LIVE_RESIGNED_WON, I18n.match.RESIGNED],
+		['timeout', I18n.match.LIVE_TIMEOUT_WON, I18n.match.LIVE_TIMEOUT_LOST],
+	] as const)('tells each player how a game ended by %s', (status, won, lost) => {
+		expect(liveHeadline(asWhite, standing({ status, result: '1-0' })).key).toBe(won);
+		expect(liveHeadline(asBlack, standing({ status, result: '1-0' })).key).toBe(lost);
+	});
+
+	it('tells a flag that fell against a lone king from a defeat', () => {
+		expect(liveHeadline(asWhite, standing({ status: 'timeout', result: '1/2-1/2' })).key).toBe(
+			I18n.match.LIVE_TIMEOUT_DRAWN,
+		);
+	});
+});

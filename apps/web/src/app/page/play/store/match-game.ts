@@ -12,6 +12,11 @@ import {
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
 
+type DetailContent = Pick<
+	GameDetail,
+	'uuid' | 'startFen' | 'record' | 'termination' | 'opponentModel' | 'stockfishElo'
+>;
+
 type MatchEnding = Exclude<MatchPhase, 'playing'>;
 
 export interface GameIdentity {
@@ -75,17 +80,20 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 	};
 }
 
-export function snapshotOfDetail(game: GameDetail): MatchSnapshot {
+export function snapshotOfDetail(
+	game: DetailContent,
+	playerColor: PieceColor = 'white',
+): MatchSnapshot {
 	return {
 		uuid: game.uuid,
 		startFen: game.startFen,
 		record: game.record,
 		explorations: [],
-		playerColor: 'white',
+		playerColor,
 		opponentModel: game.opponentModel ?? 'legacy',
 		stockfishElo: game.stockfishElo ?? DEFAULT_ELO,
 		showAnalysis: undefined,
-		orientation: 'white',
+		orientation: playerColor,
 		status: endingOf(game),
 	};
 }

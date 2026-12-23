@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { PieceColor } from '@chesspecker/chess';
 
 import { GameKind, MatchOpponentModel } from '@app/definition/match.type';
@@ -23,6 +23,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRepository } from '@app/repository/game.repository';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
 import { NotificationService } from '@app/service/notification.service';
+import { FriendStore } from '@app/store/friend.store';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { SessionStore } from '@app/store/session.store';
@@ -65,6 +66,7 @@ export class PlayNewPage implements OnInit {
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly session = inject(SessionStore);
 	private readonly invitations = inject(GameInvitationStore);
+	private readonly friendStore = inject(FriendStore);
 	private readonly notificationService = inject(NotificationService);
 
 	readonly setup = signal<GameSetup>(setupAfter(undefined));
@@ -73,7 +75,8 @@ export class PlayNewPage implements OnInit {
 	readonly isStarting = signal(false);
 	readonly friendChoice = signal(INITIAL_FRIEND_CHOICE);
 
-	private readonly isFriendChosen = signal(false);
+	private readonly invited = inject(ActivatedRoute).snapshot.queryParamMap.get('friend');
+	private readonly isFriendChosen = signal(null !== this.invited);
 
 	readonly kinds = computed<readonly RivalKind[]>(() =>
 		this.session.isAuthenticated() ? ['engine', 'local', 'friend'] : ['engine', 'local'],
@@ -89,6 +92,10 @@ export class PlayNewPage implements OnInit {
 
 	ngOnInit(): void {
 		void this.pageLoad.track(this.load());
+
+		if (null !== this.invited) {
+			void this.chooseFriend(this.invited);
+		}
 	}
 
 	selectKind(kind: RivalKind): void {
@@ -177,6 +184,14 @@ export class PlayNewPage implements OnInit {
 
 	private patch(change: Partial<GameSetup>): void {
 		this.setup.update((setup) => ({ ...setup, ...change }));
+	}
+
+	private async chooseFriend(uuid: string): Promise<void> {
+		await this.friendStore.ensureLoaded();
+
+		const friend = this.friendStore.friends().find((candidate) => uuid === candidate.uuid);
+
+		this.friendChoice.update((choice) => ({ ...choice, friend: choice.friend ?? friend }));
 	}
 
 	private async load(): Promise<void> {

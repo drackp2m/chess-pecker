@@ -104,6 +104,13 @@ export const ENTITY_POLICY = {
 		onRegister: 'none',
 		onLogout: 'clear',
 	},
+	liveGame: {
+		localData: 'memory',
+		write: 'server',
+		conflict: 'server',
+		onRegister: 'none',
+		onLogout: 'clear',
+	},
 	notification: {
 		localData: 'memory',
 		write: 'server',

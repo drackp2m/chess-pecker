@@ -1,0 +1,18 @@
+<span class="who flex-row gap-2 align-center">
+	<app-avatar [uuid]="user().uuid" />
+
+	<span class="name fw-lg">{{ user().username }}</span>
+</span>
+
+<span
+	class="clock px-3 py-1 br-1 fs-lg fw-lg"
+	role="timer"
+	[class.running]="isRunning()"
+	[class.low]="isLow()"
+>
+	@if (days(); as left) {
+		{{ I18n.match.CLOCK_LEFT | i18n: left }}
+	} @else {
+		{{ time() }}
+	}
+</span>

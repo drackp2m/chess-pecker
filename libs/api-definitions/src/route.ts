@@ -15,6 +15,7 @@ import type {
 	GameInvitations,
 } from './game-invitation';
 import type { Lineage, ViaRequest } from './lineage';
+import type { LiveGame } from './live-game';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
@@ -80,6 +81,7 @@ export type ApiModule =
 	| 'friendship'
 	| 'game'
 	| 'gameInvitation'
+	| 'liveGame'
 	| 'notification'
 	| 'position'
 	| 'puzzle'
@@ -154,6 +156,10 @@ export interface GameInvitationPatchRoutes {
 
 export interface GameInvitationDeleteRoutes {
 	'/:uuid': { path: { uuid: string }; response: undefined };
+}
+
+export interface LiveGameGetRoutes {
+	'': { response: readonly LiveGame[] };
 }
 
 export interface NotificationGetRoutes {

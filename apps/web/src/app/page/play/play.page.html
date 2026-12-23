@@ -3,6 +3,8 @@
 		{{ I18n.match.NEW_MATCH | i18n }}
 	</button>
 
+	<app-live-game-list [hidden]="liveGames.isEmpty()" />
+
 	<app-invitation-list [hidden]="invitations.isEmpty()" />
 
 	<div class="flex-col gap-2">

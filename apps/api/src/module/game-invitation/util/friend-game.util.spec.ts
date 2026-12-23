@@ -27,6 +27,7 @@ describe('buildFriendGame', () => {
 			timeControl: '600~3',
 			startFen: START_FEN,
 			record: [],
+			elapsedMs: [],
 			status: 'playing',
 		});
 	});

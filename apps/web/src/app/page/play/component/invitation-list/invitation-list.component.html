@@ -27,6 +27,10 @@
 								[ngTemplateOutlet]="terms"
 								[ngTemplateOutletContext]="{ $implicit: invitation, isReceived: true }"
 							/>
+
+							@if (isBusyFor(invitation)) {
+								<span class="fs-sm">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
+							}
 						</span>
 					</span>
 
@@ -47,7 +51,9 @@
 							<button
 								appThemed
 								color="accent"
-								[disabled]="store.isSubmitting() || null !== store.waiting()"
+								[disabled]="
+									store.isSubmitting() || null !== store.waiting() || isBusyFor(invitation)
+								"
 								(click)="accept(invitation)"
 							>
 								{{ I18n.match.INVITATION_ACCEPT | i18n }}

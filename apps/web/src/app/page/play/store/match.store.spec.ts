@@ -867,3 +867,115 @@ describe('MatchStore watching the game of somebody else', () => {
 		expect(store.explorations()).toEqual([]);
 	});
 });
+
+describe('MatchStore refereed by the server', () => {
+	function createRefereedStore(playerColor: PieceColor = 'white') {
+		const opponent = {
+			kind: 'friend' as const,
+			allowsAssistance: false,
+			reply: vi.fn(() => Promise.resolve(undefined)),
+			offerDraw: vi.fn(() => Promise.resolve(false)),
+			played: vi.fn(),
+			resign: vi.fn(),
+		};
+
+		TestBed.configureTestingModule({
+			providers: [
+				MatchStore,
+				{ provide: MATCH_OPPONENT, useValue: opponent },
+				{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
+			],
+		});
+
+		const store = TestBed.inject(MatchStore);
+
+		begin(store, playerColor);
+
+		return { store, opponent };
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		TestBed.resetTestingModule();
+	});
+
+	it('neither moves for the rival nor asks for their move', async () => {
+		const { store, opponent } = createRefereedStore('black');
+
+		store.selectSquare('e2');
+		store.selectSquare('e4');
+		await letMachineMove();
+
+		expect(store.moves()).toHaveLength(0);
+		expect(opponent.reply).not.toHaveBeenCalled();
+	});
+
+	it('does not play again from an earlier move', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+		store.rewind();
+
+		expect(store.canMove()).toBe(false);
+	});
+
+	it('leaves the end of the game to the server when resigning', () => {
+		const { store, opponent } = createRefereedStore();
+
+		store.resign();
+
+		expect(opponent.resign).toHaveBeenCalledTimes(1);
+		expect(store.status()).toBe('playing');
+	});
+
+	it('hands over each move with how much of the record it knew', () => {
+		const { store, opponent } = createRefereedStore();
+
+		store.selectSquare('e2');
+		store.selectSquare('e4');
+
+		expect(opponent.played).toHaveBeenCalledTimes(1);
+		expect(opponent.played.mock.calls[0]).toEqual([
+			expect.objectContaining({ from: 'e2', to: 'e4' }),
+			0,
+		]);
+	});
+
+	it('writes no navigation in a record that both share', () => {
+		const { store } = createRefereedStore('black');
+
+		store.follow(savedGame({ record: ['e2e4'] }));
+		store.selectSquare('e7');
+		store.selectSquare('e5');
+		store.stepBackward();
+		store.follow(savedGame({ record: ['e2e4', 'e7e5', 'g1f3'] }));
+
+		expect(store.record()).toEqual(['e2e4', 'e7e5', 'g1f3']);
+		expect(store.cursor()).toBe(1);
+	});
+
+	it('goes back to the record of the server when they differ, keeping the board turned', () => {
+		const { store } = createRefereedStore();
+
+		store.flipBoard();
+		store.selectSquare('e2');
+		store.selectSquare('e4');
+		store.follow(savedGame({ record: ['d2d4', 'd7d5'] }));
+
+		expect(store.moves().map(({ san }) => san)).toEqual(['d4', 'd5']);
+		expect(store.orientation()).toBe('black');
+	});
+
+	it('ends when the server says so', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ status: 'timeout' }));
+
+		expect(store.status()).toBe('timeout');
+		expect(store.canMove()).toBe(false);
+	});
+});

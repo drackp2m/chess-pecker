@@ -63,3 +63,7 @@ Los dos ajustes de privacidad de la cuenta, con las opciones de `VISIBILITY_*` d
 ## EXCEPTION*
 
 Una «excepción» es una partida o una posición con su propia visibilidad, que no sigue el ajuste de la cuenta. `EXCEPTION_COUNT` es el enlace a la lista, junto a cada ajuste, y `EXCEPTIONS_VIEW` lo sustituye cuando no se sabe cuántas hay. `EXCEPTION_INHERIT` es el botón que quita la excepción, para que vuelva a seguir el ajuste.
+
+## INVITE_TO_PLAY
+
+El botón que abre la página de partida nueva con ese amigo ya elegido como rival. No envía nada todavía. En la lista de amigos va junto a otros dos botones.

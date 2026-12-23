@@ -6,10 +6,12 @@ import type { GameDetail, PositionDetail, PublicUser } from '@chesspecker/api-de
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ButtonDirective } from '@app/directive/button.directive';
+import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { PositionGridComponent } from '@app/page/play/component/position-grid/position-grid.component';
 import { SeenGameListComponent } from '@app/page/play/component/seen-game-list/seen-game-list.component';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
+import { FriendStore } from '@app/store/friend.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { GetUserProfileUseCase } from '@app/use-case/get-user-profile.use-case';
 import { ListGamesOfUserUseCase } from '@app/use-case/list-games-of-user.use-case';
@@ -27,6 +29,7 @@ import { PageFeed } from '@app/util/page-feed';
 		SeenGameListComponent,
 		PositionGridComponent,
 		ButtonDirective,
+		RouterLinkDirective,
 		I18nPipe,
 	],
 	providers: [provideI18nScope('profile', 'match')],
@@ -37,11 +40,16 @@ export class ProfileUserPage implements OnInit {
 	private readonly getUserProfileUseCase = inject(GetUserProfileUseCase);
 	private readonly listGamesOfUserUseCase = inject(ListGamesOfUserUseCase);
 	private readonly listPositionsOfUserUseCase = inject(ListPositionsOfUserUseCase);
+	private readonly friendStore = inject(FriendStore);
 	private readonly pageLoad = inject(PageLoadStore);
 
 	private readonly username = inject(ActivatedRoute).snapshot.paramMap.get('username') ?? '';
 
 	readonly user = signal<PublicUser | null>(null);
+
+	readonly isFriend = computed(() =>
+		this.friendStore.friends().some(({ uuid }) => uuid === this.user()?.uuid),
+	);
 
 	readonly error = signal<TranslationRef | null>(null);
 
@@ -59,6 +67,7 @@ export class ProfileUserPage implements OnInit {
 
 	ngOnInit(): void {
 		void this.pageLoad.track(this.attempt(() => this.load()));
+		void this.friendStore.ensureLoaded();
 	}
 
 	showMoreGames(): void {

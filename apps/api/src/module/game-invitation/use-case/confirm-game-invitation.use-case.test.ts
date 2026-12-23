@@ -76,6 +76,29 @@ describe('ConfirmGameInvitationUseCase', () => {
 		expect(await entityManager.fork().count(Game)).toBe(0);
 	});
 
+	it('refuses while whoever invited plays another clock game', async () => {
+		await entityManager
+			.fork()
+			.persist(
+				new Game({
+					kind: 'friend',
+					owner: seeded.inviter,
+					white: seeded.inviter,
+					startFen: START_FEN,
+					timeControl: '600',
+					record: [],
+					elapsedMs: [],
+					status: 'playing',
+				}),
+			)
+			.flush();
+
+		await expect(useCase.execute(seeded.inviter, seeded.uuid)).rejects.toMatchObject({
+			response: { inviter: 'already playing' },
+		});
+		expect(await entityManager.fork().count(Game)).toBe(1);
+	});
+
 	it('starts a single game when it is confirmed twice at once', async () => {
 		const answers = await Promise.allSettled([
 			useCase.execute(seeded.inviter, seeded.uuid),

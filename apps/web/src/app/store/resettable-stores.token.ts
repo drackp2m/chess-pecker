@@ -8,6 +8,7 @@ import { BookmarkStore } from '@app/store/bookmark.store';
 import { FriendStore } from '@app/store/friend.store';
 import { GameImportStore } from '@app/store/game-import.store';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
+import { LiveGameStore } from '@app/store/live-game.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
@@ -35,6 +36,7 @@ export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABL
 		receivedShare: [inject(ReceivedShareStore)],
 		friendship: [inject(ProfileStore), inject(FriendStore)],
 		gameInvitation: [inject(GameInvitationStore)],
+		liveGame: [inject(LiveGameStore)],
 		notification: [inject(NotificationStore)],
 		avatar: [inject(AvatarStore), inject(UserDirectoryStore)],
 		activity: [inject(ActivityStore)],

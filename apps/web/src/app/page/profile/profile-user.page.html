@@ -4,6 +4,17 @@
 			<app-avatar class="avatar" [uuid]="shown.uuid" />
 
 			<h4 class="username">{{ shown.username }}</h4>
+
+			@if (isFriend()) {
+				<button
+					appThemed
+					color="accent"
+					appRouterLink="/play/new"
+					[queryParams]="{ friend: shown.uuid }"
+				>
+					{{ I18n.profile.INVITE_TO_PLAY | i18n }}
+				</button>
+			}
 		</header>
 
 		<div class="flex-col gap-2">

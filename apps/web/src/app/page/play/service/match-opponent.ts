@@ -1,9 +1,9 @@
 import { InjectionToken } from '@angular/core';
-import { ChessMoveRecord, ChessPosition, PieceColor } from '@chesspecker/chess';
+import { ChessMove, ChessMoveRecord, ChessPosition, PieceColor } from '@chesspecker/chess';
 
 import { GameKind, MatchSnapshot } from '@app/definition/match.type';
 
-export type MatchOpponentKind = GameKind | 'spectator';
+export type MatchOpponentKind = GameKind | 'friend' | 'spectator';
 
 export interface OpponentTurn {
 	readonly start: ChessPosition;
@@ -17,6 +17,7 @@ export interface MatchOpponent {
 	readonly allowsAssistance: boolean;
 
 	start?(game: MatchSnapshot): void;
+	played?(move: ChessMove, known: number): void;
 	reply(turn: OpponentTurn): Promise<string | undefined>;
 	offerDraw(turn: OpponentTurn): Promise<boolean>;
 	resign?(): void;

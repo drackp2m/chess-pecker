@@ -310,6 +310,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "elapsed_ms": {
+          "name": "elapsed_ms",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "explorations": {
           "name": "explorations",
           "type": "jsonb",

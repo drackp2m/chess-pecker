@@ -8,6 +8,7 @@ import { BookmarkStore } from '@app/store/bookmark.store';
 import { FriendStore } from '@app/store/friend.store';
 import { GameImportStore } from '@app/store/game-import.store';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
+import { LiveGameStore } from '@app/store/live-game.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { ProfileStore } from '@app/store/profile.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
@@ -26,6 +27,7 @@ const STORES = [
 	FriendStore,
 	GameImportStore,
 	GameInvitationStore,
+	LiveGameStore,
 	NotificationStore,
 	ProfileStore,
 	ReceivedShareStore,

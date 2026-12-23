@@ -3,8 +3,10 @@
 		{{ I18n.common.IMPORT_TITLE | i18n }}
 	</button>
 
+	<app-live-game-list [hidden]="liveGames.isEmpty()" />
+
 	@if (isLoaded()) {
-		@if (0 === games().length) {
+		@if (0 === games().length && liveGames.isEmpty()) {
 			<p class="fs-sm color-contrast-mid">{{ I18n.match.GAMES_NONE | i18n }}</p>
 		}
 

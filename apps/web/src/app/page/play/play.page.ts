@@ -5,11 +5,13 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { GameListComponent } from '@app/page/play/component/game-list/game-list.component';
 import { InvitationListComponent } from '@app/page/play/component/invitation-list/invitation-list.component';
+import { LiveGameListComponent } from '@app/page/play/component/live-game-list/live-game-list.component';
 import { isUnfinished, latestFirst } from '@app/page/play/store/game-summary';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameRepository } from '@app/repository/game.repository';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
+import { LiveGameStore } from '@app/store/live-game.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 
 @Component({
@@ -18,6 +20,7 @@ import { PageLoadStore } from '@app/store/page-load.store';
 	imports: [
 		GameListComponent,
 		InvitationListComponent,
+		LiveGameListComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,
@@ -31,6 +34,8 @@ export class PlayPage implements OnInit {
 	private readonly pageLoad = inject(PageLoadStore);
 
 	readonly invitations = inject(GameInvitationStore);
+
+	readonly liveGames = inject(LiveGameStore);
 
 	private readonly games = signal<readonly GameRow[]>([]);
 

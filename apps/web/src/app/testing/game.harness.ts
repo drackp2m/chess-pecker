@@ -2,6 +2,7 @@ import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type {
 	GameDetail,
+	LiveGame,
 	PositionDetail,
 	SyncGame,
 	SyncPosition,
@@ -118,6 +119,24 @@ export function gameDetail(over: Partial<GameDetail> = {}): GameDetail {
 		termination: null,
 		opponentModel: 'stockfish',
 		stockfishElo: 1500,
+		...over,
+	};
+}
+
+export function liveGame(over: Partial<LiveGame> = {}): LiveGame {
+	return {
+		uuid: SERVER_GAME,
+		white: { uuid: 'uuid-ada', username: 'ada' },
+		black: { uuid: 'uuid-bob', username: 'bob' },
+		startFen: INITIAL_FEN,
+		timeControl: '600',
+		record: [],
+		elapsedMs: [],
+		nowMs: 0,
+		status: 'playing',
+		result: null,
+		termination: null,
+		createdAt: GAME_CREATED.toISOString(),
 		...over,
 	};
 }

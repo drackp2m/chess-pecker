@@ -16,7 +16,16 @@
 							<span class="name fw-lg">{{ friend.username }}</span>
 						</a>
 
-						<span class="flex-row gap-2">
+						<span class="flex-row flex-wrap gap-2">
+							<button
+								appThemed
+								color="accent"
+								appRouterLink="/play/new"
+								[queryParams]="{ friend: friend.uuid }"
+							>
+								{{ I18n.profile.INVITE_TO_PLAY | i18n }}
+							</button>
+
 							<button appThemed [disabled]="store.isSubmitting()" (click)="unfriend(friend)">
 								{{ I18n.profile.UNFRIEND | i18n }}
 							</button>

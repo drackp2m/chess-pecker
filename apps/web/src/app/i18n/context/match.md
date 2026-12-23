@@ -160,4 +160,14 @@ En la posición pegada ya hay mate, ahogado o tablas, así que no se puede jugar
 
 ## INVITE, INVITATION*
 
-Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invitación. `INVITATIONS_RECEIVED` e `INVITATIONS_SENT` son los títulos de dos listas: las que esperan la respuesta de quien lee y las que esperan la del amigo. `INVITATION_ACCEPT` e `INVITATION_DECLINE` son los botones de respuesta; el primero empieza la partida. `INVITATION_SIDE` dice con qué color juega quien lee. `INVITATION_WAITING` sale al aceptar una partida con reloj, mientras `{username}`, que es quien invitó, confirma que sigue ahí. `INVITATION_OFFLINE` lo dice cuando esa persona no tiene la aplicación abierta: los dos tienen que estar para empezar.
+Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invitación. `INVITATIONS_RECEIVED` e `INVITATIONS_SENT` son los títulos de dos listas: las que esperan la respuesta de quien lee y las que esperan la del amigo. `INVITATION_ACCEPT` e `INVITATION_DECLINE` son los botones de respuesta; el primero empieza la partida. `INVITATION_SIDE` dice con qué color juega quien lee. `INVITATION_WAITING` sale al aceptar una partida con reloj, mientras `{username}`, que es quien invitó, confirma que sigue ahí. `INVITATION_OFFLINE` lo dice cuando esa persona no tiene la aplicación abierta: los dos tienen que estar para empezar. `INVITATION_RIVAL_BUSY` e `INVITATION_BUSY` explican por qué no se puede empezar otra partida con reloj: ya está jugando una, respectivamente, `{username}` o quien lee.
+
+## LIVE_*
+
+Una partida con un amigo que se juega en directo. `LIVE_GAMES` es el título de la lista de las que están en curso. `LIVE_RIVAL_TURN` dice que mueve el rival, y su pareja, cuando mueve quien lee, es `YOUR_MOVE`.
+
+`LIVE_RESIGNED_WON` y `LIVE_TIMEOUT_*` cuentan cómo acabó, a quien lee: primero qué ha pasado y después el resultado, como en `CHECKMATE_WON` y `CHECKMATE_LOST`. `LIVE_TIMEOUT_DRAWN` es la regla que da tablas cuando a un jugador se le acaba el tiempo y al otro sólo le queda el rey.
+
+## CLOCK_LEFT
+
+Lo que queda para mover en una partida por días, dentro del reloj: hay muy poco sitio. `d` y `h` son las abreviaturas de día y hora.

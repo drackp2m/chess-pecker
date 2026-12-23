@@ -35,7 +35,15 @@
 			<div class="flex-col">
 				<app-match-analysis [isGaugeShown]="isAnalysisShown()" [result]="result()" />
 
+				@if (live; as match) {
+					<app-player-clock [player]="match.top()" />
+				}
+
 				<app-chess-board />
+
+				@if (live; as match) {
+					<app-player-clock [player]="match.bottom()" />
+				}
 			</div>
 
 			<div class="controls align-center px-3">
@@ -120,7 +128,7 @@
 		</div>
 
 		<aside class="panel flex-col gap-4">
-			@if (!store.isFaceToFace && !store.isSpectator) {
+			@if (!store.isFaceToFace && !store.isSpectator && !live) {
 				<div class="flex-col gap-2">
 					<h5>{{ I18n.match.OPPONENT | i18n }}</h5>
 

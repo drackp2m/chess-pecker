@@ -1,0 +1,209 @@
+import { TestBed } from '@angular/core/testing';
+import type { LiveGame, LiveGameReply } from '@chesspecker/api-definitions';
+import { ChessFen, ChessMove, ChessNotation } from '@chesspecker/chess';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { I18n } from '@app/i18n';
+import { FriendOpponent } from '@app/page/play/service/friend-opponent';
+import { ApiSocketService } from '@app/service/api-socket.service';
+import { NotificationService } from '@app/service/notification.service';
+import { SERVER_GAME, liveGame } from '@app/testing/game.harness';
+import { fakeLiveSocket } from '@app/testing/live-socket.harness';
+
+const PLAYED = liveGame({ record: ['e2e4'], elapsedMs: [2_000], nowMs: 2_000 });
+
+const MOVE = { uuid: SERVER_GAME, known: 0, move: 'e2e4' };
+
+function done(game: LiveGame): LiveGameReply {
+	return { kind: 'done', game };
+}
+
+function openingMove(): ChessMove {
+	const move = ChessNotation.parse(ChessFen.initial(), 'e2e4');
+
+	if (undefined === move) {
+		throw new Error('e2e4 is legal at the start');
+	}
+
+	return move;
+}
+
+function setup() {
+	const socket = fakeLiveSocket();
+	const notify = vi.fn((_message: unknown) => 'notice');
+
+	TestBed.configureTestingModule({
+		providers: [
+			FriendOpponent,
+			{ provide: ApiSocketService, useValue: socket },
+			{ provide: NotificationService, useValue: { notify } },
+		],
+	});
+
+	return { opponent: TestBed.inject(FriendOpponent), socket, notify };
+}
+
+async function flush(): Promise<void> {
+	TestBed.tick();
+	await vi.advanceTimersByTimeAsync(0);
+	TestBed.tick();
+}
+
+async function watching(game: LiveGame = liveGame()) {
+	const context = setup();
+
+	context.socket.request.mockResolvedValueOnce(done(game));
+	context.opponent.watch(SERVER_GAME);
+	await flush();
+
+	return context;
+}
+
+describe('FriendOpponent', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		TestBed.resetTestingModule();
+		vi.useRealTimers();
+	});
+
+	it('asks for the game when it opens and on every connection', async () => {
+		const { opponent, socket } = await watching();
+
+		expect(opponent.settled()?.uuid).toBe(SERVER_GAME);
+
+		socket.isConnected.set(false);
+		await flush();
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(socket.request.mock.calls).toEqual([
+			['live-game:open', { uuid: SERVER_GAME }],
+			['live-game:open', { uuid: SERVER_GAME }],
+		]);
+	});
+
+	it('ignores other games and states older than the one it has', async () => {
+		const { opponent, socket } = await watching(PLAYED);
+
+		socket.push('live-game:changed', liveGame({ uuid: 'another', record: ['d2d4', 'd7d5'] }));
+		socket.push('live-game:changed', liveGame());
+
+		expect(opponent.game()).toEqual(PLAYED);
+	});
+
+	it('holds the game back until its own move is answered', async () => {
+		const { opponent, socket, notify } = await watching();
+
+		socket.request.mockResolvedValueOnce(done(PLAYED));
+		opponent.played(openingMove(), 0);
+
+		expect(opponent.settled()).toBeUndefined();
+
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:move', MOVE);
+		expect(opponent.settled()).toEqual(PLAYED);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('hands the game back as it was when the move is refused', async () => {
+		const { opponent, notify } = await watching();
+
+		opponent.played(openingMove(), 0);
+		await flush();
+
+		expect(opponent.settled()?.record).toEqual([]);
+		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_MOVE_ERROR });
+	});
+
+	it('does not complain about a move that had arrived the first time', async () => {
+		const { opponent, socket, notify } = await watching();
+
+		socket.request.mockResolvedValueOnce({ kind: 'refused', reason: 'stale', game: PLAYED });
+		opponent.played(openingMove(), 0);
+		await flush();
+
+		expect(opponent.settled()).toEqual(PLAYED);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('sends the move again once the connection is back', async () => {
+		const { opponent, socket } = await watching();
+
+		socket.isConnected.set(false);
+		opponent.played(openingMove(), 0);
+		await flush();
+
+		expect(socket.request).toHaveBeenCalledTimes(1);
+
+		socket.request.mockResolvedValueOnce(done(liveGame()));
+		socket.request.mockResolvedValueOnce(done(PLAYED));
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:move', MOVE);
+		expect(opponent.settled()).toEqual(PLAYED);
+	});
+
+	it('does not send again a move that the game already has', async () => {
+		const { opponent, socket } = await watching();
+
+		socket.isConnected.set(false);
+		opponent.played(openingMove(), 0);
+		await flush();
+		socket.request.mockResolvedValueOnce(done(PLAYED));
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', { uuid: SERVER_GAME });
+		expect(opponent.settled()).toEqual(PLAYED);
+	});
+
+	it('runs the clock from what the server said, and hands it over with the move', async () => {
+		const { opponent, socket } = await watching(liveGame({ nowMs: 1_000 }));
+
+		await vi.advanceTimersByTimeAsync(4_000);
+
+		expect(opponent.clock()).toMatchObject({ turn: 'white', white: 595_000, black: 600_000 });
+
+		socket.request.mockReturnValueOnce(new Promise<LiveGameReply>(() => undefined));
+		opponent.played(openingMove(), 0);
+		await vi.advanceTimersByTimeAsync(1_000);
+
+		expect(opponent.clock()).toMatchObject({ turn: 'black', white: 595_000, black: 599_000 });
+	});
+
+	it('asks once how the game is when a flag falls and nobody says so', async () => {
+		const { socket } = await watching(liveGame({ nowMs: 599_000 }));
+		const over = liveGame({ status: 'over', result: '0-1', termination: 'timeout' });
+
+		socket.request.mockResolvedValue(done(over));
+		await vi.advanceTimersByTimeAsync(5_000);
+
+		expect(socket.request).toHaveBeenCalledTimes(2);
+	});
+
+	it('says so when the resignation does not arrive', async () => {
+		const { opponent, notify } = await watching();
+
+		opponent.resign();
+		await flush();
+
+		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_RESIGN_ERROR });
+	});
+
+	it('takes the end of the game from the answer to the resignation', async () => {
+		const { opponent, socket, notify } = await watching();
+		const over = liveGame({ status: 'over', result: '0-1', termination: 'resignation' });
+
+		socket.request.mockResolvedValueOnce(done(over));
+		opponent.resign();
+		await flush();
+
+		expect(opponent.settled()).toEqual(over);
+		expect(notify).not.toHaveBeenCalled();
+	});
+});

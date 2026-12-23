@@ -103,4 +103,20 @@ export interface MatchI18nParams {
 	'match.01MAJ79XAV7VMQEVJCCAZ9C68G': {
 		username: string;
 	};
+	'match.01MAJC8RR1M06RGB2HGSBXH728': {
+		username: string;
+	};
+	'match.01MAJC8SZF4W41W4X6ZRDYN0RK': {
+		username: string;
+	};
+	'match.01MAJC8TK97SHPY8VAQ5B8P1QP': {
+		username: string;
+	};
+	'match.01MAJC8XMQ3GTJM2X13EDMJAW4': {
+		days: string;
+		hours: string;
+	};
+	'match.01MAJC8Y83K2ADJXM6SAZ6P76B': {
+		username: string;
+	};
 }

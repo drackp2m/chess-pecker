@@ -10,6 +10,8 @@ export const API_FAILURE = {
 	missingGoal: 'goal/goal is required',
 	pendingInvitation: 'invitation/already exists',
 	inviterOffline: 'inviter/not online',
+	inviterPlaying: 'inviter/already playing',
+	inviteePlaying: 'invitee/already playing',
 } as const;
 
 const FAILURE_KEYS: Readonly<Record<string, string>> = {

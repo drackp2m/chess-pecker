@@ -15,10 +15,17 @@ import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { GameVisibilityComponent } from '@app/page/play/component/game-visibility/game-visibility.component';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
+import { PlayerClockComponent } from '@app/page/play/component/player-clock/player-clock.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
+import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
+import {
+	LiveMatchService,
+	injectLiveMatch,
+	injectLiveSeat,
+} from '@app/page/play/service/live-match.service';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
@@ -47,6 +54,10 @@ function opposite(color: PieceColor): PieceColor {
 
 function injectOpponent(): MatchOpponent {
 	const opened = injectResolvedGame();
+
+	if (undefined !== injectLiveSeat()) {
+		return inject(FriendOpponent);
+	}
 
 	if ('seen' === opened.kind || 'imported' === opened.game.kind) {
 		return inject(SpectatorOpponent);
@@ -78,6 +89,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		GameVisibilityComponent,
 		LineagePathComponent,
 		MatchAnalysisComponent,
+		PlayerClockComponent,
 		TimeControlComponent,
 		ButtonDirective,
 		RouterLinkDirective,
@@ -86,10 +98,12 @@ function hasPlayed(opened: OpenedGame): boolean {
 	providers: [
 		provideI18nScope('match'),
 		EngineOpponent,
+		FriendOpponent,
 		LocalOpponent,
 		SpectatorOpponent,
 		{ provide: MATCH_OPPONENT, useFactory: injectOpponent },
 		MatchStore,
+		LiveMatchService,
 		MatchPersistenceService,
 		PositionAnalysisService,
 		{ provide: BOARD_PRESENTER, useExisting: MatchStore },
@@ -99,6 +113,8 @@ export class PlayGamePage implements OnInit {
 	protected readonly I18n = I18n;
 
 	readonly store = inject(MatchStore);
+
+	readonly live = injectLiveMatch();
 
 	readonly names = inject(PlayerNameService);
 
@@ -134,10 +150,16 @@ export class PlayGamePage implements OnInit {
 	readonly isCheck = computed(() => undefined !== this.store.checkedSquare());
 
 	readonly isAnalysisShown = computed(
-		() => this.store.showAnalysis() ?? this.analysisPreference.isBarShown(),
+		() =>
+			(undefined === this.live || this.store.isFinished()) &&
+			(this.store.showAnalysis() ?? this.analysisPreference.isBarShown()),
 	);
 
 	readonly result = computed<GameResult | null>(() => {
+		if (undefined !== this.live) {
+			return this.live.result();
+		}
+
 		if (undefined !== this.seen) {
 			return this.seen.result;
 		}
@@ -148,7 +170,9 @@ export class PlayGamePage implements OnInit {
 	});
 
 	ngOnInit(): void {
-		if ('seen' === this.opened.kind) {
+		if (undefined !== this.live) {
+			this.live.open();
+		} else if ('seen' === this.opened.kind) {
 			this.store.restore(snapshotOfDetail(this.opened.game));
 		} else if ('imported' === this.opened.game.kind) {
 			this.store.restore(snapshotOfGame(this.opened.game));
@@ -193,6 +217,10 @@ export class PlayGamePage implements OnInit {
 	}
 
 	private current(): OpenedGame {
+		if (undefined !== this.live) {
+			return { kind: 'seen', game: this.live.detail() };
+		}
+
 		if ('seen' === this.opened.kind || 'imported' === this.opened.game.kind) {
 			return this.opened;
 		}
@@ -209,6 +237,10 @@ export class PlayGamePage implements OnInit {
 	}
 
 	private describeStatus(): TranslationRef {
+		if (undefined !== this.live) {
+			return this.live.headline();
+		}
+
 		if (undefined !== this.seen) {
 			return neutralOutcome(this.seen);
 		}

@@ -87,6 +87,30 @@ describe('AcceptGameInvitationUseCase', () => {
 		expect((await findInvitation(entityManager, seeded.uuid))?.readyAt).toBeNull();
 	});
 
+	it('refuses a clock game while whoever accepts plays another', async () => {
+		seeded = await seedInvitation(entityManager);
+		await entityManager
+			.fork()
+			.persist(
+				new Game({
+					kind: 'friend',
+					owner: seeded.invitee,
+					white: seeded.invitee,
+					startFen: START_FEN,
+					timeControl: '600',
+					record: [],
+					elapsedMs: [],
+					status: 'playing',
+				}),
+			)
+			.flush();
+
+		await expect(useCase.execute(seeded.invitee, seeded.uuid)).rejects.toMatchObject({
+			response: { invitee: 'already playing' },
+		});
+		expect((await findInvitation(entityManager, seeded.uuid))?.readyAt).toBeNull();
+	});
+
 	it('waits for the inviter to confirm a clock game', async () => {
 		seeded = await seedInvitation(entityManager);
 
@@ -126,6 +150,7 @@ describe('AcceptGameInvitationUseCase', () => {
 			timeControl: '1/172800',
 			startFen: START_FEN,
 			record: [],
+			elapsedMs: [],
 			status: 'playing',
 		});
 		expect([game.white?.uuid, game.black?.uuid]).toEqual([invitee.uuid, inviter.uuid]);

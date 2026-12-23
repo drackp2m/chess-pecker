@@ -1,0 +1,28 @@
+@if (0 < rows().length) {
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.match.LIVE_GAMES | i18n }}</h4>
+
+		<ul class="flex-col gap-2">
+			@for (row of rows(); track row.uuid) {
+				<li>
+					<a
+						class="game flex-row gap-2 align-center p-3 br-1"
+						[class.mine]="row.isMyTurn"
+						[appRouterLink]="link(row.uuid)"
+					>
+						<app-avatar [uuid]="row.rivalUuid" />
+
+						<span class="flex-col gap-1">
+							<span class="fw-lg">{{ row.username }}</span>
+
+							<span class="fs-sm color-contrast-mid">
+								{{ row.turn.key | i18n: row.turn.params }} ·
+								<app-time-control [value]="row.timeControl" />
+							</span>
+						</span>
+					</a>
+				</li>
+			}
+		</ul>
+	</div>
+}
