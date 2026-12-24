@@ -8,6 +8,7 @@ import type {
 import { EntityManager } from '@mikro-orm/core';
 
 import { GenerateUuidUseCase } from '../../../shared/use-case/generate-uuid.use-case';
+import { Game } from '../../game/game.entity';
 import { Puzzle } from '../../puzzle/puzzle.entity';
 import { CalibrationRoundKind } from '../../training/definition/calibration-round-kind.enum';
 import { CalibrationRoundOutcome } from '../../training/definition/calibration-round-outcome.enum';
@@ -138,10 +139,17 @@ export async function seedUser(entityManager: EntityManager, username: string): 
 	return user;
 }
 
+export async function deleteEveryUser(entityManager: EntityManager): Promise<void> {
+	const em = entityManager.fork();
+
+	await em.nativeDelete(Game, {});
+	await em.nativeDelete(User, {});
+}
+
 export async function resetTrainingFixtures(entityManager: EntityManager): Promise<User> {
 	const em = entityManager.fork();
 
-	await em.nativeDelete(User, {});
+	await deleteEveryUser(entityManager);
 	await em.nativeDelete(Puzzle, {});
 
 	for (const lichessId of CATALOG) {
