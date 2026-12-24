@@ -1,3 +1,4 @@
+import { variantLog } from '@chesspecker/api-definitions';
 import type { FriendGame, GameColor, LiveGame, LivePresence } from '@chesspecker/api-definitions';
 
 import { toIsoDate } from '../../../shared/util/to-iso-date';
@@ -5,10 +6,20 @@ import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 import { presentUserSummary } from '../../user/util/user-summary.util';
 
-import { clockOf, elapsedNow, lastEventAt } from './live-game-clock.util';
+import { clockOf, clockedGame, elapsedNow, lastEventAt } from './live-game-clock.util';
+import { colorOf } from './live-game-rules.util';
 
-export function presentLiveGame(game: Game, presence: Record<GameColor, LivePresence>): LiveGame {
-	return { ...presentFriendGame(game), drawOffer: game.drawOffer ?? null, presence };
+export function presentLiveGame(
+	game: Game,
+	presence: Record<GameColor, LivePresence>,
+	userUuid: string | undefined,
+): LiveGame {
+	return {
+		...presentFriendGame(game),
+		drawOffer: game.drawOffer ?? null,
+		pendingVariant: variantFor(game, userUuid),
+		presence,
+	};
 }
 
 export function presentFriendGame(game: Game): FriendGame {
@@ -27,6 +38,14 @@ export function presentFriendGame(game: Game): FriendGame {
 		createdAt: toIsoDate(game.createdAt),
 		updatedAt: toIsoDate(game.updatedAt),
 	};
+}
+
+function variantFor(game: Game, userUuid: string | undefined): string | null {
+	const { pending } = variantLog(clockedGame(game));
+	const hasAsked =
+		undefined !== pending && undefined !== userUuid && pending.by === colorOf(game, userUuid);
+
+	return hasAsked ? (game.pendingVariant ?? null) : null;
 }
 
 function presentPlayer(user: User | null | undefined): FriendGame['white'] {

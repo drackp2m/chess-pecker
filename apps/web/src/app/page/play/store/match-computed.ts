@@ -12,6 +12,7 @@ import { StateSignals, signalStoreFeature, type, withComputed, withProps } from 
 
 import { MatchSnapshot } from '@app/definition/match.type';
 import { MATCH_OPPONENT } from '@app/page/play/service/match-opponent';
+import { isAwaitingAnswer } from '@app/page/play/store/match-record';
 import {
 	MatchStoreProps,
 	isEndedByAction,
@@ -23,11 +24,13 @@ type MatchState = StateSignals<MatchStoreProps> & {
 	readonly isFaceToFace: boolean;
 	readonly isRefereed: boolean;
 	readonly isSpectator: boolean;
+	readonly canVaryFrom: (back: number) => boolean;
 };
 
 interface MatchTurn {
 	readonly isExploring: Signal<boolean>;
 	readonly isLive: Signal<boolean>;
+	readonly isPaused: Signal<boolean>;
 	readonly isPlayerTurn: Signal<boolean>;
 	readonly isFinished: Signal<boolean>;
 	readonly hasPlayerMoved: Signal<boolean>;
@@ -44,7 +47,7 @@ function replayComputed(store: MatchState) {
 		moves: store.moves(),
 		cursor: store.cursor(),
 	}));
-	const replay = computed<ChessReplay>(() => store.exploration() ?? game());
+	const replay = computed<ChessReplay>(() => store.exploration() ?? store.variant() ?? game());
 
 	return {
 		game,
@@ -84,6 +87,7 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 	return {
 		isExploring,
 		isLive,
+		isPaused: computed(() => store.isRefereed && isAwaitingAnswer(store.record())),
 		isPlayerTurn: computed(
 			() =>
 				'playing' === store.status() &&
@@ -101,10 +105,17 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 }
 
 function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessReplay>) {
+	const canVary = computed(
+		() =>
+			'playing' === store.status() &&
+			undefined === store.variant() &&
+			store.canVaryFrom(store.moves().length - store.cursor()),
+	);
 	const canPlayHere = computed(
 		() =>
 			!isEndedByAction(store.status()) &&
-			(turn.isLive() ? 'playing' === store.status() : !store.isRefereed) &&
+			!turn.isPaused() &&
+			(turn.isLive() ? 'playing' === store.status() : !store.isRefereed || canVary()) &&
 			isHuman(store, positionAt(game()).turn),
 	);
 	const canMove = computed(() => turn.isExploring() || canPlayHere());
@@ -112,7 +123,9 @@ function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessRepl
 	return {
 		canMove,
 		isLocked: computed(
-			() => !canMove() && (store.isSpectator || !turn.isLive() || 'playing' !== store.status()),
+			() =>
+				!canMove() &&
+				(store.isSpectator || turn.isPaused() || !turn.isLive() || 'playing' !== store.status()),
 		),
 	};
 }
@@ -185,13 +198,15 @@ function matchComputed(store: MatchState) {
 export function withMatchComputed() {
 	return signalStoreFeature(
 		{ state: type<MatchStoreProps>() },
-		withProps(() => {
-			const { kind } = inject(MATCH_OPPONENT);
+		withProps((store) => {
+			const opponent = inject(MATCH_OPPONENT);
+			const { kind } = opponent;
 
 			return {
 				isFaceToFace: 'local' === kind,
 				isRefereed: 'friend' === kind,
 				isSpectator: 'spectator' === kind,
+				canVaryFrom: (back: number) => opponent.canVary?.(store.playerColor(), back) ?? false,
 			};
 		}),
 		withComputed(matchComputed),

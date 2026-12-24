@@ -63,7 +63,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			this.publish(judged.game);
 		}
 
-		return this.present(judged.game);
+		return this.present(judged.game, target.userUuid);
 	}
 
 	async announce(target: LiveGameTarget): Promise<LiveGame | undefined> {
@@ -77,7 +77,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			this.publish(judged.game);
 		}
 
-		return this.present(judged.game);
+		return this.present(judged.game, target.userUuid);
 	}
 
 	async change(target: LiveGameTarget, change: LiveGameChange): Promise<LiveGameReply> {
@@ -92,7 +92,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		}
 
 		const { outcome } = judged;
-		const game = this.present(judged.game);
+		const game = this.present(judged.game, target.userUuid);
 
 		if ('changed' === outcome || 'unchanged' === outcome) {
 			return { kind: 'done', game };
@@ -131,15 +131,17 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		return judged;
 	}
 
-	private present(game: Game): LiveGame {
-		return presentLiveGame(game, this.liveGamePresenceService.of(game));
+	private present(game: Game, userUuid: string | undefined): LiveGame {
+		return presentLiveGame(game, this.liveGamePresenceService.of(game), userUuid);
 	}
 
 	private publish(game: Game): void {
 		try {
 			for (const player of [game.white, game.black]) {
 				if (undefined !== player && null !== player) {
-					this.socketGateway.toUser(player.uuid).emit('live-game:changed', this.present(game));
+					this.socketGateway
+						.toUser(player.uuid)
+						.emit('live-game:changed', this.present(game, player.uuid));
 				}
 			}
 		} catch (error) {

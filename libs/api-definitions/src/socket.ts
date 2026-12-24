@@ -1,5 +1,7 @@
 import type {
 	AnswerDrawRequest,
+	AnswerVariantRequest,
+	AskVariantRequest,
 	LiveGame,
 	LiveGameReply,
 	LiveGameRequest,
@@ -28,6 +30,8 @@ export interface ClientToServerEvents {
 	'live-game:claim': LiveGameMessage<LiveGameRequest>;
 	'live-game:offer-draw': LiveGameMessage<LiveGameRequest>;
 	'live-game:answer-draw': LiveGameMessage<AnswerDrawRequest>;
+	'live-game:ask-variant': LiveGameMessage<AskVariantRequest>;
+	'live-game:answer-variant': LiveGameMessage<AnswerVariantRequest>;
 	'live-game:leave': (request: LiveGameRequest) => void;
 }
 

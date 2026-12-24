@@ -24,8 +24,8 @@ export class ListLiveGamesUseCase {
 
 		for (const game of games) {
 			const current = isOverdue(game, elapsedNow(game))
-				? await this.liveGameRefereeService.settle({ uuid: game.uuid })
-				: presentLiveGame(game, this.liveGamePresenceService.of(game));
+				? await this.liveGameRefereeService.settle({ uuid: game.uuid, userUuid })
+				: presentLiveGame(game, this.liveGamePresenceService.of(game), userUuid);
 
 			if (undefined !== current) {
 				live.push(current);

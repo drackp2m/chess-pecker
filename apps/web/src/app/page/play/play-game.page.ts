@@ -19,6 +19,7 @@ import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/
 import { PlayerClockComponent } from '@app/page/play/component/player-clock/player-clock.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
+import { VariantNoticeComponent } from '@app/page/play/component/variant-notice/variant-notice.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
@@ -27,6 +28,7 @@ import {
 	injectLiveMatch,
 	injectLiveSeat,
 } from '@app/page/play/service/live-match.service';
+import { LiveVariantService } from '@app/page/play/service/live-variant.service';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
@@ -94,6 +96,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		MatchAnalysisComponent,
 		PlayerClockComponent,
 		TimeControlComponent,
+		VariantNoticeComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,
@@ -107,6 +110,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		{ provide: MATCH_OPPONENT, useFactory: injectOpponent },
 		MatchStore,
 		LiveMatchService,
+		LiveVariantService,
 		MatchPersistenceService,
 		PositionAnalysisService,
 		{ provide: BOARD_PRESENTER, useExisting: MatchStore },
@@ -143,7 +147,7 @@ export class PlayGamePage implements OnInit {
 			return i18nRef(I18n.common.FREE_PLAY_HEADLINE);
 		}
 
-		if (!this.store.isLive()) {
+		if (!this.store.isLive() && !this.store.isPaused()) {
 			return i18nRef(I18n.match.REVIEWING);
 		}
 

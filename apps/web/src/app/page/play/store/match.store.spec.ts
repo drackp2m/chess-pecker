@@ -877,6 +877,7 @@ describe('MatchStore refereed by the server', () => {
 			offerDraw: vi.fn(() => Promise.resolve(false)),
 			played: vi.fn(),
 			resign: vi.fn(),
+			canVary: vi.fn((_color: PieceColor, _back: number) => false),
 		};
 
 		TestBed.configureTestingModule({
@@ -921,6 +922,99 @@ describe('MatchStore refereed by the server', () => {
 		store.rewind();
 
 		expect(store.canMove()).toBe(false);
+	});
+
+	it('drafts a variant from the own move when it can be asked for, without playing it', () => {
+		const { store, opponent } = createRefereedStore();
+
+		opponent.canVary.mockReturnValue(true);
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+		store.rewind();
+		store.selectSquare('d2');
+		store.selectSquare('d4');
+
+		expect(opponent.canVary).toHaveBeenLastCalledWith('white', 2);
+		expect(store.variant()?.moves.map(({ san }) => san)).toEqual(['d4']);
+		expect(store.lastMove()).toMatchObject({ to: 'd4' });
+		expect(store.canMove()).toBe(false);
+		expect(store.record()).toEqual(['e2e4', 'e7e5']);
+		expect(opponent.played).not.toHaveBeenCalled();
+
+		store.stepBackward();
+
+		expect(store.variant()).toBeUndefined();
+		expect(store.cursor()).toBe(0);
+	});
+
+	it('steps forward when the variant is the move already played', () => {
+		const { store, opponent } = createRefereedStore();
+
+		opponent.canVary.mockReturnValue(true);
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+		store.rewind();
+		store.selectSquare('e2');
+		store.selectSquare('e4');
+
+		expect(store.variant()).toBeUndefined();
+		expect(store.cursor()).toBe(1);
+	});
+
+	it('keeps the draft of a variant when the rival answers meanwhile', () => {
+		const { store, opponent } = createRefereedStore();
+
+		opponent.canVary.mockReturnValue(true);
+		store.follow(savedGame({ record: ['e2e4'] }));
+		store.stepBackward();
+		store.selectSquare('d2');
+		store.selectSquare('d4');
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+
+		expect(store.moves()).toHaveLength(2);
+		expect(store.lastMove()).toMatchObject({ to: 'd4' });
+	});
+
+	it('goes back to where the variant starts and waits for the answer', () => {
+		const { store } = createRefereedStore('black');
+
+		store.follow(savedGame({ record: ['e2e4'] }));
+		store.follow(savedGame({ record: ['e2e4', -1] }));
+
+		expect(store.cursor()).toBe(0);
+		expect(store.isPaused()).toBe(true);
+
+		store.stepForward();
+
+		expect(store.canMove()).toBe(false);
+	});
+
+	it('shows the variant that waits to whoever asked for it', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ record: ['e2e4'] }));
+		store.follow(savedGame({ record: ['e2e4', -1] }), 'd2d4');
+
+		expect(store.lastMove()).toMatchObject({ to: 'd4' });
+	});
+
+	it('plays the accepted variant in the place of the move it changes', () => {
+		const { store } = createRefereedStore('black');
+
+		store.follow(savedGame({ record: ['e2e4', -1] }));
+		store.stepForward();
+		store.follow(savedGame({ record: ['e2e4', -1, 'd2d4'] }));
+
+		expect(store.moves().map(({ san }) => san)).toEqual(['d4']);
+		expect(store.isLive()).toBe(true);
+	});
+
+	it('returns to the line when the variant is refused', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ record: ['e2e4', -1] }), 'd2d4');
+		store.follow(savedGame({ record: ['e2e4', -1, 1] }));
+
+		expect(store.lastMove()).toMatchObject({ to: 'e4' });
+		expect(store.isPaused()).toBe(false);
 	});
 
 	it('leaves the end of the game to the server when resigning', () => {

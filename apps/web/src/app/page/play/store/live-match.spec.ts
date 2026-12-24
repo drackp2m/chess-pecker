@@ -28,6 +28,7 @@ function standing(over: Partial<LiveStanding> = {}): LiveStanding {
 		isMyTurn: true,
 		isConnected: true,
 		isDrawDeclined: false,
+		variant: undefined,
 		...over,
 	};
 }
@@ -62,6 +63,11 @@ describe('turnOf', () => {
 		expect(turnOf(liveGame({ record: ['e2e4'] }))).toBe('black');
 		expect(turnOf(liveGame({ startFen }))).toBe('black');
 	});
+
+	it('is of whoever has to answer while a variant waits', () => {
+		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -2] }))).toBe('black');
+		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -1] }))).toBe('white');
+	});
 });
 
 describe('liveHeadline', () => {
@@ -79,6 +85,14 @@ describe('liveHeadline', () => {
 			key: I18n.match.LIVE_DRAW_DECLINED,
 			params: { username: 'bob' },
 		});
+	});
+
+	it.each([
+		['sent', I18n.match.LIVE_VARIANT_SENT],
+		['received', I18n.match.LIVE_VARIANT_RECEIVED],
+		['refused', I18n.match.LIVE_VARIANT_REFUSED],
+	] as const)('says that a variant was %s before whose turn it is', (variant, key) => {
+		expect(liveHeadline(asWhite, standing({ variant })).key).toBe(key);
 	});
 
 	it('says whose turn it is', () => {

@@ -26,6 +26,12 @@ export function isSameRecord(known: readonly ChessEvent[], record: readonly Ches
 	return known.length === record.length && isStartOf(known, record);
 }
 
+export function isAwaitingAnswer(record: readonly ChessEvent[]): boolean {
+	const last = record.at(-1);
+
+	return 'number' === typeof last && 0 > last;
+}
+
 export function openExploration(
 	record: readonly ChessEvent[],
 	explorations: readonly ChessExploration[],

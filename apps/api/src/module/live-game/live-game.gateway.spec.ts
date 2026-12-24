@@ -8,6 +8,8 @@ import { LiveGameGateway } from './live-game.gateway';
 import { AnnounceConnectionUseCase } from './use-case/announce-connection.use-case';
 import { AnnounceDisconnectionUseCase } from './use-case/announce-disconnection.use-case';
 import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
+import { AnswerVariantUseCase } from './use-case/answer-variant.use-case';
+import { AskVariantUseCase } from './use-case/ask-variant.use-case';
 import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
 import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
 import { OfferDrawUseCase } from './use-case/offer-draw.use-case';
@@ -30,6 +32,8 @@ describe('LiveGameGateway', () => {
 	const claimLiveGame = mock<ClaimLiveGameUseCase>();
 	const offerDraw = mock<OfferDrawUseCase>();
 	const answerDraw = mock<AnswerDrawUseCase>();
+	const askVariant = mock<AskVariantUseCase>();
+	const answerVariant = mock<AnswerVariantUseCase>();
 	const leaveLiveGame = mock<LeaveLiveGameUseCase>();
 	const announceConnection = mock<AnnounceConnectionUseCase>();
 	const announceDisconnection = mock<AnnounceDisconnectionUseCase>();
@@ -40,6 +44,8 @@ describe('LiveGameGateway', () => {
 		claimLiveGame,
 		offerDraw,
 		answerDraw,
+		askVariant,
+		answerVariant,
 		leaveLiveGame,
 		announceConnection,
 		announceDisconnection,
@@ -129,6 +135,23 @@ describe('LiveGameGateway', () => {
 		expect(claimLiveGame.execute).toHaveBeenCalledWith('ada', GAME_UUID);
 		expect(offerDraw.execute).toHaveBeenCalledWith('ada', GAME_UUID);
 		expect(answerDraw.execute).toHaveBeenCalledWith('ada', answer);
+	});
+
+	it('answers in the same way what is asked and said about a variant', async () => {
+		const asked = { uuid: GAME_UUID, known: 2, back: 2, move: 'd2d4' };
+		const answered = { uuid: GAME_UUID, known: 3, isAccepted: true };
+
+		askVariant.execute.mockResolvedValue(REPLY);
+		answerVariant.execute.mockResolvedValue(REPLY);
+
+		await expect(send('live-game:ask-variant', { ...asked, back: 0 })).resolves.toEqual({
+			kind: 'refused',
+			reason: 'invalid',
+		});
+		await expect(send('live-game:ask-variant', asked)).resolves.toEqual(REPLY);
+		await expect(send('live-game:answer-variant', answered)).resolves.toEqual(REPLY);
+		expect(askVariant.execute.mock.calls).toEqual([['ada', asked]]);
+		expect(answerVariant.execute.mock.calls).toEqual([['ada', answered]]);
 	});
 
 	it('leaves a game without answering, and ignores what is not a request', () => {

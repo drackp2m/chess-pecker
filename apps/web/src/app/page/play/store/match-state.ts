@@ -33,6 +33,7 @@ export interface MatchStoreProps {
 	explorations: readonly ChessExploration[];
 	cursor: number;
 	exploration: ChessReplay | undefined;
+	variant: ChessReplay | undefined;
 	playerColor: PieceColor;
 	opponentModel: MatchOpponentModel;
 	stockfishElo: StockfishElo;
@@ -64,6 +65,7 @@ export function buildInitialState(
 		explorations: [],
 		cursor: 0,
 		exploration: undefined,
+		variant: undefined,
 		playerColor,
 		opponentModel: 'legacy',
 		stockfishElo: DEFAULT_ELO,
@@ -97,6 +99,15 @@ export function playOn(replay: ChessReplay, move: ChessMove): ChessReplay {
 		moves: [...replay.moves.slice(0, replay.cursor), record],
 		cursor: replay.cursor + 1,
 	};
+}
+
+export function playNotationOn(
+	replay: ChessReplay,
+	notation: string | null,
+): ChessReplay | undefined {
+	const move = null === notation ? undefined : ChessNotation.parse(positionAt(replay), notation);
+
+	return undefined === move ? undefined : playOn(replay, move);
 }
 
 export function lineStatus(positions: readonly ChessPosition[]): MatchPhase {

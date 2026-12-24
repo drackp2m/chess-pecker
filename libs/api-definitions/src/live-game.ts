@@ -32,6 +32,7 @@ export interface FriendGame {
 
 export interface LiveGame extends FriendGame {
 	readonly drawOffer: DrawOffer | null;
+	readonly pendingVariant: string | null;
 	readonly presence: Readonly<Record<GameColor, LivePresence>>;
 }
 
@@ -72,6 +73,23 @@ export const playLiveMoveRequestSchema = z.object({
 });
 
 export type PlayLiveMoveRequest = z.output<typeof playLiveMoveRequestSchema>;
+
+export const askVariantRequestSchema = z.object({
+	uuid: z.uuid(),
+	known: z.number().int().nonnegative(),
+	back: z.number().int().positive(),
+	move: uciSchema,
+});
+
+export type AskVariantRequest = z.output<typeof askVariantRequestSchema>;
+
+export const answerVariantRequestSchema = z.object({
+	uuid: z.uuid(),
+	known: z.number().int().nonnegative(),
+	isAccepted: z.boolean(),
+});
+
+export type AnswerVariantRequest = z.output<typeof answerVariantRequestSchema>;
 
 export const answerDrawRequestSchema = z.object({ uuid: z.uuid(), isAccepted: z.boolean() });
 

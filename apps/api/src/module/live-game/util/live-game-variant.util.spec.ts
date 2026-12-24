@@ -3,7 +3,7 @@ import type { ChessEvent } from '@chesspecker/chess';
 import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 
-import { answerVariant, lapseVariant, requestVariant } from './live-game-variant.util';
+import { answerVariant, askVariant, lapseVariant } from './live-game-variant.util';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -33,24 +33,24 @@ describe('live game variants', () => {
 		return liveGame(['e2e4', 'e7e5', -2], { pendingVariant: 'd2d4', ...over });
 	}
 
-	describe('requestVariant', () => {
+	describe('askVariant', () => {
 		it('refuses whoever does not play the game', () => {
 			const request = { known: 2, back: 2, move: 'd2d4' };
 
-			expect(requestVariant(liveGame(['e2e4', 'e7e5']), 'carol', request, 5_000)).toBe('not-found');
+			expect(askVariant(liveGame(['e2e4', 'e7e5']), 'carol', request, 5_000)).toBe('not-found');
 		});
 
 		it('refuses a request that crossed with a move, without spending it', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(requestVariant(game, 'ada', { known: 1, back: 1, move: 'd2d4' }, 5_000)).toBe('stale');
+			expect(askVariant(game, 'ada', { known: 1, back: 1, move: 'd2d4' }, 5_000)).toBe('stale');
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
 		it('refuses what the limits do not allow', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(requestVariant(game, 'ada', { known: 2, back: 1, move: 'd7d5' }, 5_000)).toBe(
+			expect(askVariant(game, 'ada', { known: 2, back: 1, move: 'd7d5' }, 5_000)).toBe(
 				'variant-too-far',
 			);
 		});
@@ -58,16 +58,14 @@ describe('live game variants', () => {
 		it.each(['e2e5', 'e2e4'])('refuses %s, illegal or the same move again', (move) => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(requestVariant(game, 'ada', { known: 2, back: 2, move }, 5_000)).toBe('illegal-move');
+			expect(askVariant(game, 'ada', { known: 2, back: 2, move }, 5_000)).toBe('illegal-move');
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
 		it('writes the way back down and keeps the variant apart', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(requestVariant(game, 'ada', { known: 2, back: 2, move: 'd2d4' }, 5_000)).toBe(
-				'changed',
-			);
+			expect(askVariant(game, 'ada', { known: 2, back: 2, move: 'd2d4' }, 5_000)).toBe('changed');
 			expect(game).toMatchObject({
 				record: ['e2e4', 'e7e5', -2],
 				elapsedMs: [1_000, 2_000, 5_000],

@@ -20,14 +20,18 @@ function done(game: LiveGame): LiveGameReply {
 	return { kind: 'done', game };
 }
 
-function openingMove(): ChessMove {
-	const move = ChessNotation.parse(ChessFen.initial(), 'e2e4');
+function parsed(notation: string): ChessMove {
+	const move = ChessNotation.parse(ChessFen.initial(), notation);
 
 	if (undefined === move) {
-		throw new Error('e2e4 is legal at the start');
+		throw new Error(`${notation} is not legal at the start`);
 	}
 
 	return move;
+}
+
+function openingMove(): ChessMove {
+	return parsed('e2e4');
 }
 
 function setup() {
@@ -187,6 +191,72 @@ describe('FriendOpponent', () => {
 		await vi.advanceTimersByTimeAsync(5_000);
 
 		expect(socket.request).toHaveBeenCalledTimes(2);
+	});
+
+	it('asks how the game is when the window of a variant ends and nobody says so', async () => {
+		const waiting = liveGame({ record: ['e2e4', -1], elapsedMs: [1_000, 2_000], nowMs: 16_000 });
+		const { socket } = await watching(waiting);
+
+		socket.request.mockResolvedValue(done(waiting));
+		await vi.advanceTimersByTimeAsync(3_000);
+
+		expect(socket.request).toHaveBeenCalledTimes(2);
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', OPENING);
+	});
+
+	it('lets the own move be changed only while the game is settled and connected', async () => {
+		const { opponent, socket } = await watching(PLAYED);
+
+		expect(opponent.canVary('white', 1)).toBe(true);
+		expect(opponent.canVary('black', 1)).toBe(false);
+
+		socket.isConnected.set(false);
+
+		expect(opponent.refusalOf('white', 1)).toBe('variant-unavailable');
+	});
+
+	it('asks for a variant once, however many times it is told to', async () => {
+		const { opponent, socket, notify } = await watching(PLAYED);
+		const variant = { known: 1, back: 1, move: parsed('d2d4') };
+		const waiting = liveGame({
+			record: ['e2e4', -1],
+			elapsedMs: [2_000, 3_000],
+			nowMs: 3_000,
+			pendingVariant: 'd2d4',
+		});
+
+		socket.request.mockResolvedValueOnce(done(waiting));
+		opponent.askVariant(variant);
+		opponent.askVariant(variant);
+
+		expect(opponent.isDealing()).toBe(true);
+
+		await flush();
+
+		expect(socket.request).toHaveBeenCalledTimes(2);
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:ask-variant', {
+			uuid: SERVER_GAME,
+			known: 1,
+			back: 1,
+			move: 'd2d4',
+		});
+		expect(opponent.settled()).toEqual(waiting);
+		expect(opponent.isDealing()).toBe(false);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('says so when the answer to a variant does not arrive', async () => {
+		const { opponent, socket, notify } = await watching(PLAYED);
+
+		opponent.answerVariant(2, true);
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:answer-variant', {
+			uuid: SERVER_GAME,
+			known: 2,
+			isAccepted: true,
+		});
+		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_VARIANT_ANSWER_ERROR });
 	});
 
 	it('says so when the resignation does not arrive', async () => {

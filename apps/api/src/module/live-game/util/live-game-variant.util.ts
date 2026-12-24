@@ -1,4 +1,5 @@
 import { variantLog, variantRefusal } from '@chesspecker/api-definitions';
+import type { AnswerVariantRequest, AskVariantRequest } from '@chesspecker/api-definitions';
 import { ChessNotation, ChessRecord } from '@chesspecker/chess';
 
 import { Game } from '../../game/game.entity';
@@ -14,18 +15,11 @@ import {
 	writeMove,
 } from './live-game-rules.util';
 
-export interface LiveVariant {
-	readonly known: number;
-	readonly back: number;
-	readonly move: string;
-}
+export type LiveVariant = Omit<AskVariantRequest, 'uuid'>;
 
-export interface LiveVariantAnswer {
-	readonly known: number;
-	readonly isAccepted: boolean;
-}
+export type LiveVariantAnswer = Omit<AnswerVariantRequest, 'uuid'>;
 
-export function requestVariant(
+export function askVariant(
 	game: Game,
 	userUuid: string,
 	{ known, back, move }: LiveVariant,

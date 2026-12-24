@@ -1,0 +1,53 @@
+@if (variant.notice(); as notice) {
+	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1">
+		<span class="flex-col gap-1">
+			<span role="status">{{ notice.text.key | i18n: notice.text.params }}</span>
+
+			@if (variant.blocked(); as reason) {
+				<span class="fs-sm color-contrast-mid">{{ reason.key | i18n: reason.params }}</span>
+			}
+
+			@if (variant.cost(); as time) {
+				<span class="fs-sm color-contrast-mid">{{ I18n.match.VARIANT_COST | i18n: { time } }}</span>
+			}
+
+			@if (variant.wait(); as time) {
+				<span class="fs-sm color-contrast-mid">{{ I18n.match.VARIANT_WAIT | i18n: { time } }}</span>
+			}
+
+			@if (variant.bonus(); as time) {
+				<span class="fs-sm color-contrast-mid">
+					{{ I18n.match.VARIANT_BONUS | i18n: { time } }}
+				</span>
+			}
+		</span>
+
+		@switch (notice.kind) {
+			@case ('draft') {
+				<span class="flex-row gap-2">
+					<button appThemed (click)="variant.discard()">{{ I18n.common.CANCEL | i18n }}</button>
+
+					<button appThemed color="accent" [disabled]="!variant.canAsk()" (click)="variant.ask()">
+						{{ I18n.match.VARIANT_ASK | i18n }}
+					</button>
+				</span>
+			}
+			@case ('received') {
+				<span class="flex-row gap-2">
+					<button appThemed [disabled]="!variant.canAnswer()" (click)="variant.answer(false)">
+						{{ I18n.match.VARIANT_DECLINE | i18n }}
+					</button>
+
+					<button
+						appThemed
+						color="accent"
+						[disabled]="!variant.canAnswer()"
+						(click)="variant.answer(true)"
+					>
+						{{ I18n.match.VARIANT_ACCEPT | i18n }}
+					</button>
+				</span>
+			}
+		}
+	</div>
+}

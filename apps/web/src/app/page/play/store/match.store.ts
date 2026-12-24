@@ -31,6 +31,7 @@ import {
 	buildInitialState,
 	isEndedByAction,
 	lineStatus,
+	playNotationOn,
 	playOn,
 	positionAt,
 	restoredState,
@@ -70,20 +71,20 @@ export class MatchStore
 		this.scheduleOpponentMove();
 	}
 
-	follow(snapshot: MatchSnapshot): void {
+	follow(snapshot: MatchSnapshot, pendingVariant: string | null = null): void {
 		const known = this.record();
 		const next = snapshot.record.at(-1);
 
-		if ('string' === typeof next && isNextEvent(known, snapshot.record)) {
+		if ('string' === typeof next && !this.isPaused() && isNextEvent(known, snapshot.record)) {
 			this.playNotation(next);
 		} else if (!isSameRecord(known, snapshot.record)) {
-			const orientation = this.orientation();
+			const restored = restoredState({ ...snapshot, orientation: this.orientation() });
 
-			patchState(this, restoredState({ ...snapshot, orientation }));
+			patchState(this, { ...restored, variant: playNotationOn(restored, pendingVariant) });
 		}
 
 		if (isEndedByAction(snapshot.status)) {
-			patchState(this, { status: snapshot.status });
+			patchState(this, { status: snapshot.status, variant: undefined });
 		}
 	}
 
@@ -191,6 +192,7 @@ export class MatchStore
 						cursor: game.cursor,
 					}
 				: undefined,
+			variant: undefined,
 			...(isEntering && this.isRecording()
 				? { explorations: openExploration(this.record(), this.explorations()) }
 				: {}),
@@ -200,7 +202,17 @@ export class MatchStore
 		});
 	}
 
+	dropVariant(cursor = this.cursor()): void {
+		patchState(this, { cursor, variant: undefined, transition: undefined });
+	}
+
 	stepBackward(): void {
+		if (undefined !== this.variant()) {
+			this.dropVariant();
+
+			return;
+		}
+
 		this.moveCursor(this.replay().cursor - 1);
 	}
 
@@ -252,6 +264,7 @@ export class MatchStore
 		patchState(this, {
 			...(undefined === exploration ? { cursor } : { exploration: { ...exploration, cursor } }),
 			...this.logged((events) => ChessRecord.walk(events, step)),
+			variant: undefined,
 			selected: undefined,
 			pendingPromotion: undefined,
 		});
@@ -277,6 +290,12 @@ export class MatchStore
 	private playMove(move: ChessMove): void {
 		const exploration = this.exploration();
 
+		if (undefined === exploration && this.isRefereed && !this.isLive()) {
+			this.draftVariant(move);
+
+			return;
+		}
+
 		if (undefined === exploration) {
 			const known = this.record().length;
 
@@ -292,6 +311,26 @@ export class MatchStore
 			selected: undefined,
 			pendingPromotion: undefined,
 			transition: nextTransition(positionAt(exploration), move, 'played'),
+		});
+	}
+
+	private draftVariant(move: ChessMove): void {
+		const original = this.moves()[this.cursor()];
+
+		if (
+			undefined !== original &&
+			ChessNotation.describeLong(original) === ChessNotation.describeLong(move)
+		) {
+			this.stepForward();
+
+			return;
+		}
+
+		patchState(this, {
+			variant: playOn(this.game(), move),
+			selected: undefined,
+			pendingPromotion: undefined,
+			transition: nextTransition(this.position(), move, 'played'),
 		});
 	}
 

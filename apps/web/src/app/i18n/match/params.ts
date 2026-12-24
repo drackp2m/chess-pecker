@@ -138,4 +138,32 @@ export interface MatchI18nParams {
 	'match.01MAJQZDTRK2ZR4VBC1H7WGMZH': {
 		username: string;
 	};
+	'match.01MAJXKMAA7SXNE3YP8PRDMNVW': {
+		username: string;
+		original: string;
+		san: string;
+	};
+	'match.01MAJXKMX2AE1ER6PSCZ0YZ4DM': {
+		time: string;
+	};
+	'match.01MAJXKP1HK75FPYMWE5R8KE7G': {
+		original: string;
+		san: string;
+	};
+	'match.01MAJXKPK8PJF294X0YJTS8K3J': {
+		username: string;
+		original: string;
+	};
+	'match.01MAJXKQ56P4PP75BQJNKJNS72': {
+		time: string;
+	};
+	'match.01MAJXKQPRYZZVXCEK4XV6R8GN': {
+		time: string;
+	};
+	'match.01MAJXKSDBG5RDYTACQBXSJ3X3': {
+		username: string;
+	};
+	'match.01MAJXKTHW77JTHBDTD28SWW7P': {
+		username: string;
+	};
 }

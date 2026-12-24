@@ -8,20 +8,23 @@ import {
 	signal,
 	untracked,
 } from '@angular/core';
-import { gameClockAt } from '@chesspecker/api-definitions';
+import { gameClockAt, variantRefusal } from '@chesspecker/api-definitions';
 import type {
 	AnsweredEvent,
 	ClientToServerRequest,
+	ClockedGame,
 	GameClock,
 	LiveGame,
 	LiveGameReply,
 	PlayLiveMoveRequest,
+	VariantRefusal,
 } from '@chesspecker/api-definitions';
-import { ChessFen, ChessMove, ChessNotation } from '@chesspecker/chess';
+import { ChessMove, ChessNotation, PieceColor } from '@chesspecker/chess';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { MatchOpponent } from '@app/page/play/service/match-opponent';
+import { clockedGameOf } from '@app/page/play/store/live-variant';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
 
@@ -30,13 +33,19 @@ interface ReceivedGame {
 	readonly at: number;
 }
 
+export interface VariantRequest {
+	readonly known: number;
+	readonly back: number;
+	readonly move: ChessMove;
+}
+
 interface PendingMove {
 	readonly request: PlayLiveMoveRequest;
 	readonly at: number;
 }
 
 const TICK_MS = 100;
-const FLAG_MARGIN_MS = 300;
+const DEADLINE_MARGIN_MS = 300;
 
 @Injectable()
 export class FriendOpponent implements MatchOpponent {
@@ -51,12 +60,15 @@ export class FriendOpponent implements MatchOpponent {
 
 	private readonly received = signal<ReceivedGame | undefined>(undefined);
 	private readonly pending = signal<PendingMove | undefined>(undefined);
+	private readonly dealing = signal(false);
 	private readonly now = signal(performance.now());
 
 	private uuid = '';
-	private checkedFlagAt: number | undefined;
+	private checkedDeadline: number | undefined;
 
 	readonly isConnected = this.apiSocket.isConnected;
+
+	readonly isDealing = this.dealing.asReadonly();
 
 	readonly game = computed(() => this.received()?.game);
 
@@ -68,26 +80,29 @@ export class FriendOpponent implements MatchOpponent {
 
 	readonly settled = computed(() => (undefined === this.pending() ? this.game() : undefined));
 
-	readonly clock = computed<GameClock | undefined>(() => {
+	readonly clocked = computed<ClockedGame | undefined>(() => {
 		const received = this.received();
 
 		if (undefined === received) {
 			return undefined;
 		}
 
-		const { game } = received;
+		const clocked = clockedGameOf(received.game);
 		const sent = this.isConnected() ? this.pending() : undefined;
 
-		return gameClockAt(
-			{
-				timeControl: game.timeControl,
-				startTurn: ChessFen.parse(game.startFen).turn,
-				record: undefined === sent ? game.record : [...game.record, sent.request.move],
-				elapsedMs:
-					undefined === sent ? game.elapsedMs : [...game.elapsedMs, elapsedAt(received, sent.at)],
-			},
-			this.elapsedMs(),
-		);
+		return undefined === sent
+			? clocked
+			: {
+					...clocked,
+					record: [...clocked.record, sent.request.move],
+					elapsedMs: [...clocked.elapsedMs, elapsedAt(received, sent.at)],
+				};
+	});
+
+	readonly clock = computed<GameClock | undefined>(() => {
+		const clocked = this.clocked();
+
+		return undefined === clocked ? undefined : gameClockAt(clocked, this.elapsedMs());
 	});
 
 	watch(uuid: string): void {
@@ -156,6 +171,34 @@ export class FriendOpponent implements MatchOpponent {
 		);
 	}
 
+	refusalOf(by: PieceColor, back: number): VariantRefusal | undefined {
+		const game = this.settled();
+
+		return 'playing' === game?.status && this.isConnected()
+			? variantRefusal(clockedGameOf(game), { by, back, nowMs: this.elapsedMs() })
+			: 'variant-unavailable';
+	}
+
+	canVary(color: PieceColor, back: number): boolean {
+		return undefined === this.refusalOf(color, back);
+	}
+
+	askVariant({ known, back, move }: VariantRequest): void {
+		void this.deal(
+			'live-game:ask-variant',
+			{ uuid: this.uuid, known, back, move: ChessNotation.describeLong(move) },
+			i18nRef(I18n.match.LIVE_VARIANT_ASK_ERROR),
+		);
+	}
+
+	answerVariant(known: number, isAccepted: boolean): void {
+		void this.deal(
+			'live-game:answer-variant',
+			{ uuid: this.uuid, known, isAccepted },
+			i18nRef(I18n.match.LIVE_VARIANT_ANSWER_ERROR),
+		);
+	}
+
 	reply(): Promise<string | undefined> {
 		return Promise.resolve(undefined);
 	}
@@ -204,6 +247,24 @@ export class FriendOpponent implements MatchOpponent {
 			this.settle(pending, await this.apiSocket.request('live-game:move', pending.request));
 		} catch {
 			this.retry();
+		}
+	}
+
+	private async deal<E extends AnsweredEvent>(
+		event: E,
+		request: ClientToServerRequest<E>,
+		failure: TranslationRef,
+	): Promise<void> {
+		if (this.dealing()) {
+			return;
+		}
+
+		this.dealing.set(true);
+
+		try {
+			await this.act(event, request, failure);
+		} finally {
+			this.dealing.set(false);
 		}
 	}
 
@@ -281,12 +342,12 @@ export class FriendOpponent implements MatchOpponent {
 
 		this.now.set(performance.now());
 
-		const flagAtMs = this.clock()?.flagAtMs;
-		const isFlagDown =
-			undefined !== flagAtMs && flagAtMs + FLAG_MARGIN_MS < elapsedAt(received, this.now());
+		const dueAtMs = deadlineOf(this.clock());
+		const isOverdue =
+			undefined !== dueAtMs && dueAtMs + DEADLINE_MARGIN_MS < elapsedAt(received, this.now());
 
-		if (isFlagDown && flagAtMs !== this.checkedFlagAt && this.isConnected()) {
-			this.checkedFlagAt = flagAtMs;
+		if (isOverdue && dueAtMs !== this.checkedDeadline && this.isConnected()) {
+			this.checkedDeadline = dueAtMs;
 			void this.sync();
 		}
 	}
@@ -294,6 +355,10 @@ export class FriendOpponent implements MatchOpponent {
 
 function isPageVisible(): boolean {
 	return 'hidden' !== document.visibilityState;
+}
+
+function deadlineOf(clock: GameClock | undefined): number | undefined {
+	return undefined === clock ? undefined : Math.min(clock.flagAtMs, clock.answerByMs ?? Infinity);
 }
 
 function elapsedAt({ game, at }: ReceivedGame, moment: number): number {

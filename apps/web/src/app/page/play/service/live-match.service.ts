@@ -9,6 +9,7 @@ import { GameResult } from '@app/definition/match.type';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import { LiveSeat, liveHeadline, oppositeOf, seatOf } from '@app/page/play/store/live-match';
+import { VariantStanding, variantStanding } from '@app/page/play/store/live-variant';
 import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { SessionStore } from '@app/store/session.store';
@@ -27,6 +28,16 @@ export function injectLiveSeat(): LiveSeat | undefined {
 	return seatOf(injectResolvedGame(), inject(SessionStore).user()?.uuid);
 }
 
+export function requireLiveSeat(): LiveSeat {
+	const seat = injectLiveSeat();
+
+	if (undefined === seat) {
+		throw new Error('This game is not being played by whoever opened it');
+	}
+
+	return seat;
+}
+
 export function injectLiveMatch(): LiveMatchService | undefined {
 	return undefined === injectLiveSeat() ? undefined : inject(LiveMatchService);
 }
@@ -35,12 +46,12 @@ export function injectLiveMatch(): LiveMatchService | undefined {
 export class LiveMatchService {
 	private readonly store = inject(MatchStore);
 	private readonly opponent = inject(FriendOpponent);
-	private readonly seat = requireSeat();
+	private readonly seat = requireLiveSeat();
 	private readonly rivalColor = oppositeOf(this.seat.color);
 
 	private readonly plies = computed(() => ChessRecord.plies(this.store.record()));
 
-	private readonly isOngoing = computed(
+	readonly isOngoing = computed(
 		() =>
 			this.opponent.isConnected() &&
 			'playing' === this.store.status() &&
@@ -92,6 +103,12 @@ export class LiveMatchService {
 		() => this.opponent.game()?.result ?? outcomeOf(this.store.snapshot(), 'engine').result,
 	);
 
+	readonly variantStanding = computed<VariantStanding | undefined>(() => {
+		const game = this.opponent.game();
+
+		return undefined === game ? undefined : variantStanding(game, this.seat.color);
+	});
+
 	readonly headline = computed<TranslationRef>(() =>
 		liveHeadline(this.seat, {
 			status: this.store.status(),
@@ -99,6 +116,7 @@ export class LiveMatchService {
 			isMyTurn: this.store.livePosition().turn === this.seat.color,
 			isConnected: this.opponent.isConnected(),
 			isDrawDeclined: 'declined' === this.draw(),
+			variant: this.variantStanding(),
 		}),
 	);
 
@@ -112,7 +130,7 @@ export class LiveMatchService {
 
 			if (undefined !== game) {
 				untracked(() => {
-					this.store.follow(snapshotOfDetail(game, this.seat.color));
+					this.store.follow(snapshotOfDetail(game, this.seat.color), game.pendingVariant);
 				});
 			}
 		});
@@ -161,14 +179,4 @@ export class LiveMatchService {
 			presence: color === this.rivalColor ? this.rivalPresence() : 'here',
 		};
 	}
-}
-
-function requireSeat(): LiveSeat {
-	const seat = injectLiveSeat();
-
-	if (undefined === seat) {
-		throw new Error('This game is not being played by whoever opened it');
-	}
-
-	return seat;
 }
