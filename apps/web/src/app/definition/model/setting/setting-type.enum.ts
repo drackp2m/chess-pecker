@@ -15,6 +15,7 @@ export enum SettingType {
 	OWNER = 'owner',
 	ANALYSIS_BAR = 'analysis-bar',
 	ANALYSIS_DEPTH = 'analysis-depth',
+	AVOID_DISTRACTIONS = 'avoid-distractions',
 }
 
 export type SettingTypeKey = keyof typeof SettingType;

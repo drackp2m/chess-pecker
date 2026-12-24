@@ -188,6 +188,7 @@ export const SETTING_ENTITY = {
 	OWNER: 'owner',
 	ANALYSIS_BAR: 'accountSetting',
 	ANALYSIS_DEPTH: 'accountSetting',
+	AVOID_DISTRACTIONS: 'accountSetting',
 } as const satisfies Readonly<Record<SettingTypeKey, Entity>>;
 
 export const SYNC_CURSOR_ENTITY = {

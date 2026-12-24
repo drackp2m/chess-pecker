@@ -10,6 +10,7 @@ import { I18nService } from '@app/service/i18n.service';
 interface NotifyOptions {
 	action?: NotificationAction;
 	timeout?: number | null;
+	isMutable?: boolean;
 }
 
 const READING_BASE_DURATION = 1200;
@@ -30,10 +31,14 @@ export class NotificationService {
 		const duration =
 			undefined === options.timeout ? this.getReadingDuration(message) : options.timeout;
 
-		const notification: AppNotification =
-			undefined === options.action
-				? { uuid: crypto.randomUUID(), message, duration, leaving: false }
-				: { uuid: crypto.randomUUID(), message, duration, leaving: false, action: options.action };
+		const notification: AppNotification = {
+			uuid: crypto.randomUUID(),
+			message,
+			duration,
+			leaving: false,
+			isMutable: options.isMutable ?? false,
+			...(undefined === options.action ? {} : { action: options.action }),
+		};
 
 		this.notificationList.update((notifications) => [...notifications, notification]);
 

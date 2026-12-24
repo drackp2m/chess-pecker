@@ -45,6 +45,16 @@
 		}
 	}
 
+	.mute input {
+		flex-shrink: 0;
+		border-color: var(--color-primary);
+
+		&:checked {
+			border-color: var(--color-primary);
+			background-color: var(--color-accent);
+		}
+	}
+
 	.countdown {
 		position: relative;
 

@@ -27,6 +27,7 @@ import { RemountRouteReuseStrategy } from '@app/strategy/remount-route-reuse.str
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
 import { NotifyDatabaseUpgradeUseCase } from '@app/use-case/notify-database-upgrade.use-case';
+import { NotifyLostConnectionUseCase } from '@app/use-case/notify-lost-connection.use-case';
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 import { NotifySyncClashUseCase } from '@app/use-case/notify-sync-clash.use-case';
 
@@ -50,6 +51,7 @@ export const appConfig: ApplicationConfig = {
 			const _liveInvitationService = inject(LiveInvitationService);
 			const _liveGameStore = inject(LiveGameStore);
 			const _liveGameNewsService = inject(LiveGameNewsService);
+			const _notifyLostConnectionUseCase = inject(NotifyLostConnectionUseCase);
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 			const _notifyDatabaseUpgradeUseCase = inject(NotifyDatabaseUpgradeUseCase);
 

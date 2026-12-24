@@ -5,7 +5,8 @@ import type { GameColor, LiveGame } from '@chesspecker/api-definitions';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { NotificationService } from '@app/service/notification.service';
-import { LiveGameStore } from '@app/store/live-game.store';
+import { QuietGameService } from '@app/service/quiet-game.service';
+import { LiveGameStore, hasClock } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
 import { GameUrl } from '@app/util/game-url';
 import { LiveGameNews, hasGoneOn, newsOf } from '@app/util/live-game-news';
@@ -17,18 +18,25 @@ export class LiveGameNewsService {
 	private readonly store = inject(LiveGameStore);
 	private readonly session = inject(SessionStore);
 	private readonly notificationService = inject(NotificationService);
+	private readonly quietGame = inject(QuietGameService);
 	private readonly router = inject(Router);
 
 	private readonly shown = new Map<string, string>();
+	private readonly held = new Map<string, () => void>();
 
 	private known: ReadonlyMap<string, LiveGame> = new Map();
 
 	constructor() {
 		effect(() => {
 			const games = this.store.games();
+			const isQuiet = this.quietGame.isQuiet();
 
 			untracked(() => {
 				this.follow(games);
+
+				if (!isQuiet) {
+					this.release();
+				}
 			});
 		});
 	}
@@ -38,7 +46,7 @@ export class LiveGameNewsService {
 
 		this.known = new Map(games.map((game) => [game.uuid, game]));
 
-		for (const uuid of this.shown.keys()) {
+		for (const uuid of [...this.shown.keys(), ...this.held.keys()]) {
 			if (!this.known.has(uuid)) {
 				this.withdraw(uuid);
 			}
@@ -71,7 +79,29 @@ export class LiveGameNewsService {
 		this.withdraw(after.uuid);
 
 		if (undefined !== news) {
-			this.show(after, news, after['white' === color ? 'black' : 'white']?.username ?? '');
+			this.tell(after, news, after['white' === color ? 'black' : 'white']?.username ?? '');
+		}
+	}
+
+	private tell(game: LiveGame, news: LiveGameNews, username: string): void {
+		if (!hasClock(game.timeControl) && this.quietGame.isQuiet()) {
+			this.held.set(game.uuid, () => {
+				this.show(game, news, username);
+			});
+
+			return;
+		}
+
+		this.show(game, news, username);
+	}
+
+	private release(): void {
+		const held = [...this.held.values()];
+
+		this.held.clear();
+
+		for (const show of held) {
+			show();
 		}
 	}
 
@@ -86,15 +116,18 @@ export class LiveGameNewsService {
 	private withdraw(gameUuid: string): void {
 		const shown = this.shown.get(gameUuid);
 
+		this.held.delete(gameUuid);
+
 		if (undefined !== shown) {
 			this.shown.delete(gameUuid);
 			this.notificationService.dismiss(shown);
 		}
 	}
 
-	private show({ uuid }: LiveGame, news: LiveGameNews, username: string): void {
+	private show({ uuid, timeControl }: LiveGame, news: LiveGameNews, username: string): void {
 		const label = 'moved' === news.kind ? I18n.common.GAME_NEWS_PLAY : I18n.common.GAME_NEWS_VIEW;
 		const shown = this.notificationService.notify(textOf(news, username), {
+			isMutable: !hasClock(timeControl),
 			action: {
 				label: i18nRef(label),
 				callback: () => {

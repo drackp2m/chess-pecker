@@ -20,6 +20,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BookmarkPreferenceService } from '@app/service/bookmark-preference.service';
 import { GenderService } from '@app/service/gender.service';
 import { LanguageService } from '@app/service/language.service';
+import { QuietGameService } from '@app/service/quiet-game.service';
 import { ThemeService } from '@app/service/theme.service';
 import { TIMEZONES, TimezoneService } from '@app/service/timezone.service';
 import { bindSetting } from '@app/util/setting-binding';
@@ -52,6 +53,7 @@ export class SettingPage {
 
 	private readonly themeService = inject(ThemeService);
 	private readonly bookmarkPreference = inject(BookmarkPreferenceService);
+	private readonly quietGame = inject(QuietGameService);
 	private readonly languageService = inject(LanguageService);
 	private readonly timezoneService = inject(TimezoneService);
 	private readonly genderService = inject(GenderService);
@@ -78,6 +80,9 @@ export class SettingPage {
 			validators: [Validators.required],
 		}),
 		bookmarkAlwaysFavorite: new FormControl<boolean>(this.isBookmarkAlwaysFavorite(), {
+			nonNullable: true,
+		}),
+		avoidDistractions: new FormControl<boolean>(this.quietGame.isEnabled(), {
 			nonNullable: true,
 		}),
 	});
@@ -110,5 +115,9 @@ export class SettingPage {
 				this.bookmarkPreference.updatePrompt(!isAlways);
 			},
 		);
+
+		bindSetting(this.form.controls.avoidDistractions, this.quietGame.isEnabled, (isEnabled) => {
+			this.quietGame.updatePreference(isEnabled);
+		});
 	}
 }

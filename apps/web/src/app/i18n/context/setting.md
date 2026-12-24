@@ -79,3 +79,11 @@ El análisis del motor en las partidas contra la máquina. `ANALYSIS_BAR*` es la
 ## BOOKMARK*
 
 La preferencia que decide si guardar un ejercicio pregunta en qué lista va. El interruptor la enuncia al revés: encendido, una pulsación lo guarda en Favoritos sin preguntar, y la pregunta vuelve manteniendo pulsado el marcador.
+
+## NOTIFICATIONS*
+
+Las notificaciones breves que salen solas dentro de la aplicación, no las del sistema. `NOTIFICATIONS_INTRO` explica la casilla `AVOID_DISTRACTIONS`: lo que se calla no se pierde, sale al terminar la partida.
+
+## AVOID_DISTRACTIONS
+
+Casilla que calla las notificaciones durante una partida de ajedrez con reloj. «Jugar con reloj» es jugar con un tiempo total por jugador, no con días por jugada.

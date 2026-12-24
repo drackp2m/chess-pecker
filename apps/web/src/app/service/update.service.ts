@@ -1,4 +1,4 @@
-import { ApplicationRef, Injectable, effect, inject } from '@angular/core';
+import { ApplicationRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { concat, filter, from, interval } from 'rxjs';
 
@@ -7,6 +7,7 @@ import { I18n, i18nRef } from '@app/i18n';
 import { Setting } from '@app/model/setting.model';
 import { version } from '@app/package';
 import { NotificationService } from '@app/service/notification.service';
+import { QuietGameService } from '@app/service/quiet-game.service';
 import { SettingStore } from '@app/store/setting.store';
 import { SyncStore } from '@app/store/sync.store';
 
@@ -20,8 +21,11 @@ export class UpdateService {
 	private readonly applicationRef = inject(ApplicationRef);
 	private readonly swUpdate = inject(SwUpdate);
 	private readonly notificationService = inject(NotificationService);
+	private readonly quietGame = inject(QuietGameService);
 	private readonly settingStore = inject(SettingStore);
 	private readonly syncStore = inject(SyncStore);
+
+	private readonly offer = signal<TranslationRef | null>(null);
 
 	private updateNotificationUuid: string | null = null;
 	private isUpdateRequired = false;
@@ -29,6 +33,7 @@ export class UpdateService {
 	constructor() {
 		this.notifyVersionChangeOnStartup();
 		this.offerUpdateWhenOutdated();
+		this.showOfferWhenNotQuiet();
 
 		if (!this.swUpdate.isEnabled) {
 			return;
@@ -83,7 +88,7 @@ export class UpdateService {
 
 			this.isUpdateRequired = true;
 			void this.checkForUpdate().then(() => {
-				this.offerUpdate(i18nRef(I18n.common.UPDATE_REQUIRED));
+				this.offer.set(i18nRef(I18n.common.UPDATE_REQUIRED));
 			});
 			waitForOutdated.destroy();
 		});
@@ -123,20 +128,36 @@ export class UpdateService {
 			return;
 		}
 
-		this.offerUpdate(
+		this.offer.set(
 			null === newVersion
 				? i18nRef(I18n.common.UPDATE_AVAILABLE)
 				: i18nRef(I18n.common.UPDATE_AVAILABLE_VERSION, { version: newVersion }),
 		);
 	}
 
-	private offerUpdate(message: TranslationRef): void {
+	private showOfferWhenNotQuiet(): void {
+		effect(() => {
+			const message = this.offer();
+
+			if (null === message || this.quietGame.isQuiet()) {
+				return;
+			}
+
+			untracked(() => {
+				this.offer.set(null);
+				this.showOffer(message);
+			});
+		});
+	}
+
+	private showOffer(message: TranslationRef): void {
 		if (null !== this.updateNotificationUuid) {
 			this.notificationService.dismiss(this.updateNotificationUuid);
 		}
 
 		this.updateNotificationUuid = this.notificationService.notify(message, {
 			timeout: null,
+			isMutable: true,
 			action: {
 				label: i18nRef(I18n.common.UPDATE_ACTION),
 				callback: () => void this.applyUpdate(),

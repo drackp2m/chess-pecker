@@ -167,3 +167,7 @@ Avisos breves de lo que acaba de hacer el rival en una partida en curso que quie
 ## FRIEND_REQUEST_*
 
 Avisos breves sobre una solicitud de amistad. `{username}` es siempre otra persona, nunca quien lee, y no se sabe su género: la frase tiene que valer para cualquiera. `FRIEND_REQUEST_RECEIVED` lo lee quien la recibe y `FRIEND_REQUEST_ACCEPTED`, quien la envió. `FRIEND_REQUEST_VIEW` es el botón de los dos: lleva a las solicitudes o al perfil del nuevo amigo.
+
+## NOTIFICATION_MUTE
+
+Casilla dentro de una notificación que sale mientras quien lee juega una partida de ajedrez con reloj. Vale sólo para esa partida, y las notificaciones que calla salen al terminar. Habla quien la marca, en primera persona.

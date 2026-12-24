@@ -10,5 +10,6 @@ export interface AppNotification {
 	message: TranslationRef;
 	duration: number | null;
 	leaving: boolean;
+	isMutable: boolean;
 	action?: NotificationAction;
 }

@@ -1,27 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed } from '@angular/core';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
 import { ConnectionPhase } from '@app/definition/session-status.type';
-import { I18n, i18nRef } from '@app/i18n';
-import { NotificationService } from '@app/service/notification.service';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
 const CONNECTING_AFTER_MS = 2000;
 const WAKING_AFTER_MS = 10000;
-
-const NO_CONNECTION_MESSAGE = i18nRef(I18n.common.NO_CONNECTION_DETAIL);
 
 const UNREACHABLE_STATUS = new Set([0, 408, 502, 503, 504]);
 
 interface ConnectionStoreProps {
 	waiting: Exclude<ConnectionPhase, 'unreachable'>;
 	isReachable: boolean;
+	lostCount: number;
 }
 
 const initialState: ConnectionStoreProps = {
 	waiting: 'idle',
 	isReachable: true,
+	lostCount: 0,
 };
 
 @Injectable({
@@ -40,8 +38,6 @@ export class ConnectionStore extends signalStore(
 	readonly phase = computed<ConnectionPhase>(() =>
 		this.isReachable() ? this.waiting() : 'unreachable',
 	);
-
-	private readonly notificationService = inject(NotificationService);
 
 	private readonly pending = new Map<number, number>();
 	private timers: ReturnType<typeof setTimeout>[] = [];
@@ -100,11 +96,10 @@ export class ConnectionStore extends signalStore(
 	private setReachable(isReachable: boolean, warn: boolean): void {
 		const isLost = warn && this.isReachable() && !isReachable;
 
-		patchState(this, { isReachable });
-
-		if (isLost) {
-			this.notificationService.notify(NO_CONNECTION_MESSAGE);
-		}
+		patchState(this, ({ lostCount }) => ({
+			isReachable,
+			lostCount: isLost ? lostCount + 1 : lostCount,
+		}));
 	}
 
 	private start(): number {

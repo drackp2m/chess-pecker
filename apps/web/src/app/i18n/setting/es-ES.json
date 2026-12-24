@@ -69,5 +69,8 @@
 	"01M3MMHFT3P5G6B7A12HYE7P4A": "Mostrar la barra de evaluación",
 	"01M3MMHFT3JPFF197S7S5KXZY7": "Profundidad",
 	"01M3MMHFT3X8BJ45T4D4Z94KKQ": "Hasta dónde calcula el motor antes de dar su evaluación. Cuanto más profundo, más fiable, pero también más lento, y la máquina espera a que termine para mover.",
-	"01M8HD7SGD22Y284KGSCEJWTH6": "Movimiento, sonido y análisis del tablero."
+	"01M8HD7SGD22Y284KGSCEJWTH6": "Movimiento, sonido y análisis del tablero.",
+	"01MAM4JYXACCC0XP9TD4PCAFQX": "Notificaciones",
+	"01MAM4JZJWVHD3VW8W2CDXDKV4": "Mientras juegas una partida con reloj, las notificaciones de todo lo demás pueden esperar a que termine. Las de esa partida salen siempre.",
+	"01MAM4K06FWYBSC71Z2CXY1F22": "Evitar distracciones mientras juego con reloj"
 }

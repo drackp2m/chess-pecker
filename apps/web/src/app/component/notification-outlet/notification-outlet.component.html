@@ -8,42 +8,56 @@
 		>
 			<div class="slot flex-col">
 				<div
-					class="notification flex-row align-center gap-4 mt-2 p-4 br-2 surface-contrast shadow-md"
+					class="notification flex-col gap-3 mt-2 p-4 br-2 surface-contrast shadow-md"
 					[class.paused]="isPaused(notification)"
 					(pointerdown)="onNotificationPointerDown(notification, $event)"
 				>
-					<p class="flex-grow fs-sm color-primary">
-						{{ notification.message.key | i18n: notification.message.params }}
-					</p>
+					<div class="flex-row align-center gap-4">
+						<p class="flex-grow fs-sm color-primary">
+							{{ notification.message.key | i18n: notification.message.params }}
+						</p>
 
-					@if (notification.action; as action) {
-						<button appThemed color="accent" (click)="runAction(notification)">
-							{{ action.label.key | i18n: action.label.params }}
-						</button>
-					}
-
-					<div class="countdown">
-						@if (null !== notification.duration) {
-							<svg viewBox="0 0 32 32">
-								<circle
-									cx="16"
-									cy="16"
-									r="15"
-									pathLength="100"
-									[style.animation-duration.ms]="notification.duration"
-									(animationend)="onCountdownEnd(notification)"
-								/>
-							</svg>
+						@if (notification.action; as action) {
+							<button appThemed color="accent" (click)="runAction(notification)">
+								{{ action.label.key | i18n: action.label.params }}
+							</button>
 						}
 
-						<button
-							appThemed
-							class="color-primary"
-							icon="close"
-							[iconSize]="18"
-							(click)="dismiss(notification)"
-						></button>
+						<div class="countdown">
+							@if (null !== notification.duration) {
+								<svg viewBox="0 0 32 32">
+									<circle
+										cx="16"
+										cy="16"
+										r="15"
+										pathLength="100"
+										[style.animation-duration.ms]="notification.duration"
+										(animationend)="onCountdownEnd(notification)"
+									/>
+								</svg>
+							}
+
+							<button
+								appThemed
+								class="color-primary"
+								icon="close"
+								[iconSize]="18"
+								(click)="dismiss(notification)"
+							></button>
+						</div>
 					</div>
+
+					@if (notification.isMutable && quietGame.canMute()) {
+						<div class="mute fs-sm color-primary">
+							<input
+								appThemed
+								type="checkbox"
+								[label]="I18n.common.NOTIFICATION_MUTE | i18n"
+								[checked]="quietGame.isMuted()"
+								(change)="toggleMute($event)"
+							/>
+						</div>
+					}
 				</div>
 			</div>
 		</div>

@@ -13,11 +13,13 @@ import { ApiCancelledError } from '@app/util/api-cancelled-error';
 interface LiveGameStoreProps {
 	games: readonly LiveGame[];
 	savedCount: number;
+	isLoaded: boolean;
 }
 
 const initialState: LiveGameStoreProps = {
 	games: [],
 	savedCount: 0,
+	isLoaded: false,
 };
 
 export function hasClock(timeControl: string): boolean {
@@ -40,9 +42,11 @@ export class LiveGameStore
 	private isReading = false;
 
 	readonly isEmpty = computed(() => 0 === this.games().length);
-	readonly isPlayingClock = computed(() =>
-		this.games().some(({ timeControl }) => hasClock(timeControl)),
+	readonly clockGame = computed(() =>
+		this.games().find(({ timeControl }) => hasClock(timeControl)),
 	);
+
+	readonly isPlayingClock = computed(() => undefined !== this.clockGame());
 
 	constructor() {
 		super();
@@ -86,6 +90,7 @@ export class LiveGameStore
 		} finally {
 			if (read === this.latestRead) {
 				this.isReading = false;
+				patchState(this, { isLoaded: true });
 			}
 		}
 	}

@@ -9,6 +9,7 @@ import { I18n } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
+import { QuietGameService } from '@app/service/quiet-game.service';
 import { FriendStore } from '@app/store/friend.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
@@ -47,6 +48,7 @@ function setup() {
 	const router = { url: '/play', navigateByUrl };
 	const friendStore = { isLoaded: signal(false), refresh: vi.fn(() => Promise.resolve()) };
 	const sessionStore = { isAuthenticated: signal(false) };
+	const isQuiet = signal(false);
 	const apiSocket = {
 		isConnected: signal(false),
 		on: vi.fn((_event: string, listener: (notification: UserNotification) => void) => {
@@ -64,6 +66,7 @@ function setup() {
 			},
 			{ provide: ApiSocketService, useValue: apiSocket },
 			{ provide: NotificationService, useValue: { notify } },
+			{ provide: QuietGameService, useValue: { isQuiet } },
 			{ provide: SessionStore, useValue: sessionStore },
 			{ provide: FriendStore, useValue: friendStore },
 			{ provide: Router, useValue: router },
@@ -90,6 +93,7 @@ function setup() {
 		router,
 		friendStore,
 		sessionStore,
+		isQuiet,
 		apiSocket,
 		flush,
 		push,
@@ -231,6 +235,40 @@ describe('NotificationStore', () => {
 		await push(notice('first'));
 
 		expect(notify).toHaveBeenCalledTimes(2);
+	});
+
+	it('keeps a notice unread while it is quiet and announces it afterwards', async () => {
+		const { store, list, notify, markRead, sessionStore, isQuiet, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		isQuiet.set(true);
+		await flush();
+		await push(notice('first'));
+
+		expect(store.unread()).toEqual([notice('first')]);
+		expect(notify).not.toHaveBeenCalled();
+		expect(markRead).not.toHaveBeenCalled();
+
+		list.mockResolvedValueOnce([notice('first')]);
+		isQuiet.set(false);
+		await flush();
+
+		expect(notify).toHaveBeenCalledTimes(1);
+		expect(markRead).toHaveBeenCalledExactlyOnceWith('/read', { params: { uuids: ['first'] } });
+	});
+
+	it('does not announce afterwards what was read on another device', async () => {
+		const { list, notify, sessionStore, isQuiet, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		isQuiet.set(true);
+		await flush();
+		await push(notice('first'));
+		list.mockResolvedValueOnce([notice('first', '2026-12-02T10:05:00.000Z')]);
+		isQuiet.set(false);
+		await flush();
+
+		expect(notify).not.toHaveBeenCalled();
 	});
 
 	it('brings the new friend to a list that was already loaded', async () => {

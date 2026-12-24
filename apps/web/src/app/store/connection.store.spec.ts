@@ -3,7 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ConnectionStore } from '@app/store/connection.store';
-import { provideTestingI18n } from '@app/testing/i18n.harness';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
 interface Deferred {
@@ -25,7 +24,7 @@ function defer(): Deferred {
 }
 
 function createStore(): ConnectionStore {
-	TestBed.configureTestingModule({ providers: [provideTestingI18n(), ConnectionStore] });
+	TestBed.configureTestingModule({ providers: [ConnectionStore] });
 
 	return TestBed.inject(ConnectionStore);
 }
@@ -136,5 +135,25 @@ describe('ConnectionStore', () => {
 		await store.track(Promise.resolve('answer'));
 
 		expect(store.isUnreachable()).toBe(false);
+	});
+
+	it('counts each time a call finds the connection lost, and not the probe', async () => {
+		const store = createStore();
+		const fail = (): Promise<string> => Promise.reject(new HttpErrorResponse({ status: 0 }));
+
+		await expect(store.track(fail())).rejects.toBeInstanceOf(HttpErrorResponse);
+
+		expect(store.lostCount()).toBe(0);
+
+		await store.check(Promise.resolve('answer'));
+		await expect(store.check(fail())).rejects.toBeInstanceOf(HttpErrorResponse);
+		await expect(store.check(fail())).rejects.toBeInstanceOf(HttpErrorResponse);
+
+		expect(store.lostCount()).toBe(1);
+
+		await store.check(Promise.resolve('answer'));
+		await expect(store.check(fail())).rejects.toBeInstanceOf(HttpErrorResponse);
+
+		expect(store.lostCount()).toBe(2);
 	});
 });

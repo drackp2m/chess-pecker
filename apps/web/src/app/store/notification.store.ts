@@ -10,6 +10,7 @@ import { I18n, i18nRef } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
+import { QuietGameService } from '@app/service/quiet-game.service';
 import { FriendStore } from '@app/store/friend.store';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
@@ -53,6 +54,7 @@ export class NotificationStore
 	private readonly apiSdk = inject(ApiSdkService);
 	private readonly apiSocket = inject(ApiSocketService);
 	private readonly notificationService = inject(NotificationService);
+	private readonly quietGame = inject(QuietGameService);
 	private readonly sessionStore = inject(SessionStore);
 	private readonly friendStore = inject(FriendStore);
 	private readonly router = inject(Router);
@@ -68,6 +70,7 @@ export class NotificationStore
 		this.watchTransport();
 		this.watchSocket();
 		this.watchVisibility();
+		this.watchQuiet();
 	}
 
 	reset(): void {
@@ -182,6 +185,20 @@ export class NotificationStore
 		});
 	}
 
+	private watchQuiet(): void {
+		let wasQuiet = false;
+
+		effect(() => {
+			const isQuiet = this.quietGame.isQuiet();
+
+			if (wasQuiet && !isQuiet) {
+				void untracked(() => this.poll());
+			}
+
+			wasQuiet = isQuiet;
+		});
+	}
+
 	private startPolling(): void {
 		if (undefined !== this.ticker) {
 			return;
@@ -203,6 +220,10 @@ export class NotificationStore
 
 	/** Oldest first, so the newest is the one left on screen when they pile up. */
 	private async announce(notifications: readonly UserNotification[]): Promise<void> {
+		if (this.quietGame.isQuiet()) {
+			return;
+		}
+
 		const fresh = notifications
 			.filter((notification) => null === notification.readAt)
 			.filter((notification) => !this.announced.has(notification.uuid))
@@ -228,8 +249,12 @@ export class NotificationStore
 			this.refreshFriends();
 		}
 
+		await this.markAsRead(fresh);
+	}
+
+	private async markAsRead(notifications: readonly UserNotification[]): Promise<void> {
 		try {
-			const uuids = fresh.map((notification) => notification.uuid);
+			const uuids = notifications.map((notification) => notification.uuid);
 
 			await this.apiSdk.POST.notification('/read', { params: { uuids } });
 		} catch (error: unknown) {
@@ -247,10 +272,13 @@ export class NotificationStore
 		return 'game-over' === type && null !== gameUuid && GameUrl.isOpen(this.router.url, gameUuid);
 	}
 
-	private optionsOf(notification: UserNotification): { action?: NotificationAction } {
+	private optionsOf(notification: UserNotification): {
+		isMutable: boolean;
+		action?: NotificationAction;
+	} {
 		const action = this.actionOf(notification);
 
-		return undefined === action ? {} : { action };
+		return { isMutable: true, ...(undefined === action ? {} : { action }) };
 	}
 
 	private actionOf({ type, actor, gameUuid }: UserNotification): NotificationAction | undefined {

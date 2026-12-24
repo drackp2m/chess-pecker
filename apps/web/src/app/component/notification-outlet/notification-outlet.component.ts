@@ -2,19 +2,25 @@ import { Component, ElementRef, inject, signal } from '@angular/core';
 
 import { AppNotification } from '@app/definition/service/notification.interface';
 import { ButtonDirective } from '@app/directive/button.directive';
+import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
+import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { NotificationService } from '@app/service/notification.service';
+import { QuietGameService } from '@app/service/quiet-game.service';
 
 @Component({
 	selector: 'app-notification-outlet',
 	templateUrl: './notification-outlet.component.html',
 	styleUrl: './notification-outlet.component.scss',
-	imports: [ButtonDirective, I18nPipe],
+	imports: [ButtonDirective, RadioCheckboxDirective, I18nPipe],
 	host: {
 		'(document:pointerdown)': 'onDocumentPointerDown($event)',
 	},
 })
 export class NotificationOutletComponent {
+	protected readonly I18n = I18n;
+	protected readonly quietGame = inject(QuietGameService);
+
 	private readonly notificationService = inject(NotificationService);
 	private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly finishedLeaveAnimations = new Map<string, number>();
@@ -40,6 +46,12 @@ export class NotificationOutletComponent {
 		}
 
 		this.pausedUuid.set(null);
+	}
+
+	toggleMute(event: Event): void {
+		const target = event.target;
+
+		this.quietGame.muteGame(target instanceof HTMLInputElement && target.checked);
 	}
 
 	runAction(notification: AppNotification): void {

@@ -25,6 +25,7 @@ export interface SettingType {
 	OWNER: 'OWNER';
 	ANALYSIS_BAR: 'ANALYSIS_BAR';
 	ANALYSIS_DEPTH: 'ANALYSIS_DEPTH';
+	AVOID_DISTRACTIONS: 'AVOID_DISTRACTIONS';
 }
 
 export interface SettingPayload {
@@ -44,4 +45,5 @@ export interface SettingPayload {
 	OWNER: LocalOwner;
 	ANALYSIS_BAR: boolean;
 	ANALYSIS_DEPTH: AnalysisDepth;
+	AVOID_DISTRACTIONS: boolean;
 }

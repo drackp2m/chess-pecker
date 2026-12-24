@@ -112,6 +112,21 @@
 		</form>
 	</div>
 
+	<div class="flex-col gap-2">
+		<h4>{{ I18n.setting.NOTIFICATIONS | i18n }}</h4>
+
+		<p class="fs-sm color-contrast-mid">{{ I18n.setting.NOTIFICATIONS_INTRO | i18n }}</p>
+
+		<form [formGroup]="form" class="flex-col gap-1">
+			<input
+				appThemed
+				type="checkbox"
+				[label]="I18n.setting.AVOID_DISTRACTIONS | i18n"
+				formControlName="avoidDistractions"
+			/>
+		</form>
+	</div>
+
 	<app-sync-status />
 
 	<p class="flex-row flex-grow justify-center align-end mono fs-sm">

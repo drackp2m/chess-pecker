@@ -58,6 +58,23 @@ describe('LiveGameStore', () => {
 		expect(store.games()).toEqual([BY_DAYS]);
 	});
 
+	it('knows the games once a read is over, even if it failed', async () => {
+		const { store, list } = setup();
+
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		expect(store.isLoaded()).toBe(false);
+
+		list.mockRejectedValueOnce(new Error('offline'));
+		await store.refresh();
+
+		expect(store.isLoaded()).toBe(true);
+
+		store.reset();
+
+		expect(store.isLoaded()).toBe(false);
+	});
+
 	it('does not say it kept a finished game when it could not', async () => {
 		const { store, socket, save } = setup();
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
