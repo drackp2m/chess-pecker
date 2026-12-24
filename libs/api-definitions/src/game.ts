@@ -23,6 +23,10 @@ export const GAME_COLORS = ['white', 'black'] as const;
 
 export type GameColor = (typeof GAME_COLORS)[number];
 
+export function oppositeColor(color: GameColor): GameColor {
+	return 'white' === color ? 'black' : 'white';
+}
+
 export const GAME_STATUSES = ['playing', 'over'] as const;
 
 export type GameStatus = (typeof GAME_STATUSES)[number];

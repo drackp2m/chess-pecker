@@ -21,4 +21,6 @@ export * from './time-control';
 export * from './training';
 export * from './user';
 export * from './user-setting';
+export * from './variant';
+export * from './variant-terms';
 export * from './visibility';

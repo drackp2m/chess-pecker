@@ -5,6 +5,7 @@ import type { DrawOffer } from './draw-offer';
 import { uciSchema } from './game';
 import type { GameColor, GameResult, GameStatus, GameTermination } from './game';
 import type { UserSummary } from './user';
+import type { VariantRefusal } from './variant';
 
 export type PresenceState = 'here' | 'away' | 'offline';
 
@@ -48,7 +49,9 @@ export type LiveGameRefusal =
 	| 'illegal-move'
 	| 'too-soon'
 	| 'no-offer'
-	| 'not-claimable';
+	| 'not-claimable'
+	| 'no-variant'
+	| VariantRefusal;
 
 export type LiveGameReply =
 	| { readonly kind: 'done'; readonly game: LiveGame }

@@ -48,6 +48,19 @@ describe('ListLiveGamesUseCase', () => {
 		await expect(useCase.execute(seeded.white.uuid)).resolves.toEqual([]);
 	});
 
+	it('refuses the variants that nobody answered in time', async () => {
+		seeded = await seedLiveGame(entityManager, {
+			record: ['e2e4', -1],
+			elapsedMs: [1_000, 3_000],
+			pendingVariant: 'd2d4',
+			createdAt: secondsAgo(60),
+		});
+
+		await expect(useCase.execute(seeded.black.uuid)).resolves.toMatchObject([
+			{ uuid: seeded.uuid, record: ['e2e4', -1, 1], status: 'playing' },
+		]);
+	});
+
 	it('leaves the finished ones and those of others out', async () => {
 		await expect(useCase.execute('stranger')).resolves.toEqual([]);
 

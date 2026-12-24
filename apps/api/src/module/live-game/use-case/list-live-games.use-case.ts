@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { GameRepository } from '../../game/game.repository';
 import { LiveGamePresenceService } from '../live-game-presence.service';
 import { LiveGameRefereeService } from '../live-game-referee.service';
-import { elapsedNow, hasFlagFallen } from '../util/live-game-clock.util';
+import { elapsedNow, isOverdue } from '../util/live-game-clock.util';
 import { presentLiveGame } from '../util/live-game.util';
 
 @Injectable()
@@ -23,7 +23,7 @@ export class ListLiveGamesUseCase {
 		const live: LiveGame[] = [];
 
 		for (const game of games) {
-			const current = hasFlagFallen(game, elapsedNow(game))
+			const current = isOverdue(game, elapsedNow(game))
 				? await this.liveGameRefereeService.settle({ uuid: game.uuid })
 				: presentLiveGame(game, this.liveGamePresenceService.of(game));
 

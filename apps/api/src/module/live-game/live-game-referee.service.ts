@@ -6,8 +6,9 @@ import { Game } from '../game/game.entity';
 import { SocketGateway } from '../socket/socket.gateway';
 
 import { LiveGamePresenceService } from './live-game-presence.service';
-import { clockOf, elapsedNow, hasFlagFallen } from './util/live-game-clock.util';
+import { deadlineOf, elapsedNow, hasFlagFallen } from './util/live-game-clock.util';
 import { LiveGameVerdict, colorOf, dropFlag } from './util/live-game-rules.util';
+import { lapseVariant } from './util/live-game-variant.util';
 import { presentLiveGame } from './util/live-game.util';
 
 export interface LiveGameTarget {
@@ -19,16 +20,20 @@ export type LiveGameChange = (game: Game, nowMs: number) => LiveGameVerdict;
 
 type LiveGameOutcome = LiveGameVerdict | 'flagged' | 'unchanged';
 
-interface JudgedGame {
-	readonly game: Game;
+interface LiveGameDecision {
 	readonly outcome: LiveGameOutcome;
+	readonly isNews: boolean;
 }
 
-const FLAG_MARGIN_MS = 20;
+interface JudgedGame extends LiveGameDecision {
+	readonly game: Game;
+}
+
+const DEADLINE_MARGIN_MS = 20;
 
 @Injectable()
 export class LiveGameRefereeService implements OnModuleDestroy {
-	private readonly flags = new Map<string, NodeJS.Timeout>();
+	private readonly deadlines = new Map<string, NodeJS.Timeout>();
 
 	constructor(
 		@Inject(EntityManager)
@@ -40,11 +45,11 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 	) {}
 
 	onModuleDestroy(): void {
-		for (const flag of this.flags.values()) {
-			clearTimeout(flag);
+		for (const deadline of this.deadlines.values()) {
+			clearTimeout(deadline);
 		}
 
-		this.flags.clear();
+		this.deadlines.clear();
 	}
 
 	async settle(target: LiveGameTarget): Promise<LiveGame | undefined> {
@@ -54,7 +59,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			return undefined;
 		}
 
-		if (isWorthTelling(judged)) {
+		if (judged.isNews) {
 			this.publish(judged.game);
 		}
 
@@ -68,7 +73,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			return undefined;
 		}
 
-		if (isWorthTelling(judged) || 'playing' === judged.game.status) {
+		if (judged.isNews || 'playing' === judged.game.status) {
 			this.publish(judged.game);
 		}
 
@@ -82,7 +87,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			return { kind: 'refused', reason: 'not-found' };
 		}
 
-		if (isWorthTelling(judged)) {
+		if (judged.isNews) {
 			this.publish(judged.game);
 		}
 
@@ -111,15 +116,15 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 				return undefined;
 			}
 
-			const outcome = decide(game, change);
+			const decision = decide(game, change);
 
 			await entityManager.populate(game, ['white', 'black']);
 
-			return { game, outcome };
+			return { game, ...decision };
 		});
 
 		if (undefined !== judged) {
-			this.watchFlag(judged.game);
+			this.watchDeadline(judged.game);
 			this.liveGamePresenceService.watch(judged.game);
 		}
 
@@ -145,42 +150,43 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		}
 	}
 
-	private watchFlag(game: Game): void {
+	private watchDeadline(game: Game): void {
 		const { uuid } = game;
-		const nowMs = elapsedNow(game);
-		const clock = 'playing' === game.status ? clockOf(game, nowMs) : undefined;
+		const deadlineMs = deadlineOf(game);
 
-		clearTimeout(this.flags.get(uuid));
-		this.flags.delete(uuid);
+		clearTimeout(this.deadlines.get(uuid));
+		this.deadlines.delete(uuid);
 
-		if (undefined === clock) {
+		if (undefined === deadlineMs) {
 			return;
 		}
 
-		const flag = setTimeout(
+		const deadline = setTimeout(
 			() => {
-				this.flags.delete(uuid);
+				this.deadlines.delete(uuid);
 				this.settle({ uuid }).catch((error: unknown) => {
 					Logger.error(
-						`Could not end game ${uuid} on time: ${String(error)}`,
+						`Could not settle game ${uuid} on time: ${String(error)}`,
 						LiveGameRefereeService.name,
 					);
 				});
 			},
-			Math.max(0, clock.flagAtMs - nowMs) + FLAG_MARGIN_MS,
+			Math.max(0, deadlineMs - elapsedNow(game)) + DEADLINE_MARGIN_MS,
 		);
 
-		this.flags.set(uuid, flag);
+		this.deadlines.set(uuid, deadline);
 	}
 }
 
-function isWorthTelling({ outcome }: JudgedGame): boolean {
-	return 'changed' === outcome || 'flagged' === outcome;
+function decide(game: Game, change: LiveGameChange | undefined): LiveGameDecision {
+	const nowMs = elapsedNow(game);
+	const hasLapsed = lapseVariant(game, nowMs);
+	const outcome = outcomeOf(game, change, nowMs);
+
+	return { outcome, isNews: hasLapsed || 'changed' === outcome || 'flagged' === outcome };
 }
 
-function decide(game: Game, change: LiveGameChange | undefined): LiveGameOutcome {
-	const nowMs = elapsedNow(game);
-
+function outcomeOf(game: Game, change: LiveGameChange | undefined, nowMs: number): LiveGameOutcome {
 	if (hasFlagFallen(game, nowMs)) {
 		dropFlag(game, nowMs);
 

@@ -1,3 +1,5 @@
+import type { ChessEvent } from '@chesspecker/chess';
+
 import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 
@@ -19,7 +21,7 @@ describe('live game rules', () => {
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
-	function liveGame(record: string[] = [], startFen = START_FEN): Game {
+	function liveGame(record: ChessEvent[] = [], startFen = START_FEN): Game {
 		return new Game({
 			uuid: 'game-1',
 			kind: 'friend',
@@ -52,6 +54,13 @@ describe('live game rules', () => {
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
+		it('refuses a move while a variant waits for its answer', () => {
+			const game = liveGame(['e2e4', -1]);
+
+			expect(playMove(game, 'bob', { known: 2, move: 'e7e5' }, 5_000)).toBe('variant-pending');
+			expect(game.record).toEqual(['e2e4', -1]);
+		});
+
 		it('refuses a move out of turn', () => {
 			expect(playMove(liveGame(), 'bob', { known: 0, move: 'e7e5' }, 5_000)).toBe('not-your-turn');
 		});
@@ -78,9 +87,9 @@ describe('live game rules', () => {
 			const offered = liveGame(['e2e4']);
 			const answered = liveGame(['e2e4']);
 
-			offerDraw(offered, 'bob');
+			offerDraw(offered, 'bob', 5_000);
 			playMove(offered, 'bob', { known: 1, move: 'e7e5' }, 5_000);
-			offerDraw(answered, 'ada');
+			offerDraw(answered, 'ada', 5_000);
 			playMove(answered, 'bob', { known: 1, move: 'e7e5' }, 5_000);
 
 			expect(offered.drawOffer).toEqual({ by: 'black', at: 1, status: 'pending' });
@@ -101,11 +110,25 @@ describe('live game rules', () => {
 			const byWhite = liveGame();
 			const byBlack = liveGame();
 
-			resign(byWhite, 'ada');
-			resign(byBlack, 'bob');
+			resign(byWhite, 'ada', 5_000);
+			resign(byBlack, 'bob', 5_000);
 
 			expect(byWhite).toMatchObject({ status: 'over', result: '0-1', termination: 'resignation' });
 			expect(byBlack).toMatchObject({ status: 'over', result: '1-0', termination: 'resignation' });
+		});
+
+		it('refuses the variant that was waiting, so that the line ends where it was', () => {
+			const game = liveGame(['e2e4', -1]);
+
+			game.pendingVariant = 'd2d4';
+			resign(game, 'bob', 5_000);
+
+			expect(game).toMatchObject({
+				record: ['e2e4', -1, 1],
+				elapsedMs: [1_000, 2_000, 5_000],
+				pendingVariant: null,
+				result: '1-0',
+			});
 		});
 	});
 
@@ -124,6 +147,22 @@ describe('live game rules', () => {
 			dropFlag(game, 700_000);
 
 			expect(game).toMatchObject({ status: 'over', result: '1/2-1/2', termination: 'timeout' });
+		});
+	});
+
+	describe('dropFlag with a variant waiting', () => {
+		it('refuses it at the moment the time ran out', () => {
+			const game = liveGame(['e2e4', -1]);
+
+			game.timeControl = '1/86400';
+			dropFlag(game, 99_000_000);
+
+			expect(game).toMatchObject({
+				record: ['e2e4', -1, 1],
+				elapsedMs: [1_000, 2_000, 86_401_000],
+				result: '1-0',
+				termination: 'timeout',
+			});
 		});
 	});
 
@@ -155,23 +194,23 @@ describe('live game rules', () => {
 		it('refuses a second offer until some moves have gone by', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			offerDraw(game, 'ada');
+			offerDraw(game, 'ada', 5_000);
 
-			expect(offerDraw(game, 'ada')).toBe('too-soon');
+			expect(offerDraw(game, 'ada', 5_000)).toBe('too-soon');
 
-			answerDraw(game, 'bob', false);
+			answerDraw(game, 'bob', false, 5_000);
 
-			expect(offerDraw(game, 'ada')).toBe('too-soon');
+			expect(offerDraw(game, 'ada', 5_000)).toBe('too-soon');
 
 			game.record = [...game.record, 'g1f3', 'b8c6', 'f1c4', 'f8c5'];
 
-			expect(offerDraw(game, 'ada')).toBe('changed');
+			expect(offerDraw(game, 'ada', 5_000)).toBe('changed');
 		});
 
 		it('leaves the offer waiting for the other one', () => {
 			const game = liveGame(['e2e4']);
 
-			expect(offerDraw(game, 'ada')).toBe('changed');
+			expect(offerDraw(game, 'ada', 5_000)).toBe('changed');
 			expect(game).toMatchObject({
 				status: 'playing',
 				drawOffer: { by: 'white', at: 1, status: 'pending' },
@@ -181,8 +220,8 @@ describe('live game rules', () => {
 		it('agrees the draw when both offer it', () => {
 			const game = liveGame(['e2e4']);
 
-			offerDraw(game, 'ada');
-			offerDraw(game, 'bob');
+			offerDraw(game, 'ada', 5_000);
+			offerDraw(game, 'bob', 5_000);
 
 			expect(game).toMatchObject({
 				status: 'over',
@@ -197,28 +236,28 @@ describe('live game rules', () => {
 		it('refuses when there is no offer to answer', () => {
 			const game = liveGame(['e2e4']);
 
-			expect(answerDraw(game, 'bob', true)).toBe('no-offer');
+			expect(answerDraw(game, 'bob', true, 5_000)).toBe('no-offer');
 
-			offerDraw(game, 'ada');
+			offerDraw(game, 'ada', 5_000);
 
-			expect(answerDraw(game, 'ada', true)).toBe('no-offer');
+			expect(answerDraw(game, 'ada', true, 5_000)).toBe('no-offer');
 			expect(game.status).toBe('playing');
 		});
 
 		it('keeps playing when it is declined', () => {
 			const game = liveGame(['e2e4']);
 
-			offerDraw(game, 'ada');
+			offerDraw(game, 'ada', 5_000);
 
-			expect(answerDraw(game, 'bob', false)).toBe('changed');
+			expect(answerDraw(game, 'bob', false, 5_000)).toBe('changed');
 			expect(game).toMatchObject({ status: 'playing', drawOffer: { status: 'declined' } });
 		});
 
 		it('ends the game when it is accepted', () => {
 			const game = liveGame(['e2e4']);
 
-			offerDraw(game, 'ada');
-			answerDraw(game, 'bob', true);
+			offerDraw(game, 'ada', 5_000);
+			answerDraw(game, 'bob', true, 5_000);
 
 			expect(game).toMatchObject({ result: '1/2-1/2', termination: 'agreement' });
 		});

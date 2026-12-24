@@ -12,8 +12,8 @@ export class AnswerDrawUseCase {
 	) {}
 
 	async execute(userUuid: string, { uuid, isAccepted }: AnswerDrawRequest): Promise<LiveGameReply> {
-		return this.liveGameRefereeService.change({ uuid, userUuid }, (game) =>
-			answerDraw(game, userUuid, isAccepted),
+		return this.liveGameRefereeService.change({ uuid, userUuid }, (game, nowMs) =>
+			answerDraw(game, userUuid, isAccepted, nowMs),
 		);
 	}
 }

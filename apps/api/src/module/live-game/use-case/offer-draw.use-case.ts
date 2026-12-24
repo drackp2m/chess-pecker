@@ -12,8 +12,8 @@ export class OfferDrawUseCase {
 	) {}
 
 	async execute(userUuid: string, uuid: string): Promise<LiveGameReply> {
-		return this.liveGameRefereeService.change({ uuid, userUuid }, (game) =>
-			offerDraw(game, userUuid),
+		return this.liveGameRefereeService.change({ uuid, userUuid }, (game, nowMs) =>
+			offerDraw(game, userUuid, nowMs),
 		);
 	}
 }

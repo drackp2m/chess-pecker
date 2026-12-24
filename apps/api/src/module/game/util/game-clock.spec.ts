@@ -2,7 +2,7 @@ import { gameClockAt } from '@chesspecker/api-definitions';
 import type { ClockedGame } from '@chesspecker/api-definitions';
 
 function game(timeControl: string, elapsedMs: readonly number[] = []): ClockedGame {
-	return { timeControl, startTurn: 'white', elapsedMs };
+	return { timeControl, startTurn: 'white', record: elapsedMs.map(() => 'e2e4'), elapsedMs };
 }
 
 describe('gameClockAt', () => {

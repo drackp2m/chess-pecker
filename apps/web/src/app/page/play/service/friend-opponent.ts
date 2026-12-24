@@ -82,6 +82,7 @@ export class FriendOpponent implements MatchOpponent {
 			{
 				timeControl: game.timeControl,
 				startTurn: ChessFen.parse(game.startFen).turn,
+				record: undefined === sent ? game.record : [...game.record, sent.request.move],
 				elapsedMs:
 					undefined === sent ? game.elapsedMs : [...game.elapsedMs, elapsedAt(received, sent.at)],
 			},

@@ -1,4 +1,4 @@
-import { canOfferDraw } from '@chesspecker/api-definitions';
+import { canOfferDraw, variantLog } from '@chesspecker/api-definitions';
 import type {
 	GameColor,
 	GameResult,
@@ -7,11 +7,11 @@ import type {
 	PlayLiveMoveRequest,
 } from '@chesspecker/api-definitions';
 import { ChessBoard, ChessRecord } from '@chesspecker/chess';
-import type { ChessPosition, ChessReplay } from '@chesspecker/chess';
+import type { ChessEvent, ChessPosition, ChessReplay } from '@chesspecker/chess';
 
 import { Game } from '../../game/game.entity';
 
-import { clockOf } from './live-game-clock.util';
+import { clockOf, clockedGame } from './live-game-clock.util';
 
 export type LiveGameVerdict = 'changed' | LiveGameRefusal;
 
@@ -40,43 +40,64 @@ export function playMove(
 		return 'stale';
 	}
 
-	const { turn } = lastPosition(replayOf(game));
+	if (undefined !== variantLog(clockedGame(game)).pending) {
+		return 'variant-pending';
+	}
 
-	if (turn !== colorOf(game, userUuid)) {
+	if (lastPosition(replayOf(game)).turn !== colorOf(game, userUuid)) {
 		return 'not-your-turn';
 	}
 
-	const record = [...game.record, move];
-	const replay = ChessRecord.replay(game.startFen, record);
+	return writeMove(game, move, nowMs);
+}
+
+export function writeMove(game: Game, move: string, nowMs: number): LiveGameVerdict {
+	const replay = ChessRecord.replay(game.startFen, [...game.record, move]);
 
 	if ('failure' === replay.kind) {
 		return 'illegal-move';
 	}
 
-	game.record = record;
-	game.elapsedMs = [...(game.elapsedMs ?? []), nowMs];
+	writeEvent(game, move, nowMs);
 
-	if ('pending' === game.drawOffer?.status && turn !== game.drawOffer.by) {
+	const mover = opposite(lastPosition(replay).turn);
+
+	if ('pending' === game.drawOffer?.status && mover !== game.drawOffer.by) {
 		game.drawOffer = { ...game.drawOffer, status: 'declined' };
 	}
 
 	const status = ChessRecord.status(replay);
 
 	if ('playing' !== status) {
-		finish(game, status, 'checkmate' === status ? turn : undefined);
+		finish(game, nowMs, status, 'checkmate' === status ? mover : undefined);
 	}
 
 	return 'changed';
 }
 
-export function resign(game: Game, userUuid: string): LiveGameVerdict {
+export function writeEvent(game: Game, event: ChessEvent, atMs: number): void {
+	game.record = [...game.record, event];
+	game.elapsedMs = [...(game.elapsedMs ?? []), atMs];
+}
+
+export function refuseVariant(game: Game, atMs: number): void {
+	const last = game.record.at(-1);
+
+	if ('number' === typeof last && 0 > last) {
+		writeEvent(game, -last, atMs);
+	}
+
+	game.pendingVariant = null;
+}
+
+export function resign(game: Game, userUuid: string, nowMs: number): LiveGameVerdict {
 	const color = colorOf(game, userUuid);
 
 	if (undefined === color) {
 		return 'not-found';
 	}
 
-	finish(game, 'resignation', opposite(color));
+	finish(game, nowMs, 'resignation', opposite(color));
 
 	return 'changed';
 }
@@ -91,7 +112,7 @@ export function dropFlag(game: Game, nowMs: number): void {
 	const winner = opposite(clock.turn);
 	const canMate = ChessBoard.canStillMate(lastPosition(replayOf(game)), winner);
 
-	finish(game, 'timeout', canMate ? winner : undefined);
+	finish(game, Math.min(nowMs, clock.flagAtMs), 'timeout', canMate ? winner : undefined);
 }
 
 export function claimVictory(
@@ -109,12 +130,12 @@ export function claimVictory(
 		return 'not-claimable';
 	}
 
-	finish(game, 'abandonment', color);
+	finish(game, nowMs, 'abandonment', color);
 
 	return 'changed';
 }
 
-export function offerDraw(game: Game, userUuid: string): LiveGameVerdict {
+export function offerDraw(game: Game, userUuid: string, nowMs: number): LiveGameVerdict {
 	const color = colorOf(game, userUuid);
 
 	if (undefined === color) {
@@ -125,7 +146,7 @@ export function offerDraw(game: Game, userUuid: string): LiveGameVerdict {
 	const plies = ChessRecord.plies(game.record);
 
 	if ('pending' === offer?.status && color !== offer.by) {
-		finish(game, 'agreement', undefined);
+		finish(game, nowMs, 'agreement');
 
 		return 'changed';
 	}
@@ -139,7 +160,12 @@ export function offerDraw(game: Game, userUuid: string): LiveGameVerdict {
 	return 'changed';
 }
 
-export function answerDraw(game: Game, userUuid: string, isAccepted: boolean): LiveGameVerdict {
+export function answerDraw(
+	game: Game,
+	userUuid: string,
+	isAccepted: boolean,
+	nowMs: number,
+): LiveGameVerdict {
 	const { drawOffer: offer } = game;
 
 	if ('pending' !== offer?.status || colorOf(game, userUuid) === offer.by) {
@@ -147,7 +173,7 @@ export function answerDraw(game: Game, userUuid: string, isAccepted: boolean): L
 	}
 
 	if (isAccepted) {
-		finish(game, 'agreement', undefined);
+		finish(game, nowMs, 'agreement');
 	} else {
 		game.drawOffer = { ...offer, status: 'declined' };
 	}
@@ -159,7 +185,18 @@ export function opposite(color: GameColor): GameColor {
 	return 'white' === color ? 'black' : 'white';
 }
 
-function finish(game: Game, termination: GameTermination, winner: GameColor | undefined): void {
+export function replayOf(game: Game): ChessReplay {
+	const replay = ChessRecord.replay(game.startFen, game.record);
+
+	if ('failure' === replay.kind) {
+		throw new Error(`Game ${game.uuid} does not replay: ${replay.reason}`);
+	}
+
+	return replay;
+}
+
+function finish(game: Game, atMs: number, termination: GameTermination, winner?: GameColor): void {
+	refuseVariant(game, atMs);
 	game.status = 'over';
 	game.termination = termination;
 	game.result = resultOf(winner);
@@ -172,16 +209,6 @@ function resultOf(winner: GameColor | undefined): GameResult {
 	}
 
 	return 'white' === winner ? '1-0' : '0-1';
-}
-
-function replayOf(game: Game): ChessReplay {
-	const replay = ChessRecord.replay(game.startFen, game.record);
-
-	if ('failure' === replay.kind) {
-		throw new Error(`Game ${game.uuid} does not replay: ${replay.reason}`);
-	}
-
-	return replay;
 }
 
 function lastPosition(replay: ChessReplay): ChessPosition {

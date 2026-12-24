@@ -12,6 +12,8 @@ export class ResignLiveGameUseCase {
 	) {}
 
 	async execute(userUuid: string, uuid: string): Promise<LiveGameReply> {
-		return this.liveGameRefereeService.change({ uuid, userUuid }, (game) => resign(game, userUuid));
+		return this.liveGameRefereeService.change({ uuid, userUuid }, (game, nowMs) =>
+			resign(game, userUuid, nowMs),
+		);
 	}
 }

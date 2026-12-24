@@ -7,6 +7,7 @@ import { AppModule } from '../../app/app.module';
 import {
 	SeededLiveGame,
 	disconnectEverybody,
+	findLiveGame,
 	secondsAgo,
 	seedLiveGame,
 } from '../test/live-game.fixture';
@@ -60,6 +61,24 @@ describe('OpenLiveGameUseCase', () => {
 		await expect(useCase.execute(visitor(seeded.white.uuid), opening())).resolves.toMatchObject({
 			kind: 'done',
 			game: { status: 'over', result: '1-0', termination: 'timeout' },
+		});
+	});
+
+	it('refuses a variant that nobody answered in time, and the game goes on', async () => {
+		seeded = await seedLiveGame(entityManager, {
+			record: ['e2e4', -1],
+			elapsedMs: [1_000, 3_000],
+			pendingVariant: 'd2d4',
+			createdAt: secondsAgo(60),
+		});
+
+		await expect(useCase.execute(visitor(seeded.white.uuid), opening())).resolves.toMatchObject({
+			kind: 'done',
+			game: { record: ['e2e4', -1, 1], elapsedMs: [1_000, 3_000, 18_000], status: 'playing' },
+		});
+		expect(await findLiveGame(entityManager, seeded.uuid)).toMatchObject({
+			record: ['e2e4', -1, 1],
+			pendingVariant: null,
 		});
 	});
 
