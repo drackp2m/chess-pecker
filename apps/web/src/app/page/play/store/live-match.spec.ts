@@ -78,7 +78,7 @@ describe('liveHeadline', () => {
 		expect(liveHeadline(asBlack, standing({ status, result: '1-0' })).key).toBe(lost);
 	});
 
-	it('tells a flag that fell against a lone king from a defeat', () => {
+	it('tells a flag that fell against somebody unable to mate from a defeat', () => {
 		expect(liveHeadline(asWhite, standing({ status: 'timeout', result: '1/2-1/2' })).key).toBe(
 			I18n.match.LIVE_TIMEOUT_DRAWN,
 		);

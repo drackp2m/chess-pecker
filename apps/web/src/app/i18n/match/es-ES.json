@@ -162,7 +162,7 @@
 	"01MAJC8SZF4W41W4X6ZRDYN0RK": "{username} se ha rendido: has ganado",
 	"01MAJC8TK97SHPY8VAQ5B8P1QP": "A {username} se le ha acabado el tiempo: has ganado",
 	"01MAJC8V72BJ62595PVXJGVPHB": "Se te ha acabado el tiempo: has perdido",
-	"01MAJC8VSM5Y32KGBDTBSC7BMP": "Tablas: se ha acabado el tiempo y un rey solo no puede dar mate",
+	"01MAJC8VSM5Y32KGBDTBSC7BMP": "Tablas: se ha acabado el tiempo, pero no quedan piezas para dar mate",
 	"01MAJC8WE6F36HNZXW4ZMDT47N": "No se ha podido enviar la jugada.",
 	"01MAJC8X18KRB9881T8CM3EJND": "No se ha podido enviar tu abandono. Vuelve a intentarlo.",
 	"01MAJC8XMQ3GTJM2X13EDMJAW4": "{days} d {hours} h",

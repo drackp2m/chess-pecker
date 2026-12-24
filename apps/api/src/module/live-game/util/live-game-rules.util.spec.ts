@@ -5,7 +5,7 @@ import { colorOf, dropFlag, playMove, resign } from './live-game-rules.util';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const LONE_BLACK_KING = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+const LONE_BLACK_BISHOP = '4kb2/8/8/8/8/8/8/3QK3 w - - 0 1';
 
 describe('live game rules', () => {
 	const ada = new User({ uuid: 'ada', username: 'ada' });
@@ -97,8 +97,8 @@ describe('live game rules', () => {
 			expect(game).toMatchObject({ status: 'over', result: '1-0', termination: 'timeout' });
 		});
 
-		it('is a draw when the other one only has the king', () => {
-			const game = liveGame([], LONE_BLACK_KING);
+		it('is a draw when the other one has nothing left to mate with', () => {
+			const game = liveGame([], LONE_BLACK_BISHOP);
 
 			dropFlag(game, 700_000);
 

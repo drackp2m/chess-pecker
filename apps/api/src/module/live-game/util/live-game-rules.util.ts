@@ -5,7 +5,7 @@ import type {
 	LiveGameRefusal,
 	PlayLiveMoveRequest,
 } from '@chesspecker/api-definitions';
-import { ChessRecord } from '@chesspecker/chess';
+import { ChessBoard, ChessRecord } from '@chesspecker/chess';
 import type { ChessPosition, ChessReplay } from '@chesspecker/chess';
 
 import { Game } from '../../game/game.entity';
@@ -79,8 +79,9 @@ export function dropFlag(game: Game, nowMs: number): void {
 	}
 
 	const winner = opposite(clock.turn);
+	const canMate = ChessBoard.canStillMate(lastPosition(replayOf(game)), winner);
 
-	finish(game, 'timeout', hasLoneKing(lastPosition(replayOf(game)), winner) ? undefined : winner);
+	finish(game, 'timeout', canMate ? winner : undefined);
 }
 
 function finish(game: Game, termination: GameTermination, winner: GameColor | undefined): void {
@@ -115,10 +116,6 @@ function lastPosition(replay: ChessReplay): ChessPosition {
 	}
 
 	return position;
-}
-
-function hasLoneKing(position: ChessPosition, color: GameColor): boolean {
-	return 1 === position.board.filter((piece) => color === piece?.color).length;
 }
 
 function opposite(color: GameColor): GameColor {

@@ -166,7 +166,7 @@ Invitar a un amigo a jugar una partida. `INVITE` es el botón que envía la invi
 
 Una partida con un amigo que se juega en directo. `LIVE_GAMES` es el título de la lista de las que están en curso. `LIVE_RIVAL_TURN` dice que mueve el rival, y su pareja, cuando mueve quien lee, es `YOUR_MOVE`.
 
-`LIVE_RESIGNED_WON` y `LIVE_TIMEOUT_*` cuentan cómo acabó, a quien lee: primero qué ha pasado y después el resultado, como en `CHECKMATE_WON` y `CHECKMATE_LOST`. `LIVE_TIMEOUT_DRAWN` es la regla que da tablas cuando a un jugador se le acaba el tiempo y al otro sólo le queda el rey.
+`LIVE_RESIGNED_WON` y `LIVE_TIMEOUT_*` cuentan cómo acabó, a quien lee: primero qué ha pasado y después el resultado, como en `CHECKMATE_WON` y `CHECKMATE_LOST`. `LIVE_TIMEOUT_DRAWN` es la regla que da tablas cuando a un jugador se le acaba el tiempo y con las piezas del otro es imposible dar mate.
 
 ## CLOCK_LEFT
 

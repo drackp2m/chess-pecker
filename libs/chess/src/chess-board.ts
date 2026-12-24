@@ -8,6 +8,7 @@ import {
 	ChessMove,
 	ChessPosition,
 	Piece,
+	PieceColor,
 	Square,
 } from './chess.type';
 
@@ -66,6 +67,25 @@ export abstract class ChessBoard {
 		}
 
 		return this.areBishopsOnOneColor(rest);
+	}
+
+	static canStillMate(position: ChessPosition, color: PieceColor): boolean {
+		const rest = this.placed(position).filter(({ piece }) => 'king' !== piece.type);
+		const own = rest.filter(({ piece }) => color === piece.color);
+		const others = rest.filter(({ piece }) => color !== piece.color);
+
+		if (own.some(({ piece }) => 'bishop' !== piece.type && 'knight' !== piece.type)) {
+			return true;
+		}
+
+		if (own.some(({ piece }) => 'knight' === piece.type)) {
+			return 1 < own.length || others.some(({ piece }) => 'queen' !== piece.type);
+		}
+
+		const bishops = rest.filter(({ piece }) => 'bishop' === piece.type);
+		const canBlock = others.some(({ piece }) => 'pawn' === piece.type || 'knight' === piece.type);
+
+		return 0 < own.length && (canBlock || !this.areBishopsOnOneColor(bishops));
 	}
 
 	/**
