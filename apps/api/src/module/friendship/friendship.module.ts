@@ -1,12 +1,14 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 
+import { NotificationModule } from '../notification/notification.module';
 import { UserModule } from '../user/user.module';
 
 import { FriendshipController } from './friendship.controller';
 import { Friendship } from './friendship.entity';
 import { AnswerFriendRequestUseCase } from './use-case/answer-friend-request.use-case';
 import { BlockUserUseCase } from './use-case/block-user.use-case';
+import { CloseFriendshipUseCase } from './use-case/close-friendship.use-case';
 import { ListBlockedUsersUseCase } from './use-case/list-blocked-users.use-case';
 import { ListFriendRequestsUseCase } from './use-case/list-friend-requests.use-case';
 import { ListFriendsUseCase } from './use-case/list-friends.use-case';
@@ -22,10 +24,11 @@ import { UserBlock } from './user-block.entity';
  * a circular dependency.
  */
 @Module({
-	imports: [MikroOrmModule.forFeature([Friendship, UserBlock]), UserModule],
+	imports: [MikroOrmModule.forFeature([Friendship, UserBlock]), NotificationModule, UserModule],
 	providers: [
 		SendFriendRequestUseCase,
 		AnswerFriendRequestUseCase,
+		CloseFriendshipUseCase,
 		RemoveFriendshipUseCase,
 		RemoveFriendshipByUserUseCase,
 		ListFriendsUseCase,

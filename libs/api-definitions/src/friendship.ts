@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Avatar } from './avatar';
 import type { UserRole } from './user';
 
-export type FriendshipStatus = 'pending' | 'accepted' | 'declined';
+export type FriendshipStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'ended';
 
 export interface FriendUser {
 	readonly uuid: string;

@@ -33,4 +33,10 @@ export class UserNotificationRepository extends CustomRepository<UserNotificatio
 				{ readAt },
 			);
 	}
+
+	async markReadOfFriendship(friendshipUuid: string, readAt: Date): Promise<void> {
+		await this.entityManager
+			.fork()
+			.nativeUpdate(UserNotification, { friendship: friendshipUuid, readAt: null }, { readAt });
+	}
 }

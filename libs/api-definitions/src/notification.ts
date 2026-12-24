@@ -8,7 +8,9 @@ export type UserNotificationType =
 	| 'puzzle-share-solved'
 	| 'game-invitation'
 	| 'game-invitation-accepted'
-	| 'game-over';
+	| 'game-over'
+	| 'friend-request'
+	| 'friend-request-accepted';
 
 export interface GameEnding {
 	readonly outcome: 'won' | 'lost' | 'drawn';

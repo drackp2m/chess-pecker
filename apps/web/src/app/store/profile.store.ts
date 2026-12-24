@@ -61,20 +61,8 @@ export class ProfileStore
 		await this.whenReady();
 
 		try {
-			const [friends, requests, blocked] = await Promise.all([
-				this.apiSdk.GET.friendship(''),
-				this.apiSdk.GET.friendship('/request'),
-				this.apiSdk.GET.userBlock(''),
-			]);
-
-			this.friendStore.replace(friends);
-			this.rememberAvatars(friends, requests, blocked);
-			patchState(this, {
-				received: requests.received,
-				sent: requests.sent,
-				blocked,
-				isLoading: false,
-			});
+			await this.read();
+			patchState(this, { isLoading: false });
 		} catch (error) {
 			patchState(this, {
 				isLoading: false,
@@ -82,6 +70,16 @@ export class ProfileStore
 					? {}
 					: { error: HttpError.toRef(error, i18nRef(I18n.profile.LOAD_ERROR)) }),
 			});
+		}
+	}
+
+	async refresh(): Promise<void> {
+		try {
+			await this.read();
+		} catch (error: unknown) {
+			if (!ApiCancelledError.is(error)) {
+				console.error('Could not refresh the friend lists', error);
+			}
 		}
 	}
 
@@ -200,6 +198,18 @@ export class ProfileStore
 
 	clearFeedback(): void {
 		patchState(this, { error: null, notice: null });
+	}
+
+	private async read(): Promise<void> {
+		const [friends, requests, blocked] = await Promise.all([
+			this.apiSdk.GET.friendship(''),
+			this.apiSdk.GET.friendship('/request'),
+			this.apiSdk.GET.userBlock(''),
+		]);
+
+		this.friendStore.replace(friends);
+		this.rememberAvatars(friends, requests, blocked);
+		patchState(this, { received: requests.received, sent: requests.sent, blocked });
 	}
 
 	private rememberAvatars(

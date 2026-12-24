@@ -44,14 +44,16 @@ describe('loadViewer', () => {
 		expect(viewer.is(user)).toBe(true);
 	});
 
-	it.each([FriendshipStatus.Pending, FriendshipStatus.Declined])(
-		'does not take a %s request for a friendship',
-		async (status) => {
-			await relate(entityManager, user, other, status);
+	it.each([
+		FriendshipStatus.Pending,
+		FriendshipStatus.Declined,
+		FriendshipStatus.Cancelled,
+		FriendshipStatus.Ended,
+	])('does not take a %s request for a friendship', async (status) => {
+		await relate(entityManager, user, other, status);
 
-			expect(await includes('friends')).toBe(false);
-		},
-	);
+		expect(await includes('friends')).toBe(false);
+	});
 
 	it('does not take the friend of somebody else for a friend', async () => {
 		await relate(entityManager, other, await seedUser(entityManager, 'third'));

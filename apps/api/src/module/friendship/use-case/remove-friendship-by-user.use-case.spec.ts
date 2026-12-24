@@ -6,12 +6,14 @@ import { User } from '../../user/user.entity';
 import { Friendship } from '../friendship.entity';
 import { FriendshipRepository } from '../friendship.repository';
 
+import { CloseFriendshipUseCase } from './close-friendship.use-case';
 import { RemoveFriendshipByUserUseCase } from './remove-friendship-by-user.use-case';
 
 describe('RemoveFriendshipByUserUseCase', () => {
 	let useCase: RemoveFriendshipByUserUseCase;
 
 	const friendshipRepository = mock<FriendshipRepository>();
+	const closeFriendshipUseCase = mock<CloseFriendshipUseCase>();
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
@@ -20,6 +22,7 @@ describe('RemoveFriendshipByUserUseCase', () => {
 			providers: [
 				RemoveFriendshipByUserUseCase,
 				{ provide: FriendshipRepository, useValue: friendshipRepository },
+				{ provide: CloseFriendshipUseCase, useValue: closeFriendshipUseCase },
 			],
 		}).compile();
 
@@ -28,6 +31,7 @@ describe('RemoveFriendshipByUserUseCase', () => {
 
 	beforeEach(() => {
 		mockReset(friendshipRepository);
+		mockReset(closeFriendshipUseCase);
 	});
 
 	it('answers not found when there is nothing between them', async () => {
@@ -37,10 +41,10 @@ describe('RemoveFriendshipByUserUseCase', () => {
 
 		await expect(removing).rejects.toThrow(NotFoundException);
 		await expect(removing).rejects.toMatchObject({ response: { friendship: 'not exists' } });
-		expect(friendshipRepository.delete).not.toHaveBeenCalled();
+		expect(closeFriendshipUseCase.execute).not.toHaveBeenCalled();
 	});
 
-	it('deletes the friendship with the other person', async () => {
+	it('closes the friendship with the other person', async () => {
 		const friendship = new Friendship({ requester: bob, addressee: ada });
 
 		friendshipRepository.getActiveBetween.mockResolvedValue(friendship);
@@ -48,6 +52,6 @@ describe('RemoveFriendshipByUserUseCase', () => {
 		await useCase.execute(ada, 'bob');
 
 		expect(friendshipRepository.getActiveBetween).toHaveBeenCalledWith('ada', 'bob');
-		expect(friendshipRepository.delete).toHaveBeenCalledWith(friendship);
+		expect(closeFriendshipUseCase.execute).toHaveBeenCalledWith(friendship);
 	});
 });

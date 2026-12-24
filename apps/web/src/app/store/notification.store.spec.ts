@@ -9,6 +9,7 @@ import { I18n } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
+import { FriendStore } from '@app/store/friend.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
 
@@ -44,6 +45,7 @@ function setup() {
 	);
 	const navigateByUrl = vi.fn(() => Promise.resolve(true));
 	const router = { url: '/play', navigateByUrl };
+	const friendStore = { isLoaded: signal(false), refresh: vi.fn(() => Promise.resolve()) };
 	const sessionStore = { isAuthenticated: signal(false) };
 	const apiSocket = {
 		isConnected: signal(false),
@@ -63,6 +65,7 @@ function setup() {
 			{ provide: ApiSocketService, useValue: apiSocket },
 			{ provide: NotificationService, useValue: { notify } },
 			{ provide: SessionStore, useValue: sessionStore },
+			{ provide: FriendStore, useValue: friendStore },
 			{ provide: Router, useValue: router },
 		],
 	});
@@ -79,7 +82,18 @@ function setup() {
 		await flush();
 	};
 
-	return { store, list, markRead, notify, router, sessionStore, apiSocket, flush, push };
+	return {
+		store,
+		list,
+		markRead,
+		notify,
+		router,
+		friendStore,
+		sessionStore,
+		apiSocket,
+		flush,
+		push,
+	};
 }
 
 describe('NotificationStore', () => {
@@ -219,6 +233,25 @@ describe('NotificationStore', () => {
 		expect(notify).toHaveBeenCalledTimes(2);
 	});
 
+	it('brings the new friend to a list that was already loaded', async () => {
+		const { friendStore, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push({ ...notice('first'), type: 'friend-request-accepted' });
+
+		expect(friendStore.refresh).not.toHaveBeenCalled();
+
+		friendStore.isLoaded.set(true);
+		await push({ ...notice('second'), type: 'friend-request' });
+
+		expect(friendStore.refresh).not.toHaveBeenCalled();
+
+		await push({ ...notice('third'), type: 'friend-request-accepted' });
+
+		expect(friendStore.refresh).toHaveBeenCalledTimes(1);
+	});
+
 	it('says how a game ended', async () => {
 		const { notify, sessionStore, flush, push } = setup();
 
@@ -250,6 +283,8 @@ describe('NotificationStore', () => {
 		['game-invitation-accepted', 'game-1', '/play/game/game-1'],
 		['game-invitation-accepted', null, undefined],
 		['game-over', 'game-1', '/play/game/game-1'],
+		['friend-request', null, '/profile/friends'],
+		['friend-request-accepted', null, '/profile/users/ada'],
 	] as const)('leads %s with game %s to %s', async (type, gameUuid, url) => {
 		const { notify, router, sessionStore, flush, push } = setup();
 

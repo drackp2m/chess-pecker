@@ -8,6 +8,8 @@ import { FriendshipRepository } from '../friendship.repository';
 import { UserBlock } from '../user-block.entity';
 import { UserBlockRepository } from '../user-block.repository';
 
+import { CloseFriendshipUseCase } from './close-friendship.use-case';
+
 @Injectable()
 export class BlockUserUseCase {
 	constructor(
@@ -17,6 +19,8 @@ export class BlockUserUseCase {
 		private readonly userRepository: UserRepository,
 		@Inject(FriendshipRepository)
 		private readonly friendshipRepository: FriendshipRepository,
+		@Inject(CloseFriendshipUseCase)
+		private readonly closeFriendshipUseCase: CloseFriendshipUseCase,
 	) {}
 
 	async execute(blocker: User, blockRequest: BlockUserRequest): Promise<UserBlock> {
@@ -35,12 +39,11 @@ export class BlockUserUseCase {
 			throw new PreconditionFailedException('already exists', 'block');
 		}
 
-		// Blocking breaks whatever relation existed: the row is deleted rather than left
-		// rejected, since the block already prevents asking again.
+		// Blocking breaks whatever relation existed, as if either of them had closed it.
 		const friendship = await this.friendshipRepository.getActiveBetween(blocker.uuid, blocked.uuid);
 
 		if (undefined !== friendship) {
-			await this.friendshipRepository.delete(friendship);
+			await this.closeFriendshipUseCase.execute(friendship);
 		}
 
 		return this.userBlockRepository.insert(new UserBlock({ blocker, blocked }));

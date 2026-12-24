@@ -1,6 +1,7 @@
 import { Entity, Enum, Index, ManyToOne, Property } from '@mikro-orm/decorators/legacy';
 
 import { CustomBaseEntity } from '../../shared/util/custom-base.entity';
+import { Friendship } from '../friendship/friendship.entity';
 import { Game } from '../game/game.entity';
 import { GameInvitation } from '../game-invitation/game-invitation.entity';
 import { PuzzleShare } from '../puzzle-share/puzzle-share.entity';
@@ -38,6 +39,9 @@ export class UserNotification extends CustomBaseEntity<UserNotification> {
 
 	@ManyToOne(() => Game, { deleteRule: 'cascade', nullable: true })
 	game?: Game;
+
+	@ManyToOne(() => Friendship, { deleteRule: 'cascade', nullable: true })
+	friendship?: Friendship;
 
 	@Property({ type: 'datetime', nullable: true })
 	readAt?: Date;

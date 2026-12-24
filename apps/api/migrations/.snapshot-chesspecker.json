@@ -76,7 +76,9 @@
           "enumItems": [
             "pending",
             "accepted",
-            "declined"
+            "declined",
+            "cancelled",
+            "ended"
           ],
           "mappedType": "enum"
         },
@@ -164,8 +166,8 @@
         },
         {
           "name": "friendship_status_check",
-          "expression": "\"status\" in ('pending', 'accepted', 'declined')",
-          "definition": "check (\"status\" in ('pending', 'accepted', 'declined'))",
+          "expression": "\"status\" in ('pending', 'accepted', 'declined', 'cancelled', 'ended')",
+          "definition": "check (\"status\" in ('pending', 'accepted', 'declined', 'cancelled', 'ended'))",
           "columnName": "status"
         }
       ],
@@ -4619,6 +4621,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "friendship_uuid": {
+          "name": "friendship_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "game_uuid": {
           "name": "game_uuid",
           "type": "varchar(255)",
@@ -4706,7 +4725,9 @@
             "puzzle-share-solved",
             "game-invitation",
             "game-invitation-accepted",
-            "game-over"
+            "game-over",
+            "friend-request",
+            "friend-request-accepted"
           ],
           "mappedType": "enum"
         },
@@ -4788,8 +4809,8 @@
       "checks": [
         {
           "name": "user_notification_type_check",
-          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over')",
-          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over'))",
+          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over', 'friend-request', 'friend-request-accepted')",
+          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over', 'friend-request', 'friend-request-accepted'))",
           "columnName": "type"
         }
       ],
@@ -4805,6 +4826,19 @@
             "uuid"
           ],
           "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "user_notification_friendship_uuid_foreign": {
+          "columnNames": [
+            "friendship_uuid"
+          ],
+          "constraintName": "user_notification_friendship_uuid_foreign",
+          "localTableName": "public.user_notification",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.friendship",
           "updateRule": "cascade",
           "deleteRule": "cascade"
         },

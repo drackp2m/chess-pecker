@@ -163,3 +163,7 @@ Aviso breve al jugador de que ha terminado una partida de ajedrez con un amigo q
 ## GAME_NEWS_*
 
 Avisos breves de lo que acaba de hacer el rival en una partida en curso que quien lee no tiene delante. `{username}` es siempre el rival. `{san}` es una jugada en notación de ajedrez, que se copia tal cual. En `GAME_NEWS_UNDO_ASKED`, el rival pide deshacer su propia jugada, `{san}`; en `GAME_NEWS_UNDO_ACCEPTED` y `GAME_NEWS_UNDO_DECLINED` contesta a quien lee, que pidió deshacer la suya. `GAME_NEWS_PLAY` y `GAME_NEWS_VIEW` son el botón, que abre la partida: el primero cuando le toca jugar a quien lee y el segundo en los demás casos.
+
+## FRIEND_REQUEST_*
+
+Avisos breves sobre una solicitud de amistad. `{username}` es siempre otra persona, nunca quien lee, y no se sabe su género: la frase tiene que valer para cualquiera. `FRIEND_REQUEST_RECEIVED` lo lee quien la recibe y `FRIEND_REQUEST_ACCEPTED`, quien la envió. `FRIEND_REQUEST_VIEW` es el botón de los dos: lleva a las solicitudes o al perfil del nuevo amigo.

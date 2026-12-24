@@ -10,6 +10,7 @@ import { I18n, i18nRef } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
+import { FriendStore } from '@app/store/friend.store';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 import { GameEndingText } from '@app/util/game-ending-text';
@@ -53,6 +54,7 @@ export class NotificationStore
 	private readonly apiSocket = inject(ApiSocketService);
 	private readonly notificationService = inject(NotificationService);
 	private readonly sessionStore = inject(SessionStore);
+	private readonly friendStore = inject(FriendStore);
 	private readonly router = inject(Router);
 
 	private readonly announced = new Set<string>();
@@ -222,6 +224,10 @@ export class NotificationStore
 			}
 		}
 
+		if (fresh.some(({ type }) => 'friend-request-accepted' === type)) {
+			this.refreshFriends();
+		}
+
 		try {
 			const uuids = fresh.map((notification) => notification.uuid);
 
@@ -231,28 +237,42 @@ export class NotificationStore
 		}
 	}
 
+	private refreshFriends(): void {
+		if (this.friendStore.isLoaded()) {
+			void this.friendStore.refresh();
+		}
+	}
+
 	private isInFront({ type, gameUuid }: UserNotification): boolean {
 		return 'game-over' === type && null !== gameUuid && GameUrl.isOpen(this.router.url, gameUuid);
 	}
 
-	private optionsOf({ type, gameUuid }: UserNotification): { action?: NotificationAction } {
-		if ('game-invitation' === type) {
-			return { action: this.linkTo('/play', i18nRef(I18n.common.INVITATION_VIEW)) };
-		}
+	private optionsOf(notification: UserNotification): { action?: NotificationAction } {
+		const action = this.actionOf(notification);
 
-		if (null === gameUuid) {
-			return {};
-		}
+		return undefined === action ? {} : { action };
+	}
 
+	private actionOf({ type, actor, gameUuid }: UserNotification): NotificationAction | undefined {
 		switch (type) {
+			case 'game-invitation':
+				return this.linkTo('/play', i18nRef(I18n.common.INVITATION_VIEW));
+			case 'friend-request':
+				return this.linkTo('/profile/friends', i18nRef(I18n.common.FRIEND_REQUEST_VIEW));
+			case 'friend-request-accepted':
+				return null === actor
+					? undefined
+					: this.linkTo(profileUrl(actor.username), i18nRef(I18n.common.FRIEND_REQUEST_VIEW));
 			case 'game-invitation-accepted':
-				return {
-					action: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.INVITATION_PLAY)),
-				};
+				return null === gameUuid
+					? undefined
+					: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.INVITATION_PLAY));
 			case 'game-over':
-				return { action: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.GAME_NEWS_VIEW)) };
+				return null === gameUuid
+					? undefined
+					: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.GAME_NEWS_VIEW));
 			default:
-				return {};
+				return undefined;
 		}
 	}
 
@@ -264,6 +284,10 @@ export class NotificationStore
 			},
 		};
 	}
+}
+
+function profileUrl(username: string): string {
+	return `/profile/users/${encodeURIComponent(username)}`;
 }
 
 function describeNotification(notification: UserNotification): TranslationRef {
@@ -280,5 +304,9 @@ function describeNotification(notification: UserNotification): TranslationRef {
 			return i18nRef(I18n.common.INVITATION_ACCEPTED, { username });
 		case 'game-over':
 			return GameEndingText.of(notification.ending, username);
+		case 'friend-request':
+			return i18nRef(I18n.common.FRIEND_REQUEST_RECEIVED, { username });
+		case 'friend-request-accepted':
+			return i18nRef(I18n.common.FRIEND_REQUEST_ACCEPTED, { username });
 	}
 }

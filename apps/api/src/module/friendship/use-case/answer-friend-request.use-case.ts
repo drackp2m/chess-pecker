@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
+import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
+import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
 import { User } from '../../user/user.entity';
 import { FriendshipStatus } from '../definition/friendship-status.enum';
 import { Friendship } from '../friendship.entity';
@@ -12,6 +14,8 @@ export class AnswerFriendRequestUseCase {
 	constructor(
 		@Inject(FriendshipRepository)
 		private readonly friendshipRepository: FriendshipRepository,
+		@Inject(CreateNotificationsUseCase)
+		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
 	) {}
 
 	async execute(
@@ -32,6 +36,19 @@ export class AnswerFriendRequestUseCase {
 
 		friendship.status = status;
 
-		return this.friendshipRepository.update(friendship);
+		const answered = await this.friendshipRepository.update(friendship);
+
+		if (FriendshipStatus.Accepted === status) {
+			await this.createNotificationsUseCase.execute([
+				{
+					user: answered.requester,
+					type: UserNotificationType.FriendRequestAccepted,
+					actor: user,
+					friendship: answered,
+				},
+			]);
+		}
+
+		return answered;
 	}
 }

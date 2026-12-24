@@ -4,6 +4,8 @@ import { mock, mockReset } from 'vitest-mock-extended';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { NotFoundException } from '../../../shared/exception/not-found.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
+import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
+import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
 import { User } from '../../user/user.entity';
 import { UserRepository } from '../../user/user.repository';
 import { Friendship } from '../friendship.entity';
@@ -18,6 +20,7 @@ describe('SendFriendRequestUseCase', () => {
 	const friendshipRepository = mock<FriendshipRepository>();
 	const userRepository = mock<UserRepository>();
 	const userBlockRepository = mock<UserBlockRepository>();
+	const createNotificationsUseCase = mock<CreateNotificationsUseCase>();
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
@@ -28,6 +31,7 @@ describe('SendFriendRequestUseCase', () => {
 				{ provide: FriendshipRepository, useValue: friendshipRepository },
 				{ provide: UserRepository, useValue: userRepository },
 				{ provide: UserBlockRepository, useValue: userBlockRepository },
+				{ provide: CreateNotificationsUseCase, useValue: createNotificationsUseCase },
 			],
 		}).compile();
 
@@ -38,6 +42,8 @@ describe('SendFriendRequestUseCase', () => {
 		mockReset(friendshipRepository);
 		mockReset(userRepository);
 		mockReset(userBlockRepository);
+		mockReset(createNotificationsUseCase);
+		createNotificationsUseCase.execute.mockResolvedValue();
 		userRepository.getOne.mockResolvedValue(bob);
 		userBlockRepository.existsBetween.mockResolvedValue(false);
 		friendshipRepository.getActiveBetween.mockResolvedValue(undefined);
@@ -79,6 +85,7 @@ describe('SendFriendRequestUseCase', () => {
 		await expect(sending).rejects.toMatchObject({ response: { friendship: 'already exists' } });
 		expect(friendshipRepository.getActiveBetween).toHaveBeenCalledWith('ada', 'bob');
 		expect(friendshipRepository.insert).not.toHaveBeenCalled();
+		expect(createNotificationsUseCase.execute).not.toHaveBeenCalled();
 	});
 
 	it('sends the request to the user named', async () => {
@@ -88,5 +95,13 @@ describe('SendFriendRequestUseCase', () => {
 		expect(friendship).toBeInstanceOf(Friendship);
 		expect(friendship).toMatchObject({ requester: ada, addressee: bob });
 		expect(friendshipRepository.insert).toHaveBeenCalledWith(friendship);
+	});
+
+	it('tells the user named who is asking', async () => {
+		const friendship = await useCase.execute(ada, { username: 'bob' });
+
+		expect(createNotificationsUseCase.execute).toHaveBeenCalledExactlyOnceWith([
+			{ user: bob, type: UserNotificationType.FriendRequest, actor: ada, friendship },
+		]);
 	});
 });

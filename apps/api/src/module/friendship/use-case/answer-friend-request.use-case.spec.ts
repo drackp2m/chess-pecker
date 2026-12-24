@@ -4,6 +4,8 @@ import { mock, mockReset } from 'vitest-mock-extended';
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { NotFoundException } from '../../../shared/exception/not-found.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
+import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
+import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
 import { User } from '../../user/user.entity';
 import { FriendshipStatus } from '../definition/friendship-status.enum';
 import { Friendship } from '../friendship.entity';
@@ -15,6 +17,7 @@ describe('AnswerFriendRequestUseCase', () => {
 	let useCase: AnswerFriendRequestUseCase;
 
 	const friendshipRepository = mock<FriendshipRepository>();
+	const createNotificationsUseCase = mock<CreateNotificationsUseCase>();
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
@@ -26,6 +29,7 @@ describe('AnswerFriendRequestUseCase', () => {
 			providers: [
 				AnswerFriendRequestUseCase,
 				{ provide: FriendshipRepository, useValue: friendshipRepository },
+				{ provide: CreateNotificationsUseCase, useValue: createNotificationsUseCase },
 			],
 		}).compile();
 
@@ -34,6 +38,8 @@ describe('AnswerFriendRequestUseCase', () => {
 
 	beforeEach(() => {
 		mockReset(friendshipRepository);
+		mockReset(createNotificationsUseCase);
+		createNotificationsUseCase.execute.mockResolvedValue();
 		friendshipRepository.getOne.mockResolvedValue(request());
 		friendshipRepository.update.mockImplementation((friendship) => Promise.resolve(friendship));
 	});
@@ -68,16 +74,25 @@ describe('AnswerFriendRequestUseCase', () => {
 		expect(friendshipRepository.update).not.toHaveBeenCalled();
 	});
 
-	it('accepts a pending request addressed to the caller', async () => {
+	it('accepts a pending request addressed to the caller, and tells who sent it', async () => {
 		const answered = await useCase.execute(bob, 'friendship-uuid', FriendshipStatus.Accepted);
 
 		expect(answered.status).toStrictEqual(FriendshipStatus.Accepted);
 		expect(friendshipRepository.update).toHaveBeenCalledWith(answered);
+		expect(createNotificationsUseCase.execute).toHaveBeenCalledExactlyOnceWith([
+			{
+				user: ada,
+				type: UserNotificationType.FriendRequestAccepted,
+				actor: bob,
+				friendship: answered,
+			},
+		]);
 	});
 
-	it('declines a pending request addressed to the caller', async () => {
+	it('declines a pending request addressed to the caller without telling anybody', async () => {
 		const answered = await useCase.execute(bob, 'friendship-uuid', FriendshipStatus.Declined);
 
 		expect(answered.status).toStrictEqual(FriendshipStatus.Declined);
+		expect(createNotificationsUseCase.execute).not.toHaveBeenCalled();
 	});
 });

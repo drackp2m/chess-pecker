@@ -7,7 +7,7 @@ import { FriendshipStatus } from './definition/friendship-status.enum';
 import { FriendshipRepository } from './friendship.repository';
 
 /**
- * One row per request, not per relation: rejected ones stay as history. At most one live
+ * One row per request, not per relation: rejected, cancelled and ended ones stay as history. At most one live
  * request per pair is enforced by `friendship_active_pair_unique`, a hand-written index.
  */
 @Entity({ repository: () => FriendshipRepository })

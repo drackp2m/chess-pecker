@@ -4,11 +4,15 @@ import { NotFoundException } from '../../../shared/exception/not-found.exception
 import { User } from '../../user/user.entity';
 import { FriendshipRepository } from '../friendship.repository';
 
+import { CloseFriendshipUseCase } from './close-friendship.use-case';
+
 @Injectable()
 export class RemoveFriendshipByUserUseCase {
 	constructor(
 		@Inject(FriendshipRepository)
 		private readonly friendshipRepository: FriendshipRepository,
+		@Inject(CloseFriendshipUseCase)
+		private readonly closeFriendshipUseCase: CloseFriendshipUseCase,
 	) {}
 
 	/**
@@ -22,6 +26,6 @@ export class RemoveFriendshipByUserUseCase {
 			throw new NotFoundException('not exists', 'friendship');
 		}
 
-		await this.friendshipRepository.delete(friendship);
+		await this.closeFriendshipUseCase.execute(friendship);
 	}
 }

@@ -4,4 +4,6 @@ export enum UserNotificationType {
 	GameInvitation = 'game-invitation',
 	GameInvitationAccepted = 'game-invitation-accepted',
 	GameOver = 'game-over',
+	FriendRequest = 'friend-request',
+	FriendRequestAccepted = 'friend-request-accepted',
 }

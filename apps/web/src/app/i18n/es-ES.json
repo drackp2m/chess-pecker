@@ -242,5 +242,8 @@
 	"01MAKX3ESWNW9GASGVXWVWW2YX": "{username} no acepta deshacer tu jugada.",
 	"01MAKX3FDJMZPZYK0YZ4Y5B12A": "Jugar",
 	"01MAKX3G3TRBP76MB0W4QE1N66": "Ver",
-	"01MAKX63XP0Y3B931W6T61FMMZ": "Tu partida con {username} ha terminado."
+	"01MAKX63XP0Y3B931W6T61FMMZ": "Tu partida con {username} ha terminado.",
+	"01MAKZAHF6XR6QR5BWKQ9A4R5H": "{username} te ha enviado una solicitud de amistad.",
+	"01MAKZAJ63982819PZWW9RWPR2": "{username} ha aceptado tu solicitud de amistad.",
+	"01MAKZAJVD3PX6S8AB8P8QCASF": "Ver"
 }

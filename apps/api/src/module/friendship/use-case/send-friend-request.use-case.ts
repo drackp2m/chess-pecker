@@ -3,6 +3,8 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
+import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
+import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
 import { User } from '../../user/user.entity';
 import { UserRepository } from '../../user/user.repository';
 import { Friendship } from '../friendship.entity';
@@ -18,6 +20,8 @@ export class SendFriendRequestUseCase {
 		private readonly userRepository: UserRepository,
 		@Inject(UserBlockRepository)
 		private readonly userBlockRepository: UserBlockRepository,
+		@Inject(CreateNotificationsUseCase)
+		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
 	) {}
 
 	async execute(requester: User, sendRequest: SendFriendRequest): Promise<Friendship> {
@@ -41,6 +45,14 @@ export class SendFriendRequestUseCase {
 			throw new PreconditionFailedException('already exists', 'friendship');
 		}
 
-		return this.friendshipRepository.insert(new Friendship({ requester, addressee }));
+		const friendship = await this.friendshipRepository.insert(
+			new Friendship({ requester, addressee }),
+		);
+
+		await this.createNotificationsUseCase.execute([
+			{ user: addressee, type: UserNotificationType.FriendRequest, actor: requester, friendship },
+		]);
+
+		return friendship;
 	}
 }

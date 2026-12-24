@@ -11,6 +11,7 @@ import { UserBlock } from '../user-block.entity';
 import { UserBlockRepository } from '../user-block.repository';
 
 import { BlockUserUseCase } from './block-user.use-case';
+import { CloseFriendshipUseCase } from './close-friendship.use-case';
 
 describe('BlockUserUseCase', () => {
 	let useCase: BlockUserUseCase;
@@ -18,6 +19,7 @@ describe('BlockUserUseCase', () => {
 	const userBlockRepository = mock<UserBlockRepository>();
 	const userRepository = mock<UserRepository>();
 	const friendshipRepository = mock<FriendshipRepository>();
+	const closeFriendshipUseCase = mock<CloseFriendshipUseCase>();
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
@@ -28,6 +30,7 @@ describe('BlockUserUseCase', () => {
 				{ provide: UserBlockRepository, useValue: userBlockRepository },
 				{ provide: UserRepository, useValue: userRepository },
 				{ provide: FriendshipRepository, useValue: friendshipRepository },
+				{ provide: CloseFriendshipUseCase, useValue: closeFriendshipUseCase },
 			],
 		}).compile();
 
@@ -38,6 +41,7 @@ describe('BlockUserUseCase', () => {
 		mockReset(userBlockRepository);
 		mockReset(userRepository);
 		mockReset(friendshipRepository);
+		mockReset(closeFriendshipUseCase);
 		userRepository.getOne.mockResolvedValue(bob);
 		userBlockRepository.getMany.mockResolvedValue([]);
 		userBlockRepository.insert.mockImplementation((block) => Promise.resolve(block));
@@ -77,13 +81,13 @@ describe('BlockUserUseCase', () => {
 		await useCase.execute(ada, { username: 'bob' });
 
 		expect(friendshipRepository.getActiveBetween).toHaveBeenCalledWith('ada', 'bob');
-		expect(friendshipRepository.delete).toHaveBeenCalledWith(friendship);
+		expect(closeFriendshipUseCase.execute).toHaveBeenCalledWith(friendship);
 	});
 
 	it('blocks somebody the caller had nothing with', async () => {
 		const block = await useCase.execute(ada, { username: 'bob' });
 
-		expect(friendshipRepository.delete).not.toHaveBeenCalled();
+		expect(closeFriendshipUseCase.execute).not.toHaveBeenCalled();
 		expect(block).toBeInstanceOf(UserBlock);
 		expect(block).toMatchObject({ blocker: ada, blocked: bob });
 		expect(userBlockRepository.insert).toHaveBeenCalledWith(block);

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { FriendUser } from '@chesspecker/api-definitions';
 
@@ -8,6 +8,7 @@ import { InputDirective } from '@app/directive/input.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
+import { ApiSocketService } from '@app/service/api-socket.service';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { ProfileStore } from '@app/store/profile.store';
 
@@ -30,6 +31,8 @@ export class ProfileFriendsPage implements OnInit {
 	readonly store = inject(ProfileStore);
 
 	private readonly pageLoad = inject(PageLoadStore);
+	private readonly apiSocket = inject(ApiSocketService);
+	private readonly destroyRef = inject(DestroyRef);
 
 	readonly form = new FormGroup({
 		username: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -39,6 +42,13 @@ export class ProfileFriendsPage implements OnInit {
 		this.store.clearFeedback();
 		this.store.clearSearch();
 		void this.pageLoad.track(this.store.load());
+		this.destroyRef.onDestroy(
+			this.apiSocket.on('notification:new', ({ type }) => {
+				if ('friend-request' === type || 'friend-request-accepted' === type) {
+					void this.store.refresh();
+				}
+			}),
+		);
 	}
 
 	profileOf(username: string): readonly string[] {
