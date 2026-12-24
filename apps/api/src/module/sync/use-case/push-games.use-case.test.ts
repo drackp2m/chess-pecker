@@ -27,6 +27,8 @@ const FUTURE = '2099-01-01T00:00:00.000Z';
 
 const LATER_STAMP = LATER.toISOString();
 
+const GONE_POSITION = '0b5c1f0e-7a52-4c1e-9d43-6f2a8e1b7c90';
+
 describe('PushGamesUseCase', () => {
 	let module: TestingModule;
 	let entityManager: EntityManager;
@@ -344,18 +346,6 @@ describe('PushGamesUseCase', () => {
 			});
 		}
 
-		it('is refused when the position of somebody else does not include them', async () => {
-			const other = await seedUser(entityManager, 'other');
-			const node = fromPosition(await savedPosition(other));
-
-			const result = await useCase.execute(user, { games: [node] });
-
-			expect(result.rejected).toStrictEqual([
-				{ clientRef: node.clientRef, reason: 'startPositionUuid is not a position you can use' },
-			]);
-			expect(await storedGames()).toHaveLength(0);
-		});
-
 		it('is refused when it does not start where its position stands', async () => {
 			const node = gameNode({ startPositionUuid: await savedPosition(user) });
 
@@ -364,6 +354,28 @@ describe('PushGamesUseCase', () => {
 			expect(result.rejected).toStrictEqual([
 				{ clientRef: node.clientRef, reason: 'startFen is not the fen of startPositionUuid' },
 			]);
+		});
+
+		it('goes up without the link when its position is gone', async () => {
+			const result = await useCase.execute(user, { games: [fromPosition(GONE_POSITION)] });
+
+			const [game] = await storedGames();
+
+			expect(result.rejected).toStrictEqual([]);
+			expect(game?.startFen).toBe(AFTER_E4_E5);
+			expect(game?.startPosition ?? null).toBeNull();
+		});
+
+		it('goes up linked although its position was hidden from them in the meantime', async () => {
+			const other = await seedUser(entityManager, 'other');
+			const start = await savedPosition(other);
+
+			await setProfile(entityManager, other, { positionVisibility: 'nobody' });
+
+			const result = await useCase.execute(user, { games: [fromPosition(start)] });
+
+			expect(result.rejected).toStrictEqual([]);
+			expect((await storedGames())[0]?.startPosition?.uuid).toBe(start);
 		});
 
 		it('keeps the link of a game already there once its position is hidden from them', async () => {

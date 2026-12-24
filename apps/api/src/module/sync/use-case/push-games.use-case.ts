@@ -12,8 +12,6 @@ import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-da
 import { Game } from '../../game/game.entity';
 import { checkGame } from '../../game/util/game-check.util';
 import { Position } from '../../position/position.entity';
-import { canSeePosition, positionOwner } from '../../position/util/position-detail.util';
-import { loadViewer } from '../../privacy/util/load-viewer.util';
 import { ApplySyncTimestampsUseCase } from '../../training/use-case/apply-sync-timestamps.use-case';
 import { User } from '../../user/user.entity';
 import { BatchPushOutcome, assertDistinct } from '../definition/batch-push-outcome';
@@ -56,7 +54,7 @@ export class PushGamesUseCase {
 				user,
 				stored: await loadGameIndex(entityManager, user, games),
 				room: await loadImportRoom(entityManager, user, games),
-				starts: await loadStarts(entityManager, user, games),
+				starts: await loadStarts(entityManager, games),
 				outcome: batch,
 			};
 
@@ -186,17 +184,11 @@ export class PushGamesUseCase {
 }
 
 function checkStart(context: GamePushContext, node: PushGameNodeParsed): string | undefined {
-	if (undefined === node.startPositionUuid) {
-		return undefined;
-	}
+	const start = startOf(context, node);
 
-	const start = context.starts.get(node.startPositionUuid);
-
-	if (undefined === start) {
-		return 'startPositionUuid is not a position you can use';
-	}
-
-	return start.fen === node.startFen ? undefined : 'startFen is not the fen of startPositionUuid';
+	return undefined === start || start.fen === node.startFen
+		? undefined
+		: 'startFen is not the fen of startPositionUuid';
 }
 
 function startOf(context: GamePushContext, node: PushGameNodeParsed): Position | undefined {
@@ -207,7 +199,6 @@ function startOf(context: GamePushContext, node: PushGameNodeParsed): Position |
 
 async function loadStarts(
 	entityManager: EntityManager,
-	user: User,
 	nodes: readonly PushGameNodeParsed[],
 ): Promise<ReadonlyMap<string, Position>> {
 	const uuids = nodes.flatMap((node) =>
@@ -218,18 +209,9 @@ async function loadStarts(
 		return new Map();
 	}
 
-	const positions = await entityManager.find(
-		Position,
-		{ uuid: { $in: uuids } },
-		{ populate: ['owner'] },
-	);
-	const viewer = await loadViewer(entityManager, user, positions.map(positionOwner));
+	const positions = await entityManager.find(Position, { uuid: { $in: uuids } });
 
-	return new Map(
-		positions
-			.filter((position) => canSeePosition(viewer, position))
-			.map((position) => [position.uuid, position]),
-	);
+	return new Map(positions.map((position) => [position.uuid, position]));
 }
 
 function buildGame(
