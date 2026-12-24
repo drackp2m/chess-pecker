@@ -4,8 +4,8 @@ import { z } from 'zod';
 import type { DrawOffer } from './draw-offer';
 import { uciSchema } from './game';
 import type { GameColor, GameResult, GameStatus, GameTermination } from './game';
+import type { UndoRefusal } from './undo';
 import type { UserSummary } from './user';
-import type { VariantRefusal } from './variant';
 
 export type PresenceState = 'here' | 'away' | 'offline';
 
@@ -32,7 +32,7 @@ export interface FriendGame {
 
 export interface LiveGame extends FriendGame {
 	readonly drawOffer: DrawOffer | null;
-	readonly pendingVariant: string | null;
+	readonly pendingUndo: string | null;
 	readonly presence: Readonly<Record<GameColor, LivePresence>>;
 }
 
@@ -51,8 +51,8 @@ export type LiveGameRefusal =
 	| 'too-soon'
 	| 'no-offer'
 	| 'not-claimable'
-	| 'no-variant'
-	| VariantRefusal;
+	| 'no-undo'
+	| UndoRefusal;
 
 export type LiveGameReply =
 	| { readonly kind: 'done'; readonly game: LiveGame }
@@ -74,22 +74,22 @@ export const playLiveMoveRequestSchema = z.object({
 
 export type PlayLiveMoveRequest = z.output<typeof playLiveMoveRequestSchema>;
 
-export const askVariantRequestSchema = z.object({
+export const askUndoRequestSchema = z.object({
 	uuid: z.uuid(),
 	known: z.number().int().nonnegative(),
 	back: z.number().int().positive(),
 	move: uciSchema,
 });
 
-export type AskVariantRequest = z.output<typeof askVariantRequestSchema>;
+export type AskUndoRequest = z.output<typeof askUndoRequestSchema>;
 
-export const answerVariantRequestSchema = z.object({
+export const answerUndoRequestSchema = z.object({
 	uuid: z.uuid(),
 	known: z.number().int().nonnegative(),
 	isAccepted: z.boolean(),
 });
 
-export type AnswerVariantRequest = z.output<typeof answerVariantRequestSchema>;
+export type AnswerUndoRequest = z.output<typeof answerUndoRequestSchema>;
 
 export const answerDrawRequestSchema = z.object({ uuid: z.uuid(), isAccepted: z.boolean() });
 

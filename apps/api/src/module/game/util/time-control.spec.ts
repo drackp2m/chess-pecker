@@ -1,7 +1,7 @@
 import {
 	OFFERED_TIME_CONTROLS,
 	abandonMarginMs,
-	allowsVariants,
+	allowsUndo,
 	parseTimeControl,
 	timeControlLabel,
 	timeControlSchema,
@@ -80,17 +80,17 @@ describe('abandonMarginMs', () => {
 	});
 });
 
-describe('allowsVariants', () => {
+describe('allowsUndo', () => {
 	it.each([1, 2])('refuses them on a clock of %i minutes', (minutes) => {
-		expect(allowsVariants(clock(minutes))).toBe(false);
+		expect(allowsUndo(clock(minutes))).toBe(false);
 	});
 
 	it('allows them from three minutes on', () => {
-		expect(allowsVariants(clock(3))).toBe(true);
+		expect(allowsUndo(clock(3))).toBe(true);
 	});
 
 	it('allows them with a deadline per move', () => {
-		expect(allowsVariants(TWO_DAYS)).toBe(true);
+		expect(allowsUndo(TWO_DAYS)).toBe(true);
 	});
 });
 

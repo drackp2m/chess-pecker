@@ -11,19 +11,19 @@ import {
 	seedLiveGame,
 } from '../test/live-game.fixture';
 
-import { AnswerVariantUseCase } from './answer-variant.use-case';
+import { AnswerUndoUseCase } from './answer-undo.use-case';
 
-describe('AnswerVariantUseCase', () => {
+describe('AnswerUndoUseCase', () => {
 	let module: TestingModule;
 	let entityManager: EntityManager;
-	let useCase: AnswerVariantUseCase;
+	let useCase: AnswerUndoUseCase;
 	let seeded: SeededLiveGame;
 
 	beforeAll(async () => {
 		module = await createIntegrationTestingModule({ imports: [AppModule] });
 
 		entityManager = module.get(EntityManager);
-		useCase = module.get(AnswerVariantUseCase, { strict: false });
+		useCase = module.get(AnswerUndoUseCase, { strict: false });
 	});
 
 	afterAll(async () => {
@@ -34,7 +34,7 @@ describe('AnswerVariantUseCase', () => {
 		seeded = await seedLiveGame(entityManager, {
 			record: ['e2e4', -1],
 			elapsedMs: [1_000, 2_000],
-			pendingVariant: 'd2d4',
+			pendingUndo: 'd2d4',
 			createdAt: secondsAgo(seconds),
 		});
 	}
@@ -58,7 +58,7 @@ describe('AnswerVariantUseCase', () => {
 	it('refuses the answer of whoever asked', async () => {
 		await expect(useCase.execute(seeded.white.uuid, answer(true))).resolves.toMatchObject({
 			kind: 'refused',
-			reason: 'no-variant',
+			reason: 'no-undo',
 		});
 	});
 
@@ -75,15 +75,15 @@ describe('AnswerVariantUseCase', () => {
 	it('goes on where it was when it is refused', async () => {
 		await expect(useCase.execute(seeded.black.uuid, answer(false))).resolves.toMatchObject({
 			kind: 'done',
-			game: { record: ['e2e4', -1, 1], pendingVariant: null },
+			game: { record: ['e2e4', -1, 1], pendingUndo: null },
 		});
 	});
 
-	it('plays the variant when it is accepted', async () => {
+	it('plays the new move when the undo is accepted', async () => {
 		await expect(useCase.execute(seeded.black.uuid, answer(true))).resolves.toMatchObject({
 			kind: 'done',
-			game: { record: ['e2e4', -1, 'd2d4'], pendingVariant: null, status: 'playing' },
+			game: { record: ['e2e4', -1, 'd2d4'], pendingUndo: null, status: 'playing' },
 		});
-		expect((await findLiveGame(entityManager, seeded.uuid)).pendingVariant).toBeNull();
+		expect((await findLiveGame(entityManager, seeded.uuid)).pendingUndo).toBeNull();
 	});
 });

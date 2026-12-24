@@ -28,7 +28,7 @@ function standing(over: Partial<LiveStanding> = {}): LiveStanding {
 		isMyTurn: true,
 		isConnected: true,
 		isDrawDeclined: false,
-		variant: undefined,
+		undo: undefined,
 		...over,
 	};
 }
@@ -64,7 +64,7 @@ describe('turnOf', () => {
 		expect(turnOf(liveGame({ startFen }))).toBe('black');
 	});
 
-	it('is of whoever has to answer while a variant waits', () => {
+	it('is of whoever has to answer while an undo waits', () => {
 		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -2] }))).toBe('black');
 		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -1] }))).toBe('white');
 	});
@@ -88,11 +88,11 @@ describe('liveHeadline', () => {
 	});
 
 	it.each([
-		['sent', I18n.match.LIVE_VARIANT_SENT],
-		['received', I18n.match.LIVE_VARIANT_RECEIVED],
-		['refused', I18n.match.LIVE_VARIANT_REFUSED],
-	] as const)('says that a variant was %s before whose turn it is', (variant, key) => {
-		expect(liveHeadline(asWhite, standing({ variant })).key).toBe(key);
+		['sent', I18n.match.LIVE_UNDO_SENT],
+		['received', I18n.match.LIVE_UNDO_RECEIVED],
+		['refused', I18n.match.LIVE_UNDO_REFUSED],
+	] as const)('says that an undo was %s before whose turn it is', (undo, key) => {
+		expect(liveHeadline(asWhite, standing({ undo })).key).toBe(key);
 	});
 
 	it('says whose turn it is', () => {

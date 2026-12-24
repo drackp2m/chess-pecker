@@ -1,4 +1,4 @@
-import { variantLog } from '@chesspecker/api-definitions';
+import { undoLog } from '@chesspecker/api-definitions';
 import type { FriendGame, GameColor, LiveGame, LivePresence } from '@chesspecker/api-definitions';
 
 import { toIsoDate } from '../../../shared/util/to-iso-date';
@@ -17,7 +17,7 @@ export function presentLiveGame(
 	return {
 		...presentFriendGame(game),
 		drawOffer: game.drawOffer ?? null,
-		pendingVariant: variantFor(game, userUuid),
+		pendingUndo: undoFor(game, userUuid),
 		presence,
 	};
 }
@@ -40,12 +40,12 @@ export function presentFriendGame(game: Game): FriendGame {
 	};
 }
 
-function variantFor(game: Game, userUuid: string | undefined): string | null {
-	const { pending } = variantLog(clockedGame(game));
+function undoFor(game: Game, userUuid: string | undefined): string | null {
+	const { pending } = undoLog(clockedGame(game));
 	const hasAsked =
 		undefined !== pending && undefined !== userUuid && pending.by === colorOf(game, userUuid);
 
-	return hasAsked ? (game.pendingVariant ?? null) : null;
+	return hasAsked ? (game.pendingUndo ?? null) : null;
 }
 
 function presentPlayer(user: User | null | undefined): FriendGame['white'] {

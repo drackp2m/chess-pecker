@@ -71,7 +71,7 @@ export class MatchStore
 		this.scheduleOpponentMove();
 	}
 
-	follow(snapshot: MatchSnapshot, pendingVariant: string | null = null): void {
+	follow(snapshot: MatchSnapshot, pendingUndo: string | null = null): void {
 		const known = this.record();
 		const next = snapshot.record.at(-1);
 
@@ -80,11 +80,11 @@ export class MatchStore
 		} else if (!isSameRecord(known, snapshot.record)) {
 			const restored = restoredState({ ...snapshot, orientation: this.orientation() });
 
-			patchState(this, { ...restored, variant: playNotationOn(restored, pendingVariant) });
+			patchState(this, { ...restored, undo: playNotationOn(restored, pendingUndo) });
 		}
 
 		if (isEndedByAction(snapshot.status)) {
-			patchState(this, { status: snapshot.status, variant: undefined });
+			patchState(this, { status: snapshot.status, undo: undefined });
 		}
 	}
 
@@ -192,7 +192,7 @@ export class MatchStore
 						cursor: game.cursor,
 					}
 				: undefined,
-			variant: undefined,
+			undo: undefined,
 			...(isEntering && this.isRecording()
 				? { explorations: openExploration(this.record(), this.explorations()) }
 				: {}),
@@ -202,13 +202,13 @@ export class MatchStore
 		});
 	}
 
-	dropVariant(cursor = this.cursor()): void {
-		patchState(this, { cursor, variant: undefined, transition: undefined });
+	dropUndo(cursor = this.cursor()): void {
+		patchState(this, { cursor, undo: undefined, transition: undefined });
 	}
 
 	stepBackward(): void {
-		if (undefined !== this.variant()) {
-			this.dropVariant();
+		if (undefined !== this.undo()) {
+			this.dropUndo();
 
 			return;
 		}
@@ -264,7 +264,7 @@ export class MatchStore
 		patchState(this, {
 			...(undefined === exploration ? { cursor } : { exploration: { ...exploration, cursor } }),
 			...this.logged((events) => ChessRecord.walk(events, step)),
-			variant: undefined,
+			undo: undefined,
 			selected: undefined,
 			pendingPromotion: undefined,
 		});
@@ -291,7 +291,7 @@ export class MatchStore
 		const exploration = this.exploration();
 
 		if (undefined === exploration && this.isRefereed && !this.isLive()) {
-			this.draftVariant(move);
+			this.draftUndo(move);
 
 			return;
 		}
@@ -314,7 +314,7 @@ export class MatchStore
 		});
 	}
 
-	private draftVariant(move: ChessMove): void {
+	private draftUndo(move: ChessMove): void {
 		const original = this.moves()[this.cursor()];
 
 		if (
@@ -327,7 +327,7 @@ export class MatchStore
 		}
 
 		patchState(this, {
-			variant: playOn(this.game(), move),
+			undo: playOn(this.game(), move),
 			selected: undefined,
 			pendingPromotion: undefined,
 			transition: nextTransition(this.position(), move, 'played'),

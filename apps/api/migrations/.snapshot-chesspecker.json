@@ -454,8 +454,8 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "pending_variant": {
-          "name": "pending_variant",
+        "pending_undo": {
+          "name": "pending_undo",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,

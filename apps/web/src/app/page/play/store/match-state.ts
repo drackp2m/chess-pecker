@@ -33,7 +33,7 @@ export interface MatchStoreProps {
 	explorations: readonly ChessExploration[];
 	cursor: number;
 	exploration: ChessReplay | undefined;
-	variant: ChessReplay | undefined;
+	undo: ChessReplay | undefined;
 	playerColor: PieceColor;
 	opponentModel: MatchOpponentModel;
 	stockfishElo: StockfishElo;
@@ -65,7 +65,7 @@ export function buildInitialState(
 		explorations: [],
 		cursor: 0,
 		exploration: undefined,
-		variant: undefined,
+		undo: undefined,
 		playerColor,
 		opponentModel: 'legacy',
 		stockfishElo: DEFAULT_ELO,

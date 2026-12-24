@@ -176,15 +176,15 @@ Una partida con un amigo que se juega en directo. `LIVE_GAMES` es el título de 
 
 Junto al nombre del rival, en una sola línea estrecha, cuando no está mirando la partida: `RIVAL_AWAY` si está en otra parte de la aplicación, en otra pestaña o en otra aplicación, y `RIVAL_OFFLINE` si ha perdido la conexión o la ha cerrado.
 
-## VARIANT_*
+## UNDO_*
 
-En una partida con un amigo se puede pedir deshacer la última jugada propia para jugar otra en su lugar; el rival acepta o no. En pantalla se llama siempre «deshacer jugada», nunca «variante», que en ajedrez es otra cosa. Quien lo pide propone ya la jugada nueva; el rival no la ve hasta que acepta. `{san}` es la jugada nueva y `{original}` la que se deshace, las dos en notación de ajedrez, que se copia tal cual. `{time}` son minutos y segundos.
+En una partida con un amigo se puede pedir deshacer la última jugada propia para jugar otra en su lugar; el rival acepta o no. Se llama siempre «deshacer jugada», nunca «variante», que en ajedrez es otra cosa. Quien lo pide propone ya la jugada nueva; el rival no la ve hasta que acepta. `{san}` es la jugada nueva y `{original}` la que se deshace, las dos en notación de ajedrez, que se copia tal cual. `{time}` son minutos y segundos.
 
-`VARIANT_HINT`, `VARIANT_SPENT`, `VARIANT_TOO_SOON` y `VARIANT_SHORT_OF_TIME` salen al volver atrás hasta la jugada propia: si se puede pedir deshacerla o por qué no. `VARIANT_DRAFT`, `VARIANT_COST` y el botón `VARIANT_ASK` son la confirmación antes de pedirlo, y `VARIANT_SENT` lo lee después quien lo pidió. `VARIANT_RECEIVED`, `VARIANT_BONUS` y los botones `VARIANT_DECLINE` y `VARIANT_ACCEPT` los lee el rival. `VARIANT_WAIT`, los dos.
+`UNDO_HINT`, `UNDO_SPENT`, `UNDO_TOO_SOON` y `UNDO_SHORT_OF_TIME` salen al volver atrás hasta la jugada propia: si se puede pedir deshacerla o por qué no. `UNDO_DRAFT`, `UNDO_COST` y el botón `UNDO_ASK` son la confirmación antes de pedirlo, y `UNDO_SENT` lo lee después quien lo pidió. `UNDO_RECEIVED`, `UNDO_BONUS` y los botones `UNDO_DECLINE` y `UNDO_ACCEPT` los lee el rival. `UNDO_WAIT`, los dos.
 
-## LIVE_VARIANT_*
+## LIVE_UNDO_*
 
-La misma petición de deshacer una jugada en la línea de estado de la partida: `LIVE_VARIANT_SENT` y `LIVE_VARIANT_REFUSED` los lee quien lo pidió, y `LIVE_VARIANT_RECEIVED`, quien tiene que contestar. Los `*_ERROR` son avisos breves.
+La misma petición de deshacer una jugada en la línea de estado de la partida: `LIVE_UNDO_SENT` y `LIVE_UNDO_REFUSED` los lee quien lo pidió, y `LIVE_UNDO_RECEIVED`, quien tiene que contestar. Los `*_ERROR` son avisos breves.
 
 ## CLAIM_*
 

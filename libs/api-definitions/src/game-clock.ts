@@ -4,7 +4,7 @@ import { oppositeColor } from './game';
 import type { GameColor } from './game';
 import { parseTimeControl } from './time-control';
 import type { TimeControl } from './time-control';
-import { variantBonusMs, variantTerms } from './variant-terms';
+import { undoBonusMs, undoTerms } from './undo-terms';
 
 export interface ClockedGame {
 	readonly timeControl: string;
@@ -60,11 +60,7 @@ export function gameClockAt(game: ClockedGame, nowMs: number): GameClock | undef
 	};
 }
 
-export function variantClockAt(
-	game: ClockedGame,
-	back: number,
-	nowMs: number,
-): ClockPair | undefined {
+export function undoClockAt(game: ClockedGame, back: number, nowMs: number): ClockPair | undefined {
 	const draft = replayClock(game);
 
 	return undefined === draft ? undefined : restoredLeft(draft, back, nowMs);
@@ -151,7 +147,7 @@ function afterRefusal(draft: ClockDraft, request: ClockRequest, at: number): Clo
 	const tookMs = at - request.at;
 
 	if (rival === turn.color) {
-		const left = turn.left[rival] + variantBonusMs(control, tookMs);
+		const left = turn.left[rival] + undoBonusMs(control, tookMs);
 
 		return { ...turn, left: { ...turn.left, [rival]: left } };
 	}
@@ -173,7 +169,7 @@ function runningTurn(draft: ClockDraft): ClockTurn {
 	}
 
 	const rival = oppositeColor(request.by);
-	const fixedBonusMs = variantTerms(control)?.fixedBonusMs ?? 0;
+	const fixedBonusMs = undoTerms(control)?.fixedBonusMs ?? 0;
 	const left = { ...turn.left, [rival]: turn.left[rival] + fixedBonusMs };
 
 	if (rival === turn.color) {
@@ -197,7 +193,7 @@ function answerBy({ control, request, turns }: ClockDraft): number | undefined {
 		return request.by === turns.at(-1)?.color ? request.at + control.perMoveMs : undefined;
 	}
 
-	return request.at + (variantTerms(control)?.windowMs ?? 0);
+	return request.at + (undoTerms(control)?.windowMs ?? 0);
 }
 
 function restoredLeft(draft: ClockDraft, back: number, askedAt: number): ClockPair {
@@ -231,7 +227,7 @@ function withIncrement(control: TimeControl, left: number): number {
 
 function afterDecision(control: TimeControl, left: number, tookMs: number): number {
 	return 'clock' === control.kind
-		? left - tookMs + variantBonusMs(control, tookMs)
+		? left - tookMs + undoBonusMs(control, tookMs)
 		: control.perMoveMs;
 }
 

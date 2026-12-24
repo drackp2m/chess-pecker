@@ -1,5 +1,5 @@
-import { variantLog, variantRefusal } from '@chesspecker/api-definitions';
-import type { AnswerVariantRequest, AskVariantRequest } from '@chesspecker/api-definitions';
+import { undoLog, undoRefusal } from '@chesspecker/api-definitions';
+import type { AnswerUndoRequest, AskUndoRequest } from '@chesspecker/api-definitions';
 import { ChessNotation, ChessRecord } from '@chesspecker/chess';
 
 import { Game } from '../../game/game.entity';
@@ -9,20 +9,20 @@ import {
 	LiveGameVerdict,
 	colorOf,
 	opposite,
-	refuseVariant,
+	refuseUndo,
 	replayOf,
 	writeEvent,
 	writeMove,
 } from './live-game-rules.util';
 
-export type LiveVariant = Omit<AskVariantRequest, 'uuid'>;
+export type LiveUndo = Omit<AskUndoRequest, 'uuid'>;
 
-export type LiveVariantAnswer = Omit<AnswerVariantRequest, 'uuid'>;
+export type LiveUndoAnswer = Omit<AnswerUndoRequest, 'uuid'>;
 
-export function askVariant(
+export function askUndo(
 	game: Game,
 	userUuid: string,
-	{ known, back, move }: LiveVariant,
+	{ known, back, move }: LiveUndo,
 	nowMs: number,
 ): LiveGameVerdict {
 	const by = colorOf(game, userUuid);
@@ -35,7 +35,7 @@ export function askVariant(
 		return 'stale';
 	}
 
-	const refusal = variantRefusal(clockedGame(game), { by, back, nowMs });
+	const refusal = undoRefusal(clockedGame(game), { by, back, nowMs });
 
 	if (undefined !== refusal) {
 		return refusal;
@@ -46,51 +46,51 @@ export function askVariant(
 	}
 
 	writeEvent(game, -back, nowMs);
-	game.pendingVariant = move;
+	game.pendingUndo = move;
 
 	return 'changed';
 }
 
-export function answerVariant(
+export function answerUndo(
 	game: Game,
 	userUuid: string,
-	{ known, isAccepted }: LiveVariantAnswer,
+	{ known, isAccepted }: LiveUndoAnswer,
 	nowMs: number,
 ): LiveGameVerdict {
 	if (known !== game.record.length) {
 		return 'stale';
 	}
 
-	const { pending } = variantLog(clockedGame(game));
-	const move = game.pendingVariant ?? undefined;
+	const { pending } = undoLog(clockedGame(game));
+	const move = game.pendingUndo ?? undefined;
 
 	if (
 		undefined === pending ||
 		undefined === move ||
 		colorOf(game, userUuid) !== opposite(pending.by)
 	) {
-		return 'no-variant';
+		return 'no-undo';
 	}
 
 	if (!isAccepted) {
-		refuseVariant(game, nowMs);
+		refuseUndo(game, nowMs);
 
 		return 'changed';
 	}
 
-	game.pendingVariant = null;
+	game.pendingUndo = null;
 
 	return writeMove(game, move, nowMs);
 }
 
-export function lapseVariant(game: Game, nowMs: number): boolean {
+export function lapseUndo(game: Game, nowMs: number): boolean {
 	const answerByMs = 'playing' === game.status ? clockOf(game, nowMs)?.answerByMs : undefined;
 
 	if (undefined === answerByMs || nowMs < answerByMs) {
 		return false;
 	}
 
-	refuseVariant(game, answerByMs);
+	refuseUndo(game, answerByMs);
 
 	return true;
 }

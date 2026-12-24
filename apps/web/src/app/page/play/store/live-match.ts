@@ -1,4 +1,4 @@
-import { variantLog } from '@chesspecker/api-definitions';
+import { undoLog } from '@chesspecker/api-definitions';
 import type { GameDetail, LiveGame, UserSummary } from '@chesspecker/api-definitions';
 import { ChessFen, PieceColor } from '@chesspecker/chess';
 
@@ -6,7 +6,7 @@ import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { GameResult, MatchPhase } from '@app/definition/match.type';
 import { I18n, i18nRef } from '@app/i18n';
-import { VariantStanding } from '@app/page/play/store/live-variant';
+import { UndoStanding } from '@app/page/play/store/live-undo';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 
 export interface LiveSeat {
@@ -22,7 +22,7 @@ export interface LiveStanding {
 	readonly isMyTurn: boolean;
 	readonly isConnected: boolean;
 	readonly isDrawDeclined: boolean;
-	readonly variant: VariantStanding | undefined;
+	readonly undo: UndoStanding | undefined;
 }
 
 export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSeat | undefined {
@@ -48,7 +48,7 @@ export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSe
 
 export function turnOf(game: Pick<LiveGame, 'startFen' | 'record'>): PieceColor {
 	const { turn: startTurn } = ChessFen.parse(game.startFen);
-	const { plies, pending } = variantLog({ startTurn, record: game.record });
+	const { plies, pending } = undoLog({ startTurn, record: game.record });
 
 	if (undefined !== pending) {
 		return oppositeOf(pending.by);
@@ -110,7 +110,7 @@ export function endingHeadline(opened: OpenedGame, status: MatchPhase): Translat
 		isMyTurn: false,
 		isConnected: true,
 		isDrawDeclined: false,
-		variant: undefined,
+		undo: undefined,
 	};
 
 	return liveHeadline({ color, rival: rival.user }, standing);
@@ -118,19 +118,19 @@ export function endingHeadline(opened: OpenedGame, status: MatchPhase): Translat
 
 function playingHeadline(
 	username: string,
-	{ isConnected, isMyTurn, isDrawDeclined, variant }: LiveStanding,
+	{ isConnected, isMyTurn, isDrawDeclined, undo }: LiveStanding,
 ): TranslationRef {
 	if (!isConnected) {
 		return i18nRef(I18n.match.LIVE_RECONNECTING);
 	}
 
-	switch (variant) {
+	switch (undo) {
 		case 'sent':
-			return i18nRef(I18n.match.LIVE_VARIANT_SENT, { username });
+			return i18nRef(I18n.match.LIVE_UNDO_SENT, { username });
 		case 'received':
-			return i18nRef(I18n.match.LIVE_VARIANT_RECEIVED);
+			return i18nRef(I18n.match.LIVE_UNDO_RECEIVED);
 		case 'refused':
-			return i18nRef(I18n.match.LIVE_VARIANT_REFUSED, { username });
+			return i18nRef(I18n.match.LIVE_UNDO_REFUSED, { username });
 	}
 
 	if (isDrawDeclined) {

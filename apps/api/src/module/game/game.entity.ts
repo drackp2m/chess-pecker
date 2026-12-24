@@ -122,7 +122,7 @@ export class Game extends SyncableBaseEntity<Game> {
 	drawOffer?: DrawOffer | null;
 
 	@Property({ type: 'string', nullable: true })
-	pendingVariant?: string | null;
+	pendingUndo?: string | null;
 
 	@Property({ type: 'number', nullable: true })
 	boardSeed?: number | null;

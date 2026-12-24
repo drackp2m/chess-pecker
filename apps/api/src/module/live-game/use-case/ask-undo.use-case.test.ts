@@ -14,19 +14,19 @@ import {
 	seedLiveGame,
 } from '../test/live-game.fixture';
 
-import { AskVariantUseCase } from './ask-variant.use-case';
+import { AskUndoUseCase } from './ask-undo.use-case';
 
-describe('AskVariantUseCase', () => {
+describe('AskUndoUseCase', () => {
 	let module: TestingModule;
 	let entityManager: EntityManager;
-	let useCase: AskVariantUseCase;
+	let useCase: AskUndoUseCase;
 	let seeded: SeededLiveGame;
 
 	beforeAll(async () => {
 		module = await createIntegrationTestingModule({ imports: [AppModule] });
 
 		entityManager = module.get(EntityManager);
-		useCase = module.get(AskVariantUseCase, { strict: false });
+		useCase = module.get(AskUndoUseCase, { strict: false });
 	});
 
 	afterAll(async () => {
@@ -42,26 +42,26 @@ describe('AskVariantUseCase', () => {
 		});
 	});
 
-	function variant(over: { known?: number; back?: number } = {}) {
+	function undo(over: { known?: number; back?: number } = {}) {
 		return { uuid: seeded.uuid, known: 2, back: 2, move: 'd2d4', ...over };
 	}
 
 	it('answers not found to anybody else', async () => {
-		await expect(useCase.execute('stranger', variant())).resolves.toEqual({
+		await expect(useCase.execute('stranger', undo())).resolves.toEqual({
 			kind: 'refused',
 			reason: 'not-found',
 		});
 	});
 
 	it('refuses what the rules do not allow, and leaves the game as it was', async () => {
-		await expect(useCase.execute(seeded.white.uuid, variant({ back: 1 }))).resolves.toMatchObject({
+		await expect(useCase.execute(seeded.white.uuid, undo({ back: 1 }))).resolves.toMatchObject({
 			kind: 'refused',
-			reason: 'variant-too-far',
+			reason: 'undo-too-far',
 		});
 		expect((await findLiveGame(entityManager, seeded.uuid)).record).toEqual(['e2e4', 'e7e5']);
 	});
 
-	it('keeps the variant and shows it only to whoever asked', async () => {
+	it('keeps the new move and shows it only to whoever asked', async () => {
 		const seen = new Map<string, unknown>();
 
 		vi.spyOn(module.get(SocketGateway, { strict: false }), 'toUser').mockImplementation((uuid) => {
@@ -76,18 +76,18 @@ describe('AskVariantUseCase', () => {
 			return broadcast;
 		});
 
-		await expect(useCase.execute(seeded.white.uuid, variant())).resolves.toMatchObject({
+		await expect(useCase.execute(seeded.white.uuid, undo())).resolves.toMatchObject({
 			kind: 'done',
-			game: { record: ['e2e4', 'e7e5', -2], pendingVariant: 'd2d4' },
+			game: { record: ['e2e4', 'e7e5', -2], pendingUndo: 'd2d4' },
 		});
-		expect(seen.get(seeded.white.uuid)).toMatchObject({ pendingVariant: 'd2d4' });
+		expect(seen.get(seeded.white.uuid)).toMatchObject({ pendingUndo: 'd2d4' });
 		expect(seen.get(seeded.black.uuid)).toMatchObject({
 			record: ['e2e4', 'e7e5', -2],
-			pendingVariant: null,
+			pendingUndo: null,
 		});
 		expect(await findLiveGame(entityManager, seeded.uuid)).toMatchObject({
 			record: ['e2e4', 'e7e5', -2],
-			pendingVariant: 'd2d4',
+			pendingUndo: 'd2d4',
 		});
 	});
 });

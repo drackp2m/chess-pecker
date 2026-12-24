@@ -1,22 +1,22 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { parseTimeControl, variantBonusMs } from '@chesspecker/api-definitions';
-import type { VariantRefusal } from '@chesspecker/api-definitions';
+import { parseTimeControl, undoBonusMs } from '@chesspecker/api-definitions';
+import type { UndoRefusal } from '@chesspecker/api-definitions';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { LiveMatchService, requireLiveSeat } from '@app/page/play/service/live-match.service';
-import { pendingNames, variantCostMs } from '@app/page/play/store/live-variant';
+import { pendingNames, undoCostMs } from '@app/page/play/store/live-undo';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { ClockText } from '@app/util/clock-text';
 
-export interface VariantNotice {
+export interface UndoNotice {
 	readonly kind: 'tip' | 'draft' | 'sent' | 'received';
 	readonly text: TranslationRef;
 }
 
 @Injectable()
-export class LiveVariantService {
+export class LiveUndoService {
 	private readonly store = inject(MatchStore);
 	private readonly opponent = inject(FriendOpponent);
 	private readonly match = inject(LiveMatchService);
@@ -30,17 +30,17 @@ export class LiveVariantService {
 
 	private readonly draft = computed(() =>
 		undefined === this.pending() && !this.store.isExploring()
-			? this.store.variant()?.moves.at(-1)
+			? this.store.undo()?.moves.at(-1)
 			: undefined,
 	);
 
 	private readonly pending = computed(() => {
-		const standing = this.match.variantStanding();
+		const standing = this.match.undoStanding();
 
 		return 'refused' === standing ? undefined : standing;
 	});
 
-	private readonly pendingText = computed<VariantNotice | undefined>(() => {
+	private readonly pendingText = computed<UndoNotice | undefined>(() => {
 		const game = this.opponent.game();
 		const kind = this.pending();
 
@@ -55,22 +55,22 @@ export class LiveVariantService {
 			kind,
 			text:
 				'sent' === kind
-					? i18nRef(I18n.match.VARIANT_SENT, { san, original })
-					: i18nRef(I18n.match.VARIANT_RECEIVED, { username, original }),
+					? i18nRef(I18n.match.UNDO_SENT, { san, original })
+					: i18nRef(I18n.match.UNDO_RECEIVED, { username, original }),
 		};
 	});
 
-	private readonly draftText = computed<VariantNotice | undefined>(() => {
+	private readonly draftText = computed<UndoNotice | undefined>(() => {
 		const san = this.draft()?.san;
 		const original = this.store.moves()[this.store.cursor()]?.san;
 		const { username } = this;
 
 		return undefined === san || undefined === original
 			? undefined
-			: { kind: 'draft', text: i18nRef(I18n.match.VARIANT_DRAFT, { username, san, original }) };
+			: { kind: 'draft', text: i18nRef(I18n.match.UNDO_DRAFT, { username, san, original }) };
 	});
 
-	private readonly tipText = computed<VariantNotice | undefined>(() => {
+	private readonly tipText = computed<UndoNotice | undefined>(() => {
 		const text = this.store.isLive() ? undefined : tipFor(this.refusal());
 
 		return undefined === text || this.store.isExploring() ? undefined : { kind: 'tip', text };
@@ -95,7 +95,7 @@ export class LiveVariantService {
 
 		return undefined === clocked || undefined === this.draft() || undefined !== this.refusal()
 			? undefined
-			: seconds(variantCostMs(clocked, this.seat.color, this.back(), this.opponent.elapsedMs()));
+			: seconds(undoCostMs(clocked, this.seat.color, this.back(), this.opponent.elapsedMs()));
 	});
 
 	readonly wait = computed(() => {
@@ -112,7 +112,7 @@ export class LiveVariantService {
 		const askedAt = clocked?.elapsedMs.at(-1);
 
 		return 'received' === this.pending() && undefined !== control && undefined !== askedAt
-			? seconds(variantBonusMs(control, this.opponent.elapsedMs() - askedAt))
+			? seconds(undoBonusMs(control, this.opponent.elapsedMs() - askedAt))
 			: undefined;
 	});
 
@@ -120,7 +120,7 @@ export class LiveVariantService {
 		const move = this.draft();
 
 		if (undefined !== move) {
-			this.opponent.askVariant({
+			this.opponent.askUndo({
 				known: this.store.record().length,
 				back: this.back(),
 				move,
@@ -129,11 +129,11 @@ export class LiveVariantService {
 	}
 
 	discard(): void {
-		this.store.dropVariant(this.store.moves().length);
+		this.store.dropUndo(this.store.moves().length);
 	}
 
 	answer(isAccepted: boolean): void {
-		this.opponent.answerVariant(this.store.record().length, isAccepted);
+		this.opponent.answerUndo(this.store.record().length, isAccepted);
 	}
 
 	private hasWindow(): boolean {
@@ -141,16 +141,16 @@ export class LiveVariantService {
 	}
 }
 
-function tipFor(refusal: VariantRefusal | undefined): TranslationRef | undefined {
+function tipFor(refusal: UndoRefusal | undefined): TranslationRef | undefined {
 	switch (refusal) {
 		case undefined:
-			return i18nRef(I18n.match.VARIANT_HINT);
-		case 'variant-spent':
-			return i18nRef(I18n.match.VARIANT_SPENT);
+			return i18nRef(I18n.match.UNDO_HINT);
+		case 'undo-spent':
+			return i18nRef(I18n.match.UNDO_SPENT);
 		case 'too-soon':
-			return i18nRef(I18n.match.VARIANT_TOO_SOON);
-		case 'variant-short-of-time':
-			return i18nRef(I18n.match.VARIANT_SHORT_OF_TIME);
+			return i18nRef(I18n.match.UNDO_TOO_SOON);
+		case 'undo-short-of-time':
+			return i18nRef(I18n.match.UNDO_SHORT_OF_TIME);
 		default:
 			return undefined;
 	}

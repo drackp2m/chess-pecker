@@ -24,7 +24,7 @@ type MatchState = StateSignals<MatchStoreProps> & {
 	readonly isFaceToFace: boolean;
 	readonly isRefereed: boolean;
 	readonly isSpectator: boolean;
-	readonly canVaryFrom: (back: number) => boolean;
+	readonly canUndoFrom: (back: number) => boolean;
 };
 
 interface MatchTurn {
@@ -47,7 +47,7 @@ function replayComputed(store: MatchState) {
 		moves: store.moves(),
 		cursor: store.cursor(),
 	}));
-	const replay = computed<ChessReplay>(() => store.exploration() ?? store.variant() ?? game());
+	const replay = computed<ChessReplay>(() => store.exploration() ?? store.undo() ?? game());
 
 	return {
 		game,
@@ -105,17 +105,17 @@ function turnComputed(store: MatchState, livePosition: Signal<ChessPosition>): M
 }
 
 function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessReplay>) {
-	const canVary = computed(
+	const canUndo = computed(
 		() =>
 			'playing' === store.status() &&
-			undefined === store.variant() &&
-			store.canVaryFrom(store.moves().length - store.cursor()),
+			undefined === store.undo() &&
+			store.canUndoFrom(store.moves().length - store.cursor()),
 	);
 	const canPlayHere = computed(
 		() =>
 			!isEndedByAction(store.status()) &&
 			!turn.isPaused() &&
-			(turn.isLive() ? 'playing' === store.status() : !store.isRefereed || canVary()) &&
+			(turn.isLive() ? 'playing' === store.status() : !store.isRefereed || canUndo()) &&
 			isHuman(store, positionAt(game()).turn),
 	);
 	const canMove = computed(() => turn.isExploring() || canPlayHere());
@@ -206,7 +206,7 @@ export function withMatchComputed() {
 				isFaceToFace: 'local' === kind,
 				isRefereed: 'friend' === kind,
 				isSpectator: 'spectator' === kind,
-				canVaryFrom: (back: number) => opponent.canVary?.(store.playerColor(), back) ?? false,
+				canUndoFrom: (back: number) => opponent.canUndo?.(store.playerColor(), back) ?? false,
 			};
 		}),
 		withComputed(matchComputed),

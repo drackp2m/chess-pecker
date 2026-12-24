@@ -7,7 +7,7 @@ const SECOND_MS = 1_000;
 const ABANDON_SHARE = 0.1;
 const MIN_ABANDON_MARGIN_MS = 30_000;
 const MAX_ABANDON_MARGIN_MS = 300_000;
-const MIN_VARIANT_CLOCK_MS = 180_000;
+const MIN_UNDO_CLOCK_MS = 180_000;
 
 const SECONDS = '[1-9][0-9]{0,6}';
 
@@ -96,8 +96,8 @@ export function abandonMarginMs(control: TimeControl): number | undefined {
 	return Math.min(Math.max(share, MIN_ABANDON_MARGIN_MS), MAX_ABANDON_MARGIN_MS);
 }
 
-export function allowsVariants(control: TimeControl): boolean {
-	return 'move' === control.kind || MIN_VARIANT_CLOCK_MS <= control.initialMs;
+export function allowsUndo(control: TimeControl): boolean {
+	return 'move' === control.kind || MIN_UNDO_CLOCK_MS <= control.initialMs;
 }
 
 function tierTimeControls(tier: ClockTier): string[] {

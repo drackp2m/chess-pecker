@@ -1,4 +1,4 @@
-import { canOfferDraw, variantLog } from '@chesspecker/api-definitions';
+import { canOfferDraw, undoLog } from '@chesspecker/api-definitions';
 import type {
 	GameColor,
 	GameResult,
@@ -40,8 +40,8 @@ export function playMove(
 		return 'stale';
 	}
 
-	if (undefined !== variantLog(clockedGame(game)).pending) {
-		return 'variant-pending';
+	if (undefined !== undoLog(clockedGame(game)).pending) {
+		return 'undo-pending';
 	}
 
 	if (lastPosition(replayOf(game)).turn !== colorOf(game, userUuid)) {
@@ -80,14 +80,14 @@ export function writeEvent(game: Game, event: ChessEvent, atMs: number): void {
 	game.elapsedMs = [...(game.elapsedMs ?? []), atMs];
 }
 
-export function refuseVariant(game: Game, atMs: number): void {
+export function refuseUndo(game: Game, atMs: number): void {
 	const last = game.record.at(-1);
 
 	if ('number' === typeof last && 0 > last) {
 		writeEvent(game, -last, atMs);
 	}
 
-	game.pendingVariant = null;
+	game.pendingUndo = null;
 }
 
 export function resign(game: Game, userUuid: string, nowMs: number): LiveGameVerdict {
@@ -196,7 +196,7 @@ export function replayOf(game: Game): ChessReplay {
 }
 
 function finish(game: Game, atMs: number, termination: GameTermination, winner?: GameColor): void {
-	refuseVariant(game, atMs);
+	refuseUndo(game, atMs);
 	game.status = 'over';
 	game.termination = termination;
 	game.result = resultOf(winner);

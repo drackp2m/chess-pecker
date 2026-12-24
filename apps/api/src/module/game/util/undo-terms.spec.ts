@@ -1,4 +1,4 @@
-import { parseTimeControl, variantBonusMs, variantTerms } from '@chesspecker/api-definitions';
+import { parseTimeControl, undoBonusMs, undoTerms } from '@chesspecker/api-definitions';
 import type { TimeControl } from '@chesspecker/api-definitions';
 
 function control(value: string): TimeControl {
@@ -11,9 +11,9 @@ function control(value: string): TimeControl {
 	return parsed;
 }
 
-describe('variantTerms', () => {
+describe('undoTerms', () => {
 	it('has no window and no bonus when each move has its own deadline', () => {
-		expect(variantTerms(control('1/86400'))).toBeUndefined();
+		expect(undoTerms(control('1/86400'))).toBeUndefined();
 	});
 
 	it.each([
@@ -26,7 +26,7 @@ describe('variantTerms', () => {
 		[45, 10, 20, 30],
 		[120, 10, 20, 30],
 	])('with %i minutes gives %i s plus up to %i s, in %i s', (minutes, fixed, dynamic, window) => {
-		expect(variantTerms(control((minutes * 60).toString()))).toEqual({
+		expect(undoTerms(control((minutes * 60).toString()))).toEqual({
 			windowMs: window * 1_000,
 			fixedBonusMs: fixed * 1_000,
 			dynamicBonusMs: dynamic * 1_000,
@@ -34,9 +34,9 @@ describe('variantTerms', () => {
 	});
 });
 
-describe('variantBonusMs', () => {
+describe('undoBonusMs', () => {
 	it('gives nothing when each move has its own deadline', () => {
-		expect(variantBonusMs(control('1/86400'), 0)).toBe(0);
+		expect(undoBonusMs(control('1/86400'), 0)).toBe(0);
 	});
 
 	it.each([
@@ -45,6 +45,6 @@ describe('variantBonusMs', () => {
 		[15_000, 6_000],
 		[90_000, 6_000],
 	])('for an answer in %i ms gives %i ms', (tookMs, bonusMs) => {
-		expect(variantBonusMs(control('600'), tookMs)).toBe(bonusMs);
+		expect(undoBonusMs(control('600'), tookMs)).toBe(bonusMs);
 	});
 });

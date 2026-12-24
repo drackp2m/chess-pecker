@@ -54,10 +54,10 @@ describe('live game rules', () => {
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
-		it('refuses a move while a variant waits for its answer', () => {
+		it('refuses a move while an undo waits for its answer', () => {
 			const game = liveGame(['e2e4', -1]);
 
-			expect(playMove(game, 'bob', { known: 2, move: 'e7e5' }, 5_000)).toBe('variant-pending');
+			expect(playMove(game, 'bob', { known: 2, move: 'e7e5' }, 5_000)).toBe('undo-pending');
 			expect(game.record).toEqual(['e2e4', -1]);
 		});
 
@@ -117,16 +117,16 @@ describe('live game rules', () => {
 			expect(byBlack).toMatchObject({ status: 'over', result: '1-0', termination: 'resignation' });
 		});
 
-		it('refuses the variant that was waiting, so that the line ends where it was', () => {
+		it('refuses the undo that was waiting, so that the line ends where it was', () => {
 			const game = liveGame(['e2e4', -1]);
 
-			game.pendingVariant = 'd2d4';
+			game.pendingUndo = 'd2d4';
 			resign(game, 'bob', 5_000);
 
 			expect(game).toMatchObject({
 				record: ['e2e4', -1, 1],
 				elapsedMs: [1_000, 2_000, 5_000],
-				pendingVariant: null,
+				pendingUndo: null,
 				result: '1-0',
 			});
 		});
@@ -150,7 +150,7 @@ describe('live game rules', () => {
 		});
 	});
 
-	describe('dropFlag with a variant waiting', () => {
+	describe('dropFlag with an undo waiting', () => {
 		it('refuses it at the moment the time ran out', () => {
 			const game = liveGame(['e2e4', -1]);
 

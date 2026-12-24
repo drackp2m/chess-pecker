@@ -9,7 +9,7 @@ import { GameResult } from '@app/definition/match.type';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import { LiveSeat, liveHeadline, oppositeOf, seatOf } from '@app/page/play/store/live-match';
-import { VariantStanding, variantStanding } from '@app/page/play/store/live-variant';
+import { UndoStanding, undoStanding } from '@app/page/play/store/live-undo';
 import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { SessionStore } from '@app/store/session.store';
@@ -103,10 +103,10 @@ export class LiveMatchService {
 		() => this.opponent.game()?.result ?? outcomeOf(this.store.snapshot(), 'engine').result,
 	);
 
-	readonly variantStanding = computed<VariantStanding | undefined>(() => {
+	readonly undoStanding = computed<UndoStanding | undefined>(() => {
 		const game = this.opponent.game();
 
-		return undefined === game ? undefined : variantStanding(game, this.seat.color);
+		return undefined === game ? undefined : undoStanding(game, this.seat.color);
 	});
 
 	readonly headline = computed<TranslationRef>(() =>
@@ -116,7 +116,7 @@ export class LiveMatchService {
 			isMyTurn: this.store.livePosition().turn === this.seat.color,
 			isConnected: this.opponent.isConnected(),
 			isDrawDeclined: 'declined' === this.draw(),
-			variant: this.variantStanding(),
+			undo: this.undoStanding(),
 		}),
 	);
 
@@ -130,7 +130,7 @@ export class LiveMatchService {
 
 			if (undefined !== game) {
 				untracked(() => {
-					this.store.follow(snapshotOfDetail(game, this.seat.color), game.pendingVariant);
+					this.store.follow(snapshotOfDetail(game, this.seat.color), game.pendingUndo);
 				});
 			}
 		});

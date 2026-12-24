@@ -193,7 +193,7 @@ describe('FriendOpponent', () => {
 		expect(socket.request).toHaveBeenCalledTimes(2);
 	});
 
-	it('asks how the game is when the window of a variant ends and nobody says so', async () => {
+	it('asks how the game is when the window of an undo ends and nobody says so', async () => {
 		const waiting = liveGame({ record: ['e2e4', -1], elapsedMs: [1_000, 2_000], nowMs: 16_000 });
 		const { socket } = await watching(waiting);
 
@@ -207,34 +207,34 @@ describe('FriendOpponent', () => {
 	it('lets the own move be changed only while the game is settled and connected', async () => {
 		const { opponent, socket } = await watching(PLAYED);
 
-		expect(opponent.canVary('white', 1)).toBe(true);
-		expect(opponent.canVary('black', 1)).toBe(false);
+		expect(opponent.canUndo('white', 1)).toBe(true);
+		expect(opponent.canUndo('black', 1)).toBe(false);
 
 		socket.isConnected.set(false);
 
-		expect(opponent.refusalOf('white', 1)).toBe('variant-unavailable');
+		expect(opponent.refusalOf('white', 1)).toBe('undo-unavailable');
 	});
 
-	it('asks for a variant once, however many times it is told to', async () => {
+	it('asks for an undo once, however many times it is told to', async () => {
 		const { opponent, socket, notify } = await watching(PLAYED);
-		const variant = { known: 1, back: 1, move: parsed('d2d4') };
+		const undo = { known: 1, back: 1, move: parsed('d2d4') };
 		const waiting = liveGame({
 			record: ['e2e4', -1],
 			elapsedMs: [2_000, 3_000],
 			nowMs: 3_000,
-			pendingVariant: 'd2d4',
+			pendingUndo: 'd2d4',
 		});
 
 		socket.request.mockResolvedValueOnce(done(waiting));
-		opponent.askVariant(variant);
-		opponent.askVariant(variant);
+		opponent.askUndo(undo);
+		opponent.askUndo(undo);
 
 		expect(opponent.isDealing()).toBe(true);
 
 		await flush();
 
 		expect(socket.request).toHaveBeenCalledTimes(2);
-		expect(socket.request).toHaveBeenLastCalledWith('live-game:ask-variant', {
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:ask-undo', {
 			uuid: SERVER_GAME,
 			known: 1,
 			back: 1,
@@ -245,18 +245,18 @@ describe('FriendOpponent', () => {
 		expect(notify).not.toHaveBeenCalled();
 	});
 
-	it('says so when the answer to a variant does not arrive', async () => {
+	it('says so when the answer to an undo does not arrive', async () => {
 		const { opponent, socket, notify } = await watching(PLAYED);
 
-		opponent.answerVariant(2, true);
+		opponent.answerUndo(2, true);
 		await flush();
 
-		expect(socket.request).toHaveBeenLastCalledWith('live-game:answer-variant', {
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:answer-undo', {
 			uuid: SERVER_GAME,
 			known: 2,
 			isAccepted: true,
 		});
-		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_VARIANT_ANSWER_ERROR });
+		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_UNDO_ANSWER_ERROR });
 	});
 
 	it('says so when the resignation does not arrive', async () => {

@@ -1,51 +1,48 @@
 import { oppositeColor } from './game';
 import type { GameColor } from './game';
-import { gameClockAt, variantClockAt } from './game-clock';
+import { gameClockAt, undoClockAt } from './game-clock';
 import type { ClockedGame } from './game-clock';
-import { allowsVariants, parseTimeControl } from './time-control';
+import { allowsUndo, parseTimeControl } from './time-control';
 import type { TimeControl } from './time-control';
-import { variantTerms } from './variant-terms';
+import { undoTerms } from './undo-terms';
 
 const LEAST_WINDOWS_LEFT = 2;
 
-export interface VariantLimits {
+export interface UndoLimits {
 	readonly movesBack: number;
 	readonly requests: number;
 	readonly pauseMoves: number;
 }
 
-export const VARIANT_LIMITS: VariantLimits = { movesBack: 1, requests: 3, pauseMoves: 2 };
+export const UNDO_LIMITS: UndoLimits = { movesBack: 1, requests: 3, pauseMoves: 2 };
 
-export type VariantRefusal =
-	| 'variant-unavailable'
-	| 'variant-pending'
-	| 'variant-too-far'
-	| 'variant-spent'
-	| 'variant-short-of-time'
+export type UndoRefusal =
+	| 'undo-unavailable'
+	| 'undo-pending'
+	| 'undo-too-far'
+	| 'undo-spent'
+	| 'undo-short-of-time'
 	| 'too-soon';
 
-export interface VariantQuestion {
+export interface UndoQuestion {
 	readonly by: GameColor;
 	readonly back: number;
 	readonly nowMs: number;
 }
 
-export interface PendingVariant {
+export interface PendingUndo {
 	readonly by: GameColor;
 	readonly back: number;
 }
 
-export interface VariantLog {
+export interface UndoLog {
 	readonly plies: number;
-	readonly pending: PendingVariant | undefined;
+	readonly pending: PendingUndo | undefined;
 	readonly requests: Readonly<Record<GameColor, number>>;
 	readonly movesSinceRefusal: Readonly<Record<GameColor, number>>;
 }
 
-export function variantLog({
-	startTurn,
-	record,
-}: Pick<ClockedGame, 'startTurn' | 'record'>): VariantLog {
+export function undoLog({ startTurn, record }: Pick<ClockedGame, 'startTurn' | 'record'>): UndoLog {
 	const requests = { white: 0, black: 0 };
 	const movesSinceRefusal = { white: Infinity, black: Infinity };
 	let plies = 0;
@@ -70,43 +67,43 @@ export function variantLog({
 	return { plies, pending, requests, movesSinceRefusal };
 }
 
-export function variantRefusal(
+export function undoRefusal(
 	game: ClockedGame,
-	question: VariantQuestion,
-	limits: VariantLimits = VARIANT_LIMITS,
-): VariantRefusal | undefined {
+	question: UndoQuestion,
+	limits: UndoLimits = UNDO_LIMITS,
+): UndoRefusal | undefined {
 	const control = parseTimeControl(game.timeControl);
-	const log = variantLog(game);
+	const log = undoLog(game);
 	const { by } = question;
 
-	if (undefined === control || !allowsVariants(control)) {
-		return 'variant-unavailable';
+	if (undefined === control || !allowsUndo(control)) {
+		return 'undo-unavailable';
 	}
 
 	if (undefined !== log.pending) {
-		return 'variant-pending';
+		return 'undo-pending';
 	}
 
 	if (!isWithinReach(game.startTurn, log.plies, question, limits)) {
-		return 'variant-too-far';
+		return 'undo-too-far';
 	}
 
 	if (limits.requests <= log.requests[by]) {
-		return 'variant-spent';
+		return 'undo-spent';
 	}
 
 	if (log.movesSinceRefusal[by] < limits.pauseMoves) {
 		return 'too-soon';
 	}
 
-	return isShortOfTime(game, control, question) ? 'variant-short-of-time' : undefined;
+	return isShortOfTime(game, control, question) ? 'undo-short-of-time' : undefined;
 }
 
 function isWithinReach(
 	startTurn: GameColor,
 	plies: number,
-	{ by, back }: VariantQuestion,
-	{ movesBack }: VariantLimits,
+	{ by, back }: UndoQuestion,
+	{ movesBack }: UndoLimits,
 ): boolean {
 	return (
 		Number.isInteger(back) &&
@@ -119,11 +116,11 @@ function isWithinReach(
 function isShortOfTime(
 	game: ClockedGame,
 	control: TimeControl,
-	{ back, nowMs }: VariantQuestion,
+	{ back, nowMs }: UndoQuestion,
 ): boolean {
-	const terms = variantTerms(control);
+	const terms = undoTerms(control);
 	const refused = gameClockAt(game, nowMs);
-	const accepted = variantClockAt(game, back, nowMs);
+	const accepted = undoClockAt(game, back, nowMs);
 
 	if (undefined === terms || undefined === refused || undefined === accepted) {
 		return false;

@@ -48,11 +48,11 @@ describe('ListLiveGamesUseCase', () => {
 		await expect(useCase.execute(seeded.white.uuid)).resolves.toEqual([]);
 	});
 
-	it('refuses the variants that nobody answered in time', async () => {
+	it('refuses the undos that nobody answered in time', async () => {
 		seeded = await seedLiveGame(entityManager, {
 			record: ['e2e4', -1],
 			elapsedMs: [1_000, 3_000],
-			pendingVariant: 'd2d4',
+			pendingUndo: 'd2d4',
 			createdAt: secondsAgo(60),
 		});
 

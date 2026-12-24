@@ -8,7 +8,7 @@ import {
 	signal,
 	untracked,
 } from '@angular/core';
-import { gameClockAt, variantRefusal } from '@chesspecker/api-definitions';
+import { gameClockAt, undoRefusal } from '@chesspecker/api-definitions';
 import type {
 	AnsweredEvent,
 	ClientToServerRequest,
@@ -17,14 +17,14 @@ import type {
 	LiveGame,
 	LiveGameReply,
 	PlayLiveMoveRequest,
-	VariantRefusal,
+	UndoRefusal,
 } from '@chesspecker/api-definitions';
 import { ChessMove, ChessNotation, PieceColor } from '@chesspecker/chess';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { MatchOpponent } from '@app/page/play/service/match-opponent';
-import { clockedGameOf } from '@app/page/play/store/live-variant';
+import { clockedGameOf } from '@app/page/play/store/live-undo';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
 
@@ -33,7 +33,7 @@ interface ReceivedGame {
 	readonly at: number;
 }
 
-export interface VariantRequest {
+export interface UndoRequest {
 	readonly known: number;
 	readonly back: number;
 	readonly move: ChessMove;
@@ -171,31 +171,31 @@ export class FriendOpponent implements MatchOpponent {
 		);
 	}
 
-	refusalOf(by: PieceColor, back: number): VariantRefusal | undefined {
+	refusalOf(by: PieceColor, back: number): UndoRefusal | undefined {
 		const game = this.settled();
 
 		return 'playing' === game?.status && this.isConnected()
-			? variantRefusal(clockedGameOf(game), { by, back, nowMs: this.elapsedMs() })
-			: 'variant-unavailable';
+			? undoRefusal(clockedGameOf(game), { by, back, nowMs: this.elapsedMs() })
+			: 'undo-unavailable';
 	}
 
-	canVary(color: PieceColor, back: number): boolean {
+	canUndo(color: PieceColor, back: number): boolean {
 		return undefined === this.refusalOf(color, back);
 	}
 
-	askVariant({ known, back, move }: VariantRequest): void {
+	askUndo({ known, back, move }: UndoRequest): void {
 		void this.deal(
-			'live-game:ask-variant',
+			'live-game:ask-undo',
 			{ uuid: this.uuid, known, back, move: ChessNotation.describeLong(move) },
-			i18nRef(I18n.match.LIVE_VARIANT_ASK_ERROR),
+			i18nRef(I18n.match.LIVE_UNDO_ASK_ERROR),
 		);
 	}
 
-	answerVariant(known: number, isAccepted: boolean): void {
+	answerUndo(known: number, isAccepted: boolean): void {
 		void this.deal(
-			'live-game:answer-variant',
+			'live-game:answer-undo',
 			{ uuid: this.uuid, known, isAccepted },
-			i18nRef(I18n.match.LIVE_VARIANT_ANSWER_ERROR),
+			i18nRef(I18n.match.LIVE_UNDO_ANSWER_ERROR),
 		);
 	}
 

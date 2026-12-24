@@ -10,8 +10,8 @@ import { LiveGameGateway } from './live-game.gateway';
 import { AnnounceConnectionUseCase } from './use-case/announce-connection.use-case';
 import { AnnounceDisconnectionUseCase } from './use-case/announce-disconnection.use-case';
 import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
-import { AnswerVariantUseCase } from './use-case/answer-variant.use-case';
-import { AskVariantUseCase } from './use-case/ask-variant.use-case';
+import { AnswerUndoUseCase } from './use-case/answer-undo.use-case';
+import { AskUndoUseCase } from './use-case/ask-undo.use-case';
 import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
 import { IsPlayingClockGameUseCase } from './use-case/is-playing-clock-game.use-case';
 import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
@@ -34,8 +34,8 @@ import { ResignLiveGameUseCase } from './use-case/resign-live-game.use-case';
 		ClaimLiveGameUseCase,
 		OfferDrawUseCase,
 		AnswerDrawUseCase,
-		AskVariantUseCase,
-		AnswerVariantUseCase,
+		AskUndoUseCase,
+		AnswerUndoUseCase,
 		LeaveLiveGameUseCase,
 		AnnounceConnectionUseCase,
 		AnnounceDisconnectionUseCase,

@@ -1,4 +1,4 @@
-import { gameClockAt, variantClockAt } from '@chesspecker/api-definitions';
+import { gameClockAt, undoClockAt } from '@chesspecker/api-definitions';
 import type { ClockedGame, GameClock } from '@chesspecker/api-definitions';
 
 type Stamped = readonly [event: string | number, at: number];
@@ -33,7 +33,7 @@ function delayLeft(clock: GameClock, nowMs: number): number {
 	return clock.flagAtMs - nowMs - clock[clock.turn];
 }
 
-describe('the clocks of a variant with delay', () => {
+describe('the clocks of an undo with delay', () => {
 	const cases = [
 		{
 			name: 'the rival has not answered yet, all within the delay',
@@ -86,7 +86,7 @@ describe('the clocks of a variant with delay', () => {
 
 		it('when it is asked for', () => {
 			expect(clockAt('600~5', before, askedAt)).toMatchObject(asked);
-			expect(variantClockAt(game('600~5', before), back, askedAt)).toEqual({
+			expect(undoClockAt(game('600~5', before), back, askedAt)).toEqual({
 				white: accepted.white,
 				black: 480_000,
 			});
@@ -110,7 +110,7 @@ describe('the clocks of a variant with delay', () => {
 	});
 });
 
-describe('the clocks while a variant waits', () => {
+describe('the clocks while an undo waits', () => {
 	it('keeps the turn of the rival running, with the fixed bonus', () => {
 		const events: Stamped[] = [
 			['e2e4', 3_000],
@@ -143,7 +143,7 @@ describe('the clocks while a variant waits', () => {
 	});
 });
 
-describe('the clocks after a variant', () => {
+describe('the clocks after an undo', () => {
 	it('leaves only the fixed bonus when the window runs out', () => {
 		const events: Stamped[] = [
 			['e2e4', 3_000],
@@ -161,7 +161,7 @@ describe('the clocks after a variant', () => {
 		});
 	});
 
-	it('takes the increments of the undone moves away and gives the one of the variant', () => {
+	it('takes the increments of the undone moves away and gives the one of the new move', () => {
 		const events: Stamped[] = [
 			['e2e4', 5_000],
 			['e7e5', 6_000],
@@ -227,7 +227,7 @@ describe('the clocks after a variant', () => {
 		});
 	});
 
-	it('gives the rival back what was spent before asking for a variant of their own', () => {
+	it('gives the rival back what was spent before asking for an undo of their own', () => {
 		const events: Stamped[] = [
 			['e2e4', 3_000],
 			['e7e5', 4_000],
@@ -242,7 +242,7 @@ describe('the clocks after a variant', () => {
 	});
 });
 
-describe('the deadline by move with a variant', () => {
+describe('the deadline by move with an undo', () => {
 	it('is still the one of the rival when it was their turn', () => {
 		const events: Stamped[] = [
 			['e2e4', 1_000],

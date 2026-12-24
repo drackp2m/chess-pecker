@@ -1,7 +1,7 @@
 import {
 	answerDrawRequestSchema,
-	answerVariantRequestSchema,
-	askVariantRequestSchema,
+	answerUndoRequestSchema,
+	askUndoRequestSchema,
 	liveGameRequestSchema,
 	openLiveGameRequestSchema,
 	playLiveMoveRequestSchema,
@@ -16,8 +16,8 @@ import { AppSocket } from '../socket/definition/socket-server.type';
 import { AnnounceConnectionUseCase } from './use-case/announce-connection.use-case';
 import { AnnounceDisconnectionUseCase } from './use-case/announce-disconnection.use-case';
 import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
-import { AnswerVariantUseCase } from './use-case/answer-variant.use-case';
-import { AskVariantUseCase } from './use-case/ask-variant.use-case';
+import { AnswerUndoUseCase } from './use-case/answer-undo.use-case';
+import { AskUndoUseCase } from './use-case/ask-undo.use-case';
 import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
 import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
 import { OfferDrawUseCase } from './use-case/offer-draw.use-case';
@@ -44,10 +44,10 @@ export class LiveGameGateway
 		private readonly offerDrawUseCase: OfferDrawUseCase,
 		@Inject(AnswerDrawUseCase)
 		private readonly answerDrawUseCase: AnswerDrawUseCase,
-		@Inject(AskVariantUseCase)
-		private readonly askVariantUseCase: AskVariantUseCase,
-		@Inject(AnswerVariantUseCase)
-		private readonly answerVariantUseCase: AnswerVariantUseCase,
+		@Inject(AskUndoUseCase)
+		private readonly askUndoUseCase: AskUndoUseCase,
+		@Inject(AnswerUndoUseCase)
+		private readonly answerUndoUseCase: AnswerUndoUseCase,
 		@Inject(LeaveLiveGameUseCase)
 		private readonly leaveLiveGameUseCase: LeaveLiveGameUseCase,
 		@Inject(AnnounceConnectionUseCase)
@@ -59,7 +59,7 @@ export class LiveGameGateway
 	handleConnection(socket: AppSocket): void {
 		this.listenToPresence(socket);
 		this.listenToPlay(socket);
-		this.listenToVariants(socket);
+		this.listenToUndos(socket);
 		this.listenToEndings(socket);
 		void settled(this.announceConnectionUseCase.execute(socket.data.userUuid));
 	}
@@ -105,17 +105,17 @@ export class LiveGameGateway
 		});
 	}
 
-	private listenToVariants(socket: AppSocket): void {
+	private listenToUndos(socket: AppSocket): void {
 		const { userUuid } = socket.data;
 
-		socket.on('live-game:ask-variant', (payload: unknown, reply: unknown) => {
-			void answer(askVariantRequestSchema, payload, reply, (request) =>
-				this.askVariantUseCase.execute(userUuid, request),
+		socket.on('live-game:ask-undo', (payload: unknown, reply: unknown) => {
+			void answer(askUndoRequestSchema, payload, reply, (request) =>
+				this.askUndoUseCase.execute(userUuid, request),
 			);
 		});
-		socket.on('live-game:answer-variant', (payload: unknown, reply: unknown) => {
-			void answer(answerVariantRequestSchema, payload, reply, (request) =>
-				this.answerVariantUseCase.execute(userUuid, request),
+		socket.on('live-game:answer-undo', (payload: unknown, reply: unknown) => {
+			void answer(answerUndoRequestSchema, payload, reply, (request) =>
+				this.answerUndoUseCase.execute(userUuid, request),
 			);
 		});
 	}

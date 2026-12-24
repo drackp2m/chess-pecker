@@ -3,13 +3,13 @@ import type { ChessEvent } from '@chesspecker/chess';
 import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 
-import { answerVariant, askVariant, lapseVariant } from './live-game-variant.util';
+import { answerUndo, askUndo, lapseUndo } from './live-game-undo.util';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 const DAY = 86_400_000;
 
-describe('live game variants', () => {
+describe('live game undo', () => {
 	const ada = new User({ uuid: 'ada', username: 'ada' });
 	const bob = new User({ uuid: 'bob', username: 'bob' });
 
@@ -30,104 +30,98 @@ describe('live game variants', () => {
 	}
 
 	function waitingGame(over: Partial<Game> = {}): Game {
-		return liveGame(['e2e4', 'e7e5', -2], { pendingVariant: 'd2d4', ...over });
+		return liveGame(['e2e4', 'e7e5', -2], { pendingUndo: 'd2d4', ...over });
 	}
 
-	describe('askVariant', () => {
+	describe('askUndo', () => {
 		it('refuses whoever does not play the game', () => {
 			const request = { known: 2, back: 2, move: 'd2d4' };
 
-			expect(askVariant(liveGame(['e2e4', 'e7e5']), 'carol', request, 5_000)).toBe('not-found');
+			expect(askUndo(liveGame(['e2e4', 'e7e5']), 'carol', request, 5_000)).toBe('not-found');
 		});
 
 		it('refuses a request that crossed with a move, without spending it', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(askVariant(game, 'ada', { known: 1, back: 1, move: 'd2d4' }, 5_000)).toBe('stale');
+			expect(askUndo(game, 'ada', { known: 1, back: 1, move: 'd2d4' }, 5_000)).toBe('stale');
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
 		it('refuses what the limits do not allow', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(askVariant(game, 'ada', { known: 2, back: 1, move: 'd7d5' }, 5_000)).toBe(
-				'variant-too-far',
-			);
+			expect(askUndo(game, 'ada', { known: 2, back: 1, move: 'd7d5' }, 5_000)).toBe('undo-too-far');
 		});
 
 		it.each(['e2e5', 'e2e4'])('refuses %s, illegal or the same move again', (move) => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(askVariant(game, 'ada', { known: 2, back: 2, move }, 5_000)).toBe('illegal-move');
+			expect(askUndo(game, 'ada', { known: 2, back: 2, move }, 5_000)).toBe('illegal-move');
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
-		it('writes the way back down and keeps the variant apart', () => {
+		it('writes the way back down and keeps the new move apart', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(askVariant(game, 'ada', { known: 2, back: 2, move: 'd2d4' }, 5_000)).toBe('changed');
+			expect(askUndo(game, 'ada', { known: 2, back: 2, move: 'd2d4' }, 5_000)).toBe('changed');
 			expect(game).toMatchObject({
 				record: ['e2e4', 'e7e5', -2],
 				elapsedMs: [1_000, 2_000, 5_000],
-				pendingVariant: 'd2d4',
+				pendingUndo: 'd2d4',
 				status: 'playing',
 			});
 		});
 	});
 
-	describe('answerVariant', () => {
+	describe('answerUndo', () => {
 		it('refuses an answer sent without knowing the request', () => {
-			expect(answerVariant(waitingGame(), 'bob', { known: 2, isAccepted: true }, 5_000)).toBe(
-				'stale',
-			);
+			expect(answerUndo(waitingGame(), 'bob', { known: 2, isAccepted: true }, 5_000)).toBe('stale');
 		});
 
 		it('refuses when there is nothing to answer, or it is the own one', () => {
 			const answer = { known: 3, isAccepted: true };
 			const game = waitingGame();
 
-			expect(answerVariant(liveGame(['e2e4', 'e7e5', 'g1f3']), 'bob', answer, 5_000)).toBe(
-				'no-variant',
-			);
-			expect(answerVariant(game, 'ada', answer, 5_000)).toBe('no-variant');
-			expect(game.pendingVariant).toBe('d2d4');
+			expect(answerUndo(liveGame(['e2e4', 'e7e5', 'g1f3']), 'bob', answer, 5_000)).toBe('no-undo');
+			expect(answerUndo(game, 'ada', answer, 5_000)).toBe('no-undo');
+			expect(game.pendingUndo).toBe('d2d4');
 		});
 
 		it('goes back to the line when it is refused', () => {
 			const game = waitingGame();
 
-			expect(answerVariant(game, 'bob', { known: 3, isAccepted: false }, 5_000)).toBe('changed');
+			expect(answerUndo(game, 'bob', { known: 3, isAccepted: false }, 5_000)).toBe('changed');
 			expect(game).toMatchObject({
 				record: ['e2e4', 'e7e5', -2, 2],
 				elapsedMs: [1_000, 2_000, 3_000, 5_000],
-				pendingVariant: null,
+				pendingUndo: null,
 			});
 		});
 
-		it('plays the variant when it is accepted', () => {
+		it('plays the new move when the undo is accepted', () => {
 			const game = waitingGame();
 
-			expect(answerVariant(game, 'bob', { known: 3, isAccepted: true }, 5_000)).toBe('changed');
+			expect(answerUndo(game, 'bob', { known: 3, isAccepted: true }, 5_000)).toBe('changed');
 			expect(game).toMatchObject({
 				record: ['e2e4', 'e7e5', -2, 'd2d4'],
 				elapsedMs: [1_000, 2_000, 3_000, 5_000],
-				pendingVariant: null,
+				pendingUndo: null,
 				status: 'playing',
 			});
 		});
 
-		it('declines the draw of the rival with the accepted variant', () => {
+		it('declines the draw of the rival with the accepted undo', () => {
 			const game = waitingGame({ drawOffer: { by: 'black', at: 2, status: 'pending' } });
 
-			answerVariant(game, 'bob', { known: 3, isAccepted: true }, 5_000);
+			answerUndo(game, 'bob', { known: 3, isAccepted: true }, 5_000);
 
 			expect(game.drawOffer).toMatchObject({ by: 'black', status: 'declined' });
 		});
 
-		it('ends the game when the variant is mate', () => {
-			const game = liveGame(['f2f3', 'e7e5', 'g2g4', 'h7h6', -1], { pendingVariant: 'd8h4' });
+		it('ends the game when the new move is mate', () => {
+			const game = liveGame(['f2f3', 'e7e5', 'g2g4', 'h7h6', -1], { pendingUndo: 'd8h4' });
 
-			answerVariant(game, 'ada', { known: 5, isAccepted: true }, 6_000);
+			answerUndo(game, 'ada', { known: 5, isAccepted: true }, 6_000);
 
 			expect(game).toMatchObject({
 				record: ['f2f3', 'e7e5', 'g2g4', 'h7h6', -1, 'd8h4'],
@@ -138,26 +132,26 @@ describe('live game variants', () => {
 		});
 	});
 
-	describe('lapseVariant', () => {
+	describe('lapseUndo', () => {
 		it('leaves alone a game with nothing to answer', () => {
 			const game = liveGame(['e2e4', 'e7e5']);
 
-			expect(lapseVariant(game, 90_000)).toBe(false);
+			expect(lapseUndo(game, 90_000)).toBe(false);
 			expect(game.record).toEqual(['e2e4', 'e7e5']);
 		});
 
 		it('waits for the whole window', () => {
-			expect(lapseVariant(waitingGame(), 17_999)).toBe(false);
+			expect(lapseUndo(waitingGame(), 17_999)).toBe(false);
 		});
 
 		it('refuses it at the end of the window, however late it is noticed', () => {
 			const game = waitingGame();
 
-			expect(lapseVariant(game, 90_000)).toBe(true);
+			expect(lapseUndo(game, 90_000)).toBe(true);
 			expect(game).toMatchObject({
 				record: ['e2e4', 'e7e5', -2, 2],
 				elapsedMs: [1_000, 2_000, 3_000, 18_000],
-				pendingVariant: null,
+				pendingUndo: null,
 				status: 'playing',
 			});
 		});
@@ -165,15 +159,15 @@ describe('live game variants', () => {
 		it('waits for a whole deadline when each move has its own', () => {
 			const game = waitingGame({ timeControl: '1/86400' });
 
-			expect(lapseVariant(game, DAY + 2_999)).toBe(false);
-			expect(lapseVariant(game, DAY + 3_000)).toBe(true);
+			expect(lapseUndo(game, DAY + 2_999)).toBe(false);
+			expect(lapseUndo(game, DAY + 3_000)).toBe(true);
 			expect(game.elapsedMs?.at(-1)).toBe(DAY + 3_000);
 		});
 
 		it('leaves the end to the flag when the rival still had to move', () => {
-			const game = liveGame(['e2e4', -1], { timeControl: '1/86400', pendingVariant: 'd2d4' });
+			const game = liveGame(['e2e4', -1], { timeControl: '1/86400', pendingUndo: 'd2d4' });
 
-			expect(lapseVariant(game, 2 * DAY)).toBe(false);
+			expect(lapseUndo(game, 2 * DAY)).toBe(false);
 		});
 	});
 });

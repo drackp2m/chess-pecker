@@ -140,7 +140,7 @@ export function liveGame(over: Partial<LiveGame> = {}): LiveGame {
 		result: null,
 		termination: null,
 		drawOffer: null,
-		pendingVariant: null,
+		pendingUndo: null,
 		presence: {
 			white: { state: 'here', claimAtMs: null },
 			black: { state: 'here', claimAtMs: null },

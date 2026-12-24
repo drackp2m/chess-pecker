@@ -8,7 +8,7 @@ import { SocketGateway } from '../socket/socket.gateway';
 import { LiveGamePresenceService } from './live-game-presence.service';
 import { deadlineOf, elapsedNow, hasFlagFallen } from './util/live-game-clock.util';
 import { LiveGameVerdict, colorOf, dropFlag } from './util/live-game-rules.util';
-import { lapseVariant } from './util/live-game-variant.util';
+import { lapseUndo } from './util/live-game-undo.util';
 import { presentLiveGame } from './util/live-game.util';
 
 export interface LiveGameTarget {
@@ -182,7 +182,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 
 function decide(game: Game, change: LiveGameChange | undefined): LiveGameDecision {
 	const nowMs = elapsedNow(game);
-	const hasLapsed = lapseVariant(game, nowMs);
+	const hasLapsed = lapseUndo(game, nowMs);
 	const outcome = outcomeOf(game, change, nowMs);
 
 	return { outcome, isNews: hasLapsed || 'changed' === outcome || 'flagged' === outcome };

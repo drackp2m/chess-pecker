@@ -7,7 +7,7 @@ const FIXED_BONUS_SHARE = 1 / 3;
 
 const SHORTEST_WINDOW_MS = 10_000;
 
-const WINDOWS: readonly VariantWindow[] = [
+const WINDOWS: readonly UndoWindow[] = [
 	{ fromMs: 2_700_000, windowMs: 30_000 },
 	{ fromMs: 1_800_000, windowMs: 25_000 },
 	{ fromMs: 900_000, windowMs: 20_000 },
@@ -15,18 +15,18 @@ const WINDOWS: readonly VariantWindow[] = [
 	{ fromMs: 300_000, windowMs: 12_000 },
 ];
 
-interface VariantWindow {
+interface UndoWindow {
 	readonly fromMs: number;
 	readonly windowMs: number;
 }
 
-export interface VariantTerms {
+export interface UndoTerms {
 	readonly windowMs: number;
 	readonly fixedBonusMs: number;
 	readonly dynamicBonusMs: number;
 }
 
-export function variantTerms(control: TimeControl): VariantTerms | undefined {
+export function undoTerms(control: TimeControl): UndoTerms | undefined {
 	if ('move' === control.kind) {
 		return undefined;
 	}
@@ -43,8 +43,8 @@ export function variantTerms(control: TimeControl): VariantTerms | undefined {
 	};
 }
 
-export function variantBonusMs(control: TimeControl, tookMs: number): number {
-	const terms = variantTerms(control);
+export function undoBonusMs(control: TimeControl, tookMs: number): number {
+	const terms = undoTerms(control);
 
 	if (undefined === terms) {
 		return 0;
