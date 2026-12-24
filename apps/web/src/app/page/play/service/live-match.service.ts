@@ -1,5 +1,7 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
-import type { GameDetail, UserSummary } from '@chesspecker/api-definitions';
+import { canOfferDraw } from '@chesspecker/api-definitions';
+import type { GameDetail, PresenceState, UserSummary } from '@chesspecker/api-definitions';
+import { ChessRecord } from '@chesspecker/chess';
 import type { PieceColor } from '@chesspecker/chess';
 
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -10,12 +12,16 @@ import { LiveSeat, liveHeadline, oppositeOf, seatOf } from '@app/page/play/store
 import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { SessionStore } from '@app/store/session.store';
+import { ClockText } from '@app/util/clock-text';
 
 export interface LivePlayer {
 	readonly user: UserSummary;
 	readonly leftMs: number | undefined;
 	readonly isRunning: boolean;
+	readonly presence: PresenceState;
 }
+
+export type LiveDraw = 'received' | 'sent' | 'declined';
 
 export function injectLiveSeat(): LiveSeat | undefined {
 	return seatOf(injectResolvedGame(), inject(SessionStore).user()?.uuid);
@@ -30,6 +36,57 @@ export class LiveMatchService {
 	private readonly store = inject(MatchStore);
 	private readonly opponent = inject(FriendOpponent);
 	private readonly seat = requireSeat();
+	private readonly rivalColor = oppositeOf(this.seat.color);
+
+	private readonly plies = computed(() => ChessRecord.plies(this.store.record()));
+
+	private readonly isOngoing = computed(
+		() =>
+			this.opponent.isConnected() &&
+			'playing' === this.store.status() &&
+			'playing' === this.opponent.game()?.status,
+	);
+
+	private readonly claimInMs = computed(() => {
+		const claimAtMs = this.opponent.game()?.presence[this.rivalColor].claimAtMs ?? null;
+
+		return this.isOngoing() && null !== claimAtMs
+			? claimAtMs - this.opponent.elapsedMs()
+			: undefined;
+	});
+
+	readonly rivalName = this.seat.rival.username;
+
+	readonly draw = computed<LiveDraw | undefined>(() => {
+		const offer = this.opponent.game()?.drawOffer ?? null;
+
+		if (!this.isOngoing() || null === offer) {
+			return undefined;
+		}
+
+		const isMine = this.seat.color === offer.by;
+
+		if ('pending' === offer.status) {
+			return isMine ? 'sent' : 'received';
+		}
+
+		return isMine && this.plies() <= offer.at + 1 ? 'declined' : undefined;
+	});
+
+	readonly canOfferDraw = computed(
+		() =>
+			this.isOngoing() &&
+			'received' !== this.draw() &&
+			canOfferDraw(this.opponent.game()?.drawOffer ?? null, this.seat.color, this.plies()),
+	);
+
+	readonly canClaim = computed(() => 0 >= (this.claimInMs() ?? Infinity));
+
+	readonly claimWait = computed(() => {
+		const left = this.claimInMs();
+
+		return undefined === left || 0 >= left ? undefined : ClockText.countdown(left);
+	});
 
 	readonly result = computed<GameResult | null>(
 		() => this.opponent.game()?.result ?? outcomeOf(this.store.snapshot(), 'engine').result,
@@ -41,6 +98,7 @@ export class LiveMatchService {
 			result: this.result(),
 			isMyTurn: this.store.livePosition().turn === this.seat.color,
 			isConnected: this.opponent.isConnected(),
+			isDrawDeclined: 'declined' === this.draw(),
 		}),
 	);
 
@@ -60,6 +118,18 @@ export class LiveMatchService {
 		});
 	}
 
+	claim(): void {
+		this.opponent.claim();
+	}
+
+	offerDraw(): void {
+		this.opponent.proposeDraw();
+	}
+
+	answerDraw(isAccepted: boolean): void {
+		this.opponent.answerDraw(isAccepted);
+	}
+
 	open(): void {
 		const { game, color } = this.seat;
 
@@ -74,6 +144,12 @@ export class LiveMatchService {
 		return { ...game, record: this.store.record(), status, result, termination };
 	}
 
+	private rivalPresence(): PresenceState {
+		return this.isOngoing()
+			? (this.opponent.game()?.presence[this.rivalColor].state ?? 'here')
+			: 'here';
+	}
+
 	private playerOf(color: PieceColor): LivePlayer {
 		const { me, rival } = this.seat;
 		const clock = this.opponent.clock();
@@ -82,6 +158,7 @@ export class LiveMatchService {
 			user: color === this.seat.color ? me : rival,
 			leftMs: clock?.[color],
 			isRunning: 'playing' === this.store.status() && color === clock?.turn,
+			presence: color === this.rivalColor ? this.rivalPresence() : 'here',
 		};
 	}
 }

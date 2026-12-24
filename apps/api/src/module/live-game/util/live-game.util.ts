@@ -1,4 +1,4 @@
-import type { LiveGame } from '@chesspecker/api-definitions';
+import type { GameColor, LiveGame, LivePresence } from '@chesspecker/api-definitions';
 
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Game } from '../../game/game.entity';
@@ -7,7 +7,7 @@ import { presentUserSummary } from '../../user/util/user-summary.util';
 
 import { clockOf, elapsedNow, lastEventAt } from './live-game-clock.util';
 
-export function presentLiveGame(game: Game): LiveGame {
+export function presentLiveGame(game: Game, presence: Record<GameColor, LivePresence>): LiveGame {
 	return {
 		uuid: game.uuid,
 		white: presentPlayer(game.white),
@@ -20,6 +20,8 @@ export function presentLiveGame(game: Game): LiveGame {
 		status: game.status,
 		result: game.result ?? null,
 		termination: game.termination ?? null,
+		drawOffer: game.drawOffer ?? null,
+		presence,
 		createdAt: toIsoDate(game.createdAt),
 	};
 }

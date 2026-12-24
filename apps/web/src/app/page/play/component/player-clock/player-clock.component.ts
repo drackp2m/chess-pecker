@@ -20,6 +20,17 @@ export class PlayerClockComponent {
 	readonly user = computed(() => this.player().user);
 	readonly isRunning = computed(() => this.player().isRunning);
 
+	readonly absence = computed(() => {
+		switch (this.player().presence) {
+			case 'away':
+				return I18n.match.RIVAL_AWAY;
+			case 'offline':
+				return I18n.match.RIVAL_OFFLINE;
+			default:
+				return undefined;
+		}
+	});
+
 	readonly days = computed(
 		() => {
 			const { leftMs } = this.player();

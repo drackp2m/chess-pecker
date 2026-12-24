@@ -12,6 +12,8 @@ import { fakeLiveSocket } from '@app/testing/live-socket.harness';
 
 const PLAYED = liveGame({ record: ['e2e4'], elapsedMs: [2_000], nowMs: 2_000 });
 
+const OPENING = { uuid: SERVER_GAME, isWatching: true };
+
 const MOVE = { uuid: SERVER_GAME, known: 0, move: 'e2e4' };
 
 function done(game: LiveGame): LiveGameReply {
@@ -66,6 +68,7 @@ describe('FriendOpponent', () => {
 
 	afterEach(() => {
 		TestBed.resetTestingModule();
+		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
 
@@ -80,8 +83,8 @@ describe('FriendOpponent', () => {
 		await flush();
 
 		expect(socket.request.mock.calls).toEqual([
-			['live-game:open', { uuid: SERVER_GAME }],
-			['live-game:open', { uuid: SERVER_GAME }],
+			['live-game:open', OPENING],
+			['live-game:open', OPENING],
 		]);
 	});
 
@@ -158,7 +161,7 @@ describe('FriendOpponent', () => {
 		socket.isConnected.set(true);
 		await flush();
 
-		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', { uuid: SERVER_GAME });
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', OPENING);
 		expect(opponent.settled()).toEqual(PLAYED);
 	});
 
@@ -193,6 +196,65 @@ describe('FriendOpponent', () => {
 		await flush();
 
 		expect(notify).toHaveBeenCalledWith({ key: I18n.match.LIVE_RESIGN_ERROR });
+	});
+
+	it('leaves the game when the page closes', async () => {
+		const { socket } = await watching();
+
+		TestBed.resetTestingModule();
+
+		expect(socket.tell).toHaveBeenCalledWith('live-game:leave', { uuid: SERVER_GAME });
+	});
+
+	it('leaves the game while the page is hidden, and comes back with it', async () => {
+		const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+		const { socket } = await watching();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', {
+			uuid: SERVER_GAME,
+			isWatching: false,
+		});
+
+		document.dispatchEvent(new Event('visibilitychange'));
+
+		expect(socket.tell).toHaveBeenCalledWith('live-game:leave', { uuid: SERVER_GAME });
+
+		visibility.mockReturnValue('visible');
+		document.dispatchEvent(new Event('visibilitychange'));
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:open', OPENING);
+	});
+
+	it('says what it could not do', async () => {
+		const { opponent, notify } = await watching();
+
+		opponent.claim();
+		opponent.proposeDraw();
+		opponent.answerDraw(true);
+		await flush();
+
+		expect(notify.mock.calls).toEqual([
+			[{ key: I18n.match.LIVE_CLAIM_ERROR }],
+			[{ key: I18n.match.LIVE_DRAW_OFFER_ERROR }],
+			[{ key: I18n.match.LIVE_DRAW_ERROR }],
+		]);
+	});
+
+	it('sends the answer to a draw', async () => {
+		const { opponent, socket, notify } = await watching();
+		const over = liveGame({ status: 'over', result: '1/2-1/2', termination: 'agreement' });
+
+		socket.request.mockResolvedValueOnce(done(over));
+		opponent.answerDraw(true);
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:answer-draw', {
+			uuid: SERVER_GAME,
+			isAccepted: true,
+		});
+		expect(opponent.settled()).toEqual(over);
+		expect(notify).not.toHaveBeenCalled();
 	});
 
 	it('takes the end of the game from the answer to the resignation', async () => {

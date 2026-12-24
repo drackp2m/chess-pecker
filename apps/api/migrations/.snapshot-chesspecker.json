@@ -310,6 +310,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "draw_offer": {
+          "name": "draw_offer",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "elapsed_ms": {
           "name": "elapsed_ms",
           "type": "jsonb",
@@ -585,7 +602,8 @@
             "threefold-repetition",
             "resignation",
             "agreement",
-            "timeout"
+            "timeout",
+            "abandonment"
           ],
           "mappedType": "enum"
         },
@@ -814,8 +832,8 @@
         },
         {
           "name": "game_termination_check",
-          "expression": "\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout')",
-          "definition": "check (\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout'))",
+          "expression": "\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout', 'abandonment')",
+          "definition": "check (\"termination\" in ('checkmate', 'stalemate', 'insufficient-material', 'fifty-move', 'threefold-repetition', 'resignation', 'agreement', 'timeout', 'abandonment'))",
           "columnName": "termination"
         },
         {

@@ -34,6 +34,12 @@ export abstract class ClockText {
 
 		return `${String(minutes)}:${seconds}${tenths}`;
 	}
+
+	static countdown(leftMs: number): string {
+		const seconds = Math.ceil(Math.max(0, leftMs) / SECOND_MS);
+
+		return `${String(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
+	}
 }
 
 function twoDigits(value: number): string {

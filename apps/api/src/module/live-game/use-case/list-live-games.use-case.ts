@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { Game } from '../../game/game.entity';
 import { GameRepository } from '../../game/game.repository';
+import { LiveGamePresenceService } from '../live-game-presence.service';
 import { LiveGameRefereeService } from '../live-game-referee.service';
 import { elapsedNow, hasFlagFallen } from '../util/live-game-clock.util';
 import { presentLiveGame } from '../util/live-game.util';
@@ -14,6 +15,8 @@ export class ListLiveGamesUseCase {
 		private readonly gameRepository: GameRepository,
 		@Inject(LiveGameRefereeService)
 		private readonly liveGameRefereeService: LiveGameRefereeService,
+		@Inject(LiveGamePresenceService)
+		private readonly liveGamePresenceService: LiveGamePresenceService,
 	) {}
 
 	async execute(userUuid: string): Promise<LiveGame[]> {
@@ -28,6 +31,6 @@ export class ListLiveGamesUseCase {
 			}
 		}
 
-		return live.map(presentLiveGame);
+		return live.map((game) => presentLiveGame(game, this.liveGamePresenceService.of(game)));
 	}
 }

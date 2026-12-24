@@ -1,12 +1,13 @@
 import { Injectable, InjectionToken, effect, inject, signal, untracked } from '@angular/core';
 import { SOCKET_PATH, SOCKET_UNAUTHORIZED } from '@chesspecker/api-definitions';
 import type {
-	ClientToServerEvent,
+	AnsweredEvent,
 	ClientToServerEvents,
 	ClientToServerRequest,
 	LiveGameReply,
 	ServerToClientEvent,
 	ServerToClientEvents,
+	UnansweredEvent,
 } from '@chesspecker/api-definitions';
 import type { Socket, io } from 'socket.io-client';
 
@@ -64,7 +65,7 @@ export class ApiSocketService {
 		};
 	}
 
-	async request<E extends ClientToServerEvent>(
+	async request<E extends AnsweredEvent>(
 		event: E,
 		request: ClientToServerRequest<E>,
 	): Promise<LiveGameReply> {
@@ -77,6 +78,12 @@ export class ApiSocketService {
 		const sender = socket.timeout(REPLY_TIMEOUT_MS) as unknown as ReplySender;
 
 		return sender.emitWithAck(event, request);
+	}
+
+	tell(event: UnansweredEvent, request: ClientToServerRequest<UnansweredEvent>): void {
+		if (this.connected()) {
+			this.socket?.emit(event, request);
+		}
 	}
 
 	private watchSession(): void {

@@ -9,7 +9,7 @@ import {
 
 export type MatchOpponentModel = 'legacy' | 'stockfish';
 
-export type MatchPhase = MatchStatus | 'resigned' | 'agreed' | 'timeout';
+export type MatchPhase = MatchStatus | 'resigned' | 'agreed' | 'timeout' | 'abandoned';
 
 export type GameKind = 'engine' | 'local';
 
@@ -18,7 +18,7 @@ export type StoredGameKind = ReplicaGameKind;
 export type GameResult = '1-0' | '0-1' | '1/2-1/2';
 
 export type GameTermination =
-	'checkmate' | 'stalemate' | DrawReason | 'resignation' | 'agreement' | 'timeout';
+	'checkmate' | 'stalemate' | DrawReason | 'resignation' | 'agreement' | 'timeout' | 'abandonment';
 
 export interface MatchSnapshot {
 	readonly uuid: string | undefined;

@@ -1,7 +1,9 @@
 import type { EntityData } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/core';
+import { TestingModule } from '@nestjs/testing';
 
 import { Game } from '../../game/game.entity';
+import { SocketGateway } from '../../socket/socket.gateway';
 import { START_FEN } from '../../sync/test/game.fixture';
 import { resetTrainingFixtures, seedUser } from '../../sync/test/training-tree.fixture';
 import { User } from '../../user/user.entity';
@@ -10,6 +12,10 @@ export interface SeededLiveGame {
 	readonly uuid: string;
 	readonly white: User;
 	readonly black: User;
+}
+
+export function disconnectEverybody(module: TestingModule): void {
+	vi.spyOn(module.get(SocketGateway, { strict: false }), 'isOnline').mockReturnValue(false);
 }
 
 export function secondsAgo(seconds: number): Date {

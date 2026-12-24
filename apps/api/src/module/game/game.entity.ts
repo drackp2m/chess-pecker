@@ -8,6 +8,7 @@ import {
 	VISIBILITIES,
 } from '@chesspecker/api-definitions';
 import type {
+	DrawOffer,
 	GameKind,
 	GameOpponentModel,
 	GameResult,
@@ -116,6 +117,9 @@ export class Game extends SyncableBaseEntity<Game> {
 
 	@Property({ type: 'string', nullable: true })
 	timeControl?: string | null;
+
+	@Property({ type: 'json', nullable: true })
+	drawOffer?: DrawOffer | null;
 
 	@Property({ type: 'number', nullable: true })
 	boardSeed?: number | null;

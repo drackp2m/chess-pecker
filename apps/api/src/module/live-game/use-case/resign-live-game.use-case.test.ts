@@ -3,7 +3,12 @@ import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
-import { SeededLiveGame, findLiveGame, seedLiveGame } from '../test/live-game.fixture';
+import {
+	SeededLiveGame,
+	disconnectEverybody,
+	findLiveGame,
+	seedLiveGame,
+} from '../test/live-game.fixture';
 
 import { ResignLiveGameUseCase } from './resign-live-game.use-case';
 
@@ -25,6 +30,7 @@ describe('ResignLiveGameUseCase', () => {
 	});
 
 	beforeEach(async () => {
+		disconnectEverybody(module);
 		seeded = await seedLiveGame(entityManager);
 	});
 

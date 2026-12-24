@@ -5,6 +5,12 @@ import { mock, mockReset } from 'vitest-mock-extended';
 import { AppSocket } from '../socket/definition/socket-server.type';
 
 import { LiveGameGateway } from './live-game.gateway';
+import { AnnounceConnectionUseCase } from './use-case/announce-connection.use-case';
+import { AnnounceDisconnectionUseCase } from './use-case/announce-disconnection.use-case';
+import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
+import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
+import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
+import { OfferDrawUseCase } from './use-case/offer-draw.use-case';
 import { OpenLiveGameUseCase } from './use-case/open-live-game.use-case';
 import { PlayLiveMoveUseCase } from './use-case/play-live-move.use-case';
 import { ResignLiveGameUseCase } from './use-case/resign-live-game.use-case';
@@ -13,22 +19,48 @@ type Handler = (payload: unknown, reply?: unknown) => void;
 
 const GAME_UUID = '0b3e9d2c-5f1a-4c7e-9a8b-1d2e3f4a5b6c';
 
+const OPENING = { uuid: GAME_UUID, isWatching: true };
+
 const REPLY: LiveGameReply = { kind: 'refused', reason: 'over' };
 
 describe('LiveGameGateway', () => {
 	const openLiveGame = mock<OpenLiveGameUseCase>();
 	const playLiveMove = mock<PlayLiveMoveUseCase>();
 	const resignLiveGame = mock<ResignLiveGameUseCase>();
-	const gateway = new LiveGameGateway(openLiveGame, playLiveMove, resignLiveGame);
+	const claimLiveGame = mock<ClaimLiveGameUseCase>();
+	const offerDraw = mock<OfferDrawUseCase>();
+	const answerDraw = mock<AnswerDrawUseCase>();
+	const leaveLiveGame = mock<LeaveLiveGameUseCase>();
+	const announceConnection = mock<AnnounceConnectionUseCase>();
+	const announceDisconnection = mock<AnnounceDisconnectionUseCase>();
+	const gateway = new LiveGameGateway(
+		openLiveGame,
+		playLiveMove,
+		resignLiveGame,
+		claimLiveGame,
+		offerDraw,
+		answerDraw,
+		leaveLiveGame,
+		announceConnection,
+		announceDisconnection,
+	);
 
-	async function send(event: string, payload: unknown): Promise<unknown> {
+	function connected() {
 		const handlers = new Map<string, Handler>();
 		const on = vi.fn((name: string, handler: Handler) => handlers.set(name, handler));
-
-		gateway.handleConnection({
+		const socket = {
+			id: 'socket-1',
 			data: { userUuid: 'ada', expiresAt: 0 },
 			on,
-		} as unknown as AppSocket);
+		} as unknown as AppSocket;
+
+		gateway.handleConnection(socket);
+
+		return { handlers, socket };
+	}
+
+	async function send(event: string, payload: unknown): Promise<unknown> {
+		const { handlers } = connected();
 
 		return new Promise((resolve) => {
 			handlers.get(event)?.(payload, resolve);
@@ -39,10 +71,13 @@ describe('LiveGameGateway', () => {
 		mockReset(openLiveGame);
 		mockReset(playLiveMove);
 		mockReset(resignLiveGame);
+		mockReset(leaveLiveGame);
+		mockReset(announceConnection);
+		mockReset(announceDisconnection);
 	});
 
 	it('refuses what is not a request', async () => {
-		await expect(send('live-game:open', { uuid: 'nonsense' })).resolves.toEqual({
+		await expect(send('live-game:open', { uuid: GAME_UUID })).resolves.toEqual({
 			kind: 'refused',
 			reason: 'invalid',
 		});
@@ -57,7 +92,7 @@ describe('LiveGameGateway', () => {
 		vi.spyOn(Logger, 'error').mockImplementation(() => undefined);
 		openLiveGame.execute.mockRejectedValue(new Error('database gone'));
 
-		await expect(send('live-game:open', { uuid: GAME_UUID })).resolves.toEqual({
+		await expect(send('live-game:open', OPENING)).resolves.toEqual({
 			kind: 'refused',
 			reason: 'failed',
 		});
@@ -70,11 +105,51 @@ describe('LiveGameGateway', () => {
 		playLiveMove.execute.mockResolvedValue(REPLY);
 		resignLiveGame.execute.mockResolvedValue(REPLY);
 
-		await expect(send('live-game:open', { uuid: GAME_UUID })).resolves.toEqual(REPLY);
+		await expect(send('live-game:open', OPENING)).resolves.toEqual(REPLY);
 		await expect(send('live-game:move', move)).resolves.toEqual(REPLY);
 		await expect(send('live-game:resign', { uuid: GAME_UUID })).resolves.toEqual(REPLY);
-		expect(openLiveGame.execute).toHaveBeenCalledWith('ada', GAME_UUID);
+		expect(openLiveGame.execute).toHaveBeenCalledWith(
+			{ userUuid: 'ada', socketId: 'socket-1' },
+			OPENING,
+		);
 		expect(playLiveMove.execute).toHaveBeenCalledWith('ada', move);
 		expect(resignLiveGame.execute).toHaveBeenCalledWith('ada', GAME_UUID);
+	});
+
+	it('answers in the same way what ends a game', async () => {
+		const answer = { uuid: GAME_UUID, isAccepted: true };
+
+		claimLiveGame.execute.mockResolvedValue(REPLY);
+		offerDraw.execute.mockResolvedValue(REPLY);
+		answerDraw.execute.mockResolvedValue(REPLY);
+
+		await expect(send('live-game:claim', { uuid: GAME_UUID })).resolves.toEqual(REPLY);
+		await expect(send('live-game:offer-draw', { uuid: GAME_UUID })).resolves.toEqual(REPLY);
+		await expect(send('live-game:answer-draw', answer)).resolves.toEqual(REPLY);
+		expect(claimLiveGame.execute).toHaveBeenCalledWith('ada', GAME_UUID);
+		expect(offerDraw.execute).toHaveBeenCalledWith('ada', GAME_UUID);
+		expect(answerDraw.execute).toHaveBeenCalledWith('ada', answer);
+	});
+
+	it('leaves a game without answering, and ignores what is not a request', () => {
+		const { handlers } = connected();
+
+		handlers.get('live-game:leave')?.({ uuid: 'nonsense' });
+
+		expect(leaveLiveGame.execute).not.toHaveBeenCalled();
+
+		handlers.get('live-game:leave')?.({ uuid: GAME_UUID });
+
+		expect(leaveLiveGame.execute).toHaveBeenCalledWith('socket-1', GAME_UUID);
+	});
+
+	it('announces who connects and who disconnects', () => {
+		const { socket } = connected();
+
+		expect(announceConnection.execute).toHaveBeenCalledWith('ada');
+
+		gateway.handleDisconnect(socket);
+
+		expect(announceDisconnection.execute).toHaveBeenCalledWith('ada', 'socket-1');
 	});
 });

@@ -11,6 +11,7 @@ export function fakeLiveSocket() {
 	return {
 		isConnected: signal(true),
 		request,
+		tell: vi.fn((_event: string, _request: unknown) => undefined),
 		on: vi.fn((event: string, listener: (game: LiveGame) => void) => {
 			listeners.set(event, listener);
 

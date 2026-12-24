@@ -48,6 +48,8 @@ export interface MatchStoreProps {
 	notationError: TranslationRef | undefined;
 }
 
+const ACTION_ENDINGS: readonly MatchPhase[] = ['resigned', 'agreed', 'timeout', 'abandoned'];
+
 export const DEFAULT_ELO: StockfishElo = 2300;
 
 export function buildInitialState(
@@ -171,7 +173,7 @@ export function snapshotOf(state: {
 }
 
 export function isEndedByAction(status: MatchPhase): boolean {
-	return 'resigned' === status || 'agreed' === status || 'timeout' === status;
+	return ACTION_ENDINGS.includes(status);
 }
 
 export function normalizeElo(elo: number): StockfishElo {

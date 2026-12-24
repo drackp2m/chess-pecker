@@ -183,6 +183,7 @@ describe('snapshotOfGame', () => {
 		'resigned',
 		'agreed',
 		'timeout',
+		'abandoned',
 	] as const)('gives back a game that ended by %s as it ended', (status) => {
 		expect(snapshotOfGame(gameOf(snapshot({ status }), LOCAL)).status).toBe(status);
 	});
@@ -240,6 +241,7 @@ describe('snapshotOfDetail', () => {
 		['resignation', 'resigned'],
 		['agreement', 'agreed'],
 		['timeout', 'timeout'],
+		['abandonment', 'abandoned'],
 	] as const)('opens a game over by %s as %s', (termination, status) => {
 		const detail: GameDetail = { ...DETAIL, status: 'over', result: '1-0', termination };
 

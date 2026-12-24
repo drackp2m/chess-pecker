@@ -16,7 +16,14 @@ function opened(over: Partial<GameDetail> = {}): OpenedGame {
 }
 
 function standing(over: Partial<LiveStanding> = {}): LiveStanding {
-	return { status: 'playing', result: null, isMyTurn: true, isConnected: true, ...over };
+	return {
+		status: 'playing',
+		result: null,
+		isMyTurn: true,
+		isConnected: true,
+		isDrawDeclined: false,
+		...over,
+	};
 }
 
 describe('seatOf', () => {
@@ -61,6 +68,13 @@ describe('liveHeadline', () => {
 		);
 	});
 
+	it('says that the draw was declined before whose turn it is', () => {
+		expect(liveHeadline(asWhite, standing({ isDrawDeclined: true }))).toEqual({
+			key: I18n.match.LIVE_DRAW_DECLINED,
+			params: { username: 'bob' },
+		});
+	});
+
 	it('says whose turn it is', () => {
 		expect(liveHeadline(asWhite, standing()).key).toBe(I18n.match.YOUR_MOVE);
 		expect(liveHeadline(asWhite, standing({ isMyTurn: false }))).toEqual({
@@ -73,12 +87,13 @@ describe('liveHeadline', () => {
 		['checkmate', I18n.match.CHECKMATE_WON, I18n.match.CHECKMATE_LOST],
 		['resigned', I18n.match.LIVE_RESIGNED_WON, I18n.match.RESIGNED],
 		['timeout', I18n.match.LIVE_TIMEOUT_WON, I18n.match.LIVE_TIMEOUT_LOST],
+		['abandoned', I18n.match.LIVE_ABANDONED_WON, I18n.match.LIVE_ABANDONED_LOST],
 	] as const)('tells each player how a game ended by %s', (status, won, lost) => {
 		expect(liveHeadline(asWhite, standing({ status, result: '1-0' })).key).toBe(won);
 		expect(liveHeadline(asBlack, standing({ status, result: '1-0' })).key).toBe(lost);
 	});
 
-	it('tells a flag that fell against somebody unable to mate from a defeat', () => {
+	it('tells a loss against somebody unable to mate from a defeat', () => {
 		expect(liveHeadline(asWhite, standing({ status: 'timeout', result: '1/2-1/2' })).key).toBe(
 			I18n.match.LIVE_TIMEOUT_DRAWN,
 		);

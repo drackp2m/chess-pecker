@@ -136,6 +136,11 @@ export function liveGame(over: Partial<LiveGame> = {}): LiveGame {
 		status: 'playing',
 		result: null,
 		termination: null,
+		drawOffer: null,
+		presence: {
+			white: { state: 'here', claimAtMs: null },
+			black: { state: 'here', claimAtMs: null },
+		},
 		createdAt: GAME_CREATED.toISOString(),
 		...over,
 	};

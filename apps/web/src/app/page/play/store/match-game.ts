@@ -35,6 +35,7 @@ const TERMINATION: Readonly<Record<MatchEnding, GameTermination>> = {
 	resigned: 'resignation',
 	agreed: 'agreement',
 	timeout: 'timeout',
+	abandoned: 'abandonment',
 };
 
 const ENDING: Readonly<Record<GameTermination, MatchEnding>> = {
@@ -46,6 +47,7 @@ const ENDING: Readonly<Record<GameTermination, MatchEnding>> = {
 	resignation: 'resigned',
 	agreement: 'agreed',
 	timeout: 'timeout',
+	abandonment: 'abandoned',
 };
 
 const PLAYING: GameOutcome = { status: 'playing', result: null, termination: null };
@@ -122,6 +124,7 @@ function resultOf(
 	switch (termination) {
 		case 'checkmate':
 		case 'timeout':
+		case 'abandonment':
 			return winnerIs(opposite(sideToMove(snapshot)));
 		case 'resignation':
 			return winnerIs(opposite('local' === kind ? sideToMove(snapshot) : snapshot.playerColor));

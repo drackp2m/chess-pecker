@@ -3,7 +3,7 @@ import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
-import { seedUser } from '../../sync/test/training-tree.fixture';
+import { deleteEveryUser, seedUser } from '../../sync/test/training-tree.fixture';
 import { User } from '../../user/user.entity';
 import { UserSettingModule } from '../user-setting.module';
 
@@ -35,7 +35,7 @@ describe('UpsertUserSettingUseCase', () => {
 	});
 
 	beforeEach(async () => {
-		await entityManager.fork().nativeDelete(User, {});
+		await deleteEveryUser(entityManager);
 
 		user = await seedUser(entityManager, 'drackp2m');
 	});

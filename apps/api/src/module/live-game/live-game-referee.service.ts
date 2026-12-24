@@ -5,6 +5,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Game } from '../game/game.entity';
 import { SocketGateway } from '../socket/socket.gateway';
 
+import { LiveGamePresenceService } from './live-game-presence.service';
 import { clockOf, elapsedNow, hasFlagFallen } from './util/live-game-clock.util';
 import { LiveGameVerdict, colorOf, dropFlag } from './util/live-game-rules.util';
 import { presentLiveGame } from './util/live-game.util';
@@ -34,6 +35,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		private readonly entityManager: EntityManager,
 		@Inject(SocketGateway)
 		private readonly socketGateway: SocketGateway,
+		@Inject(LiveGamePresenceService)
+		private readonly liveGamePresenceService: LiveGamePresenceService,
 	) {}
 
 	onModuleDestroy(): void {
@@ -47,7 +50,29 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 	async settle(target: LiveGameTarget): Promise<LiveGame | undefined> {
 		const judged = await this.judge(target, undefined);
 
-		return undefined === judged ? undefined : presentLiveGame(judged.game);
+		if (undefined === judged) {
+			return undefined;
+		}
+
+		if (isWorthTelling(judged)) {
+			this.publish(judged.game);
+		}
+
+		return this.present(judged.game);
+	}
+
+	async announce(target: LiveGameTarget): Promise<LiveGame | undefined> {
+		const judged = await this.judge(target, undefined);
+
+		if (undefined === judged) {
+			return undefined;
+		}
+
+		if (isWorthTelling(judged) || 'playing' === judged.game.status) {
+			this.publish(judged.game);
+		}
+
+		return this.present(judged.game);
 	}
 
 	async change(target: LiveGameTarget, change: LiveGameChange): Promise<LiveGameReply> {
@@ -57,8 +82,12 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			return { kind: 'refused', reason: 'not-found' };
 		}
 
+		if (isWorthTelling(judged)) {
+			this.publish(judged.game);
+		}
+
 		const { outcome } = judged;
-		const game = presentLiveGame(judged.game);
+		const game = this.present(judged.game);
 
 		if ('changed' === outcome || 'unchanged' === outcome) {
 			return { kind: 'done', game };
@@ -90,23 +119,22 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		});
 
 		if (undefined !== judged) {
-			this.publish(judged);
+			this.watchFlag(judged.game);
+			this.liveGamePresenceService.watch(judged.game);
 		}
 
 		return judged;
 	}
 
-	private publish({ game, outcome }: JudgedGame): void {
-		this.watchFlag(game);
+	private present(game: Game): LiveGame {
+		return presentLiveGame(game, this.liveGamePresenceService.of(game));
+	}
 
-		if ('changed' !== outcome && 'flagged' !== outcome) {
-			return;
-		}
-
+	private publish(game: Game): void {
 		try {
 			for (const player of [game.white, game.black]) {
 				if (undefined !== player && null !== player) {
-					this.socketGateway.toUser(player.uuid).emit('live-game:changed', presentLiveGame(game));
+					this.socketGateway.toUser(player.uuid).emit('live-game:changed', this.present(game));
 				}
 			}
 		} catch (error) {
@@ -144,6 +172,10 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 
 		this.flags.set(uuid, flag);
 	}
+}
+
+function isWorthTelling({ outcome }: JudgedGame): boolean {
+	return 'changed' === outcome || 'flagged' === outcome;
 }
 
 function decide(game: Game, change: LiveGameChange | undefined): LiveGameOutcome {

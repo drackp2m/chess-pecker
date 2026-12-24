@@ -168,6 +168,18 @@ Una partida con un amigo que se juega en directo. `LIVE_GAMES` es el título de 
 
 `LIVE_RESIGNED_WON` y `LIVE_TIMEOUT_*` cuentan cómo acabó, a quien lee: primero qué ha pasado y después el resultado, como en `CHECKMATE_WON` y `CHECKMATE_LOST`. `LIVE_TIMEOUT_DRAWN` es la regla que da tablas cuando a un jugador se le acaba el tiempo y con las piezas del otro es imposible dar mate.
 
+`LIVE_ABANDONED_*` son los finales en que uno de los dos se fue y el otro reclamó la victoria: `LIVE_ABANDONED_WON` lo lee quien se quedó, y `LIVE_ABANDONED_LOST`, quien se fue.
+
+`LIVE_DRAW_*` son las tablas que propone uno de los dos: `LIVE_DRAW_RECEIVED` lo lee quien tiene que contestar, y `LIVE_DRAW_SENT` y `LIVE_DRAW_DECLINED`, quien las propuso. Los `*_ERROR` son avisos breves.
+
+## RIVAL_*
+
+Junto al nombre del rival, en una sola línea estrecha, cuando no está mirando la partida: `RIVAL_AWAY` si está en otra parte de la aplicación, en otra pestaña o en otra aplicación, y `RIVAL_OFFLINE` si ha perdido la conexión o la ha cerrado.
+
+## CLAIM_*
+
+El rival se ha ido en su turno. `CLAIM_WAIT` cuenta atrás hasta que se puede ganar por su ausencia, con `{time}` en minutos y segundos. Al llegar a cero la sustituyen `CLAIM_READY` y el botón `CLAIM_VICTORY`.
+
 ## CLOCK_LEFT
 
 Lo que queda para mover en una partida por días, dentro del reloj: hay muy poco sitio. `d` y `h` son las abreviaturas de día y hora.

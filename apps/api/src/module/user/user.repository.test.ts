@@ -4,6 +4,7 @@ import { TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '../../shared/exception/not-found.exception';
 import { createIntegrationTestingModule } from '../../shared/test/create-integration-testing-module';
 import { AppModule } from '../app/app.module';
+import { deleteEveryUser } from '../sync/test/training-tree.fixture';
 
 import { Avatar, User } from './user.entity';
 import { UserModule } from './user.module';
@@ -26,7 +27,7 @@ describe('UserRepository', () => {
 	});
 
 	beforeEach(async () => {
-		await userRepository.deleteMany({});
+		await deleteEveryUser(entityManager);
 	});
 
 	it('should be defined', () => {

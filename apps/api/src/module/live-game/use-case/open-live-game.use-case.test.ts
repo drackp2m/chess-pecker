@@ -1,11 +1,21 @@
+import type { OpenLiveGameRequest } from '@chesspecker/api-definitions';
 import { EntityManager } from '@mikro-orm/core';
 import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
-import { SeededLiveGame, secondsAgo, seedLiveGame } from '../test/live-game.fixture';
+import {
+	SeededLiveGame,
+	disconnectEverybody,
+	secondsAgo,
+	seedLiveGame,
+} from '../test/live-game.fixture';
 
-import { OpenLiveGameUseCase } from './open-live-game.use-case';
+import { LiveGameVisitor, OpenLiveGameUseCase } from './open-live-game.use-case';
+
+function visitor(userUuid: string): LiveGameVisitor {
+	return { userUuid, socketId: `socket-of-${userUuid}` };
+}
 
 describe('OpenLiveGameUseCase', () => {
 	let module: TestingModule;
@@ -25,11 +35,16 @@ describe('OpenLiveGameUseCase', () => {
 	});
 
 	beforeEach(async () => {
+		disconnectEverybody(module);
 		seeded = await seedLiveGame(entityManager);
 	});
 
+	function opening(isWatching = true): OpenLiveGameRequest {
+		return { uuid: seeded.uuid, isWatching };
+	}
+
 	it('answers not found to anybody else', async () => {
-		await expect(useCase.execute('stranger', seeded.uuid)).resolves.toEqual({
+		await expect(useCase.execute(visitor('stranger'), opening())).resolves.toEqual({
 			kind: 'refused',
 			reason: 'not-found',
 		});
@@ -42,7 +57,7 @@ describe('OpenLiveGameUseCase', () => {
 			createdAt: secondsAgo(700),
 		});
 
-		await expect(useCase.execute(seeded.white.uuid, seeded.uuid)).resolves.toMatchObject({
+		await expect(useCase.execute(visitor(seeded.white.uuid), opening())).resolves.toMatchObject({
 			kind: 'done',
 			game: { status: 'over', result: '1-0', termination: 'timeout' },
 		});
@@ -50,7 +65,7 @@ describe('OpenLiveGameUseCase', () => {
 
 	it('shows the game to both players', async () => {
 		for (const { uuid } of [seeded.white, seeded.black]) {
-			await expect(useCase.execute(uuid, seeded.uuid)).resolves.toMatchObject({
+			await expect(useCase.execute(visitor(uuid), opening())).resolves.toMatchObject({
 				kind: 'done',
 				game: {
 					uuid: seeded.uuid,
@@ -60,5 +75,25 @@ describe('OpenLiveGameUseCase', () => {
 				},
 			});
 		}
+	});
+
+	it('tells who is in the game and who is still missing', async () => {
+		await expect(useCase.execute(visitor(seeded.white.uuid), opening())).resolves.toMatchObject({
+			game: { presence: { white: { state: 'here' }, black: { state: 'offline' } } },
+		});
+		await expect(useCase.execute(visitor(seeded.black.uuid), opening())).resolves.toMatchObject({
+			game: { presence: { white: { state: 'here' }, black: { state: 'here' } } },
+		});
+	});
+
+	it('does not count as being there while the game is out of sight', async () => {
+		await useCase.execute(visitor(seeded.white.uuid), opening());
+
+		await expect(
+			useCase.execute(visitor(seeded.white.uuid), opening(false)),
+		).resolves.toMatchObject({
+			kind: 'done',
+			game: { presence: { white: { state: 'offline' } } },
+		});
 	});
 });

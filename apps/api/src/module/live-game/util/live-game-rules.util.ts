@@ -1,3 +1,4 @@
+import { canOfferDraw } from '@chesspecker/api-definitions';
 import type {
 	GameColor,
 	GameResult,
@@ -15,6 +16,11 @@ import { clockOf } from './live-game-clock.util';
 export type LiveGameVerdict = 'changed' | LiveGameRefusal;
 
 export type LiveMove = Pick<PlayLiveMoveRequest, 'known' | 'move'>;
+
+export interface LiveClaim {
+	readonly nowMs: number;
+	readonly claimAtMs: number | null;
+}
 
 export function colorOf(game: Game, userUuid: string): GameColor | undefined {
 	if (userUuid === game.white?.uuid) {
@@ -50,6 +56,10 @@ export function playMove(
 	game.record = record;
 	game.elapsedMs = [...(game.elapsedMs ?? []), nowMs];
 
+	if ('pending' === game.drawOffer?.status && turn !== game.drawOffer.by) {
+		game.drawOffer = { ...game.drawOffer, status: 'declined' };
+	}
+
 	const status = ChessRecord.status(replay);
 
 	if ('playing' !== status) {
@@ -84,10 +94,76 @@ export function dropFlag(game: Game, nowMs: number): void {
 	finish(game, 'timeout', canMate ? winner : undefined);
 }
 
+export function claimVictory(
+	game: Game,
+	userUuid: string,
+	{ nowMs, claimAtMs }: LiveClaim,
+): LiveGameVerdict {
+	const color = colorOf(game, userUuid);
+
+	if (undefined === color) {
+		return 'not-found';
+	}
+
+	if (null === claimAtMs || nowMs < claimAtMs) {
+		return 'not-claimable';
+	}
+
+	finish(game, 'abandonment', color);
+
+	return 'changed';
+}
+
+export function offerDraw(game: Game, userUuid: string): LiveGameVerdict {
+	const color = colorOf(game, userUuid);
+
+	if (undefined === color) {
+		return 'not-found';
+	}
+
+	const offer = game.drawOffer ?? null;
+	const plies = ChessRecord.plies(game.record);
+
+	if ('pending' === offer?.status && color !== offer.by) {
+		finish(game, 'agreement', undefined);
+
+		return 'changed';
+	}
+
+	if (!canOfferDraw(offer, color, plies)) {
+		return 'too-soon';
+	}
+
+	game.drawOffer = { by: color, at: plies, status: 'pending' };
+
+	return 'changed';
+}
+
+export function answerDraw(game: Game, userUuid: string, isAccepted: boolean): LiveGameVerdict {
+	const { drawOffer: offer } = game;
+
+	if ('pending' !== offer?.status || colorOf(game, userUuid) === offer.by) {
+		return 'no-offer';
+	}
+
+	if (isAccepted) {
+		finish(game, 'agreement', undefined);
+	} else {
+		game.drawOffer = { ...offer, status: 'declined' };
+	}
+
+	return 'changed';
+}
+
+export function opposite(color: GameColor): GameColor {
+	return 'white' === color ? 'black' : 'white';
+}
+
 function finish(game: Game, termination: GameTermination, winner: GameColor | undefined): void {
 	game.status = 'over';
 	game.termination = termination;
 	game.result = resultOf(winner);
+	game.drawOffer = null;
 }
 
 function resultOf(winner: GameColor | undefined): GameResult {
@@ -116,8 +192,4 @@ function lastPosition(replay: ChessReplay): ChessPosition {
 	}
 
 	return position;
-}
-
-function opposite(color: GameColor): GameColor {
-	return 'white' === color ? 'black' : 'white';
 }

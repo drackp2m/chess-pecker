@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './avatar';
+export * from './draw-offer';
 export * from './friendship';
 export * from './game';
 export * from './game-clock';

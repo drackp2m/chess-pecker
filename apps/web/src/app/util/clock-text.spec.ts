@@ -26,4 +26,13 @@ describe('ClockText', () => {
 		expect(ClockText.days(DAY - 1)).toBeUndefined();
 		expect(ClockText.days(DAY + 5 * HOUR + 1)).toEqual({ days: '1', hours: '5' });
 	});
+
+	it.each([
+		[60_000, '1:00'],
+		[59_001, '1:00'],
+		[1, '0:01'],
+		[-5, '0:00'],
+	])('counts %i ms down in whole seconds as %s', (leftMs, text) => {
+		expect(ClockText.countdown(leftMs)).toBe(text);
+	});
 });

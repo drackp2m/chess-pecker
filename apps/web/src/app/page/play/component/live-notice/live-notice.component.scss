@@ -1,0 +1,13 @@
+:host {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+:host:empty {
+	display: none;
+}
+
+.notice {
+	border: 1px solid var(--color-contrast-mid);
+}

@@ -19,6 +19,7 @@ export interface LiveStanding {
 	readonly result: GameResult | null;
 	readonly isMyTurn: boolean;
 	readonly isConnected: boolean;
+	readonly isDrawDeclined: boolean;
 }
 
 export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSeat | undefined {
@@ -70,6 +71,10 @@ export function liveHeadline(
 				: i18nRef(I18n.match.RESIGNED);
 		case 'timeout':
 			return timeoutHeadline(username, hasWon, result);
+		case 'abandoned':
+			return hasWon
+				? i18nRef(I18n.match.LIVE_ABANDONED_WON, { username })
+				: i18nRef(I18n.match.LIVE_ABANDONED_LOST);
 		case 'stalemate':
 			return i18nRef(I18n.common.STALEMATE);
 		case 'agreed':
@@ -81,10 +86,14 @@ export function liveHeadline(
 
 function playingHeadline(
 	username: string,
-	{ isConnected, isMyTurn }: LiveStanding,
+	{ isConnected, isMyTurn, isDrawDeclined }: LiveStanding,
 ): TranslationRef {
 	if (!isConnected) {
 		return i18nRef(I18n.match.LIVE_RECONNECTING);
+	}
+
+	if (isDrawDeclined) {
+		return i18nRef(I18n.match.LIVE_DRAW_DECLINED, { username });
 	}
 
 	return isMyTurn

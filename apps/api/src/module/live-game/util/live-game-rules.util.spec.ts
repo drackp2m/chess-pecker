@@ -1,7 +1,15 @@
 import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
 
-import { colorOf, dropFlag, playMove, resign } from './live-game-rules.util';
+import {
+	answerDraw,
+	claimVictory,
+	colorOf,
+	dropFlag,
+	offerDraw,
+	playMove,
+	resign,
+} from './live-game-rules.util';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -66,6 +74,19 @@ describe('live game rules', () => {
 			});
 		});
 
+		it('declines the draw that the other one offered, and keeps its own', () => {
+			const offered = liveGame(['e2e4']);
+			const answered = liveGame(['e2e4']);
+
+			offerDraw(offered, 'bob');
+			playMove(offered, 'bob', { known: 1, move: 'e7e5' }, 5_000);
+			offerDraw(answered, 'ada');
+			playMove(answered, 'bob', { known: 1, move: 'e7e5' }, 5_000);
+
+			expect(offered.drawOffer).toEqual({ by: 'black', at: 1, status: 'pending' });
+			expect(answered.drawOffer).toEqual({ by: 'white', at: 1, status: 'declined' });
+		});
+
 		it('ends the game with the mate', () => {
 			const game = liveGame(['f2f3', 'e7e5', 'g2g4']);
 
@@ -103,6 +124,103 @@ describe('live game rules', () => {
 			dropFlag(game, 700_000);
 
 			expect(game).toMatchObject({ status: 'over', result: '1/2-1/2', termination: 'timeout' });
+		});
+	});
+
+	describe('claimVictory', () => {
+		it.each([null, 60_001])('refuses while the claim is for %s', (claimAtMs) => {
+			const game = liveGame(['e2e4']);
+
+			expect(claimVictory(game, 'ada', { nowMs: 60_000, claimAtMs })).toBe('not-claimable');
+			expect(game.status).toBe('playing');
+		});
+
+		it('gives the game to whoever stayed', () => {
+			const game = liveGame(['e2e4']);
+
+			expect(claimVictory(game, 'ada', { nowMs: 60_000, claimAtMs: 60_000 })).toBe('changed');
+			expect(game).toMatchObject({ status: 'over', result: '1-0', termination: 'abandonment' });
+		});
+
+		it('gives the game to whoever stayed even with nothing left to mate with', () => {
+			const game = liveGame([], LONE_BLACK_BISHOP);
+
+			claimVictory(game, 'bob', { nowMs: 60_000, claimAtMs: 60_000 });
+
+			expect(game).toMatchObject({ result: '0-1', termination: 'abandonment' });
+		});
+	});
+
+	describe('offerDraw', () => {
+		it('refuses a second offer until some moves have gone by', () => {
+			const game = liveGame(['e2e4', 'e7e5']);
+
+			offerDraw(game, 'ada');
+
+			expect(offerDraw(game, 'ada')).toBe('too-soon');
+
+			answerDraw(game, 'bob', false);
+
+			expect(offerDraw(game, 'ada')).toBe('too-soon');
+
+			game.record = [...game.record, 'g1f3', 'b8c6', 'f1c4', 'f8c5'];
+
+			expect(offerDraw(game, 'ada')).toBe('changed');
+		});
+
+		it('leaves the offer waiting for the other one', () => {
+			const game = liveGame(['e2e4']);
+
+			expect(offerDraw(game, 'ada')).toBe('changed');
+			expect(game).toMatchObject({
+				status: 'playing',
+				drawOffer: { by: 'white', at: 1, status: 'pending' },
+			});
+		});
+
+		it('agrees the draw when both offer it', () => {
+			const game = liveGame(['e2e4']);
+
+			offerDraw(game, 'ada');
+			offerDraw(game, 'bob');
+
+			expect(game).toMatchObject({
+				status: 'over',
+				result: '1/2-1/2',
+				termination: 'agreement',
+				drawOffer: null,
+			});
+		});
+	});
+
+	describe('answerDraw', () => {
+		it('refuses when there is no offer to answer', () => {
+			const game = liveGame(['e2e4']);
+
+			expect(answerDraw(game, 'bob', true)).toBe('no-offer');
+
+			offerDraw(game, 'ada');
+
+			expect(answerDraw(game, 'ada', true)).toBe('no-offer');
+			expect(game.status).toBe('playing');
+		});
+
+		it('keeps playing when it is declined', () => {
+			const game = liveGame(['e2e4']);
+
+			offerDraw(game, 'ada');
+
+			expect(answerDraw(game, 'bob', false)).toBe('changed');
+			expect(game).toMatchObject({ status: 'playing', drawOffer: { status: 'declined' } });
+		});
+
+		it('ends the game when it is accepted', () => {
+			const game = liveGame(['e2e4']);
+
+			offerDraw(game, 'ada');
+			answerDraw(game, 'bob', true);
+
+			expect(game).toMatchObject({ result: '1/2-1/2', termination: 'agreement' });
 		});
 	});
 });

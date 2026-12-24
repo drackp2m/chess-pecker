@@ -119,4 +119,23 @@ export interface MatchI18nParams {
 	'match.01MAJC8Y83K2ADJXM6SAZ6P76B': {
 		username: string;
 	};
+	'match.01MAJQZ3T9DW3YVVBT9MS5M73B': {
+		username: string;
+	};
+	'match.01MAJQZ9YR22CQDKDCKKHQN2CT': {
+		username: string;
+		time: string;
+	};
+	'match.01MAJQZAM0JBC6KCMKK9A452VG': {
+		username: string;
+	};
+	'match.01MAJQZCHTBJT4HX6Z31D4VTPJ': {
+		username: string;
+	};
+	'match.01MAJQZD6EF17TPCRKKC2GSFD8': {
+		username: string;
+	};
+	'match.01MAJQZDTRK2ZR4VBC1H7WGMZH': {
+		username: string;
+	};
 }

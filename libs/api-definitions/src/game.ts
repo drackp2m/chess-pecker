@@ -40,6 +40,7 @@ export const GAME_TERMINATIONS = [
 	'resignation',
 	'agreement',
 	'timeout',
+	'abandonment',
 ] as const;
 
 export type GameTermination = (typeof GAME_TERMINATIONS)[number];
@@ -48,6 +49,7 @@ export const ACTION_TERMINATIONS: readonly GameTermination[] = [
 	'resignation',
 	'agreement',
 	'timeout',
+	'abandonment',
 ];
 
 export const GAME_OPPONENT_MODELS = ['legacy', 'stockfish'] as const;

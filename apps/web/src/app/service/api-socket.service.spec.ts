@@ -22,6 +22,8 @@ class FakeSocket {
 		this.active = false;
 	});
 
+	readonly emit = vi.fn((_event: string, _request: unknown) => this);
+
 	readonly emitWithAck = vi.fn((_event: string, _request: unknown) => Promise.resolve(REPLY));
 
 	readonly timeout = vi.fn((_delay: number) => ({ emitWithAck: this.emitWithAck }));
@@ -181,7 +183,7 @@ describe('ApiSocketService', () => {
 
 		await signIn();
 
-		await expect(service.request('live-game:open', { uuid: 'game-1' })).rejects.toThrow();
+		await expect(service.request('live-game:resign', { uuid: 'game-1' })).rejects.toThrow();
 		expect(socket.emitWithAck).not.toHaveBeenCalled();
 	});
 
@@ -191,9 +193,23 @@ describe('ApiSocketService', () => {
 		await signIn();
 		socket.fire('connect');
 
-		await expect(service.request('live-game:open', { uuid: 'game-1' })).resolves.toEqual(REPLY);
+		await expect(service.request('live-game:resign', { uuid: 'game-1' })).resolves.toEqual(REPLY);
 		expect(socket.timeout).toHaveBeenCalledWith(5_000);
-		expect(socket.emitWithAck).toHaveBeenCalledWith('live-game:open', { uuid: 'game-1' });
+		expect(socket.emitWithAck).toHaveBeenCalledWith('live-game:resign', { uuid: 'game-1' });
+	});
+
+	it('tells something without waiting, and only while there is a connection', async () => {
+		const { service, socket, signIn } = setup();
+
+		await signIn();
+		service.tell('live-game:leave', { uuid: 'game-1' });
+
+		expect(socket.emit).not.toHaveBeenCalled();
+
+		socket.fire('connect');
+		service.tell('live-game:leave', { uuid: 'game-1' });
+
+		expect(socket.emit).toHaveBeenCalledWith('live-game:leave', { uuid: 'game-1' });
 	});
 
 	it('leaves any other failed handshake to the client, which retries on its own', async () => {

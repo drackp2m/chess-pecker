@@ -7,7 +7,13 @@ import { createIntegrationTestingModule } from '../../../shared/test/create-inte
 import { AppModule } from '../../app/app.module';
 import { AppBroadcast } from '../../socket/definition/socket-server.type';
 import { SocketGateway } from '../../socket/socket.gateway';
-import { SeededLiveGame, findLiveGame, secondsAgo, seedLiveGame } from '../test/live-game.fixture';
+import {
+	SeededLiveGame,
+	disconnectEverybody,
+	findLiveGame,
+	secondsAgo,
+	seedLiveGame,
+} from '../test/live-game.fixture';
 
 import { PlayLiveMoveUseCase } from './play-live-move.use-case';
 
@@ -32,6 +38,7 @@ describe('PlayLiveMoveUseCase', () => {
 	});
 
 	beforeEach(async () => {
+		disconnectEverybody(module);
 		toUser = vi
 			.spyOn(module.get(SocketGateway, { strict: false }), 'toUser')
 			.mockReturnValue(broadcast);

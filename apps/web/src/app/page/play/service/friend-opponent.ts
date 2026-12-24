@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { gameClockAt } from '@chesspecker/api-definitions';
 import type {
+	AnsweredEvent,
+	ClientToServerRequest,
 	GameClock,
 	LiveGame,
 	LiveGameReply,
@@ -17,6 +19,7 @@ import type {
 } from '@chesspecker/api-definitions';
 import { ChessFen, ChessMove, ChessNotation } from '@chesspecker/chess';
 
+import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { MatchOpponent } from '@app/page/play/service/match-opponent';
 import { ApiSocketService } from '@app/service/api-socket.service';
@@ -57,6 +60,12 @@ export class FriendOpponent implements MatchOpponent {
 
 	readonly game = computed(() => this.received()?.game);
 
+	readonly elapsedMs = computed(() => {
+		const received = this.received();
+
+		return undefined === received ? 0 : elapsedAt(received, this.now());
+	});
+
 	readonly settled = computed(() => (undefined === this.pending() ? this.game() : undefined));
 
 	readonly clock = computed<GameClock | undefined>(() => {
@@ -76,7 +85,7 @@ export class FriendOpponent implements MatchOpponent {
 				elapsedMs:
 					undefined === sent ? game.elapsedMs : [...game.elapsedMs, elapsedAt(received, sent.at)],
 			},
-			elapsedAt(received, this.now()),
+			this.elapsedMs(),
 		);
 	});
 
@@ -89,10 +98,17 @@ export class FriendOpponent implements MatchOpponent {
 		const ticker = setInterval(() => {
 			this.tick();
 		}, TICK_MS);
+		const onVisibility = (): void => {
+			this.followVisibility();
+		};
+
+		document.addEventListener('visibilitychange', onVisibility);
 
 		this.destroyRef.onDestroy(() => {
 			leave();
 			clearInterval(ticker);
+			document.removeEventListener('visibilitychange', onVisibility);
+			this.apiSocket.tell('live-game:leave', { uuid });
 		});
 
 		effect(
@@ -116,7 +132,27 @@ export class FriendOpponent implements MatchOpponent {
 	}
 
 	resign(): void {
-		void this.sendResignation();
+		void this.act('live-game:resign', { uuid: this.uuid }, i18nRef(I18n.match.LIVE_RESIGN_ERROR));
+	}
+
+	claim(): void {
+		void this.act('live-game:claim', { uuid: this.uuid }, i18nRef(I18n.match.LIVE_CLAIM_ERROR));
+	}
+
+	proposeDraw(): void {
+		void this.act(
+			'live-game:offer-draw',
+			{ uuid: this.uuid },
+			i18nRef(I18n.match.LIVE_DRAW_OFFER_ERROR),
+		);
+	}
+
+	answerDraw(isAccepted: boolean): void {
+		void this.act(
+			'live-game:answer-draw',
+			{ uuid: this.uuid, isAccepted },
+			i18nRef(I18n.match.LIVE_DRAW_ERROR),
+		);
 	}
 
 	reply(): Promise<string | undefined> {
@@ -127,9 +163,20 @@ export class FriendOpponent implements MatchOpponent {
 		return Promise.resolve(false);
 	}
 
+	private followVisibility(): void {
+		if (!isPageVisible()) {
+			this.apiSocket.tell('live-game:leave', { uuid: this.uuid });
+		} else if (this.isConnected()) {
+			void this.sync();
+		}
+	}
+
 	private async sync(): Promise<void> {
 		try {
-			const { game } = await this.apiSocket.request('live-game:open', { uuid: this.uuid });
+			const { game } = await this.apiSocket.request('live-game:open', {
+				uuid: this.uuid,
+				isWatching: isPageVisible(),
+			});
 
 			if (undefined !== game) {
 				this.receive(game);
@@ -159,9 +206,13 @@ export class FriendOpponent implements MatchOpponent {
 		}
 	}
 
-	private async sendResignation(): Promise<void> {
+	private async act<E extends AnsweredEvent>(
+		event: E,
+		request: ClientToServerRequest<E>,
+		failure: TranslationRef,
+	): Promise<void> {
 		try {
-			const reply = await this.apiSocket.request('live-game:resign', { uuid: this.uuid });
+			const reply = await this.apiSocket.request(event, request);
 
 			if (undefined !== reply.game) {
 				this.receive(reply.game);
@@ -174,7 +225,7 @@ export class FriendOpponent implements MatchOpponent {
 			this.retry();
 		}
 
-		this.notificationService.notify(i18nRef(I18n.match.LIVE_RESIGN_ERROR));
+		this.notificationService.notify(failure);
 	}
 
 	private retry(): void {
@@ -238,6 +289,10 @@ export class FriendOpponent implements MatchOpponent {
 			void this.sync();
 		}
 	}
+}
+
+function isPageVisible(): boolean {
+	return 'hidden' !== document.visibilityState;
 }
 
 function elapsedAt({ game, at }: ReceivedGame, moment: number): number {

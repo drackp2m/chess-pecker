@@ -1,4 +1,11 @@
-import type { LiveGame, LiveGameReply, LiveGameRequest, PlayLiveMoveRequest } from './live-game';
+import type {
+	AnswerDrawRequest,
+	LiveGame,
+	LiveGameReply,
+	LiveGameRequest,
+	OpenLiveGameRequest,
+	PlayLiveMoveRequest,
+} from './live-game';
 import type { UserNotification } from './notification';
 
 export const SOCKET_PATH = '/socket.io';
@@ -15,12 +22,20 @@ export interface ServerToClientEvents {
 type LiveGameMessage<T> = (request: T, reply: (reply: LiveGameReply) => void) => void;
 
 export interface ClientToServerEvents {
-	'live-game:open': LiveGameMessage<LiveGameRequest>;
+	'live-game:open': LiveGameMessage<OpenLiveGameRequest>;
 	'live-game:move': LiveGameMessage<PlayLiveMoveRequest>;
 	'live-game:resign': LiveGameMessage<LiveGameRequest>;
+	'live-game:claim': LiveGameMessage<LiveGameRequest>;
+	'live-game:offer-draw': LiveGameMessage<LiveGameRequest>;
+	'live-game:answer-draw': LiveGameMessage<AnswerDrawRequest>;
+	'live-game:leave': (request: LiveGameRequest) => void;
 }
 
 export type ClientToServerEvent = keyof ClientToServerEvents;
+
+export type UnansweredEvent = 'live-game:leave';
+
+export type AnsweredEvent = Exclude<ClientToServerEvent, UnansweredEvent>;
 
 export type ClientToServerRequest<E extends ClientToServerEvent> = Parameters<
 	ClientToServerEvents[E]

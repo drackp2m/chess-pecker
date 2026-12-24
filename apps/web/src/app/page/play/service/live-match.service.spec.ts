@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
+import type { DrawOffer, LiveGame } from '@chesspecker/api-definitions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
@@ -31,6 +32,20 @@ async function flush(): Promise<void> {
 	TestBed.tick();
 	await vi.advanceTimersByTimeAsync(0);
 	TestBed.tick();
+}
+
+function rivalAway(claimAtMs: number | null, nowMs: number): LiveGame {
+	return liveGame({
+		nowMs,
+		presence: {
+			white: { state: 'away', claimAtMs },
+			black: { state: 'here', claimAtMs: null },
+		},
+	});
+}
+
+function offered(over: Partial<DrawOffer>): LiveGame {
+	return liveGame({ drawOffer: { by: 'white', at: 0, status: 'pending', ...over } });
 }
 
 async function openAs(uuid: string) {
@@ -125,5 +140,62 @@ describe('LiveMatchService', () => {
 		expect(live.headline().key).toBe(I18n.match.LIVE_TIMEOUT_WON);
 		expect(live.top()).toMatchObject({ leftMs: 0, isRunning: false });
 		expect(live.detail()).toMatchObject({ result: '0-1', termination: 'timeout' });
+	});
+
+	it('says where the rival is, and nothing of oneself', async () => {
+		const { live, socket } = await openAs('uuid-bob');
+
+		socket.push('live-game:changed', rivalAway(null, 0));
+
+		expect(live.top().presence).toBe('away');
+		expect(live.bottom().presence).toBe('here');
+		expect(live.claimWait()).toBeUndefined();
+
+		socket.isConnected.set(false);
+
+		expect(live.top().presence).toBe('here');
+	});
+
+	it('lets the victory be claimed when the margin is over', async () => {
+		const { live, socket } = await openAs('uuid-bob');
+
+		socket.push('live-game:changed', rivalAway(60_000, 58_500));
+
+		expect(live.claimWait()).toBe('0:02');
+		expect(live.canClaim()).toBe(false);
+
+		await vi.advanceTimersByTimeAsync(2_000);
+
+		expect(live.claimWait()).toBeUndefined();
+		expect(live.canClaim()).toBe(true);
+	});
+
+	it('tells the draw offered from the one received', async () => {
+		const { live, socket } = await openAs('uuid-bob');
+
+		expect(live.canOfferDraw()).toBe(true);
+
+		socket.push('live-game:changed', offered({ by: 'white' }));
+
+		expect(live.draw()).toBe('received');
+		expect(live.canOfferDraw()).toBe(false);
+
+		socket.push('live-game:changed', offered({ by: 'black' }));
+
+		expect(live.draw()).toBe('sent');
+		expect(live.canOfferDraw()).toBe(false);
+	});
+
+	it('says that a draw was declined only to whoever offered it', async () => {
+		const { live, socket } = await openAs('uuid-bob');
+
+		socket.push('live-game:changed', offered({ by: 'white', status: 'declined' }));
+
+		expect(live.draw()).toBeUndefined();
+
+		socket.push('live-game:changed', offered({ by: 'black', status: 'declined' }));
+
+		expect(live.draw()).toBe('declined');
+		expect(live.headline().key).toBe(I18n.match.LIVE_DRAW_DECLINED);
 	});
 });

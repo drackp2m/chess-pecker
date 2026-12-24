@@ -13,7 +13,8 @@
 	min-width: 0;
 }
 
-.name {
+.name,
+.absence {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

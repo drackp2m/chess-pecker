@@ -1,0 +1,39 @@
+@let username = match.rivalName;
+
+@switch (match.draw()) {
+	@case ('received') {
+		<div
+			class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1"
+			role="status"
+		>
+			<span>{{ I18n.match.LIVE_DRAW_RECEIVED | i18n: { username } }}</span>
+
+			<span class="flex-row gap-2">
+				<button appThemed (click)="match.answerDraw(false)">
+					{{ I18n.match.DECLINE_DRAW | i18n }}
+				</button>
+
+				<button appThemed color="accent" (click)="match.answerDraw(true)">
+					{{ I18n.match.ACCEPT_DRAW | i18n }}
+				</button>
+			</span>
+		</div>
+	}
+	@case ('sent') {
+		<p class="notice p-3 br-1 fs-sm" role="status">
+			{{ I18n.match.LIVE_DRAW_SENT | i18n: { username } }}
+		</p>
+	}
+}
+
+@if (match.canClaim()) {
+	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1" role="status">
+		<span>{{ I18n.match.CLAIM_READY | i18n: { username } }}</span>
+
+		<button appThemed color="accent" (click)="match.claim()">
+			{{ I18n.match.CLAIM_VICTORY | i18n }}
+		</button>
+	</div>
+} @else if (match.claimWait(); as time) {
+	<p class="notice p-3 br-1 fs-sm">{{ I18n.match.CLAIM_WAIT | i18n: { username, time } }}</p>
+}

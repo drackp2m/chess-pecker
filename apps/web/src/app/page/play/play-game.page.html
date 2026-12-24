@@ -110,8 +110,8 @@
 						icon="draw-offer"
 						iconSquared
 						[attr.aria-label]="I18n.match.OFFER_DRAW | i18n"
-						[class.active]="'agreed' === store.status()"
-						[disabled]="!store.canOfferDraw()"
+						[class.active]="'agreed' === store.status() || 'sent' === live?.draw()"
+						[disabled]="!canOfferDraw()"
 						(click)="offerDraw()"
 					></button>
 				</div>
@@ -125,6 +125,10 @@
 					[disabled]="!store.canStartOver()"
 				></button>
 			</div>
+
+			@if (live) {
+				<app-live-notice />
+			}
 		</div>
 
 		<aside class="panel flex-col gap-4">

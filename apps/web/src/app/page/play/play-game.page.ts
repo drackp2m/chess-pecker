@@ -14,6 +14,7 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { GameVisibilityComponent } from '@app/page/play/component/game-visibility/game-visibility.component';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
+import { LiveNoticeComponent } from '@app/page/play/component/live-notice/live-notice.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
 import { PlayerClockComponent } from '@app/page/play/component/player-clock/player-clock.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
@@ -88,6 +89,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		ChessPieceComponent,
 		GameVisibilityComponent,
 		LineagePathComponent,
+		LiveNoticeComponent,
 		MatchAnalysisComponent,
 		PlayerClockComponent,
 		TimeControlComponent,
@@ -149,6 +151,8 @@ export class PlayGamePage implements OnInit {
 
 	readonly isCheck = computed(() => undefined !== this.store.checkedSquare());
 
+	readonly canOfferDraw = computed(() => this.live?.canOfferDraw() ?? this.store.canOfferDraw());
+
 	readonly isAnalysisShown = computed(
 		() =>
 			(undefined === this.live || this.store.isFinished()) &&
@@ -192,7 +196,11 @@ export class PlayGamePage implements OnInit {
 	}
 
 	offerDraw(): void {
-		void this.store.offerDraw();
+		if (undefined === this.live) {
+			void this.store.offerDraw();
+		} else {
+			this.live.offerDraw();
+		}
 	}
 
 	savePosition(): void {
@@ -254,20 +262,25 @@ export class PlayGamePage implements OnInit {
 			case 'checkmate':
 				return this.describeCheckmate(side);
 			case 'resigned':
-				return this.store.isFaceToFace
-					? i18nRef(I18n.match.LOCAL_RESIGNED, { side })
-					: i18nRef(I18n.match.RESIGNED);
+				return this.describeResigned(side);
 			case 'stalemate':
 				return i18nRef(I18n.common.STALEMATE);
 			case 'agreed':
 				return i18nRef(I18n.match.DRAW_AGREED);
 			case 'timeout':
+			case 'abandoned':
 				return i18nRef(I18n.match.LOCAL_WINNER, { side: opposite(side) });
 			case 'insufficient-material':
 			case 'fifty-move':
 			case 'threefold-repetition':
 				return i18nRef(DRAW_HEADLINE[status]);
 		}
+	}
+
+	private describeResigned(side: PieceColor): TranslationRef {
+		return this.store.isFaceToFace
+			? i18nRef(I18n.match.LOCAL_RESIGNED, { side })
+			: i18nRef(I18n.match.RESIGNED);
 	}
 
 	private describeCheckmate(mated: PieceColor): TranslationRef {
