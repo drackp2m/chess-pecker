@@ -9,6 +9,11 @@ import type { User } from '../user/user.entity';
 
 import { Game } from './game.entity';
 
+export interface FriendGameSummary {
+	readonly receivedAt: Date | null;
+	readonly count: number;
+}
+
 export class GameRepository extends CustomRepository<Game> {
 	async getManyChangedSince(ownerUuid: string, page: SyncPage): Promise<Game[]> {
 		return this.getMany(
@@ -76,9 +81,36 @@ export class GameRepository extends CustomRepository<Game> {
 		);
 	}
 
+	async getManyFinishedWithFriends(userUuid: string, page: SyncPage): Promise<Game[]> {
+		return this.getMany(
+			{ $and: [finishedWithFriends(userUuid), changedSince<Game>(page)] },
+			{ populate: ['white', 'black'], orderBy: SYNC_PAGE_ORDER, limit: page.limit },
+		);
+	}
+
+	async summarizeFinishedWithFriends(userUuid: string): Promise<FriendGameSummary> {
+		const [[latest], count] = await this.entityManager
+			.fork()
+			.findAndCount(Game, finishedWithFriends(userUuid), {
+				fields: ['receivedAt'],
+				orderBy: { receivedAt: 'desc' },
+				limit: 1,
+			});
+
+		return { receivedAt: latest?.receivedAt ?? null, count };
+	}
+
 	async getOwnedReplica(ownerUuid: string, uuid: string): Promise<Game> {
 		return this.getOne({ uuid, owner: ownerUuid, kind: { $in: [...REPLICA_GAME_KINDS] } });
 	}
+}
+
+function finishedWithFriends(userUuid: string): FilterQuery<Game> {
+	return {
+		kind: 'friend',
+		status: 'over',
+		$or: [{ white: userUuid }, { black: userUuid }],
+	};
 }
 
 function exceptionsOf(userUuid: string): FilterQuery<Game> {

@@ -36,6 +36,7 @@ export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABL
 		receivedShare: [inject(ReceivedShareStore)],
 		friendship: [inject(ProfileStore), inject(FriendStore)],
 		gameInvitation: [inject(GameInvitationStore)],
+		friendGame: [],
 		liveGame: [inject(LiveGameStore)],
 		notification: [inject(NotificationStore)],
 		avatar: [inject(AvatarStore), inject(UserDirectoryStore)],

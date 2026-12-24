@@ -12,6 +12,7 @@ import type {
 	PushPositionsRequestParsed,
 	PushTrainingRequestParsed,
 	PushTrainingResult,
+	SyncFriendGame,
 	SyncGame,
 	SyncPageRequestParsed,
 	SyncPosition,
@@ -28,6 +29,7 @@ import { SyncTrainingTree } from './definition/sync-training-tree.interface';
 import { GetSyncSummaryUseCase } from './use-case/get-sync-summary.use-case';
 import { GetSyncedGameUseCase } from './use-case/get-synced-game.use-case';
 import { GetTrainingTreeUseCase } from './use-case/get-training-tree.use-case';
+import { ListSyncedFriendGamesUseCase } from './use-case/list-synced-friend-games.use-case';
 import { ListSyncedGamesUseCase } from './use-case/list-synced-games.use-case';
 import { ListSyncedPositionsUseCase } from './use-case/list-synced-positions.use-case';
 import { PushGamesUseCase } from './use-case/push-games.use-case';
@@ -51,6 +53,8 @@ export class SyncController {
 		private readonly pushTrainingTreeUseCase: PushTrainingTreeUseCase,
 		@Inject(ListSyncedGamesUseCase)
 		private readonly listSyncedGamesUseCase: ListSyncedGamesUseCase,
+		@Inject(ListSyncedFriendGamesUseCase)
+		private readonly listSyncedFriendGamesUseCase: ListSyncedFriendGamesUseCase,
 		@Inject(GetSyncedGameUseCase)
 		private readonly getSyncedGameUseCase: GetSyncedGameUseCase,
 		@Inject(PushGamesUseCase)
@@ -98,6 +102,14 @@ export class SyncController {
 	@Get('game/:uuid')
 	async getGame(@CurrentUser() user: User, @Param('uuid') uuid: string): Promise<SyncGame> {
 		return this.getSyncedGameUseCase.execute(user, uuid);
+	}
+
+	@Get('friend-game')
+	async listFriendGames(
+		@CurrentUser() user: User,
+		@Query({ schema: syncPageRequestSchema }) query: SyncPageRequestParsed,
+	): Promise<SyncFriendGame[]> {
+		return this.listSyncedFriendGamesUseCase.execute(user, query);
 	}
 
 	@Post('game')

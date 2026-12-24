@@ -14,6 +14,7 @@ import {
 	AppSchemaV30,
 	AppSchemaV31,
 	AppSchemaV33,
+	AppSchemaV34,
 	AppSchemaV4,
 	AppSchemaV5,
 } from '@app/repository/definition/app-schema.interface';
@@ -50,6 +51,7 @@ import { markGamesPendingMigration } from '@app/repository/migration/v31_mark-ga
 import { createPositionStoreMigration } from '@app/repository/migration/v32_create-position-store.migration';
 import { anchorFreePlayRunsByPlyMigration } from '@app/repository/migration/v33_anchor-free-play-runs-by-ply.migration';
 import { renameAttemptFieldsMigration } from '@app/repository/migration/v34_rename-attempt-fields.migration';
+import { createFriendGameStoreMigration } from '@app/repository/migration/v35_create-friend-game-store.migration';
 import { createTrainingStoresMigration } from '@app/repository/migration/v3_create-training-stores.migration';
 import { rekeyAttemptStoreMigration } from '@app/repository/migration/v4_rekey-attempt-store.migration';
 import { recordAttemptSolveMigration } from '@app/repository/migration/v5_record-attempt-solve.migration';
@@ -73,6 +75,7 @@ export abstract class Repository {
 		| Migration<AppSchemaV30>
 		| Migration<AppSchemaV31>
 		| Migration<AppSchemaV33>
+		| Migration<AppSchemaV34>
 		| Migration<AppSchemaV4>
 		| Migration<AppSchemaV5>
 		| Migration<SettingSchemaV1>
@@ -111,6 +114,7 @@ export abstract class Repository {
 		createPositionStoreMigration,
 		anchorFreePlayRunsByPlyMigration,
 		renameAttemptFieldsMigration,
+		createFriendGameStoreMigration,
 	];
 
 	static getLatestVersion(): number {

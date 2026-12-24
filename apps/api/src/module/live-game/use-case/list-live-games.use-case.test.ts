@@ -35,14 +35,17 @@ describe('ListLiveGamesUseCase', () => {
 		seeded = await seedLiveGame(entityManager);
 	});
 
-	it('ends the ones whose time ran out and leaves them out', async () => {
+	it('ends the ones whose time ran out and answers them once, already over', async () => {
 		seeded = await seedLiveGame(entityManager, { createdAt: secondsAgo(601) });
 
-		await expect(useCase.execute(seeded.white.uuid)).resolves.toEqual([]);
+		await expect(useCase.execute(seeded.white.uuid)).resolves.toMatchObject([
+			{ uuid: seeded.uuid, status: 'over', termination: 'timeout' },
+		]);
 		expect(await findLiveGame(entityManager, seeded.uuid)).toMatchObject({
 			status: 'over',
 			termination: 'timeout',
 		});
+		await expect(useCase.execute(seeded.white.uuid)).resolves.toEqual([]);
 	});
 
 	it('leaves the finished ones and those of others out', async () => {

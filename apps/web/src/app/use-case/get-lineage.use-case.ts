@@ -11,6 +11,7 @@ import { RepositoryTransaction } from '@app/repository/generic.repository';
 import { LocalDataRepository } from '@app/repository/local-data.repository';
 import { findPositionByRef } from '@app/repository/position.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { FriendGameMapper } from '@app/util/friend-game-mapper';
 import { HttpError } from '@app/util/http-error';
 import { LineageMapper } from '@app/util/lineage-mapper';
 
@@ -38,7 +39,7 @@ export class GetLineageUseCase {
 
 	async execute(start: LineageRef): Promise<LineagePath> {
 		const { steps, missing, hasMore } = await this.repository.transaction(
-			['game', 'position'],
+			['friendGame', 'game', 'position'],
 			'readonly',
 			(transaction) => walkLocal(transaction, start),
 		);
@@ -101,7 +102,7 @@ async function findStep(
 		const game = await findGameByRef(transaction.table('game'), uuid);
 
 		return undefined === game
-			? undefined
+			? findFriendStep(transaction, uuid)
 			: { step: LineageMapper.ofGameRow(game), parent: startOf(game) };
 	}
 
@@ -110,6 +111,17 @@ async function findStep(
 	return undefined === position
 		? undefined
 		: { step: LineageMapper.ofPositionRow(position), parent: sourceOf(position) };
+}
+
+async function findFriendStep(
+	transaction: LineageTransaction,
+	uuid: string,
+): Promise<LocalStep | undefined> {
+	const game = await transaction.table('friendGame').find(uuid);
+
+	return undefined === game
+		? undefined
+		: { step: LineageMapper.ofGameDetail(FriendGameMapper.toDetail(game)), parent: undefined };
 }
 
 function startOf(game: GameRow): LineageRef | undefined {

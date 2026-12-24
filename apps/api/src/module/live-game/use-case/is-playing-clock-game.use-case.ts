@@ -13,6 +13,9 @@ export class IsPlayingClockGameUseCase {
 	async execute(userUuid: string): Promise<boolean> {
 		const games = await this.listLiveGamesUseCase.execute(userUuid);
 
-		return games.some(({ timeControl }) => 'clock' === parseTimeControl(timeControl)?.kind);
+		return games.some(
+			({ status, timeControl }) =>
+				'playing' === status && 'clock' === parseTimeControl(timeControl)?.kind,
+		);
 	}
 }

@@ -12,6 +12,8 @@
 							{{ I18n.match.LOCAL_GAME | i18n }}
 						} @else if ('imported' === game.kind) {
 							{{ versus(game) }}
+						} @else if ('friend' === game.kind) {
+							{{ I18n.match.AGAINST_OPPONENT | i18n: { opponent: rival(game) } }}
 						} @else {
 							@let opponent =
 								'stockfish' === game.opponentModel
@@ -24,6 +26,9 @@
 
 					<span class="fs-sm color-contrast-mid">
 						{{ I18n.match.MOVE_COUNT | i18n: { moves: moveCount(game) } }} · {{ date(game) }}
+						@if ('friend' === game.kind) {
+							· <app-time-control [value]="game.timeControl" />
+						}
 					</span>
 				</span>
 

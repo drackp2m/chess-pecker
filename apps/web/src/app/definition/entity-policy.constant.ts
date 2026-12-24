@@ -104,6 +104,13 @@ export const ENTITY_POLICY = {
 		onRegister: 'none',
 		onLogout: 'clear',
 	},
+	friendGame: {
+		localData: 'indexed-db',
+		write: 'server',
+		conflict: 'server',
+		onRegister: 'none',
+		onLogout: 'clear',
+	},
 	liveGame: {
 		localData: 'memory',
 		write: 'server',
@@ -153,6 +160,7 @@ export const LOCAL_STORE_ENTITY = {
 	attemptDraft: 'training',
 	calibrationRound: 'training',
 	cycle: 'training',
+	friendGame: 'friendGame',
 	game: 'game',
 	position: 'position',
 	puzzle: 'catalog',
@@ -191,6 +199,7 @@ export const SYNC_CURSOR_ENTITY = {
 	catalog: 'catalog',
 	share: 'sentShare',
 	game: 'game',
+	friendGame: 'friendGame',
 	position: 'position',
 } as const satisfies Readonly<Record<SyncCursorKey, Entity>>;
 

@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { SyncStore } from '@app/store/sync.store';
-import { configureGameDatabase, gameRow, seedGames } from '@app/testing/game.harness';
+import {
+	SERVER_GAME,
+	configureGameDatabase,
+	friendGameRow,
+	gameRow,
+	seedFriendGames,
+	seedGames,
+} from '@app/testing/game.harness';
 import { OpenGameUseCase } from '@app/use-case/open-game.use-case';
 
 const FRIEND_GAME = { uuid: 'friend-game' };
@@ -41,6 +48,19 @@ describe('OpenGameUseCase', () => {
 		await expect(open.execute('game-1', 'position-1')).resolves.toMatchObject({
 			kind: 'own',
 			game: { uuid: 'game-1' },
+		});
+		expect(get).not.toHaveBeenCalled();
+	});
+
+	it('opens a finished game with a friend from the device, on the side played', async () => {
+		const { open, get } = configure();
+
+		await seedFriendGames([friendGameRow({ playerColor: 'black' })]);
+
+		await expect(open.execute(SERVER_GAME)).resolves.toMatchObject({
+			kind: 'seen',
+			game: { uuid: SERVER_GAME, kind: 'friend', status: 'over' },
+			playerColor: 'black',
 		});
 		expect(get).not.toHaveBeenCalled();
 	});

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { I18n } from '@app/i18n';
 import { isUnfinished, latestFirst, outcomeLabel } from '@app/page/play/store/game-summary';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
+import { friendGameRow } from '@app/testing/game.harness';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -39,6 +40,15 @@ describe('latestFirst', () => {
 
 		expect(latestFirst(games).map(({ uuid }) => uuid)).toEqual(['newer', 'older']);
 		expect(games.map(({ uuid }) => uuid)).toEqual(['older', 'newer']);
+	});
+});
+
+describe('latestFirst, among games of the device and with friends', () => {
+	it('mixes them by when each was touched last', () => {
+		const own = game('own', WHITE_WINS);
+		const friend = friendGameRow({ updatedAt: new Date('2026-12-02T10:00:00.000Z') });
+
+		expect(latestFirst([own, friend])).toEqual([friend, own]);
 	});
 });
 
@@ -94,6 +104,13 @@ describe('outcomeLabel', () => {
 	it('tells the player whether they won or lost against the machine', () => {
 		expect(outcomeLabel(game('a', WHITE_WINS))).toEqual({ key: I18n.match.RESULT_WON });
 		expect(outcomeLabel(game('a', BLACK_WINS))).toEqual({ key: I18n.match.RESULT_LOST });
+	});
+
+	it('tells the player whether they won or lost against a friend', () => {
+		expect(outcomeLabel(friendGameRow())).toEqual({ key: I18n.match.RESULT_WON });
+		expect(outcomeLabel(friendGameRow({ playerColor: 'black' }))).toEqual({
+			key: I18n.match.RESULT_LOST,
+		});
 	});
 
 	it('names the winning side of a face-to-face game', () => {

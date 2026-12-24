@@ -9,9 +9,12 @@ import { ApiSdkService } from '@app/service/api-sdk.service';
 import {
 	GAME_RECEIVED,
 	INITIAL_FEN,
+	SERVER_GAME,
 	configureGameDatabase,
+	friendGameRow,
 	gameRow,
 	positionRow,
+	seedFriendGames,
 	seedGames,
 	seedPositions,
 } from '@app/testing/game.harness';
@@ -137,6 +140,22 @@ describe('GetLineageUseCase', () => {
 		});
 		expect(game).not.toHaveBeenCalled();
 		expect(position).not.toHaveBeenCalled();
+	});
+
+	it('finds on the device a finished game with a friend', async () => {
+		const { lineage, game } = await configure({
+			positions: [positionRow({ sourceGameUuid: SERVER_GAME, sourceAt: 2 })],
+		});
+
+		await seedFriendGames([friendGameRow()]);
+
+		await expect(
+			lineage.execute({ entity: 'position', uuid: 'position-1' }),
+		).resolves.toMatchObject({
+			steps: [{ uuid: 'position-1' }, { uuid: SERVER_GAME, kind: 'friend' }],
+			isCut: false,
+		});
+		expect(game).not.toHaveBeenCalled();
 	});
 
 	it('follows a link that names its game by the uuid it had before going up', async () => {

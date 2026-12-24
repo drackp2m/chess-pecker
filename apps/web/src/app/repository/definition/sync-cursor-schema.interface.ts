@@ -6,7 +6,7 @@ import { DBSchema } from 'idb';
  * plus the daily breakdown, the challenges sent, the games, the positions and the catalogue,
  * which belongs to nobody.
  */
-export type SyncCursorKey = SyncEntity | 'catalog' | 'share' | 'game' | 'position';
+export type SyncCursorKey = SyncEntity | 'catalog' | 'share' | 'game' | 'friendGame' | 'position';
 
 export interface SyncCursorRow {
 	readonly key: SyncCursorKey;

@@ -36,6 +36,7 @@ import { PositionAnalysisService } from '@app/page/play/service/position-analysi
 import { PositionSaverService } from '@app/page/play/service/position-saver.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
+import { endingHeadline } from '@app/page/play/store/live-match';
 import {
 	gameOf,
 	outcomeOf,
@@ -77,7 +78,7 @@ function viewOf(opened: OpenedGame): GameView | undefined {
 
 function hasPlayed(opened: OpenedGame): boolean {
 	return 'seen' === opened.kind
-		? undefined !== opened.game.visibility
+		? undefined !== opened.playerColor || undefined !== opened.game.visibility
 		: 'imported' !== opened.game.kind;
 }
 
@@ -177,7 +178,7 @@ export class PlayGamePage implements OnInit {
 		if (undefined !== this.live) {
 			this.live.open();
 		} else if ('seen' === this.opened.kind) {
-			this.store.restore(snapshotOfDetail(this.opened.game));
+			this.store.restore(snapshotOfDetail(this.opened.game, this.opened.playerColor));
 		} else if ('imported' === this.opened.game.kind) {
 			this.store.restore(snapshotOfGame(this.opened.game));
 		} else {
@@ -250,7 +251,7 @@ export class PlayGamePage implements OnInit {
 		}
 
 		if (undefined !== this.seen) {
-			return neutralOutcome(this.seen);
+			return endingHeadline(this.opened, this.store.status()) ?? neutralOutcome(this.seen);
 		}
 
 		const status = this.store.status();

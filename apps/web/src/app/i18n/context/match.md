@@ -6,7 +6,7 @@ Los textos son etiquetas de controles junto al tablero, avisos de estado de una 
 
 ## AGAINST_*
 
-El título de una partida contra la máquina, en su tablero y en la lista de partidas: `AGAINST_OPPONENT`, con `{opponent}` como nombre del rival elegido (por ejemplo «Stockfish 18 Lite» o el de `LEGACY_ENGINE`), que se copia tal cual.
+El título de una partida contra la máquina, en su tablero y en la lista de partidas, y el de una partida con un amigo en esa misma lista: `AGAINST_OPPONENT`, con `{opponent}` como nombre del rival, que se copia tal cual. Puede ser el de un motor (por ejemplo «Stockfish 18 Lite» o el de `LEGACY_ENGINE`) o el nombre de usuario de una persona.
 
 ## CHECK
 

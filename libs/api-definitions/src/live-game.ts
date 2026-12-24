@@ -13,7 +13,7 @@ export interface LivePresence {
 	readonly claimAtMs: number | null;
 }
 
-export interface LiveGame {
+export interface FriendGame {
 	readonly uuid: string;
 	readonly white: UserSummary | null;
 	readonly black: UserSummary | null;
@@ -25,9 +25,17 @@ export interface LiveGame {
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
+	readonly createdAt: string;
+	readonly updatedAt: string;
+}
+
+export interface LiveGame extends FriendGame {
 	readonly drawOffer: DrawOffer | null;
 	readonly presence: Readonly<Record<GameColor, LivePresence>>;
-	readonly createdAt: string;
+}
+
+export interface SyncFriendGame extends FriendGame {
+	readonly receivedAt: string;
 }
 
 export type LiveGameRefusal =

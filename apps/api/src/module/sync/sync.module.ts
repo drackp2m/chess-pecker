@@ -9,6 +9,7 @@ import { SyncController } from './sync.controller';
 import { GetSyncSummaryUseCase } from './use-case/get-sync-summary.use-case';
 import { GetSyncedGameUseCase } from './use-case/get-synced-game.use-case';
 import { GetTrainingTreeUseCase } from './use-case/get-training-tree.use-case';
+import { ListSyncedFriendGamesUseCase } from './use-case/list-synced-friend-games.use-case';
 import { ListSyncedGamesUseCase } from './use-case/list-synced-games.use-case';
 import { ListSyncedPositionsUseCase } from './use-case/list-synced-positions.use-case';
 import { PushCalibrationBranchUseCase } from './use-case/push-calibration-branch.use-case';
@@ -29,6 +30,7 @@ import { PushTrainingTreeUseCase } from './use-case/push-training-tree.use-case'
 		PushSyncAttemptUseCase,
 		PushGamesUseCase,
 		ListSyncedGamesUseCase,
+		ListSyncedFriendGamesUseCase,
 		GetSyncedGameUseCase,
 		PushPositionsUseCase,
 		ListSyncedPositionsUseCase,

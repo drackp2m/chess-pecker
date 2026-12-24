@@ -84,6 +84,29 @@ export function liveHeadline(
 	}
 }
 
+export function endingHeadline(opened: OpenedGame, status: MatchPhase): TranslationRef | undefined {
+	if ('seen' !== opened.kind || undefined === opened.playerColor) {
+		return undefined;
+	}
+
+	const { game, playerColor: color } = opened;
+	const rival = game[oppositeOf(color)];
+
+	if ('user' !== rival.kind) {
+		return undefined;
+	}
+
+	const standing: LiveStanding = {
+		status,
+		result: game.result,
+		isMyTurn: false,
+		isConnected: true,
+		isDrawDeclined: false,
+	};
+
+	return liveHeadline({ color, rival: rival.user }, standing);
+}
+
 function playingHeadline(
 	username: string,
 	{ isConnected, isMyTurn, isDrawDeclined }: LiveStanding,

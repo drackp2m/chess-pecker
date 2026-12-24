@@ -50,6 +50,7 @@ import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
+import { friendGameRow } from '@app/testing/game.harness';
 import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
 import { LoginUseCase } from '@app/use-case/login.use-case';
 import { LogoutUseCase } from '@app/use-case/logout.use-case';
@@ -277,6 +278,16 @@ const FIXTURES: Readonly<Record<StoredEntity, Fixture>> = {
 
 			await db.upsert('position', { ...synced, syncedAt: NOW });
 		},
+	},
+	friendGame: {
+		pieces: 2,
+		write: async (db) => {
+			await db.upsert('friendGame', friendGameRow({ uuid: 'friend-game-1' }));
+			await db.upsert('syncCursor', { key: 'friendGame', cursor: 'cut', updatedAt: NOW });
+		},
+		present: async (db) =>
+			(await has(db.find('friendGame', 'friend-game-1'))) +
+			(await has(db.find('syncCursor', 'friendGame'))),
 	},
 	library: {
 		pieces: 1,

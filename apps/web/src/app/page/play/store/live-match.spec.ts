@@ -2,13 +2,19 @@ import type { GameDetail } from '@chesspecker/api-definitions';
 import { describe, expect, it } from 'vitest';
 
 import { I18n } from '@app/i18n';
-import { LiveStanding, liveHeadline, seatOf, turnOf } from '@app/page/play/store/live-match';
+import {
+	LiveStanding,
+	endingHeadline,
+	liveHeadline,
+	seatOf,
+	turnOf,
+} from '@app/page/play/store/live-match';
 import { INITIAL_FEN, gameDetail, gameRow, liveGame } from '@app/testing/game.harness';
-import { OpenedGame } from '@app/use-case/open-game.use-case';
+import { SeenGame } from '@app/use-case/open-game.use-case';
 
 const BOB = { uuid: 'uuid-bob', username: 'bob', avatar: null };
 
-function opened(over: Partial<GameDetail> = {}): OpenedGame {
+function opened(over: Partial<GameDetail> = {}): SeenGame {
 	return {
 		kind: 'seen',
 		game: gameDetail({ kind: 'friend', black: { kind: 'user', user: BOB }, ...over }),
@@ -97,5 +103,30 @@ describe('liveHeadline', () => {
 		expect(liveHeadline(asWhite, standing({ status: 'timeout', result: '1/2-1/2' })).key).toBe(
 			I18n.match.LIVE_TIMEOUT_DRAWN,
 		);
+	});
+});
+
+describe('endingHeadline', () => {
+	const over = opened({ status: 'over', result: '1-0', termination: 'resignation' });
+
+	it('has nothing to tell whoever did not play the game', () => {
+		expect(endingHeadline({ kind: 'own', game: gameRow() }, 'resigned')).toBeUndefined();
+		expect(endingHeadline(over, 'resigned')).toBeUndefined();
+	});
+
+	it('has nobody to name when the rival deleted their account', () => {
+		const alone = opened({ status: 'over', result: '1-0', black: { kind: 'anonymous' } });
+
+		expect(endingHeadline({ ...alone, playerColor: 'white' }, 'resigned')).toBeUndefined();
+	});
+
+	it('tells each player how it ended, as when it was live', () => {
+		expect(endingHeadline({ ...over, playerColor: 'white' }, 'resigned')).toEqual({
+			key: I18n.match.LIVE_RESIGNED_WON,
+			params: { username: 'bob' },
+		});
+		expect(endingHeadline({ ...over, playerColor: 'black' }, 'resigned')).toEqual({
+			key: I18n.match.RESIGNED,
+		});
 	});
 });

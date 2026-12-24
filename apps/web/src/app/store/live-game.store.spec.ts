@@ -9,22 +9,27 @@ import { LiveGameStore } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
 import { liveGame } from '@app/testing/game.harness';
 import { fakeLiveSocket } from '@app/testing/live-socket.harness';
+import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
 
 const BY_DAYS = liveGame({ uuid: 'by-days', timeControl: '1/172800' });
+
+const OVER = liveGame({ status: 'over', result: '1-0', termination: 'timeout' });
 
 function setup(isAuthenticated = true) {
 	const socket = fakeLiveSocket();
 	const list = vi.fn((): Promise<LiveGame[]> => Promise.resolve([]));
+	const save = vi.fn((_games: readonly LiveGame[]) => Promise.resolve());
 
 	TestBed.configureTestingModule({
 		providers: [
 			{ provide: ApiSdkService, useValue: { GET: { liveGame: list } } },
 			{ provide: ApiSocketService, useValue: socket },
+			{ provide: SaveFriendGamesUseCase, useValue: { execute: save } },
 			{ provide: SessionStore, useValue: { isAuthenticated: signal(isAuthenticated) } },
 		],
 	});
 
-	return { store: TestBed.inject(LiveGameStore), socket, list };
+	return { store: TestBed.inject(LiveGameStore), socket, list, save };
 }
 
 describe('LiveGameStore', () => {
@@ -53,6 +58,19 @@ describe('LiveGameStore', () => {
 		expect(store.games()).toEqual([BY_DAYS]);
 	});
 
+	it('does not say it kept a finished game when it could not', async () => {
+		const { store, socket, save } = setup();
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+		save.mockRejectedValueOnce(new Error('the database is closed'));
+		socket.push('live-game:changed', OVER);
+
+		await vi.waitFor(() => {
+			expect(logged).toHaveBeenCalled();
+		});
+		expect(store.savedCount()).toBe(0);
+	});
+
 	it('takes in the games that change and lets go of the ones that end', async () => {
 		const { store, socket, list } = setup();
 		const moved = { ...BY_DAYS, record: ['e2e4'] };
@@ -66,6 +84,31 @@ describe('LiveGameStore', () => {
 		socket.push('live-game:changed', { ...moved, status: 'over' });
 
 		expect(store.isEmpty()).toBe(true);
+	});
+
+	it('keeps on the device the games that end', async () => {
+		const { store, socket, save } = setup();
+
+		socket.push('live-game:changed', BY_DAYS);
+
+		expect(save).not.toHaveBeenCalled();
+
+		socket.push('live-game:changed', OVER);
+
+		await vi.waitFor(() => {
+			expect(store.savedCount()).toBe(1);
+		});
+		expect(save).toHaveBeenCalledExactlyOnceWith([OVER]);
+	});
+
+	it('keeps the games that had run out of time by the time it asked', async () => {
+		const { store, list, save } = setup();
+
+		list.mockResolvedValueOnce([BY_DAYS, OVER]);
+		await store.refresh();
+
+		expect(store.games()).toEqual([BY_DAYS]);
+		expect(save).toHaveBeenCalledExactlyOnceWith([OVER]);
 	});
 
 	it('asks again when a game changes in the middle of a read', async () => {

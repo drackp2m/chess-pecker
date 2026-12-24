@@ -1,13 +1,13 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { GameListComponent } from '@app/page/play/component/game-list/game-list.component';
 import { LiveGameListComponent } from '@app/page/play/component/live-game-list/live-game-list.component';
-import { isUnfinished, latestFirst } from '@app/page/play/store/game-summary';
+import { ListedGame, isUnfinished, latestFirst } from '@app/page/play/store/game-summary';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { GameRepository } from '@app/repository/game.repository';
 import { LiveGameStore } from '@app/store/live-game.store';
 import { PageLoadStore } from '@app/store/page-load.store';
@@ -30,11 +30,12 @@ export class PlayGamesPage implements OnInit {
 	protected readonly I18n = I18n;
 
 	private readonly repository = inject(GameRepository);
+	private readonly friendGameRepository = inject(FriendGameRepository);
 	private readonly pageLoad = inject(PageLoadStore);
 
 	readonly liveGames = inject(LiveGameStore);
 
-	readonly games = signal<readonly GameRow[]>([]);
+	readonly games = signal<readonly ListedGame[]>([]);
 
 	readonly isLoaded = signal(false);
 
@@ -46,6 +47,14 @@ export class PlayGamesPage implements OnInit {
 
 	readonly shown = computed(() => this.finished().slice(0, this.shownCount()));
 
+	constructor() {
+		effect(() => {
+			if (0 < this.liveGames.savedCount()) {
+				void untracked(() => this.load());
+			}
+		});
+	}
+
 	ngOnInit(): void {
 		void this.pageLoad.track(this.load());
 	}
@@ -55,9 +64,12 @@ export class PlayGamesPage implements OnInit {
 	}
 
 	private async load(): Promise<void> {
-		const games = await this.repository.list('game').catch(() => []);
+		const [games, friendGames] = await Promise.all([
+			this.repository.list('game').catch(() => []),
+			this.friendGameRepository.list('friendGame').catch(() => []),
+		]);
 
-		this.games.set(latestFirst(games));
+		this.games.set(latestFirst<ListedGame>([...games, ...friendGames]));
 		this.isLoaded.set(true);
 	}
 }

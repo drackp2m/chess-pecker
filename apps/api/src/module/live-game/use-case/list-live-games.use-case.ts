@@ -1,7 +1,6 @@
 import type { LiveGame } from '@chesspecker/api-definitions';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { Game } from '../../game/game.entity';
 import { GameRepository } from '../../game/game.repository';
 import { LiveGamePresenceService } from '../live-game-presence.service';
 import { LiveGameRefereeService } from '../live-game-referee.service';
@@ -21,16 +20,18 @@ export class ListLiveGamesUseCase {
 
 	async execute(userUuid: string): Promise<LiveGame[]> {
 		const games = await this.gameRepository.getManyLiveOf(userUuid);
-		const live: Game[] = [];
+		const live: LiveGame[] = [];
 
 		for (const game of games) {
-			if (hasFlagFallen(game, elapsedNow(game))) {
-				await this.liveGameRefereeService.settle({ uuid: game.uuid });
-			} else {
-				live.push(game);
+			const current = hasFlagFallen(game, elapsedNow(game))
+				? await this.liveGameRefereeService.settle({ uuid: game.uuid })
+				: presentLiveGame(game, this.liveGamePresenceService.of(game));
+
+			if (undefined !== current) {
+				live.push(current);
 			}
 		}
 
-		return live.map((game) => presentLiveGame(game, this.liveGamePresenceService.of(game)));
+		return live;
 	}
 }

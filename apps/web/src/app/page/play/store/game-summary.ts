@@ -3,10 +3,13 @@ import type { PieceColor } from '@chesspecker/chess';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import type { GameView } from '@app/definition/lineage.type';
 import { I18n, i18nRef } from '@app/i18n';
+import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { PgnHeader } from '@app/util/pgn-header';
 
-export function latestFirst(games: readonly GameRow[]): GameRow[] {
+export type ListedGame = GameRow | FriendGameRow;
+
+export function latestFirst<G extends ListedGame>(games: readonly G[]): G[] {
 	return games.toSorted((first, second) => {
 		const difference = second.updatedAt.getTime() - first.updatedAt.getTime();
 
@@ -14,7 +17,7 @@ export function latestFirst(games: readonly GameRow[]): GameRow[] {
 	});
 }
 
-export function isUnfinished(game: Pick<GameRow, 'kind' | 'status'>): boolean {
+export function isUnfinished(game: Pick<ListedGame, 'kind' | 'status'>): boolean {
 	return 'imported' !== game.kind && 'playing' === game.status;
 }
 
@@ -30,7 +33,7 @@ export function neutralOutcome(game: Pick<GameView, 'kind' | 'status' | 'result'
 	return i18nRef(I18n.match.LOCAL_WINNER, { side: winnerOf(game.result) });
 }
 
-export function outcomeLabel(game: GameRow): TranslationRef {
+export function outcomeLabel(game: ListedGame): TranslationRef {
 	const isNeutral = 'local' === game.kind || 'imported' === game.kind;
 
 	if (isNeutral || 'playing' === game.status || '1/2-1/2' === game.result) {
@@ -42,8 +45,12 @@ export function outcomeLabel(game: GameRow): TranslationRef {
 	);
 }
 
-function timeOf(game: GameRow): number {
-	return PgnHeader.timeOf(game.headers ?? {}) ?? 0;
+export function headersOf(game: ListedGame): GameRow['headers'] {
+	return 'friend' === game.kind ? undefined : game.headers;
+}
+
+function timeOf(game: ListedGame): number {
+	return PgnHeader.timeOf(headersOf(game) ?? {}) ?? 0;
 }
 
 function winnerOf(result: GameView['result']): PieceColor {

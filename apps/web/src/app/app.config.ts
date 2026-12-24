@@ -18,6 +18,7 @@ import { LanguageService } from '@app/service/language.service';
 import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { ThemeService } from '@app/service/theme.service';
 import { UpdateService } from '@app/service/update.service';
+import { LiveGameStore } from '@app/store/live-game.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
@@ -46,6 +47,7 @@ export const appConfig: ApplicationConfig = {
 			// none: it starts itself off the session, so injecting it is all it needs.
 			const _notificationStore = inject(NotificationStore);
 			const _liveInvitationService = inject(LiveInvitationService);
+			const _liveGameStore = inject(LiveGameStore);
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 			const _notifyDatabaseUpgradeUseCase = inject(NotifyDatabaseUpgradeUseCase);
 

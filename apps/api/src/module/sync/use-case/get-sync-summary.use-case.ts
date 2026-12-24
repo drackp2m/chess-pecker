@@ -4,6 +4,7 @@ import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
 import { GenerateNowDateUseCase } from '../../../shared/use-case/generate-now-date.use-case';
+import { GameRepository } from '../../game/game.repository';
 import { PuzzleRepository } from '../../puzzle/puzzle.repository';
 import { User } from '../../user/user.entity';
 
@@ -63,6 +64,8 @@ export class GetSyncSummaryUseCase {
 		private readonly entityManager: EntityManager,
 		@Inject(PuzzleRepository)
 		private readonly puzzleRepository: PuzzleRepository,
+		@Inject(GameRepository)
+		private readonly gameRepository: GameRepository,
 	) {}
 
 	async execute(user: User): Promise<SyncSummary> {
@@ -79,6 +82,7 @@ export class GetSyncSummaryUseCase {
 		const positions = (await connection.execute<SummaryRow[]>(POSITION_SUMMARY, [
 			user.uuid,
 		])) as SummaryRow[];
+		const friendGames = await this.gameRepository.summarizeFinishedWithFriends(user.uuid);
 
 		return {
 			serverTime: new GenerateNowDateUseCase().execute().toISOString(),
@@ -90,6 +94,7 @@ export class GetSyncSummaryUseCase {
 			},
 			shares: toSummary(shares[0]),
 			games: toSummary(games[0]),
+			friendGames: { cursor: toIso(friendGames.receivedAt), count: friendGames.count },
 			positions: toSummary(positions[0]),
 		};
 	}

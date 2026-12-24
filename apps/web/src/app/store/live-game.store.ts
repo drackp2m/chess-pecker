@@ -7,14 +7,17 @@ import { Resettable } from '@app/definition/resettable.interface';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { SessionStore } from '@app/store/session.store';
+import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
 
 interface LiveGameStoreProps {
 	games: readonly LiveGame[];
+	savedCount: number;
 }
 
 const initialState: LiveGameStoreProps = {
 	games: [],
+	savedCount: 0,
 };
 
 export function hasClock(timeControl: string): boolean {
@@ -31,6 +34,7 @@ export class LiveGameStore
 	private readonly apiSdk = inject(ApiSdkService);
 	private readonly apiSocket = inject(ApiSocketService);
 	private readonly session = inject(SessionStore);
+	private readonly saveFriendGamesUseCase = inject(SaveFriendGamesUseCase);
 
 	private latestRead = 0;
 	private isReading = false;
@@ -71,8 +75,10 @@ export class LiveGameStore
 			const games = await this.apiSdk.GET.liveGame('', { cancellable: false });
 
 			if (read === this.latestRead) {
-				patchState(this, { games });
+				patchState(this, { games: games.filter(isPlaying) });
 			}
+
+			void this.keep(games.filter((game) => !isPlaying(game)));
 		} catch (error: unknown) {
 			if (!ApiCancelledError.is(error)) {
 				console.error('Could not load the games being played', error);
@@ -94,11 +100,32 @@ export class LiveGameStore
 		patchState(this, ({ games }) => {
 			const others = games.filter(({ uuid }) => uuid !== game.uuid);
 
-			return { games: 'playing' === game.status ? [game, ...others] : others };
+			return { games: isPlaying(game) ? [game, ...others] : others };
 		});
+
+		if (!isPlaying(game)) {
+			void this.keep([game]);
+		}
 
 		if (this.isReading) {
 			void this.refresh();
 		}
 	}
+
+	private async keep(finished: readonly LiveGame[]): Promise<void> {
+		if (0 === finished.length) {
+			return;
+		}
+
+		try {
+			await this.saveFriendGamesUseCase.execute(finished);
+			patchState(this, ({ savedCount }) => ({ savedCount: savedCount + 1 }));
+		} catch (error: unknown) {
+			console.error('Could not keep a finished game on the device', error);
+		}
+	}
+}
+
+function isPlaying({ status }: LiveGame): boolean {
+	return 'playing' === status;
 }

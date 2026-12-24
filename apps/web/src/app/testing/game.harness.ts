@@ -4,6 +4,7 @@ import type {
 	GameDetail,
 	LiveGame,
 	PositionDetail,
+	SyncFriendGame,
 	SyncGame,
 	SyncPosition,
 } from '@chesspecker/api-definitions';
@@ -18,8 +19,10 @@ import {
 	IDBTransaction,
 } from 'fake-indexeddb';
 
+import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { PositionRow } from '@app/repository/definition/position-schema.interface';
+import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { GameRepository } from '@app/repository/game.repository';
 import { PositionRepository } from '@app/repository/position.repository';
 
@@ -142,6 +145,48 @@ export function liveGame(over: Partial<LiveGame> = {}): LiveGame {
 			black: { state: 'here', claimAtMs: null },
 		},
 		createdAt: GAME_CREATED.toISOString(),
+		updatedAt: GAME_UPDATED.toISOString(),
+		...over,
+	};
+}
+
+export function syncFriendGame(over: Partial<SyncFriendGame> = {}): SyncFriendGame {
+	return {
+		uuid: SERVER_GAME,
+		white: { uuid: 'uuid-ada', username: 'ada' },
+		black: { uuid: 'uuid-bob', username: 'bob' },
+		startFen: INITIAL_FEN,
+		timeControl: '600',
+		record: ['e2e4', 'e7e5'],
+		elapsedMs: [2_000, 5_000],
+		nowMs: 5_000,
+		status: 'over',
+		result: '1-0',
+		termination: 'resignation',
+		createdAt: GAME_CREATED.toISOString(),
+		updatedAt: GAME_UPDATED.toISOString(),
+		receivedAt: GAME_RECEIVED,
+		...over,
+	};
+}
+
+export function friendGameRow(over: Partial<FriendGameRow> = {}): FriendGameRow {
+	return {
+		uuid: SERVER_GAME,
+		kind: 'friend',
+		white: { uuid: 'uuid-ada', username: 'ada' },
+		black: { uuid: 'uuid-bob', username: 'bob' },
+		playerColor: 'white',
+		startFen: INITIAL_FEN,
+		timeControl: '600',
+		record: ['e2e4', 'e7e5'],
+		elapsedMs: [2_000, 5_000],
+		nowMs: 5_000,
+		status: 'over',
+		result: '1-0',
+		termination: 'resignation',
+		createdAt: GAME_CREATED,
+		updatedAt: GAME_UPDATED,
 		...over,
 	};
 }
@@ -178,6 +223,10 @@ export async function seedGames(
 	rows: readonly GameRow[],
 ): Promise<void> {
 	await repository.upsertMany('game', [...rows]);
+}
+
+export async function seedFriendGames(rows: readonly FriendGameRow[]): Promise<void> {
+	await TestBed.inject(FriendGameRepository).upsertMany('friendGame', [...rows]);
 }
 
 export async function seedPositions(rows: readonly PositionRow[]): Promise<void> {

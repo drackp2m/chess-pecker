@@ -15,7 +15,7 @@ import type {
 	GameInvitations,
 } from './game-invitation';
 import type { Lineage, ViaRequest } from './lineage';
-import type { LiveGame } from './live-game';
+import type { LiveGame, SyncFriendGame } from './live-game';
 import type {
 	ListNotificationsRequest,
 	ReadNotificationsRequest,
@@ -235,6 +235,7 @@ export interface SyncGetRoutes {
 	};
 	'/game': { query: SyncPageRequest; response: readonly SyncGame[] };
 	'/game/:uuid': { path: { uuid: string }; response: SyncGame };
+	'/friend-game': { query: SyncPageRequest; response: readonly SyncFriendGame[] };
 	'/position': { query: SyncPageRequest; response: readonly SyncPosition[] };
 }
 

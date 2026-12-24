@@ -241,6 +241,7 @@ export interface SyncSummary {
 	 */
 	readonly shares: SyncEntitySummary;
 	readonly games: SyncEntitySummary;
+	readonly friendGames: SyncEntitySummary;
 	readonly positions: SyncEntitySummary;
 }
 
