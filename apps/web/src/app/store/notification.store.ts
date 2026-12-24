@@ -12,6 +12,8 @@ import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
+import { GameEndingText } from '@app/util/game-ending-text';
+import { GameUrl } from '@app/util/game-url';
 
 const POLL_INTERVAL_MS = 2 * 60 * 1000;
 
@@ -211,10 +213,13 @@ export class NotificationStore
 
 		for (const notification of fresh) {
 			this.announced.add(notification.uuid);
-			this.notificationService.notify(
-				describeNotification(notification),
-				this.optionsOf(notification),
-			);
+
+			if (!this.isInFront(notification)) {
+				this.notificationService.notify(
+					describeNotification(notification),
+					this.optionsOf(notification),
+				);
+			}
 		}
 
 		try {
@@ -226,14 +231,29 @@ export class NotificationStore
 		}
 	}
 
+	private isInFront({ type, gameUuid }: UserNotification): boolean {
+		return 'game-over' === type && null !== gameUuid && GameUrl.isOpen(this.router.url, gameUuid);
+	}
+
 	private optionsOf({ type, gameUuid }: UserNotification): { action?: NotificationAction } {
 		if ('game-invitation' === type) {
 			return { action: this.linkTo('/play', i18nRef(I18n.common.INVITATION_VIEW)) };
 		}
 
-		return 'game-invitation-accepted' === type && null !== gameUuid
-			? { action: this.linkTo(`/play/game/${gameUuid}`, i18nRef(I18n.common.INVITATION_PLAY)) }
-			: {};
+		if (null === gameUuid) {
+			return {};
+		}
+
+		switch (type) {
+			case 'game-invitation-accepted':
+				return {
+					action: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.INVITATION_PLAY)),
+				};
+			case 'game-over':
+				return { action: this.linkTo(GameUrl.of(gameUuid), i18nRef(I18n.common.GAME_NEWS_VIEW)) };
+			default:
+				return {};
+		}
 	}
 
 	private linkTo(url: string, label: TranslationRef): NotificationAction {
@@ -258,5 +278,7 @@ function describeNotification(notification: UserNotification): TranslationRef {
 			return i18nRef(I18n.common.INVITATION_RECEIVED, { username });
 		case 'game-invitation-accepted':
 			return i18nRef(I18n.common.INVITATION_ACCEPTED, { username });
+		case 'game-over':
+			return GameEndingText.of(notification.ending, username);
 	}
 }

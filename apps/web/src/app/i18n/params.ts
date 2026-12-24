@@ -135,4 +135,69 @@ export interface CommonI18nParams {
 	'01MAJ79W3HBAD3BA65M1J55G3F': {
 		username: string;
 	};
+	'01MAKX31WFEDFERAQJES0Z4QQ7': {
+		username: string;
+	};
+	'01MAKX32J5PST1E2EFJ25JJDYW': {
+		username: string;
+	};
+	'01MAKX338DXDGZW75K4VQA80MJ': {
+		username: string;
+	};
+	'01MAKX34384QM9XQXJZT16B6ZF': {
+		username: string;
+	};
+	'01MAKX34R0FZ4R33CM7X1TABT4': {
+		username: string;
+	};
+	'01MAKX35E6ASPW7TNTA5G7NY0Z': {
+		username: string;
+	};
+	'01MAKX363WNTGF9S1P1NX2EJ4H': {
+		username: string;
+	};
+	'01MAKX36RDCF8HX46E3X9BXCHN': {
+		username: string;
+	};
+	'01MAKX37CPG1C9XHYQ2M5EE3GX': {
+		username: string;
+	};
+	'01MAKX384V3AKS2VZN1M4F2SB8': {
+		username: string;
+	};
+	'01MAKX38SSHSV5CA0T61DGE6HJ': {
+		username: string;
+	};
+	'01MAKX39JF3ES28QXWFYW8Y035': {
+		username: string;
+	};
+	'01MAKX3A76TXXQRKHC3CQ52SH0': {
+		username: string;
+	};
+	'01MAKX3AV8HB6SAJ52P3Y11KAD': {
+		username: string;
+	};
+	'01MAKX3BJ2YE3TM8TM18E6E8MV': {
+		username: string;
+		san: string;
+	};
+	'01MAKX3C6FHYCKFHFRWGM092H1': {
+		username: string;
+	};
+	'01MAKX3CW0YBR36C06K07J2KXX': {
+		username: string;
+	};
+	'01MAKX3DG2A1DTZRV8C5DFNJ02': {
+		username: string;
+		san: string;
+	};
+	'01MAKX3E4R3DXMFFB8A8DDW1WT': {
+		username: string;
+	};
+	'01MAKX3ESWNW9GASGVXWVWW2YX': {
+		username: string;
+	};
+	'01MAKX63XP0Y3B931W6T61FMMZ': {
+		username: string;
+	};
 }

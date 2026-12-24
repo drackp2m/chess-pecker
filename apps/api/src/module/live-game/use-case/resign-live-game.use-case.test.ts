@@ -3,6 +3,9 @@ import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { UserNotification } from '../../notification/user-notification.entity';
+import { User } from '../../user/user.entity';
+import { LiveGamePresenceService } from '../live-game-presence.service';
 import {
 	SeededLiveGame,
 	disconnectEverybody,
@@ -57,4 +60,36 @@ describe('ResignLiveGameUseCase', () => {
 			game: { status: 'over', result: '1-0', termination: 'resignation' },
 		});
 	});
+
+	it('leaves a notice for each player, already read for who resigned', async () => {
+		await useCase.execute(seeded.black.uuid, seeded.uuid);
+
+		await expect(noticeOf(seeded.white)).resolves.toMatchObject({
+			type: 'game-over',
+			actor: { uuid: seeded.black.uuid },
+			game: { uuid: seeded.uuid },
+			readAt: null,
+		});
+		await expect(noticeOf(seeded.black)).resolves.toMatchObject({
+			type: 'game-over',
+			actor: { uuid: seeded.white.uuid },
+			readAt: expect.any(Date) as unknown,
+		});
+	});
+
+	it('leaves the notice already read for whoever saw it end', async () => {
+		module
+			.get(LiveGamePresenceService, { strict: false })
+			.enter(seeded.uuid, 'socket-of-white', seeded.white.uuid);
+
+		await useCase.execute(seeded.black.uuid, seeded.uuid);
+
+		await expect(noticeOf(seeded.white)).resolves.toMatchObject({
+			readAt: expect.any(Date) as unknown,
+		});
+	});
+
+	async function noticeOf({ uuid }: User): Promise<UserNotification> {
+		return entityManager.fork().findOneOrFail(UserNotification, { user: uuid });
+	}
 });

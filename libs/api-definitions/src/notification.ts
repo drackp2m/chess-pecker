@@ -1,9 +1,19 @@
 import { z } from 'zod';
 
+import type { GameTermination } from './game';
 import type { UserSummary } from './user';
 
 export type UserNotificationType =
-	'puzzle-share-received' | 'puzzle-share-solved' | 'game-invitation' | 'game-invitation-accepted';
+	| 'puzzle-share-received'
+	| 'puzzle-share-solved'
+	| 'game-invitation'
+	| 'game-invitation-accepted'
+	| 'game-over';
+
+export interface GameEnding {
+	readonly outcome: 'won' | 'lost' | 'drawn';
+	readonly termination: GameTermination;
+}
 
 /**
  * Something that happened to the user while they were not looking. Rows are kept after
@@ -17,6 +27,7 @@ export interface UserNotification {
 	/** The challenge it is about, so a screen can open it. */
 	readonly shareUuid: string | null;
 	readonly gameUuid: string | null;
+	readonly ending: GameEnding | null;
 	readonly readAt: string | null;
 	readonly createdAt: string;
 }

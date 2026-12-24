@@ -52,6 +52,12 @@ export class LiveGamePresenceService {
 		return [...this.games.keys()].filter((uuid) => this.leave(uuid, socketId));
 	}
 
+	isHere(uuid: string, userUuid: string): boolean {
+		const watched = this.games.get(uuid);
+
+		return undefined !== watched && isIn(watched, userUuid);
+	}
+
 	waitingFor(userUuid: string): string[] {
 		return [...this.games]
 			.filter(([, { sockets, absentSince }]) => 0 < sockets.size && absentSince.has(userUuid))
@@ -103,7 +109,7 @@ export class LiveGamePresenceService {
 			return { state: 'offline', claimAtMs: null };
 		}
 
-		if (undefined !== watched && isIn(watched, userUuid)) {
+		if (this.isHere(game.uuid, userUuid)) {
 			return { state: 'here', claimAtMs: null };
 		}
 

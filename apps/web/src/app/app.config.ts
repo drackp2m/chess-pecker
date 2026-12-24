@@ -15,6 +15,7 @@ import { authInterceptor } from '@app/interceptor/auth.interceptor';
 import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
 import { DocumentScrollService } from '@app/service/document-scroll.service';
 import { LanguageService } from '@app/service/language.service';
+import { LiveGameNewsService } from '@app/service/live-game-news.service';
 import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { ThemeService } from '@app/service/theme.service';
 import { UpdateService } from '@app/service/update.service';
@@ -48,6 +49,7 @@ export const appConfig: ApplicationConfig = {
 			const _notificationStore = inject(NotificationStore);
 			const _liveInvitationService = inject(LiveInvitationService);
 			const _liveGameStore = inject(LiveGameStore);
+			const _liveGameNewsService = inject(LiveGameNewsService);
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 			const _notifyDatabaseUpgradeUseCase = inject(NotifyDatabaseUpgradeUseCase);
 

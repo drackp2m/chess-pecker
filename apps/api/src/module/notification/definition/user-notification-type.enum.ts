@@ -3,4 +3,5 @@ export enum UserNotificationType {
 	PuzzleShareSolved = 'puzzle-share-solved',
 	GameInvitation = 'game-invitation',
 	GameInvitationAccepted = 'game-invitation-accepted',
+	GameOver = 'game-over',
 }

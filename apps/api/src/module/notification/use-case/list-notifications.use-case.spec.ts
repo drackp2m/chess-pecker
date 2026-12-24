@@ -43,7 +43,7 @@ describe('ListNotificationsUseCase', () => {
 		expect(userNotificationRepository.getMany).toHaveBeenCalledWith(
 			{ user: 'bob' },
 			expect.objectContaining({
-				populate: ['actor', 'share', 'invitation'],
+				populate: ['actor', 'share', 'invitation', 'game'],
 				orderBy: { createdAt: 'desc', uuid: 'desc' },
 			}),
 		);
@@ -75,7 +75,7 @@ describe('ListNotificationsUseCase', () => {
 			createdAt: CREATED,
 		});
 
-		Object.assign(notice, { actor: null, share: null, invitation: null, readAt: null });
+		Object.assign(notice, { actor: null, share: null, invitation: null, game: null, readAt: null });
 		userNotificationRepository.getMany.mockResolvedValue([notice]);
 
 		expect(await useCase.execute(bob, {})).toStrictEqual([
@@ -85,6 +85,7 @@ describe('ListNotificationsUseCase', () => {
 				actor: null,
 				shareUuid: null,
 				gameUuid: null,
+				ending: null,
 				readAt: null,
 				createdAt: CREATED.toISOString(),
 			},
@@ -111,6 +112,7 @@ describe('ListNotificationsUseCase', () => {
 				actor: { uuid: 'ada', username: 'ada' },
 				shareUuid: 'share-uuid',
 				gameUuid: null,
+				ending: null,
 				readAt: READ.toISOString(),
 				createdAt: CREATED.toISOString(),
 			},
@@ -129,5 +131,23 @@ describe('ListNotificationsUseCase', () => {
 		const listed = await useCase.execute(bob, {});
 
 		expect(listed.map(({ gameUuid }) => gameUuid)).toStrictEqual(['game-uuid', null]);
+	});
+
+	it('names the game that is over and how it ended for whoever is told', async () => {
+		const game = new Game({
+			uuid: 'game-uuid',
+			white: ada,
+			black: bob,
+			result: '0-1',
+			termination: 'resignation',
+		});
+
+		userNotificationRepository.getMany.mockResolvedValue([
+			new UserNotification({ user: bob, type: UserNotificationType.GameOver, actor: ada, game }),
+		]);
+
+		expect(await useCase.execute(bob, {})).toMatchObject([
+			{ gameUuid: 'game-uuid', ending: { outcome: 'won', termination: 'resignation' } },
+		]);
 	});
 });

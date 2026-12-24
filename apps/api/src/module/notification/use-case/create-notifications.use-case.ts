@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import { Game } from '../../game/game.entity';
 import { GameInvitation } from '../../game-invitation/game-invitation.entity';
 import { PuzzleShare } from '../../puzzle-share/puzzle-share.entity';
 import { SocketGateway } from '../../socket/socket.gateway';
@@ -15,6 +16,8 @@ export interface NotificationDraft {
 	readonly actor?: User;
 	readonly share?: PuzzleShare;
 	readonly invitation?: GameInvitation;
+	readonly game?: Game;
+	readonly readAt?: Date;
 }
 
 /**

@@ -155,3 +155,11 @@ Aviso fijo al abrir la app cuando el dispositivo es de una cuenta cuya sesión c
 ## INVITATION_*
 
 Avisos sobre una invitación a jugar una partida de ajedrez con un amigo. En `INVITATION_RECEIVED` e `INVITATION_ACCEPTED`, `{username}` es siempre otra persona, nunca quien lee. `INVITATION_VIEW` e `INVITATION_PLAY` son el botón de cada uno: ver la invitación y abrir la partida. `INVITATION_CONFIRM_*` es la ventana que ve quien invitó cuando su amigo ya ha aceptado y espera para empezar una partida con reloj: `{username}` es ese amigo, `{timeControl}` es el tiempo en notación de ajedrez (10+2) y `{seconds}` los segundos que quedan para responder, y ninguno se traduce. `INVITATION_NOT_NOW` es su botón para dejarlo para otro momento: no rechaza la invitación. `INVITATION_UNAVAILABLE` lo lee quien esperaba cuando el otro no confirma, e `INVITATION_GONE` quien confirma cuando el otro ya se ha ido.
+
+## GAME_OVER_*
+
+Aviso breve al jugador de que ha terminado una partida de ajedrez con un amigo que no tenía delante. `{username}` es siempre el rival, nunca quien lee. Los `*_WON` los lee quien ha ganado y los `*_LOST`, quien ha perdido. Primero va cómo ha acabado y después el resultado, en una sola frase. `GAME_OVER_AGREED` es que el rival ha aceptado las tablas que propuso quien lee, y los demás, los otros tipos de tablas. `GAME_OVER_ENDED` sólo sale si no se sabe cómo acabó.
+
+## GAME_NEWS_*
+
+Avisos breves de lo que acaba de hacer el rival en una partida en curso que quien lee no tiene delante. `{username}` es siempre el rival. `{san}` es una jugada en notación de ajedrez, que se copia tal cual. En `GAME_NEWS_UNDO_ASKED`, el rival pide deshacer su propia jugada, `{san}`; en `GAME_NEWS_UNDO_ACCEPTED` y `GAME_NEWS_UNDO_DECLINED` contesta a quien lee, que pidió deshacer la suya. `GAME_NEWS_PLAY` y `GAME_NEWS_VIEW` son el botón, que abre la partida: el primero cuando le toca jugar a quien lee y el segundo en los demás casos.

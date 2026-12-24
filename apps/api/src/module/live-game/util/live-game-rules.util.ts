@@ -10,6 +10,7 @@ import { ChessBoard, ChessRecord } from '@chesspecker/chess';
 import type { ChessEvent, ChessPosition, ChessReplay } from '@chesspecker/chess';
 
 import { Game } from '../../game/game.entity';
+import { User } from '../../user/user.entity';
 
 import { clockOf, clockedGame } from './live-game-clock.util';
 
@@ -20,6 +21,10 @@ export type LiveMove = Pick<PlayLiveMoveRequest, 'known' | 'move'>;
 export interface LiveClaim {
 	readonly nowMs: number;
 	readonly claimAtMs: number | null;
+}
+
+export function playersOf({ white, black }: Game): User[] {
+	return [white, black].flatMap((player) => player ?? []);
 }
 
 export function colorOf(game: Game, userUuid: string): GameColor | undefined {

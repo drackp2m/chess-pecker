@@ -3,6 +3,7 @@ import { TestingModule } from '@nestjs/testing';
 
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
+import { UserNotification } from '../../notification/user-notification.entity';
 import {
 	SeededLiveGame,
 	disconnectEverybody,
@@ -46,6 +47,20 @@ describe('ListLiveGamesUseCase', () => {
 			termination: 'timeout',
 		});
 		await expect(useCase.execute(seeded.white.uuid)).resolves.toEqual([]);
+	});
+
+	it('leaves a single notice for each player of a game that ran out of time', async () => {
+		seeded = await seedLiveGame(entityManager, { createdAt: secondsAgo(601) });
+
+		await useCase.execute(seeded.white.uuid);
+		await useCase.execute(seeded.black.uuid);
+
+		const notices = await entityManager.fork().find(UserNotification, {});
+
+		expect(notices).toHaveLength(2);
+		expect(new Set(notices.map(({ user }) => user.uuid))).toEqual(
+			new Set([seeded.white.uuid, seeded.black.uuid]),
+		);
 	});
 
 	it('refuses the undos that nobody answered in time', async () => {

@@ -4619,6 +4619,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "game_uuid": {
+          "name": "game_uuid",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "invitation_uuid": {
           "name": "invitation_uuid",
           "type": "varchar(255)",
@@ -4688,7 +4705,8 @@
             "puzzle-share-received",
             "puzzle-share-solved",
             "game-invitation",
-            "game-invitation-accepted"
+            "game-invitation-accepted",
+            "game-over"
           ],
           "mappedType": "enum"
         },
@@ -4770,8 +4788,8 @@
       "checks": [
         {
           "name": "user_notification_type_check",
-          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted')",
-          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted'))",
+          "expression": "\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over')",
+          "definition": "check (\"type\" in ('puzzle-share-received', 'puzzle-share-solved', 'game-invitation', 'game-invitation-accepted', 'game-over'))",
           "columnName": "type"
         }
       ],
@@ -4787,6 +4805,19 @@
             "uuid"
           ],
           "referencedTableName": "public.user",
+          "updateRule": "cascade",
+          "deleteRule": "cascade"
+        },
+        "user_notification_game_uuid_foreign": {
+          "columnNames": [
+            "game_uuid"
+          ],
+          "constraintName": "user_notification_game_uuid_foreign",
+          "localTableName": "public.user_notification",
+          "referencedColumnNames": [
+            "uuid"
+          ],
+          "referencedTableName": "public.game",
           "updateRule": "cascade",
           "deleteRule": "cascade"
         },

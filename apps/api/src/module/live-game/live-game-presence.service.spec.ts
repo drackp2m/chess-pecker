@@ -55,6 +55,9 @@ describe('LiveGamePresenceService', () => {
 		presence.enter('game-1', 'socket-1', 'ada');
 
 		expect(presence.of(liveGame()).white).toEqual({ state: 'here', claimAtMs: null });
+		expect(presence.isHere('game-1', 'ada')).toBe(true);
+		expect(presence.isHere('game-1', 'bob')).toBe(false);
+		expect(presence.isHere('game-2', 'ada')).toBe(false);
 	});
 
 	it('keeps somebody in the game until their last tab leaves', () => {

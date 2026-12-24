@@ -6,8 +6,9 @@ import { Game } from '../game/game.entity';
 import { SocketGateway } from '../socket/socket.gateway';
 
 import { LiveGamePresenceService } from './live-game-presence.service';
+import { NotifyGameOverUseCase } from './use-case/notify-game-over.use-case';
 import { deadlineOf, elapsedNow, hasFlagFallen } from './util/live-game-clock.util';
-import { LiveGameVerdict, colorOf, dropFlag } from './util/live-game-rules.util';
+import { LiveGameVerdict, colorOf, dropFlag, playersOf } from './util/live-game-rules.util';
 import { lapseUndo } from './util/live-game-undo.util';
 import { presentLiveGame } from './util/live-game.util';
 
@@ -27,6 +28,7 @@ interface LiveGameDecision {
 
 interface JudgedGame extends LiveGameDecision {
 	readonly game: Game;
+	readonly witnesses: readonly string[];
 }
 
 const DEADLINE_MARGIN_MS = 20;
@@ -42,6 +44,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		private readonly socketGateway: SocketGateway,
 		@Inject(LiveGamePresenceService)
 		private readonly liveGamePresenceService: LiveGamePresenceService,
+		@Inject(NotifyGameOverUseCase)
+		private readonly notifyGameOverUseCase: NotifyGameOverUseCase,
 	) {}
 
 	onModuleDestroy(): void {
@@ -63,6 +67,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			this.publish(judged.game);
 		}
 
+		await this.tellEnding(judged);
+
 		return this.present(judged.game, target.userUuid);
 	}
 
@@ -77,6 +83,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			this.publish(judged.game);
 		}
 
+		await this.tellEnding(judged);
+
 		return this.present(judged.game, target.userUuid);
 	}
 
@@ -90,6 +98,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		if (judged.isNews) {
 			this.publish(judged.game);
 		}
+
+		await this.tellEnding(judged, target.userUuid);
 
 		const { outcome } = judged;
 		const game = this.present(judged.game, target.userUuid);
@@ -123,12 +133,31 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 			return { game, ...decision };
 		});
 
-		if (undefined !== judged) {
-			this.watchDeadline(judged.game);
-			this.liveGamePresenceService.watch(judged.game);
+		if (undefined === judged) {
+			return undefined;
 		}
 
-		return judged;
+		const { game } = judged;
+		const witnesses = playersOf(game)
+			.map((player) => player.uuid)
+			.filter((player) => this.liveGamePresenceService.isHere(uuid, player));
+
+		this.watchDeadline(game);
+		this.liveGamePresenceService.watch(game);
+
+		return { ...judged, witnesses };
+	}
+
+	private async tellEnding(
+		{ game, isNews, witnesses }: JudgedGame,
+		changedBy?: string,
+	): Promise<void> {
+		if (isNews && 'over' === game.status) {
+			await this.notifyGameOverUseCase.execute(
+				game,
+				undefined === changedBy ? witnesses : [...witnesses, changedBy],
+			);
+		}
 	}
 
 	private present(game: Game, userUuid: string | undefined): LiveGame {
@@ -137,12 +166,8 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 
 	private publish(game: Game): void {
 		try {
-			for (const player of [game.white, game.black]) {
-				if (undefined !== player && null !== player) {
-					this.socketGateway
-						.toUser(player.uuid)
-						.emit('live-game:changed', this.present(game, player.uuid));
-				}
+			for (const { uuid } of playersOf(game)) {
+				this.socketGateway.toUser(uuid).emit('live-game:changed', this.present(game, uuid));
 			}
 		} catch (error) {
 			Logger.warn(

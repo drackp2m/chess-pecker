@@ -5,6 +5,7 @@ import type { UserNotification } from '@chesspecker/api-definitions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AppNotification } from '@app/definition/service/notification.interface';
+import { I18n } from '@app/i18n';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
@@ -20,10 +21,18 @@ function notice(uuid: string, readAt: string | null = null): UserNotification {
 		actor: { uuid: 'ada', username: 'ada' },
 		shareUuid: 'share-uuid',
 		gameUuid: null,
+		ending: null,
 		readAt,
 		createdAt: '2026-12-02T10:00:00.000Z',
 	};
 }
+
+const GAME_OVER: UserNotification = {
+	...notice('over'),
+	type: 'game-over',
+	gameUuid: 'game-1',
+	ending: { outcome: 'won', termination: 'resignation' },
+};
 
 function setup() {
 	let pushed: ((notification: UserNotification) => void) | undefined;
@@ -34,6 +43,7 @@ function setup() {
 		(_message: unknown, _options?: Pick<AppNotification, 'action'>): string => 'toast',
 	);
 	const navigateByUrl = vi.fn(() => Promise.resolve(true));
+	const router = { url: '/play', navigateByUrl };
 	const sessionStore = { isAuthenticated: signal(false) };
 	const apiSocket = {
 		isConnected: signal(false),
@@ -53,7 +63,7 @@ function setup() {
 			{ provide: ApiSocketService, useValue: apiSocket },
 			{ provide: NotificationService, useValue: { notify } },
 			{ provide: SessionStore, useValue: sessionStore },
-			{ provide: Router, useValue: { navigateByUrl } },
+			{ provide: Router, useValue: router },
 		],
 	});
 
@@ -69,7 +79,7 @@ function setup() {
 		await flush();
 	};
 
-	return { store, list, markRead, notify, navigateByUrl, sessionStore, apiSocket, flush, push };
+	return { store, list, markRead, notify, router, sessionStore, apiSocket, flush, push };
 }
 
 describe('NotificationStore', () => {
@@ -209,19 +219,45 @@ describe('NotificationStore', () => {
 		expect(notify).toHaveBeenCalledTimes(2);
 	});
 
+	it('says how a game ended', async () => {
+		const { notify, sessionStore, flush, push } = setup();
+
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(GAME_OVER);
+
+		expect(notify.mock.calls[0]?.[0]).toEqual({
+			key: I18n.common.GAME_OVER_RESIGNED_WON,
+			params: { username: 'ada' },
+		});
+	});
+
+	it('only marks as read the end of the game in front', async () => {
+		const { notify, markRead, router, sessionStore, flush, push } = setup();
+
+		router.url = '/play/game/game-1';
+		sessionStore.isAuthenticated.set(true);
+		await flush();
+		await push(GAME_OVER);
+
+		expect(notify).not.toHaveBeenCalled();
+		expect(markRead).toHaveBeenCalledWith('/read', { params: { uuids: ['over'] } });
+	});
+
 	it.each([
 		['puzzle-share-received', null, undefined],
 		['game-invitation', null, '/play'],
 		['game-invitation-accepted', 'game-1', '/play/game/game-1'],
 		['game-invitation-accepted', null, undefined],
+		['game-over', 'game-1', '/play/game/game-1'],
 	] as const)('leads %s with game %s to %s', async (type, gameUuid, url) => {
-		const { notify, navigateByUrl, sessionStore, flush, push } = setup();
+		const { notify, router, sessionStore, flush, push } = setup();
 
 		sessionStore.isAuthenticated.set(true);
 		await flush();
 		await push({ ...notice('first'), type, gameUuid });
 		notify.mock.calls[0]?.[1]?.action?.callback();
 
-		expect(navigateByUrl.mock.calls).toEqual(undefined === url ? [] : [[url]]);
+		expect(router.navigateByUrl.mock.calls).toEqual(undefined === url ? [] : [[url]]);
 	});
 });
