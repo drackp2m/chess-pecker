@@ -61,14 +61,20 @@ export abstract class ClockText {
 	}
 
 	static countdown(leftMs: number): string {
-		const seconds = Math.ceil(Math.max(0, leftMs) / SECOND_MS);
+		return minutesAndSeconds(Math.ceil(Math.max(0, leftMs) / SECOND_MS));
+	}
 
-		return `${String(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
+	static elapsed(ms: number): string {
+		return minutesAndSeconds(Math.floor(Math.max(0, ms) / SECOND_MS));
 	}
 }
 
 function withRest(part: LastingPart, rest: LastingPart): readonly LastingPart[] {
 	return 0 === rest.value ? [part] : [part, rest];
+}
+
+function minutesAndSeconds(seconds: number): string {
+	return `${String(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
 }
 
 function twoDigits(value: number): string {

@@ -174,6 +174,10 @@ Una partida con un amigo que se juega en directo. `LIVE_GAMES` es el título de 
 
 `LIVE_DRAW_*` son las tablas que propone uno de los dos: `LIVE_DRAW_RECEIVED` lo lee quien tiene que contestar, y `LIVE_DRAW_SENT` y `LIVE_DRAW_DECLINED`, quien las propuso. Los `*_ERROR` son avisos breves.
 
+## LIVE_OFFLINE, LIVE_OFFLINE_RETRYING
+
+Aviso que sale en una partida con reloj cuando se corta la conexión, con el botón «Reintentar» al lado. `{time}` son los minutos y segundos que lleva cortada y va subiendo. `LIVE_OFFLINE` avisa además de que el tiempo de la partida no se para. `LIVE_OFFLINE_RETRYING` la sustituye un momento al pulsar el botón.
+
 ## RIVAL_*
 
 Junto al nombre del rival, en una sola línea estrecha, cuando no está mirando la partida: `RIVAL_AWAY` si está en otra parte de la aplicación, en otra pestaña o en otra aplicación, y `RIVAL_OFFLINE` si ha perdido la conexión o la ha cerrado.

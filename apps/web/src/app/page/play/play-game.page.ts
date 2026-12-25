@@ -31,6 +31,7 @@ import {
 } from '@app/page/play/service/live-match.service';
 import { LiveUndoService } from '@app/page/play/service/live-undo.service';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
+import { LostConnectionNoticeService } from '@app/page/play/service/lost-connection-notice.service';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
 import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service';
@@ -113,6 +114,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		MatchStore,
 		LiveMatchService,
 		LiveUndoService,
+		LostConnectionNoticeService,
 		MatchPersistenceService,
 		PositionAnalysisService,
 		RecordedClockService,
@@ -133,6 +135,7 @@ export class PlayGamePage implements OnInit {
 	readonly dates = inject(GameDateService);
 
 	private readonly opened = injectResolvedGame();
+	private readonly lostConnectionNotice = inject(LostConnectionNoticeService);
 	private readonly persistence = inject(MatchPersistenceService);
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly modalStore = inject(ModalStore);
@@ -188,6 +191,7 @@ export class PlayGamePage implements OnInit {
 	ngOnInit(): void {
 		if (undefined !== this.live) {
 			this.live.open();
+			this.lostConnectionNotice.watch(this.timeControl ?? '');
 		} else if ('seen' === this.opened.kind) {
 			this.store.restore(snapshotOfDetail(this.opened.game, this.opened.playerColor));
 		} else if ('imported' === this.opened.game.kind) {

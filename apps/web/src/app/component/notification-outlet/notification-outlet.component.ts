@@ -56,7 +56,10 @@ export class NotificationOutletComponent {
 
 	runAction(notification: AppNotification): void {
 		notification.action?.callback();
-		this.notificationService.dismiss(notification.uuid);
+
+		if (true !== notification.action?.keepsOpen) {
+			this.notificationService.dismiss(notification.uuid);
+		}
 	}
 
 	dismiss(notification: AppNotification): void {

@@ -7,6 +7,9 @@ import { BootstrapHelper } from '../../shared/util/bootstrap.helper';
 
 import { socketPath } from './util/socket-path.util';
 
+const PING_INTERVAL_MS = 5_000;
+const PING_TIMEOUT_MS = 5_000;
+
 export class SocketIoAdapter extends IoAdapter {
 	constructor(
 		app: INestApplicationContext,
@@ -20,6 +23,8 @@ export class SocketIoAdapter extends IoAdapter {
 			...options,
 			path: socketPath(this.apiConfig.prefix),
 			serveClient: false,
+			pingInterval: PING_INTERVAL_MS,
+			pingTimeout: PING_TIMEOUT_MS,
 			cors: { origin: BootstrapHelper.corsOrigin(this.apiConfig), credentials: true },
 			allowRequest: (request, callback) => {
 				callback(null, BootstrapHelper.isAllowedOrigin(this.apiConfig, request.headers.origin));

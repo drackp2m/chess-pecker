@@ -224,6 +224,34 @@ describe('ApiSocketService', () => {
 		expect(socket.connect).toHaveBeenCalledTimes(1);
 	});
 
+	it('does not force a connection that is up, nor one for nobody', async () => {
+		const { service, socket, sessionStore, signIn } = setup();
+
+		await signIn();
+		socket.fire('connect');
+		service.reconnect();
+		socket.fire('disconnect', 'transport close');
+		sessionStore.isAuthenticated.set(false);
+		service.reconnect();
+
+		expect(socket.connect).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops the wait between retries when it is asked to connect now', async () => {
+		const { service, socket, signIn } = setup();
+
+		await signIn();
+		socket.fire('connect');
+		socket.fire('disconnect', 'transport close');
+		service.reconnect();
+
+		expect(socket.disconnect).toHaveBeenCalledTimes(1);
+		expect(socket.connect).toHaveBeenCalledTimes(2);
+		expect(socket.disconnect.mock.invocationCallOrder[0]).toBeLessThan(
+			socket.connect.mock.invocationCallOrder[1] ?? 0,
+		);
+	});
+
 	it('renews the session and connects again when the handshake is refused', async () => {
 		const { socket, sessionStore, signIn } = setup();
 

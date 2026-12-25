@@ -86,6 +86,16 @@ export class ApiSocketService {
 		}
 	}
 
+	reconnect(): void {
+		if (null === this.socket || this.connected() || !this.sessionStore.isAuthenticated()) {
+			return;
+		}
+
+		this.hasRenewed = false;
+		this.socket.disconnect();
+		this.socket.connect();
+	}
+
 	private watchSession(): void {
 		effect(() => {
 			const isAuthenticated = this.sessionStore.isAuthenticated();

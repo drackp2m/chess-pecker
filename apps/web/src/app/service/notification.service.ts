@@ -45,6 +45,14 @@ export class NotificationService {
 		return notification.uuid;
 	}
 
+	updateMessage(uuid: string, message: TranslationRef): void {
+		this.notificationList.update((notifications) =>
+			notifications.map((notification) =>
+				uuid === notification.uuid ? { ...notification, message } : notification,
+			),
+		);
+	}
+
 	dismiss(uuid: string): void {
 		this.notificationList.update((notifications) =>
 			notifications.map((notification) =>

@@ -200,5 +200,7 @@
 	"01MAJXKV4JJWPSHJKBHD8XQHCW": "No se ha podido pedir deshacer la jugada",
 	"01MAJXKVP7NF816EKEPFQNFM72": "No se ha podido enviar tu respuesta sobre deshacer la jugada",
 	"01MAPHZ0CA84RK8DB9TPVS6ACA": "Así estaba el {date}",
-	"01MAQ2WHYP9HBH2EBNXW8SMDDF": "Tardó {time}"
+	"01MAQ2WHYP9HBH2EBNXW8SMDDF": "Tardó {time}",
+	"01MAQ3QQXW7EX8P8XGECHSJYM4": "Llevas {time} sin conexión. El reloj sigue corriendo.",
+	"01MAQ3QRJWPRWZ1FXX5BNSW8VP": "Reintentando… Llevas {time} sin conexión."
 }

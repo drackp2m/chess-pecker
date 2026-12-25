@@ -57,4 +57,9 @@ describe('ClockText', () => {
 	])('counts %i ms down in whole seconds as %s', (leftMs, text) => {
 		expect(ClockText.countdown(leftMs)).toBe(text);
 	});
+
+	it('counts up only the seconds that have gone by', () => {
+		expect(ClockText.elapsed(3_999)).toBe('0:03');
+		expect(ClockText.elapsed(125_000)).toBe('2:05');
+	});
 });
