@@ -812,8 +812,8 @@
         },
         {
           "name": "game_explorations_only_played_here_check",
-          "expression": "explorations is null or kind in ('engine', 'local')",
-          "definition": "check (explorations is null or kind in ('engine', 'local'))"
+          "expression": "explorations is null or kind in ('engine', 'local', 'friend')",
+          "definition": "check (explorations is null or kind in ('engine', 'local', 'friend'))"
         },
         {
           "name": "game_import_key_only_imported_check",

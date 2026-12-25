@@ -30,6 +30,14 @@ describe('FriendGameMapper.toRow', () => {
 		);
 	});
 
+	it('keeps what its player explored', () => {
+		const explorations = [{ at: 1, events: ['c7c5'] }];
+
+		expect(
+			FriendGameMapper.toRow(liveGame({ record: ['e2e4'], explorations }), 'uuid-ada', SAVED),
+		).toMatchObject({ explorations });
+	});
+
 	it('keeps nothing of the draw offers nor of who was there', () => {
 		const ended = liveGame({ status: 'over', result: '0-1', termination: 'timeout' });
 		const row = FriendGameMapper.toRow(ended, 'uuid-ada', SAVED);

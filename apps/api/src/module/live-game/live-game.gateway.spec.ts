@@ -11,6 +11,7 @@ import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
 import { AnswerUndoUseCase } from './use-case/answer-undo.use-case';
 import { AskUndoUseCase } from './use-case/ask-undo.use-case';
 import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
+import { ExploreLiveGameUseCase } from './use-case/explore-live-game.use-case';
 import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
 import { OfferDrawUseCase } from './use-case/offer-draw.use-case';
 import { OpenLiveGameUseCase } from './use-case/open-live-game.use-case';
@@ -28,6 +29,7 @@ const REPLY: LiveGameReply = { kind: 'refused', reason: 'over' };
 describe('LiveGameGateway', () => {
 	const openLiveGame = mock<OpenLiveGameUseCase>();
 	const playLiveMove = mock<PlayLiveMoveUseCase>();
+	const exploreLiveGame = mock<ExploreLiveGameUseCase>();
 	const resignLiveGame = mock<ResignLiveGameUseCase>();
 	const claimLiveGame = mock<ClaimLiveGameUseCase>();
 	const offerDraw = mock<OfferDrawUseCase>();
@@ -40,6 +42,7 @@ describe('LiveGameGateway', () => {
 	const gateway = new LiveGameGateway(
 		openLiveGame,
 		playLiveMove,
+		exploreLiveGame,
 		resignLiveGame,
 		claimLiveGame,
 		offerDraw,
@@ -120,6 +123,19 @@ describe('LiveGameGateway', () => {
 		);
 		expect(playLiveMove.execute).toHaveBeenCalledWith('ada', move);
 		expect(resignLiveGame.execute).toHaveBeenCalledWith('ada', GAME_UUID);
+	});
+
+	it('answers in the same way what each player explores', async () => {
+		const explored = { uuid: GAME_UUID, index: 0, exploration: { at: 1, events: ['c7c5', -1] } };
+
+		exploreLiveGame.execute.mockResolvedValue(REPLY);
+
+		await expect(send('live-game:explore', { ...explored, index: -1 })).resolves.toEqual({
+			kind: 'refused',
+			reason: 'invalid',
+		});
+		await expect(send('live-game:explore', explored)).resolves.toEqual(REPLY);
+		expect(exploreLiveGame.execute.mock.calls).toEqual([['ada', explored]]);
 	});
 
 	it('answers in the same way what ends a game', async () => {

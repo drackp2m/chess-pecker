@@ -1068,6 +1068,47 @@ describe('MatchStore refereed by the server', () => {
 		expect(store.cursor()).toBe(1);
 	});
 
+	it('writes what is explored apart, from the board where it is entered', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ record: ['e2e4', 'e7e5', 'g1f3'] }));
+		store.stepBackward();
+		store.stepBackward();
+		store.toggleExploration();
+		store.selectSquare('c7');
+		store.selectSquare('c5');
+
+		expect(store.record()).toEqual(['e2e4', 'e7e5', 'g1f3']);
+		expect(store.explorations()).toEqual([{ at: 3, events: [-2, 'c7c5'] }]);
+	});
+
+	it('counts the steps of an undo when it is entered after one', () => {
+		const { store } = createRefereedStore();
+
+		store.follow(savedGame({ record: ['e2e4', 'e7e5', -2, 2] }));
+		store.toggleExploration();
+		store.toggleExploration();
+		store.rewind();
+		store.toggleExploration();
+
+		expect(store.explorations()).toEqual([
+			{ at: 6, events: [] },
+			{ at: 6, events: [-2] },
+		]);
+	});
+
+	it('keeps what was explored when the record of the server takes over', () => {
+		const { store } = createRefereedStore();
+
+		store.toggleExploration();
+		store.selectSquare('d2');
+		store.selectSquare('d4');
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+
+		expect(store.moves()).toHaveLength(2);
+		expect(store.explorations()).toEqual([{ at: 0, events: ['d2d4'] }]);
+	});
+
 	it('goes back to the record of the server when they differ, keeping the board turned', () => {
 		const { store } = createRefereedStore();
 

@@ -100,9 +100,9 @@ const gameEventSchema = z.union([
 	z.number().int().positive(),
 ]);
 
-const gameExplorationSchema = z.object({
+export const gameExplorationSchema = z.object({
 	at: z.number().int().nonnegative(),
-	events: z.array(gameEventSchema),
+	events: z.array(gameEventSchema).max(MAX_GAME_EVENTS),
 });
 
 const gameExplorationsSchema = z
@@ -199,7 +199,7 @@ export interface GameSyncVersion {
 
 export type GameSyncTransition = 'forward' | 'still' | 'clash';
 
-type GameSyncOrder = 'same' | 'ahead' | 'behind' | 'apart';
+export type GameSyncOrder = 'same' | 'ahead' | 'behind' | 'apart';
 
 export function gameSyncTransition(
 	stored: GameSyncVersion,
@@ -227,6 +227,12 @@ export function isSameGameVersion(left: GameSyncVersion, right: GameSyncVersion)
 
 export function isEndedByAction(version: GameSyncVersion): boolean {
 	return null !== version.termination && ACTION_TERMINATIONS.includes(version.termination);
+}
+
+export function areTooManyExplorations(explorations: readonly ChessExploration[]): boolean {
+	return (
+		MAX_GAME_EXPLORATIONS < explorations.length || MAX_GAME_EVENTS < exploredEvents(explorations)
+	);
 }
 
 function exploredEvents(explorations: readonly ChessExploration[]): number {
@@ -292,7 +298,7 @@ function explorationsOrder(
 	return order;
 }
 
-function explorationOrder(
+export function explorationOrder(
 	stored: ChessExploration | undefined,
 	incoming: ChessExploration | undefined,
 ): GameSyncOrder {

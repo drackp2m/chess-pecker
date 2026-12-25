@@ -88,6 +88,7 @@ describe('ListSyncedFriendGamesUseCase', () => {
 			timeControl: '600',
 			record: ['e2e4'],
 			elapsedMs: [2_000],
+			explorations: [],
 			nowMs: 2_000,
 			status: 'over',
 			result: '1-0',
@@ -99,6 +100,21 @@ describe('ListSyncedFriendGamesUseCase', () => {
 
 		expect(await useCase.execute(ada, {})).toStrictEqual([expected]);
 		expect(await useCase.execute(bob, {})).toStrictEqual([expected]);
+	});
+
+	it('answers each player only with what they explored', async () => {
+		await seedFriendGame({
+			explorations: [
+				{ color: 'white', at: 1, events: ['c7c5'] },
+				{ color: 'black', at: 1, events: ['e7e6'] },
+			],
+		});
+
+		const [forAda] = await useCase.execute(ada, {});
+		const [forBob] = await useCase.execute(bob, {});
+
+		expect(forAda?.explorations).toStrictEqual([{ at: 1, events: ['c7c5'] }]);
+		expect(forBob?.explorations).toStrictEqual([{ at: 1, events: ['e7e6'] }]);
 	});
 
 	it('walks the games page by page, by when each one ended', async () => {

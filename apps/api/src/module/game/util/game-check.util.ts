@@ -126,7 +126,7 @@ function checkExplorations(game: GameShape): string | undefined {
 	return undefined;
 }
 
-function checkExploration(
+export function checkExploration(
 	game: Pick<GameShape, 'startFen' | 'record'>,
 	exploration: ChessExploration,
 	bounds: { readonly openedAt: number; readonly endAt: number },

@@ -23,7 +23,7 @@ export class ListSyncedFriendGamesUseCase {
 		});
 
 		return games.map((game) => ({
-			...presentFriendGame(game),
+			...presentFriendGame(game, user.uuid),
 			receivedAt: toIsoDate(game.receivedAt),
 		}));
 	}

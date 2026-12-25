@@ -2,6 +2,7 @@ import {
 	answerDrawRequestSchema,
 	answerUndoRequestSchema,
 	askUndoRequestSchema,
+	exploreLiveGameRequestSchema,
 	liveGameRequestSchema,
 	openLiveGameRequestSchema,
 	playLiveMoveRequestSchema,
@@ -19,6 +20,7 @@ import { AnswerDrawUseCase } from './use-case/answer-draw.use-case';
 import { AnswerUndoUseCase } from './use-case/answer-undo.use-case';
 import { AskUndoUseCase } from './use-case/ask-undo.use-case';
 import { ClaimLiveGameUseCase } from './use-case/claim-live-game.use-case';
+import { ExploreLiveGameUseCase } from './use-case/explore-live-game.use-case';
 import { LeaveLiveGameUseCase } from './use-case/leave-live-game.use-case';
 import { OfferDrawUseCase } from './use-case/offer-draw.use-case';
 import { OpenLiveGameUseCase } from './use-case/open-live-game.use-case';
@@ -36,6 +38,8 @@ export class LiveGameGateway
 		private readonly openLiveGameUseCase: OpenLiveGameUseCase,
 		@Inject(PlayLiveMoveUseCase)
 		private readonly playLiveMoveUseCase: PlayLiveMoveUseCase,
+		@Inject(ExploreLiveGameUseCase)
+		private readonly exploreLiveGameUseCase: ExploreLiveGameUseCase,
 		@Inject(ResignLiveGameUseCase)
 		private readonly resignLiveGameUseCase: ResignLiveGameUseCase,
 		@Inject(ClaimLiveGameUseCase)
@@ -91,6 +95,11 @@ export class LiveGameGateway
 		socket.on('live-game:move', (payload: unknown, reply: unknown) => {
 			void answer(playLiveMoveRequestSchema, payload, reply, (request) =>
 				this.playLiveMoveUseCase.execute(userUuid, request),
+			);
+		});
+		socket.on('live-game:explore', (payload: unknown, reply: unknown) => {
+			void answer(exploreLiveGameRequestSchema, payload, reply, (request) =>
+				this.exploreLiveGameUseCase.execute(userUuid, request),
 			);
 		});
 		socket.on('live-game:offer-draw', (payload: unknown, reply: unknown) => {

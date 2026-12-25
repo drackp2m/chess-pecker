@@ -1,5 +1,5 @@
 import type { UserSummary } from '@chesspecker/api-definitions';
-import { ChessEvent, PieceColor } from '@chesspecker/chess';
+import { ChessEvent, ChessExploration, PieceColor } from '@chesspecker/chess';
 import { DBSchema } from 'idb';
 
 import { GameResult, GameTermination } from '@app/definition/match.type';
@@ -14,6 +14,7 @@ export interface FriendGameContent {
 	readonly timeControl: string;
 	readonly record: readonly ChessEvent[];
 	readonly elapsedMs: readonly number[];
+	readonly explorations?: readonly ChessExploration[];
 	readonly nowMs: number;
 	readonly createdAt: Date;
 	readonly updatedAt: Date;

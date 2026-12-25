@@ -2,6 +2,7 @@ import type {
 	AnswerDrawRequest,
 	AnswerUndoRequest,
 	AskUndoRequest,
+	ExploreLiveGameRequest,
 	LiveGame,
 	LiveGameReply,
 	LiveGameRequest,
@@ -26,6 +27,7 @@ type LiveGameMessage<T> = (request: T, reply: (reply: LiveGameReply) => void) =>
 export interface ClientToServerEvents {
 	'live-game:open': LiveGameMessage<OpenLiveGameRequest>;
 	'live-game:move': LiveGameMessage<PlayLiveMoveRequest>;
+	'live-game:explore': LiveGameMessage<ExploreLiveGameRequest>;
 	'live-game:resign': LiveGameMessage<LiveGameRequest>;
 	'live-game:claim': LiveGameMessage<LiveGameRequest>;
 	'live-game:offer-draw': LiveGameMessage<LiveGameRequest>;

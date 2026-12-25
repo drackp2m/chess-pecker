@@ -9,6 +9,7 @@ import {
 } from '@chesspecker/api-definitions';
 import type {
 	DrawOffer,
+	GameColor,
 	GameKind,
 	GameOpponentModel,
 	GameResult,
@@ -33,6 +34,10 @@ import { User } from '../user/user.entity';
 
 import { GameRepository } from './game.repository';
 
+export interface GameExploration extends ChessExploration {
+	readonly color?: GameColor;
+}
+
 @Entity({ repository: () => GameRepository })
 @Index({ properties: ['owner', 'receivedAt', 'uuid'] })
 @Unique({ properties: ['owner', 'importKey'] })
@@ -42,7 +47,7 @@ import { GameRepository } from './game.repository';
 })
 @Check({
 	name: 'game_explorations_only_played_here_check',
-	expression: `explorations is null or kind in ('engine', 'local')`,
+	expression: `explorations is null or kind in ('engine', 'local', 'friend')`,
 })
 @Check({
 	name: 'game_result_matches_status_check',
@@ -104,7 +109,7 @@ export class Game extends SyncableBaseEntity<Game> {
 	elapsedMs?: number[] | null;
 
 	@Property({ type: 'json', nullable: true })
-	explorations?: ChessExploration[] | null;
+	explorations?: GameExploration[] | null;
 
 	@Enum({ items: [...GAME_STATUSES] })
 	status!: GameStatus;

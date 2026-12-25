@@ -104,7 +104,7 @@ export class LiveGameRefereeService implements OnModuleDestroy {
 		const { outcome } = judged;
 		const game = this.present(judged.game, target.userUuid);
 
-		if ('changed' === outcome || 'unchanged' === outcome) {
+		if ('changed' === outcome || 'noted' === outcome || 'unchanged' === outcome) {
 			return { kind: 'done', game };
 		}
 

@@ -78,7 +78,11 @@ export class MatchStore
 		if ('string' === typeof next && !this.isPaused() && isNextEvent(known, snapshot.record)) {
 			this.playNotation(next);
 		} else if (!isSameRecord(known, snapshot.record)) {
-			const restored = restoredState({ ...snapshot, orientation: this.orientation() });
+			const restored = restoredState({
+				...snapshot,
+				explorations: this.explorations(),
+				orientation: this.orientation(),
+			});
 
 			patchState(this, { ...restored, undo: playNotationOn(restored, pendingUndo) });
 		}
@@ -193,8 +197,8 @@ export class MatchStore
 					}
 				: undefined,
 			undo: undefined,
-			...(isEntering && this.isRecording()
-				? { explorations: openExploration(this.record(), this.explorations()) }
+			...(isEntering && this.keepsExplorations()
+				? { explorations: openExploration(this.record(), this.explorations(), game) }
 				: {}),
 			selected: undefined,
 			pendingPromotion: undefined,
@@ -364,8 +368,12 @@ export class MatchStore
 		this.scheduleOpponentMove();
 	}
 
+	private keepsExplorations(): boolean {
+		return !this.isSpectator && 'playing' === this.status();
+	}
+
 	private isRecording(): boolean {
-		return !this.isSpectator && !this.isRefereed && 'playing' === this.status();
+		return !this.isRefereed && this.keepsExplorations();
 	}
 
 	private playedRecord(from: number, move: ChessMove, back: number | undefined): ChessEvent[] {
@@ -379,13 +387,13 @@ export class MatchStore
 	}
 
 	private logged(write: EventWrite): Partial<MatchStoreProps> {
-		if (!this.isRecording()) {
-			return {};
+		if (this.isExploring()) {
+			return this.keepsExplorations()
+				? { explorations: exploreFurther(this.explorations(), write) }
+				: {};
 		}
 
-		return this.isExploring()
-			? { explorations: exploreFurther(this.explorations(), write) }
-			: { record: write(this.record()) };
+		return this.isRecording() ? { record: write(this.record()) } : {};
 	}
 
 	/** Hands the turn to the machine, which answers in notation after a short pause. */

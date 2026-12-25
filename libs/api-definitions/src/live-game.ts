@@ -1,8 +1,8 @@
-import type { ChessEvent } from '@chesspecker/chess';
+import type { ChessEvent, ChessExploration } from '@chesspecker/chess';
 import { z } from 'zod';
 
 import type { DrawOffer } from './draw-offer';
-import { uciSchema } from './game';
+import { gameExplorationSchema, uciSchema } from './game';
 import type { GameColor, GameResult, GameStatus, GameTermination } from './game';
 import type { UndoRefusal } from './undo';
 import type { UserSummary } from './user';
@@ -22,6 +22,7 @@ export interface FriendGame {
 	readonly timeControl: string;
 	readonly record: readonly ChessEvent[];
 	readonly elapsedMs: readonly number[];
+	readonly explorations: readonly ChessExploration[];
 	readonly nowMs: number;
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
@@ -73,6 +74,14 @@ export const playLiveMoveRequestSchema = z.object({
 });
 
 export type PlayLiveMoveRequest = z.output<typeof playLiveMoveRequestSchema>;
+
+export const exploreLiveGameRequestSchema = z.object({
+	uuid: z.uuid(),
+	index: z.number().int().nonnegative(),
+	exploration: gameExplorationSchema,
+});
+
+export type ExploreLiveGameRequest = z.output<typeof exploreLiveGameRequestSchema>;
 
 export const askUndoRequestSchema = z.object({
 	uuid: z.uuid(),

@@ -1,4 +1,10 @@
-import { ChessEvent, ChessExploration, ChessMove, ChessRecord } from '@chesspecker/chess';
+import {
+	ChessEvent,
+	ChessExploration,
+	ChessMove,
+	ChessRecord,
+	ChessReplay,
+} from '@chesspecker/chess';
 
 export interface RecordedPlay {
 	readonly from: number;
@@ -35,8 +41,11 @@ export function isAwaitingAnswer(record: readonly ChessEvent[]): boolean {
 export function openExploration(
 	record: readonly ChessEvent[],
 	explorations: readonly ChessExploration[],
+	{ moves, cursor }: ChessReplay,
 ): ChessExploration[] {
-	return [...explorations, { at: ChessRecord.endAt(record), events: [] }];
+	const events = ChessRecord.walk([], cursor - standOf(record, moves.length));
+
+	return [...explorations, { at: ChessRecord.endAt(record), events }];
 }
 
 export function exploreFurther(
@@ -50,6 +59,12 @@ export function exploreFurther(
 	}
 
 	return [...explorations.slice(0, -1), { ...open, events: write(open.events) }];
+}
+
+function standOf(record: readonly ChessEvent[], plies: number): number {
+	const lastMove = record.findLastIndex((event) => 'string' === typeof event);
+
+	return record.slice(lastMove + 1).reduce<number>((ply, step) => ply + Number(step), plies);
 }
 
 function isStartOf(known: readonly ChessEvent[], record: readonly ChessEvent[]): boolean {

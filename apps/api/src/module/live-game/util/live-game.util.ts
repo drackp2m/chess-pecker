@@ -1,5 +1,6 @@
 import { undoLog } from '@chesspecker/api-definitions';
 import type { FriendGame, GameColor, LiveGame, LivePresence } from '@chesspecker/api-definitions';
+import type { ChessExploration } from '@chesspecker/chess';
 
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Game } from '../../game/game.entity';
@@ -7,6 +8,7 @@ import { User } from '../../user/user.entity';
 import { presentUserSummary } from '../../user/util/user-summary.util';
 
 import { clockOf, clockedGame, elapsedNow, lastEventAt } from './live-game-clock.util';
+import { explorationsOf } from './live-game-exploration.util';
 import { colorOf } from './live-game-rules.util';
 
 export function presentLiveGame(
@@ -15,14 +17,14 @@ export function presentLiveGame(
 	userUuid: string | undefined,
 ): LiveGame {
 	return {
-		...presentFriendGame(game),
+		...presentFriendGame(game, userUuid),
 		drawOffer: game.drawOffer ?? null,
 		pendingUndo: undoFor(game, userUuid),
 		presence,
 	};
 }
 
-export function presentFriendGame(game: Game): FriendGame {
+export function presentFriendGame(game: Game, userUuid: string | undefined): FriendGame {
 	return {
 		uuid: game.uuid,
 		white: presentPlayer(game.white),
@@ -31,6 +33,7 @@ export function presentFriendGame(game: Game): FriendGame {
 		timeControl: game.timeControl ?? '',
 		record: game.record,
 		elapsedMs: game.elapsedMs ?? [],
+		explorations: explorationsFor(game, userUuid),
 		nowMs: shownAt(game),
 		status: game.status,
 		result: game.result ?? null,
@@ -38,6 +41,14 @@ export function presentFriendGame(game: Game): FriendGame {
 		createdAt: toIsoDate(game.createdAt),
 		updatedAt: toIsoDate(game.updatedAt),
 	};
+}
+
+function explorationsFor(game: Game, userUuid: string | undefined): ChessExploration[] {
+	const color = undefined === userUuid ? undefined : colorOf(game, userUuid);
+
+	return undefined === color
+		? []
+		: explorationsOf(game, color).map(({ at, events }) => ({ at, events }));
 }
 
 function undoFor(game: Game, userUuid: string | undefined): string | null {

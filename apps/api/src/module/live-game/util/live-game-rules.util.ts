@@ -14,7 +14,7 @@ import { User } from '../../user/user.entity';
 
 import { clockOf, clockedGame } from './live-game-clock.util';
 
-export type LiveGameVerdict = 'changed' | LiveGameRefusal;
+export type LiveGameVerdict = 'changed' | 'noted' | LiveGameRefusal;
 
 export type LiveMove = Pick<PlayLiveMoveRequest, 'known' | 'move'>;
 

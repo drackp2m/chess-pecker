@@ -54,6 +54,7 @@ function contentOf(game: FriendGame, userUuid: string): FriendGameContent | unde
 				timeControl: game.timeControl,
 				record: game.record,
 				elapsedMs: game.elapsedMs,
+				explorations: game.explorations,
 				nowMs: game.nowMs,
 				createdAt: new Date(game.createdAt),
 				updatedAt: new Date(game.updatedAt),
