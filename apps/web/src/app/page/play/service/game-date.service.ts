@@ -2,6 +2,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import type { PgnHeaders } from '@chesspecker/chess';
 
 import { LanguageService } from '@app/service/language.service';
+import { ClockText } from '@app/util/clock-text';
 import { PgnHeader } from '@app/util/pgn-header';
 
 @Injectable({
@@ -32,6 +33,18 @@ export class GameDateService {
 
 	moment(date: Date): string {
 		return this.momentFormatter().format(date);
+	}
+
+	lasting(ms: number): string {
+		return ClockText.lasting(ms)
+			.map(({ unit, value }) =>
+				new Intl.NumberFormat(this.language.selectedLanguage(), {
+					style: 'unit',
+					unit,
+					unitDisplay: 'narrow',
+				}).format(value),
+			)
+			.join(' ');
 	}
 
 	describe(headers: PgnHeaders | undefined, fallback: Date): string {

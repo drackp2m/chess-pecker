@@ -37,6 +37,7 @@ import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service'
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { PositionSaverService } from '@app/page/play/service/position-saver.service';
+import { RecordedClockService } from '@app/page/play/service/recorded-clock.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
 import { endingHeadline } from '@app/page/play/store/live-match';
@@ -114,6 +115,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		LiveUndoService,
 		MatchPersistenceService,
 		PositionAnalysisService,
+		RecordedClockService,
 		{ provide: BOARD_PRESENTER, useExisting: MatchStore },
 	],
 })
@@ -123,6 +125,8 @@ export class PlayGamePage implements OnInit {
 	readonly store = inject(MatchStore);
 
 	readonly live = injectLiveMatch();
+
+	readonly clocks = this.live ?? inject(RecordedClockService);
 
 	readonly names = inject(PlayerNameService);
 

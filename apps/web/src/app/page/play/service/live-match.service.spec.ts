@@ -117,6 +117,48 @@ describe('LiveMatchService', () => {
 		expect(store.canMove()).toBe(true);
 	});
 
+	it('stops the clocks at the move on the board until the server answers', async () => {
+		const copy: OpenedGame = {
+			kind: 'seen',
+			game: gameDetail({
+				kind: 'friend',
+				timeControl: '600',
+				black: { kind: 'user', user: { uuid: 'uuid-bob', username: 'bob', avatar: null } },
+			}),
+			playerColor: 'white',
+			timing: { elapsedMs: [2_000, 5_000], nowMs: 60_000 },
+		};
+		const { live, store, socket } = await openAs('uuid-ada', copy, false);
+
+		expect(live.top().time).toEqual({ reading: 'still', ms: 597_000 });
+		expect(live.bottom()).toMatchObject({
+			time: { reading: 'still', ms: 598_000 },
+			isRunning: false,
+		});
+
+		store.rewind();
+
+		expect(live.top().time).toEqual({ reading: 'still', ms: 600_000 });
+
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(live.bottom()).toMatchObject({ time: { reading: 'live' }, isRunning: true });
+	});
+
+	it('keeps the real clocks while looking at an earlier move', async () => {
+		const { live, store, socket } = await openAs('uuid-bob');
+
+		socket.push(
+			'live-game:changed',
+			liveGame({ record: ['e2e4'], elapsedMs: [4_000], nowMs: 4_000 }),
+		);
+		await flush();
+		store.rewind();
+
+		expect(live.top().time).toEqual({ reading: 'live', ms: 596_000 });
+	});
+
 	it('takes back a move that the server refuses', async () => {
 		const { store } = await openAs('uuid-ada');
 
@@ -159,7 +201,7 @@ describe('LiveMatchService', () => {
 
 		expect(store.isFinished()).toBe(true);
 		expect(live.headline().key).toBe(I18n.match.LIVE_TIMEOUT_WON);
-		expect(live.top()).toMatchObject({ leftMs: 0, isRunning: false });
+		expect(live.top()).toMatchObject({ time: { reading: 'still', ms: 0 }, isRunning: false });
 		expect(live.detail()).toMatchObject({ result: '0-1', termination: 'timeout' });
 	});
 

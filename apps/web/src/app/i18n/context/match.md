@@ -192,6 +192,10 @@ La misma petición de deshacer una jugada en la línea de estado de la partida: 
 
 El rival se ha ido en su turno. `CLAIM_WAIT` cuenta atrás hasta que se puede ganar por su ausencia, con `{time}` en minutos y segundos. Al llegar a cero la sustituyen `CLAIM_READY` y el botón `CLAIM_VICTORY`.
 
+## MOVE_TOOK
+
+En una partida por días, junto al nombre de cada jugador: cuánto tardó en hacer su última jugada hasta la que se ve en el tablero. Hay muy poco sitio. `{time}` ya viene escrito en el idioma, con uno o dos números y sus unidades abreviadas («1d 3h», «12min»).
+
 ## CLOCK_LEFT
 
 Lo que queda para mover en una partida por días, dentro del reloj: hay muy poco sitio. `d` y `h` son las abreviaturas de día y hora.

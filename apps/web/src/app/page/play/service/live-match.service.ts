@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { canOfferDraw } from '@chesspecker/api-definitions';
-import type { GameDetail, PresenceState, UserSummary } from '@chesspecker/api-definitions';
+import type { GameDetail, PresenceState } from '@chesspecker/api-definitions';
 import { ChessRecord } from '@chesspecker/chess';
 import type { PieceColor } from '@chesspecker/chess';
 
@@ -12,16 +12,16 @@ import { LiveSeat, liveHeadline, oppositeOf, seatOf } from '@app/page/play/store
 import { UndoStanding, undoStanding } from '@app/page/play/store/live-undo';
 import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
+import {
+	PlayerTime,
+	SeatedPlayer,
+	StillGame,
+	stillGameOf,
+	stillTime,
+} from '@app/page/play/store/seated-player';
 import { SessionStore } from '@app/store/session.store';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { ClockText } from '@app/util/clock-text';
-
-export interface LivePlayer {
-	readonly user: UserSummary;
-	readonly leftMs: number | undefined;
-	readonly isRunning: boolean;
-	readonly presence: PresenceState;
-}
 
 export type LiveDraw = 'received' | 'sent' | 'declined';
 
@@ -52,7 +52,9 @@ export class LiveMatchService {
 	private readonly store = inject(MatchStore);
 	private readonly opponent = inject(FriendOpponent);
 	private readonly seat = requireLiveSeat();
-	private readonly savedAt = savedAtOf(injectResolvedGame());
+	private readonly opened = injectResolvedGame();
+	private readonly savedAt = savedAtOf(this.opened);
+	private readonly copy = stillGameOf(this.opened);
 	private readonly rivalColor = oppositeOf(this.seat.color);
 
 	private readonly plies = computed(() => ChessRecord.plies(this.store.record()));
@@ -70,6 +72,12 @@ export class LiveMatchService {
 		return this.isOngoing() && null !== claimAtMs
 			? claimAtMs - this.opponent.elapsedMs()
 			: undefined;
+	});
+
+	private readonly stillGame = computed<StillGame | undefined>(() => {
+		const game = this.opponent.game();
+
+		return undefined === game || 'over' === game.status ? (game ?? this.copy) : undefined;
 	});
 
 	readonly copyDate = computed(() =>
@@ -178,14 +186,21 @@ export class LiveMatchService {
 			: 'here';
 	}
 
-	private playerOf(color: PieceColor): LivePlayer {
+	private timeOf(color: PieceColor): PlayerTime {
+		const game = this.stillGame();
+
+		return undefined === game
+			? { reading: 'live', ms: this.opponent.clock()?.[color] }
+			: stillTime(game, color, this.store.cursor());
+	}
+
+	private playerOf(color: PieceColor): SeatedPlayer {
 		const { me, rival } = this.seat;
-		const clock = this.opponent.clock();
 
 		return {
 			user: color === this.seat.color ? me : rival,
-			leftMs: clock?.[color],
-			isRunning: 'playing' === this.store.status() && color === clock?.turn,
+			time: this.timeOf(color),
+			isRunning: 'playing' === this.store.status() && color === this.opponent.clock()?.turn,
 			presence: color === this.rivalColor ? this.rivalPresence() : 'here',
 		};
 	}

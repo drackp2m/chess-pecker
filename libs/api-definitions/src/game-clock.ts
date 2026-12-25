@@ -21,11 +21,17 @@ export interface GameClock extends ClockPair {
 	readonly answerByMs: number | undefined;
 }
 
+export interface PlyClock {
+	readonly left: ClockPair;
+	readonly tookMs: Readonly<Record<GameColor, number | undefined>>;
+}
+
 interface ClockTurn {
 	readonly color: GameColor;
 	readonly left: ClockPair;
 	readonly since: number;
 	readonly spentMs: number;
+	readonly tookMs: number | undefined;
 }
 
 interface ClockRequest {
@@ -60,6 +66,24 @@ export function gameClockAt(game: ClockedGame, nowMs: number): GameClock | undef
 	};
 }
 
+export function clockAtPly(game: ClockedGame, ply: number): PlyClock | undefined {
+	const turns = replayClock(game)?.turns;
+	const turn = turns?.[ply];
+
+	if (undefined === turn) {
+		return undefined;
+	}
+
+	const { color, left, tookMs } = turn;
+	const beforeMs = turns?.[ply - 1]?.tookMs;
+
+	return {
+		left,
+		tookMs:
+			'black' === color ? { white: tookMs, black: beforeMs } : { white: beforeMs, black: tookMs },
+	};
+}
+
 export function undoClockAt(game: ClockedGame, back: number, nowMs: number): ClockPair | undefined {
 	const draft = replayClock(game);
 
@@ -77,7 +101,7 @@ function replayClock(game: ClockedGame): ClockDraft | undefined {
 	const left = { white: budget, black: budget };
 	const draft: ClockDraft = {
 		control,
-		turns: [{ color: game.startTurn, left, since: 0, spentMs: 0 }],
+		turns: [{ color: game.startTurn, left, since: 0, spentMs: 0, tookMs: undefined }],
 		request: undefined,
 	};
 
@@ -119,6 +143,7 @@ function afterMove(draft: ClockDraft, at: number): ClockTurn {
 		left: { ...turn.left, [turn.color]: left },
 		since: at,
 		spentMs: 0,
+		tookMs: spentAt(turn, at),
 	};
 }
 
@@ -137,6 +162,7 @@ function afterAcceptance(draft: ClockDraft, request: ClockRequest, at: number): 
 		},
 		since: at,
 		spentMs: 0,
+		tookMs: spentAt(turnBack(draft, back), request.at),
 	};
 }
 
@@ -181,6 +207,7 @@ function runningTurn(draft: ClockDraft): ClockTurn {
 		left: { ...left, [request.by]: leftOn(control, turn, request.at) },
 		since: request.at,
 		spentMs: delayOf(control),
+		tookMs: undefined,
 	};
 }
 
@@ -215,10 +242,12 @@ function turnBack({ turns }: ClockDraft, back: number): ClockTurn {
 	return turn;
 }
 
-function leftOn(control: TimeControl, turn: ClockTurn, nowMs: number): number {
-	const spentMs = turn.spentMs + nowMs - turn.since;
+function spentAt({ spentMs, since }: ClockTurn, nowMs: number): number {
+	return spentMs + nowMs - since;
+}
 
-	return turn.left[turn.color] - Math.max(0, spentMs - delayOf(control));
+function leftOn(control: TimeControl, turn: ClockTurn, nowMs: number): number {
+	return turn.left[turn.color] - Math.max(0, spentAt(turn, nowMs) - delayOf(control));
 }
 
 function withIncrement(control: TimeControl, left: number): number {

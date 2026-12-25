@@ -10,6 +10,13 @@ export interface DaysLeft {
 	readonly hours: string;
 }
 
+export type LastingUnit = 'day' | 'hour' | 'minute' | 'second';
+
+export interface LastingPart {
+	readonly unit: LastingUnit;
+	readonly value: number;
+}
+
 export abstract class ClockText {
 	static days(leftMs: number): DaysLeft | undefined {
 		return DAY_MS > leftMs
@@ -35,11 +42,33 @@ export abstract class ClockText {
 		return `${String(minutes)}:${seconds}${tenths}`;
 	}
 
+	static lasting(ms: number): readonly LastingPart[] {
+		const days = Math.floor(ms / DAY_MS);
+		const hours = Math.floor((ms % DAY_MS) / HOUR_MS);
+		const minutes = Math.floor((ms % HOUR_MS) / MINUTE_MS);
+
+		if (0 < days) {
+			return withRest({ unit: 'day', value: days }, { unit: 'hour', value: hours });
+		}
+
+		if (0 < hours) {
+			return withRest({ unit: 'hour', value: hours }, { unit: 'minute', value: minutes });
+		}
+
+		return 0 < minutes
+			? [{ unit: 'minute', value: minutes }]
+			: [{ unit: 'second', value: Math.floor(ms / SECOND_MS) }];
+	}
+
 	static countdown(leftMs: number): string {
 		const seconds = Math.ceil(Math.max(0, leftMs) / SECOND_MS);
 
 		return `${String(Math.floor(seconds / 60))}:${twoDigits(seconds % 60)}`;
 	}
+}
+
+function withRest(part: LastingPart, rest: LastingPart): readonly LastingPart[] {
+	return 0 === rest.value ? [part] : [part, rest];
 }
 
 function twoDigits(value: number): string {

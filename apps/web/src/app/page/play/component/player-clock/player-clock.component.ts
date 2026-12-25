@@ -1,8 +1,9 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
 import { I18n } from '@app/i18n';
-import { LivePlayer } from '@app/page/play/service/live-match.service';
+import { GameDateService } from '@app/page/play/service/game-date.service';
+import { SeatedPlayer } from '@app/page/play/store/seated-player';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ClockText, LOW_TIME_MS } from '@app/util/clock-text';
 
@@ -15,10 +16,14 @@ import { ClockText, LOW_TIME_MS } from '@app/util/clock-text';
 export class PlayerClockComponent {
 	protected readonly I18n = I18n;
 
-	readonly player = input.required<LivePlayer>();
+	private readonly dates = inject(GameDateService);
+
+	readonly player = input.required<SeatedPlayer>();
 
 	readonly user = computed(() => this.player().user);
 	readonly isRunning = computed(() => this.player().isRunning);
+	readonly reading = computed(() => this.player().time.reading);
+	readonly ms = computed(() => this.player().time.ms);
 
 	readonly absence = computed(() => {
 		switch (this.player().presence) {
@@ -33,7 +38,7 @@ export class PlayerClockComponent {
 
 	readonly days = computed(
 		() => {
-			const { leftMs } = this.player();
+			const leftMs = this.ms();
 
 			return undefined === leftMs ? undefined : ClockText.days(leftMs);
 		},
@@ -41,13 +46,19 @@ export class PlayerClockComponent {
 	);
 
 	readonly time = computed(() => {
-		const { leftMs } = this.player();
+		const leftMs = this.ms();
 
 		return undefined === leftMs ? '–:––' : ClockText.time(leftMs);
 	});
 
+	readonly took = computed(() => {
+		const tookMs = this.ms();
+
+		return undefined === tookMs ? undefined : this.dates.lasting(tookMs);
+	});
+
 	readonly isLow = computed(() => {
-		const { leftMs } = this.player();
+		const leftMs = this.ms();
 
 		return undefined !== leftMs && LOW_TIME_MS > leftMs;
 	});

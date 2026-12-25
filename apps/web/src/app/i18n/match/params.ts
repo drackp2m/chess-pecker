@@ -169,4 +169,7 @@ export interface MatchI18nParams {
 	'match.01MAPHZ0CA84RK8DB9TPVS6ACA': {
 		date: string;
 	};
+	'match.01MAQ2WHYP9HBH2EBNXW8SMDDF': {
+		time: string;
+	};
 }

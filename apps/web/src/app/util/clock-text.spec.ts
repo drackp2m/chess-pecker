@@ -28,6 +28,28 @@ describe('ClockText', () => {
 	});
 
 	it.each([
+		[45_900, [{ unit: 'second', value: 45 }]],
+		[12 * 60_000 + 30_000, [{ unit: 'minute', value: 12 }]],
+		[
+			3 * HOUR + 20 * 60_000,
+			[
+				{ unit: 'hour', value: 3 },
+				{ unit: 'minute', value: 20 },
+			],
+		],
+		[
+			DAY + 3 * HOUR + 60_000,
+			[
+				{ unit: 'day', value: 1 },
+				{ unit: 'hour', value: 3 },
+			],
+		],
+		[2 * DAY, [{ unit: 'day', value: 2 }]],
+	])('tells how long %i ms last with two units at most', (ms, parts) => {
+		expect(ClockText.lasting(ms)).toEqual(parts);
+	});
+
+	it.each([
 		[60_000, '1:00'],
 		[59_001, '1:00'],
 		[1, '0:01'],

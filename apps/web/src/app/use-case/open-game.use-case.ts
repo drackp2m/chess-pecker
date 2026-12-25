@@ -14,12 +14,18 @@ export interface OwnGame {
 	readonly game: GameRow;
 }
 
+export interface GameTiming {
+	readonly elapsedMs: readonly number[];
+	readonly nowMs: number;
+}
+
 export interface SeenGame {
 	readonly kind: 'seen';
 	readonly game: GameDetail;
 	readonly via?: string;
 	readonly playerColor?: PieceColor;
 	readonly savedAt?: Date;
+	readonly timing?: GameTiming;
 }
 
 export type OpenedGame = OwnGame | SeenGame;
@@ -58,6 +64,7 @@ export class OpenGameUseCase {
 			kind: 'seen',
 			game: FriendGameMapper.toDetail(row),
 			playerColor: row.playerColor,
+			timing: { elapsedMs: row.elapsedMs, nowMs: row.nowMs },
 			...('playing' === row.status ? { savedAt: row.savedAt } : {}),
 		};
 	}

@@ -20,11 +20,19 @@
 	white-space: nowrap;
 }
 
-.clock {
+.clock,
+.took {
 	flex-shrink: 0;
-	border: 1px solid var(--color-contrast-mid);
 	font-variant-numeric: tabular-nums;
+}
+
+.clock {
+	border: 1px solid var(--color-contrast-mid);
 	color: var(--color-contrast-mid);
+
+	&.still {
+		border-style: dashed;
+	}
 
 	&.running {
 		border-color: var(--color-contrast);

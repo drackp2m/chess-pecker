@@ -63,6 +63,7 @@ describe('OpenGameUseCase', () => {
 			kind: 'seen',
 			game: { uuid: SERVER_GAME, kind: 'friend', status: 'over' },
 			playerColor: 'black',
+			timing: { elapsedMs: [2_000, 5_000], nowMs: 5_000 },
 		});
 		expect(get).not.toHaveBeenCalled();
 	});

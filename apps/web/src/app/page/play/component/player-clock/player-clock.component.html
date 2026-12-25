@@ -8,15 +8,22 @@
 	}
 </span>
 
-<span
-	class="clock px-3 py-1 br-1 fs-lg fw-lg"
-	role="timer"
-	[class.running]="isRunning()"
-	[class.low]="isLow()"
->
-	@if (days(); as left) {
-		{{ I18n.match.CLOCK_LEFT | i18n: left }}
-	} @else {
-		{{ time() }}
+@if ('took' === reading()) {
+	@if (took(); as time) {
+		<span class="took fs-sm color-contrast-mid">{{ I18n.match.MOVE_TOOK | i18n: { time } }}</span>
 	}
-</span>
+} @else {
+	<span
+		class="clock px-3 py-1 br-1 fs-lg fw-lg"
+		[attr.role]="'live' === reading() ? 'timer' : null"
+		[class.running]="isRunning()"
+		[class.low]="isLow()"
+		[class.still]="'still' === reading()"
+	>
+		@if (days(); as left) {
+			{{ I18n.match.CLOCK_LEFT | i18n: left }}
+		} @else {
+			{{ time() }}
+		}
+	</span>
+}

@@ -41,14 +41,14 @@
 			<div class="flex-col">
 				<app-match-analysis [isGaugeShown]="isAnalysisShown()" [result]="result()" />
 
-				@if (live; as match) {
-					<app-player-clock [player]="match.top()" />
+				@if (clocks.top(); as player) {
+					<app-player-clock [player]="player" />
 				}
 
 				<app-chess-board />
 
-				@if (live; as match) {
-					<app-player-clock [player]="match.bottom()" />
+				@if (clocks.bottom(); as player) {
+					<app-player-clock [player]="player" />
 				}
 			</div>
 
