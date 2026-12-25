@@ -16,6 +16,10 @@ La página de inicio. Una palabra.
 
 Entrada de menú que lleva a la partida contra la máquina.
 
+## PLAY_*
+
+La misma entrada de menú cuando lleva un punto que pide atención. No se ven en pantalla, las lee un lector de pantalla: primero el nombre de la entrada, igual que en `PLAY`, y después el motivo. En `PLAY_CLOCK_WAITING`, el tiempo del jugador puede estar corriendo sin que mire la partida; en `PLAY_TURN_WAITING`, tiene días para mover.
+
 ## MATCH
 
 La partida contra la máquina. Nunca una coincidencia ni un emparejamiento.

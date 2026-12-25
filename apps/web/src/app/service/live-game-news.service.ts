@@ -6,10 +6,12 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { NotificationService } from '@app/service/notification.service';
 import { QuietGameService } from '@app/service/quiet-game.service';
-import { LiveGameStore, hasClock } from '@app/store/live-game.store';
+import { LiveGameStore } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
 import { GameUrl } from '@app/util/game-url';
+import { hasClock } from '@app/util/has-clock';
 import { LiveGameNews, hasGoneOn, newsOf } from '@app/util/live-game-news';
+import { colorIn } from '@app/util/live-game-turn';
 
 @Injectable({
 	providedIn: 'root',
@@ -62,7 +64,7 @@ export class LiveGameNewsService {
 	}
 
 	private compare(before: LiveGame, after: LiveGame): void {
-		const color = this.colorIn(after);
+		const color = colorIn(after, this.session.user()?.uuid);
 
 		if (this.isInFront(after, color)) {
 			this.withdraw(after.uuid);
@@ -103,10 +105,6 @@ export class LiveGameNewsService {
 		for (const show of held) {
 			show();
 		}
-	}
-
-	private colorIn({ white }: LiveGame): GameColor {
-		return this.session.user()?.uuid === white?.uuid ? 'white' : 'black';
 	}
 
 	private isInFront({ uuid, presence }: LiveGame, color: GameColor): boolean {

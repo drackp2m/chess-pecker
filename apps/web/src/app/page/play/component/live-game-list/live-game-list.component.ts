@@ -6,10 +6,10 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef } from '@app/i18n';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
-import { turnOf } from '@app/page/play/store/live-match';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveGameStore } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
+import { colorIn, isTurnOf, mostUrgentFirst } from '@app/util/live-game-turn';
 
 interface LiveGameRow {
 	readonly uuid: string;
@@ -35,7 +35,7 @@ export class LiveGameListComponent {
 	readonly rows = computed<readonly LiveGameRow[]>(() => {
 		const userUuid = this.session.user()?.uuid;
 
-		return this.store.games().flatMap((game) => rowOf(game, userUuid));
+		return mostUrgentFirst(this.store.games(), userUuid).flatMap((game) => rowOf(game, userUuid));
 	});
 
 	link(uuid: string): string {
@@ -44,8 +44,7 @@ export class LiveGameListComponent {
 }
 
 function rowOf(game: LiveGame, userUuid: string | undefined): readonly LiveGameRow[] {
-	const isWhite = userUuid === game.white?.uuid;
-	const rival = isWhite ? game.black : game.white;
+	const rival = 'white' === colorIn(game, userUuid) ? game.black : game.white;
 
 	if (null === rival) {
 		return [];
@@ -53,7 +52,7 @@ function rowOf(game: LiveGame, userUuid: string | undefined): readonly LiveGameR
 
 	const { uuid, timeControl } = game;
 	const { username } = rival;
-	const isMyTurn = isWhite === ('white' === turnOf(game));
+	const isMyTurn = isTurnOf(game, userUuid);
 
 	return [
 		{

@@ -1,5 +1,4 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
-import { parseTimeControl } from '@chesspecker/api-definitions';
 import type { LiveGame } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
@@ -9,6 +8,7 @@ import { ApiSocketService } from '@app/service/api-socket.service';
 import { SessionStore } from '@app/store/session.store';
 import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
 import { ApiCancelledError } from '@app/util/api-cancelled-error';
+import { hasClock } from '@app/util/has-clock';
 
 interface LiveGameStoreProps {
 	games: readonly LiveGame[];
@@ -21,10 +21,6 @@ const initialState: LiveGameStoreProps = {
 	savedCount: 0,
 	isLoaded: false,
 };
-
-export function hasClock(timeControl: string): boolean {
-	return 'clock' === parseTimeControl(timeControl)?.kind;
-}
 
 @Injectable({
 	providedIn: 'root',

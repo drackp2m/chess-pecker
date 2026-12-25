@@ -7,9 +7,8 @@ import {
 	endingHeadline,
 	liveHeadline,
 	seatOf,
-	turnOf,
 } from '@app/page/play/store/live-match';
-import { INITIAL_FEN, gameDetail, gameRow, liveGame } from '@app/testing/game.harness';
+import { gameDetail, gameRow } from '@app/testing/game.harness';
 import { SeenGame } from '@app/use-case/open-game.use-case';
 
 const BOB = { uuid: 'uuid-bob', username: 'bob', avatar: null };
@@ -52,21 +51,6 @@ describe('seatOf', () => {
 			me: { username: 'bob' },
 			rival: { username: 'ada' },
 		});
-	});
-});
-
-describe('turnOf', () => {
-	it('alternates from whoever starts', () => {
-		const startFen = INITIAL_FEN.replace(' w ', ' b ');
-
-		expect(turnOf(liveGame())).toBe('white');
-		expect(turnOf(liveGame({ record: ['e2e4'] }))).toBe('black');
-		expect(turnOf(liveGame({ startFen }))).toBe('black');
-	});
-
-	it('is of whoever has to answer while an undo waits', () => {
-		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -2] }))).toBe('black');
-		expect(turnOf(liveGame({ record: ['e2e4', 'e7e5', -1] }))).toBe('white');
 	});
 });
 

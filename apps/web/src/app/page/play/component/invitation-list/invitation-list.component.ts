@@ -13,7 +13,8 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveInvitationService } from '@app/service/live-invitation.service';
 import { NotificationService } from '@app/service/notification.service';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
-import { LiveGameStore, hasClock } from '@app/store/live-game.store';
+import { LiveGameStore } from '@app/store/live-game.store';
+import { hasClock } from '@app/util/has-clock';
 import { API_FAILURE, HttpError } from '@app/util/http-error';
 
 const USUAL_START = ChessFen.serialize(ChessFen.initial());

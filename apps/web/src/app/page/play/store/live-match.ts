@@ -1,6 +1,5 @@
-import { undoLog } from '@chesspecker/api-definitions';
-import type { GameDetail, LiveGame, UserSummary } from '@chesspecker/api-definitions';
-import { ChessFen, PieceColor } from '@chesspecker/chess';
+import type { GameDetail, UserSummary } from '@chesspecker/api-definitions';
+import type { PieceColor } from '@chesspecker/chess';
 
 import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -44,17 +43,6 @@ export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSe
 	return userUuid === black.user.uuid
 		? { game, color: 'black', me: black.user, rival: white.user }
 		: undefined;
-}
-
-export function turnOf(game: Pick<LiveGame, 'startFen' | 'record'>): PieceColor {
-	const { turn: startTurn } = ChessFen.parse(game.startFen);
-	const { plies, pending } = undoLog({ startTurn, record: game.record });
-
-	if (undefined !== pending) {
-		return oppositeOf(pending.by);
-	}
-
-	return 0 === plies % 2 ? startTurn : oppositeOf(startTurn);
 }
 
 export function oppositeOf(color: PieceColor): PieceColor {
