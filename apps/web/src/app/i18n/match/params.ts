@@ -166,4 +166,7 @@ export interface MatchI18nParams {
 	'match.01MAJXKTHW77JTHBDTD28SWW7P': {
 		username: string;
 	};
+	'match.01MAPHZ0CA84RK8DB9TPVS6ACA': {
+		date: string;
+	};
 }

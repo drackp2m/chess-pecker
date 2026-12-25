@@ -13,6 +13,7 @@ import { UndoStanding, undoStanding } from '@app/page/play/store/live-undo';
 import { outcomeOf, snapshotOfDetail } from '@app/page/play/store/match-game';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { SessionStore } from '@app/store/session.store';
+import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { ClockText } from '@app/util/clock-text';
 
 export interface LivePlayer {
@@ -42,11 +43,16 @@ export function injectLiveMatch(): LiveMatchService | undefined {
 	return undefined === injectLiveSeat() ? undefined : inject(LiveMatchService);
 }
 
+function savedAtOf(opened: OpenedGame): Date | undefined {
+	return 'seen' === opened.kind ? opened.savedAt : undefined;
+}
+
 @Injectable()
 export class LiveMatchService {
 	private readonly store = inject(MatchStore);
 	private readonly opponent = inject(FriendOpponent);
 	private readonly seat = requireLiveSeat();
+	private readonly savedAt = savedAtOf(injectResolvedGame());
 	private readonly rivalColor = oppositeOf(this.seat.color);
 
 	private readonly plies = computed(() => ChessRecord.plies(this.store.record()));
@@ -65,6 +71,10 @@ export class LiveMatchService {
 			? claimAtMs - this.opponent.elapsedMs()
 			: undefined;
 	});
+
+	readonly copyDate = computed(() =>
+		this.opponent.isConnected() || this.opponent.canPlay() ? undefined : this.savedAt,
+	);
 
 	readonly rivalName = this.seat.rival.username;
 

@@ -219,6 +219,19 @@ describe('SessionStore', () => {
 		expect(api.getCurrentUser).toHaveBeenCalledTimes(1);
 	});
 
+	it('asks again as soon as it can when nobody answered', async () => {
+		const getCurrentUser = vi
+			.fn(() => Promise.resolve(authUser))
+			.mockImplementationOnce(rejectsWith(0, null));
+		const store = await createStore(createAuthApi({ getCurrentUser }));
+
+		expect(store.isUnreachable()).toBe(true);
+
+		await store.revalidate();
+
+		expect(store.isAuthenticated()).toBe(true);
+	});
+
 	// The case the whole revalidation exists for: a tab left open long enough for the
 	// server to fall asleep and the session to expire behind it.
 	it('asks again when the answer it has is old', async () => {

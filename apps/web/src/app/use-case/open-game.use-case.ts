@@ -19,6 +19,7 @@ export interface SeenGame {
 	readonly game: GameDetail;
 	readonly via?: string;
 	readonly playerColor?: PieceColor;
+	readonly savedAt?: Date;
 }
 
 export type OpenedGame = OwnGame | SeenGame;
@@ -49,9 +50,16 @@ export class OpenGameUseCase {
 	private async findWithFriend(uuid: string): Promise<SeenGame | undefined> {
 		const row = await this.friendGameRepository.find('friendGame', uuid).catch(() => undefined);
 
-		return undefined === row
-			? undefined
-			: { kind: 'seen', game: FriendGameMapper.toDetail(row), playerColor: row.playerColor };
+		if (undefined === row) {
+			return undefined;
+		}
+
+		return {
+			kind: 'seen',
+			game: FriendGameMapper.toDetail(row),
+			playerColor: row.playerColor,
+			...('playing' === row.status ? { savedAt: row.savedAt } : {}),
+		};
 	}
 
 	private async findOnceSynced(uuid: string): Promise<OpenedGame | undefined> {

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import type { FriendGame } from '@chesspecker/api-definitions';
 
+import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
 import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { SessionStore } from '@app/store/session.store';
 import { FriendGameMapper } from '@app/util/friend-game-mapper';
@@ -19,8 +20,27 @@ export class SaveFriendGamesUseCase {
 			return;
 		}
 
-		const rows = games.flatMap((game) => FriendGameMapper.toRow(game, user.uuid) ?? []);
+		const savedAt = new Date();
+		const rows = games.flatMap((game) => FriendGameMapper.toRow(game, user.uuid, savedAt) ?? []);
 
-		await this.repository.upsertMany('friendGame', rows);
+		await this.repository.transaction(['friendGame'], 'readwrite', async (transaction) => {
+			const table = transaction.table('friendGame');
+
+			await Promise.all(
+				rows.map(async (row) => {
+					if (!isBehind(row, await table.find(row.uuid))) {
+						await table.upsert(row);
+					}
+				}),
+			);
+		});
 	}
+}
+
+function isBehind(row: FriendGameRow, known: FriendGameRow | undefined): boolean {
+	return (
+		'playing' === row.status &&
+		undefined !== known &&
+		('over' === known.status || row.record.length < known.record.length)
+	);
 }

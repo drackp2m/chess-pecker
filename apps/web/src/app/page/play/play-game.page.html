@@ -19,6 +19,12 @@
 			<p class="fs-sm color-contrast-mid"><app-time-control [value]="timeControl" /></p>
 		}
 
+		@if (live?.copyDate(); as date) {
+			<p class="fs-sm color-contrast-mid">
+				{{ I18n.match.LIVE_COPY_DATE | i18n: { date: dates.moment(date) } }}
+			</p>
+		}
+
 		@let status = headline();
 
 		<p class="headline flex-row gap-2 align-center fs-lg fw-lg" [class.check]="isCheck()">

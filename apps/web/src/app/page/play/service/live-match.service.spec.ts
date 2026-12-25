@@ -15,7 +15,7 @@ import { ApiSocketService } from '@app/service/api-socket.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
-import { gameDetail, liveGame } from '@app/testing/game.harness';
+import { GAME_UPDATED, gameDetail, liveGame } from '@app/testing/game.harness';
 import { fakeLiveSocket } from '@app/testing/live-socket.harness';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 
@@ -48,7 +48,7 @@ function offered(over: Partial<DrawOffer>): LiveGame {
 	return liveGame({ drawOffer: { by: 'white', at: 0, status: 'pending', ...over } });
 }
 
-async function openAs(uuid: string) {
+async function openAs(uuid: string, opened = OPENED, isConnected = true) {
 	const socket = fakeLiveSocket();
 
 	TestBed.configureTestingModule({
@@ -57,7 +57,7 @@ async function openAs(uuid: string) {
 			LiveMatchService,
 			MatchStore,
 			{ provide: MATCH_OPPONENT, useExisting: FriendOpponent },
-			{ provide: ActivatedRoute, useValue: { snapshot: { data: { [GAME_DATA]: OPENED } } } },
+			{ provide: ActivatedRoute, useValue: { snapshot: { data: { [GAME_DATA]: opened } } } },
 			{ provide: ApiSocketService, useValue: socket },
 			{ provide: BoardPreferenceService, useValue: { moveSpeed: signal(DEFAULT_MOVE_SPEED) } },
 			{ provide: NotificationService, useValue: { notify: vi.fn() } },
@@ -68,6 +68,7 @@ async function openAs(uuid: string) {
 	const live = TestBed.inject(LiveMatchService);
 	const store = TestBed.inject(MatchStore);
 
+	socket.isConnected.set(isConnected);
 	socket.request.mockResolvedValueOnce({ kind: 'done', game: liveGame() });
 	live.open();
 	await flush();
@@ -94,6 +95,26 @@ describe('LiveMatchService', () => {
 		store.flipBoard();
 
 		expect(live.top().user.username).toBe('bob');
+	});
+
+	it('only shows the copy of the device, with its date, until the server answers', async () => {
+		const copy: OpenedGame = { ...OPENED, playerColor: 'white', savedAt: GAME_UPDATED };
+		const { live, store, socket } = await openAs('uuid-ada', copy, false);
+
+		expect(live.copyDate()).toEqual(GAME_UPDATED);
+		expect(store.canMove()).toBe(false);
+
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(live.copyDate()).toBeUndefined();
+		expect(store.canMove()).toBe(true);
+
+		socket.isConnected.set(false);
+		await flush();
+
+		expect(live.copyDate()).toBeUndefined();
+		expect(store.canMove()).toBe(true);
 	});
 
 	it('takes back a move that the server refuses', async () => {

@@ -30,18 +30,17 @@ export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSe
 	}
 
 	const { game } = opened;
-	const { white, black } = game;
+	const color = opened.playerColor ?? colorOf(game, userUuid);
 
-	if ('playing' !== game.status || 'user' !== white.kind || 'user' !== black.kind) {
+	if ('playing' !== game.status || undefined === color) {
 		return undefined;
 	}
 
-	if (userUuid === white.user.uuid) {
-		return { game, color: 'white', me: white.user, rival: black.user };
-	}
+	const me = game[color];
+	const rival = game[oppositeOf(color)];
 
-	return userUuid === black.user.uuid
-		? { game, color: 'black', me: black.user, rival: white.user }
+	return 'user' === me.kind && 'user' === rival.kind
+		? { game, color, me: me.user, rival: rival.user }
 		: undefined;
 }
 
@@ -102,6 +101,17 @@ export function endingHeadline(opened: OpenedGame, status: MatchPhase): Translat
 	};
 
 	return liveHeadline({ color, rival: rival.user }, standing);
+}
+
+function colorOf(
+	{ white, black }: GameDetail,
+	userUuid: string | undefined,
+): PieceColor | undefined {
+	if ('user' === white.kind && userUuid === white.user.uuid) {
+		return 'white';
+	}
+
+	return 'user' === black.kind && userUuid === black.user.uuid ? 'black' : undefined;
 }
 
 function playingHeadline(

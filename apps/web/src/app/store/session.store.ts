@@ -98,7 +98,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 	}
 
 	async revalidate(): Promise<void> {
-		if (Date.now() - this.checkedAt < STALE_AFTER_MS) {
+		if (!this.isUnreachable() && Date.now() - this.checkedAt < STALE_AFTER_MS) {
 			return;
 		}
 

@@ -3,11 +3,14 @@ import { TestBed } from '@angular/core/testing';
 import type { LiveGame } from '@chesspecker/api-definitions';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { SessionStatus } from '@app/definition/session-status.type';
+import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
+import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { LiveGameStore } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
-import { liveGame } from '@app/testing/game.harness';
+import { GAME_CREATED, friendGameRow, liveGame, liveGameRow } from '@app/testing/game.harness';
 import { fakeLiveSocket } from '@app/testing/live-socket.harness';
 import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
 
@@ -15,7 +18,8 @@ const BY_DAYS = liveGame({ uuid: 'by-days', timeControl: '1/172800' });
 
 const OVER = liveGame({ status: 'over', result: '1-0', termination: 'timeout' });
 
-function setup(isAuthenticated = true) {
+function setup(isAuthenticated = true, rows: readonly FriendGameRow[] = []) {
+	const status = signal<SessionStatus>(isAuthenticated ? 'authenticated' : 'unknown');
 	const socket = fakeLiveSocket();
 	const list = vi.fn((): Promise<LiveGame[]> => Promise.resolve([]));
 	const save = vi.fn((_games: readonly LiveGame[]) => Promise.resolve());
@@ -24,12 +28,16 @@ function setup(isAuthenticated = true) {
 		providers: [
 			{ provide: ApiSdkService, useValue: { GET: { liveGame: list } } },
 			{ provide: ApiSocketService, useValue: socket },
+			{
+				provide: FriendGameRepository,
+				useValue: { list: () => Promise.resolve([...rows]) },
+			},
 			{ provide: SaveFriendGamesUseCase, useValue: { execute: save } },
-			{ provide: SessionStore, useValue: { isAuthenticated: signal(isAuthenticated) } },
+			{ provide: SessionStore, useValue: { isAuthenticated: signal(isAuthenticated), status } },
 		],
 	});
 
-	return { store: TestBed.inject(LiveGameStore), socket, list, save };
+	return { store: TestBed.inject(LiveGameStore), socket, list, save, status };
 }
 
 describe('LiveGameStore', () => {
@@ -44,6 +52,34 @@ describe('LiveGameStore', () => {
 		await store.refresh();
 
 		expect(list).not.toHaveBeenCalled();
+	});
+
+	it('shows the copies of the device, latest first, until the server answers', async () => {
+		const older = liveGameRow({ uuid: 'older', updatedAt: GAME_CREATED });
+		const latest = liveGameRow({ uuid: 'latest' });
+		const { store, list } = setup(true, [older, friendGameRow(), latest]);
+
+		list.mockReturnValue(new Promise<LiveGame[]>(() => undefined));
+
+		await vi.waitFor(() => {
+			expect(store.shown()).toEqual([latest, older]);
+		});
+		expect(store.games()).toEqual([]);
+
+		list.mockResolvedValueOnce([BY_DAYS]);
+		await store.refresh();
+
+		expect(store.shown()).toEqual([BY_DAYS]);
+	});
+
+	it('only calls the copies outdated once it knows there is no answer', () => {
+		const { store, status } = setup(false);
+
+		expect(store.isOutdated()).toBe(false);
+
+		status.set('unreachable');
+
+		expect(store.isOutdated()).toBe(true);
 	});
 
 	it('keeps the last list when a read fails', async () => {
@@ -103,29 +139,33 @@ describe('LiveGameStore', () => {
 		expect(store.isEmpty()).toBe(true);
 	});
 
-	it('keeps on the device the games that end', async () => {
+	it('keeps on the device every change, and says so of the games that end', async () => {
 		const { store, socket, save } = setup();
 
 		socket.push('live-game:changed', BY_DAYS);
 
-		expect(save).not.toHaveBeenCalled();
+		expect(save).toHaveBeenCalledExactlyOnceWith([BY_DAYS]);
+
+		await Promise.resolve();
+
+		expect(store.savedCount()).toBe(0);
 
 		socket.push('live-game:changed', OVER);
 
 		await vi.waitFor(() => {
 			expect(store.savedCount()).toBe(1);
 		});
-		expect(save).toHaveBeenCalledExactlyOnceWith([OVER]);
+		expect(save).toHaveBeenLastCalledWith([OVER]);
 	});
 
-	it('keeps the games that had run out of time by the time it asked', async () => {
+	it('keeps what it reads, also the games that had run out of time by the time it asked', async () => {
 		const { store, list, save } = setup();
 
 		list.mockResolvedValueOnce([BY_DAYS, OVER]);
 		await store.refresh();
 
 		expect(store.games()).toEqual([BY_DAYS]);
-		expect(save).toHaveBeenCalledExactlyOnceWith([OVER]);
+		expect(save).toHaveBeenCalledExactlyOnceWith([BY_DAYS, OVER]);
 	});
 
 	it('asks again when a game changes in the middle of a read', async () => {

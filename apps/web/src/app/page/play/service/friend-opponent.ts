@@ -179,6 +179,10 @@ export class FriendOpponent implements MatchOpponent {
 			: 'undo-unavailable';
 	}
 
+	canPlay(): boolean {
+		return undefined !== this.game();
+	}
+
 	canUndo(color: PieceColor, back: number): boolean {
 		return undefined === this.refusalOf(color, back);
 	}

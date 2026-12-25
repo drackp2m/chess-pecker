@@ -18,6 +18,7 @@ export interface MatchOpponent {
 
 	start?(game: MatchSnapshot): void;
 	played?(move: ChessMove, known: number): void;
+	canPlay?(): boolean;
 	canUndo?(color: PieceColor, back: number): boolean;
 	reply(turn: OpponentTurn): Promise<string | undefined>;
 	offerDraw(turn: OpponentTurn): Promise<boolean>;

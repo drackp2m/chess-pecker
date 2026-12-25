@@ -22,6 +22,7 @@ import { TimeControlComponent } from '@app/page/play/component/time-control/time
 import { UndoNoticeComponent } from '@app/page/play/component/undo-notice/undo-notice.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
+import { GameDateService } from '@app/page/play/service/game-date.service';
 import { injectResolvedGame } from '@app/page/play/service/game.resolver';
 import {
 	LiveMatchService,
@@ -124,6 +125,8 @@ export class PlayGamePage implements OnInit {
 	readonly live = injectLiveMatch();
 
 	readonly names = inject(PlayerNameService);
+
+	readonly dates = inject(GameDateService);
 
 	private readonly opened = injectResolvedGame();
 	private readonly persistence = inject(MatchPersistenceService);

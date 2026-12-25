@@ -24,6 +24,7 @@ type MatchState = StateSignals<MatchStoreProps> & {
 	readonly isFaceToFace: boolean;
 	readonly isRefereed: boolean;
 	readonly isSpectator: boolean;
+	readonly canPlay: () => boolean;
 	readonly canUndoFrom: (back: number) => boolean;
 };
 
@@ -113,6 +114,7 @@ function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessRepl
 	);
 	const canPlayHere = computed(
 		() =>
+			store.canPlay() &&
 			!isEndedByAction(store.status()) &&
 			!turn.isPaused() &&
 			(turn.isLive() ? 'playing' === store.status() : !store.isRefereed || canUndo()) &&
@@ -125,7 +127,11 @@ function moveComputed(store: MatchState, turn: MatchTurn, game: Signal<ChessRepl
 		isLocked: computed(
 			() =>
 				!canMove() &&
-				(store.isSpectator || turn.isPaused() || !turn.isLive() || 'playing' !== store.status()),
+				(store.isSpectator ||
+					!store.canPlay() ||
+					turn.isPaused() ||
+					!turn.isLive() ||
+					'playing' !== store.status()),
 		),
 	};
 }
@@ -135,7 +141,9 @@ function actionComputed(store: MatchState, turn: MatchTurn) {
 		opponentColor: computed<PieceColor>(() =>
 			'white' === store.playerColor() ? 'black' : 'white',
 		),
-		canResign: computed(() => !store.isSpectator && 'playing' === store.status()),
+		canResign: computed(
+			() => !store.isSpectator && store.canPlay() && 'playing' === store.status(),
+		),
 		canOfferDraw: computed(
 			() =>
 				!store.isRefereed && turn.isPlayerTurn() && store.drawOfferedPly() !== store.moves().length,
@@ -206,6 +214,7 @@ export function withMatchComputed() {
 				isFaceToFace: 'local' === kind,
 				isRefereed: 'friend' === kind,
 				isSpectator: 'spectator' === kind,
+				canPlay: () => opponent.canPlay?.() ?? true,
 				canUndoFrom: (back: number) => opponent.canUndo?.(store.playerColor(), back) ?? false,
 			};
 		}),

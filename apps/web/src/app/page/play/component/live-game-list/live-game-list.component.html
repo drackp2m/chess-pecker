@@ -19,6 +19,12 @@
 								{{ row.turn.key | i18n: row.turn.params }} ·
 								<app-time-control [value]="row.timeControl" />
 							</span>
+
+							@if (copyDate(row); as date) {
+								<span class="fs-sm color-contrast-mid">
+									{{ I18n.match.LIVE_COPY_DATE | i18n: { date } }}
+								</span>
+							}
 						</span>
 					</a>
 				</li>

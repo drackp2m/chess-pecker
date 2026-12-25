@@ -19,7 +19,11 @@ import {
 	IDBTransaction,
 } from 'fake-indexeddb';
 
-import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
+import {
+	FinishedFriendGameRow,
+	FriendGameRow,
+	OngoingFriendGameRow,
+} from '@app/repository/definition/friend-game-schema.interface';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { PositionRow } from '@app/repository/definition/position-schema.interface';
 import { FriendGameRepository } from '@app/repository/friend-game.repository';
@@ -171,7 +175,7 @@ export function syncFriendGame(over: Partial<SyncFriendGame> = {}): SyncFriendGa
 	};
 }
 
-export function friendGameRow(over: Partial<FriendGameRow> = {}): FriendGameRow {
+export function friendGameRow(over: Partial<FinishedFriendGameRow> = {}): FinishedFriendGameRow {
 	return {
 		uuid: SERVER_GAME,
 		kind: 'friend',
@@ -188,6 +192,28 @@ export function friendGameRow(over: Partial<FriendGameRow> = {}): FriendGameRow 
 		termination: 'resignation',
 		createdAt: GAME_CREATED,
 		updatedAt: GAME_UPDATED,
+		...over,
+	};
+}
+
+export function liveGameRow(over: Partial<OngoingFriendGameRow> = {}): OngoingFriendGameRow {
+	return {
+		uuid: SERVER_GAME,
+		kind: 'friend',
+		white: { uuid: 'uuid-ada', username: 'ada' },
+		black: { uuid: 'uuid-bob', username: 'bob' },
+		playerColor: 'white',
+		startFen: INITIAL_FEN,
+		timeControl: '600',
+		record: [],
+		elapsedMs: [],
+		nowMs: 0,
+		status: 'playing',
+		result: null,
+		termination: null,
+		createdAt: GAME_CREATED,
+		updatedAt: GAME_UPDATED,
+		savedAt: GAME_UPDATED,
 		...over,
 	};
 }

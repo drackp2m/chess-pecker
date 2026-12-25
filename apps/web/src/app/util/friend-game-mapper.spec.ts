@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest';
 
-import { friendGameRow, liveGame, syncFriendGame } from '@app/testing/game.harness';
+import {
+	GAME_RECEIVED,
+	friendGameRow,
+	liveGame,
+	liveGameRow,
+	syncFriendGame,
+} from '@app/testing/game.harness';
 import { FriendGameMapper } from '@app/util/friend-game-mapper';
 
+const SAVED = new Date(GAME_RECEIVED);
+
 describe('FriendGameMapper.toRow', () => {
-	it('keeps nothing of a game of others or still being played', () => {
-		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-carol')).toBeUndefined();
-		expect(FriendGameMapper.toRow(liveGame(), 'uuid-ada')).toBeUndefined();
+	it('keeps nothing of a game of others', () => {
+		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-carol', SAVED)).toBeUndefined();
+		expect(FriendGameMapper.toRow(liveGame(), 'uuid-carol', SAVED)).toBeUndefined();
+	});
+
+	it('keeps a game being played with when it was kept', () => {
+		expect(FriendGameMapper.toRow(liveGame(), 'uuid-bob', SAVED)).toEqual(
+			liveGameRow({ playerColor: 'black', savedAt: SAVED }),
+		);
 	});
 
 	it('keeps the whole game from the side of whoever played it', () => {
-		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-ada')).toEqual(friendGameRow());
-		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-bob')).toEqual(
+		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-ada', SAVED)).toEqual(friendGameRow());
+		expect(FriendGameMapper.toRow(syncFriendGame(), 'uuid-bob', SAVED)).toEqual(
 			friendGameRow({ playerColor: 'black' }),
 		);
 	});
 
 	it('keeps nothing of the draw offers nor of who was there', () => {
 		const ended = liveGame({ status: 'over', result: '0-1', termination: 'timeout' });
-		const row = FriendGameMapper.toRow(ended, 'uuid-ada');
+		const row = FriendGameMapper.toRow(ended, 'uuid-ada', SAVED);
 
 		expect(row).toMatchObject({ result: '0-1', termination: 'timeout' });
 		expect(row).not.toHaveProperty('drawOffer');

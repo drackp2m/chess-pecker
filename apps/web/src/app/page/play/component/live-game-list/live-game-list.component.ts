@@ -1,23 +1,24 @@
 import { Component, computed, inject } from '@angular/core';
-import type { LiveGame } from '@chesspecker/api-definitions';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef } from '@app/i18n';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
+import { GameDateService } from '@app/page/play/service/game-date.service';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
-import { LiveGameStore } from '@app/store/live-game.store';
+import { LiveGameStore, ShownLiveGame } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
 import { colorIn, isTurnOf, mostUrgentFirst } from '@app/util/live-game-turn';
 
-interface LiveGameRow {
+interface LiveGameItem {
 	readonly uuid: string;
 	readonly rivalUuid: string;
 	readonly username: string;
 	readonly timeControl: string;
 	readonly turn: TranslationRef;
 	readonly isMyTurn: boolean;
+	readonly savedAt: Date | undefined;
 }
 
 @Component({
@@ -31,19 +32,33 @@ export class LiveGameListComponent {
 
 	private readonly store = inject(LiveGameStore);
 	private readonly session = inject(SessionStore);
+	private readonly dates = inject(GameDateService);
 
-	readonly rows = computed<readonly LiveGameRow[]>(() => {
-		const userUuid = this.session.user()?.uuid;
+	readonly rows = computed<readonly LiveGameItem[]>(() => {
+		const games = this.store.shown();
+		const userUuid = this.session.user()?.uuid ?? playerIn(games);
 
-		return mostUrgentFirst(this.store.games(), userUuid).flatMap((game) => rowOf(game, userUuid));
+		return mostUrgentFirst(games, userUuid).flatMap((game) => rowOf(game, userUuid));
 	});
+
+	copyDate({ savedAt }: LiveGameItem): string | undefined {
+		return undefined === savedAt || !this.store.isOutdated()
+			? undefined
+			: this.dates.moment(savedAt);
+	}
 
 	link(uuid: string): string {
 		return `/play/game/${uuid}`;
 	}
 }
 
-function rowOf(game: LiveGame, userUuid: string | undefined): readonly LiveGameRow[] {
+function playerIn(games: readonly ShownLiveGame[]): string | undefined {
+	const [copy] = games.filter((game) => 'savedAt' in game);
+
+	return undefined === copy ? undefined : copy[copy.playerColor]?.uuid;
+}
+
+function rowOf(game: ShownLiveGame, userUuid: string | undefined): readonly LiveGameItem[] {
 	const rival = 'white' === colorIn(game, userUuid) ? game.black : game.white;
 
 	if (null === rival) {
@@ -64,6 +79,7 @@ function rowOf(game: LiveGame, userUuid: string | undefined): readonly LiveGameR
 				? i18nRef(I18n.match.YOUR_MOVE)
 				: i18nRef(I18n.match.LIVE_RIVAL_TURN, { username }),
 			isMyTurn,
+			savedAt: 'savedAt' in game ? game.savedAt : undefined,
 		},
 	];
 }

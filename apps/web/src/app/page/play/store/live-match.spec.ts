@@ -40,6 +40,14 @@ describe('seatOf', () => {
 		expect(seatOf(opened(), undefined)).toBeUndefined();
 	});
 
+	it('knows the seat of a copy of the device without anybody signed in', () => {
+		expect(seatOf({ ...opened(), playerColor: 'black' }, undefined)).toMatchObject({
+			color: 'black',
+			me: { username: 'bob' },
+			rival: { username: 'ada' },
+		});
+	});
+
 	it('knows the colour and the rival of whoever plays', () => {
 		expect(seatOf(opened(), 'uuid-ada')).toMatchObject({
 			color: 'white',

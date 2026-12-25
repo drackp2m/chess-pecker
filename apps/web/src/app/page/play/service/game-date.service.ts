@@ -14,6 +14,14 @@ export class GameDateService {
 		() => new Intl.DateTimeFormat(this.language.selectedLanguage(), { dateStyle: 'medium' }),
 	);
 
+	private readonly momentFormatter = computed(
+		() =>
+			new Intl.DateTimeFormat(this.language.selectedLanguage(), {
+				dateStyle: 'medium',
+				timeStyle: 'short',
+			}),
+	);
+
 	private readonly dayFormatter = computed(
 		() =>
 			new Intl.DateTimeFormat(this.language.selectedLanguage(), {
@@ -21,6 +29,10 @@ export class GameDateService {
 				timeZone: 'UTC',
 			}),
 	);
+
+	moment(date: Date): string {
+		return this.momentFormatter().format(date);
+	}
 
 	describe(headers: PgnHeaders | undefined, fallback: Date): string {
 		const day = PgnHeader.dayOf(headers ?? {});

@@ -69,7 +69,9 @@ export class PlayGamesPage implements OnInit {
 			this.friendGameRepository.list('friendGame').catch(() => []),
 		]);
 
-		this.games.set(latestFirst<ListedGame>([...games, ...friendGames]));
+		const finishedWithFriends = friendGames.filter(({ status }) => 'over' === status);
+
+		this.games.set(latestFirst<ListedGame>([...games, ...finishedWithFriends]));
 		this.isLoaded.set(true);
 	}
 }

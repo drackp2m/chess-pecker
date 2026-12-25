@@ -13,6 +13,7 @@ import {
 	configureGameDatabase,
 	friendGameRow,
 	gameRow,
+	liveGameRow,
 	positionRow,
 	seedFriendGames,
 	seedGames,
@@ -153,6 +154,22 @@ describe('GetLineageUseCase', () => {
 			lineage.execute({ entity: 'position', uuid: 'position-1' }),
 		).resolves.toMatchObject({
 			steps: [{ uuid: 'position-1' }, { uuid: SERVER_GAME, kind: 'friend' }],
+			isCut: false,
+		});
+		expect(game).not.toHaveBeenCalled();
+	});
+
+	it('finds on the device a game with a friend still being played', async () => {
+		const { lineage, game } = await configure({
+			positions: [positionRow({ sourceGameUuid: SERVER_GAME, sourceAt: 2 })],
+		});
+
+		await seedFriendGames([liveGameRow({ record: ['e2e4', 'e7e5'] })]);
+
+		await expect(
+			lineage.execute({ entity: 'position', uuid: 'position-1' }),
+		).resolves.toMatchObject({
+			steps: [{ uuid: 'position-1' }, { uuid: SERVER_GAME, kind: 'friend', status: 'playing' }],
 			isCut: false,
 		});
 		expect(game).not.toHaveBeenCalled();

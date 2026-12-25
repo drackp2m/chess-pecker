@@ -877,6 +877,7 @@ describe('MatchStore refereed by the server', () => {
 			offerDraw: vi.fn(() => Promise.resolve(false)),
 			played: vi.fn(),
 			resign: vi.fn(),
+			canPlay: vi.fn(() => true),
 			canUndo: vi.fn((_color: PieceColor, _back: number) => false),
 		};
 
@@ -902,6 +903,21 @@ describe('MatchStore refereed by the server', () => {
 	afterEach(() => {
 		vi.useRealTimers();
 		TestBed.resetTestingModule();
+	});
+
+	it('only looks and explores until the referee is there', () => {
+		const { store, opponent } = createRefereedStore();
+
+		opponent.canPlay.mockReturnValue(false);
+		store.follow(savedGame({ record: ['e2e4', 'e7e5'] }));
+
+		expect(store.canMove()).toBe(false);
+		expect(store.isLocked()).toBe(true);
+		expect(store.canResign()).toBe(false);
+
+		store.toggleExploration();
+
+		expect(store.canMove()).toBe(true);
 	});
 
 	it('neither moves for the rival nor asks for their move', async () => {

@@ -9,6 +9,8 @@ import {
 	configureGameDatabase,
 	friendGameRow,
 	liveGame,
+	liveGameRow,
+	seedFriendGames,
 	syncFriendGame,
 } from '@app/testing/game.harness';
 import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
@@ -32,15 +34,45 @@ describe('SaveFriendGamesUseCase', () => {
 	it('keeps nothing once the session is closed', async () => {
 		const { save, repository } = configure(null);
 
-		await save.execute([syncFriendGame()]);
+		await save.execute([syncFriendGame(), liveGame({ uuid: 'ongoing' })]);
 
 		await expect(repository.count('friendGame')).resolves.toBe(0);
 	});
 
-	it('leaves out the ones still being played', async () => {
+	it('keeps the ones still being played with when they were kept', async () => {
 		const { save, repository } = configure('uuid-ada');
 
-		await save.execute([liveGame({ uuid: 'ongoing' }), syncFriendGame()]);
+		await save.execute([liveGame()]);
+
+		await expect(repository.list('friendGame')).resolves.toEqual([
+			liveGameRow({ savedAt: expect.any(Date) as Date }),
+		]);
+	});
+
+	it('does not play again a game that is known to be over', async () => {
+		const { save, repository } = configure('uuid-ada');
+
+		await seedFriendGames([friendGameRow()]);
+		await save.execute([liveGame({ record: ['e2e4', 'e7e5', 'g1f3'] })]);
+
+		await expect(repository.list('friendGame')).resolves.toEqual([friendGameRow()]);
+	});
+
+	it('does not go back to an older state of the game', async () => {
+		const { save, repository } = configure('uuid-ada');
+		const known = liveGameRow({ record: ['e2e4', 'e7e5'] });
+
+		await seedFriendGames([known]);
+		await save.execute([liveGame({ record: ['e2e4'], elapsedMs: [2_000] })]);
+
+		await expect(repository.list('friendGame')).resolves.toEqual([known]);
+	});
+
+	it('replaces the copy of a game when it ends', async () => {
+		const { save, repository } = configure('uuid-ada');
+
+		await seedFriendGames([liveGameRow({ record: ['e2e4'] })]);
+		await save.execute([syncFriendGame()]);
 
 		await expect(repository.list('friendGame')).resolves.toEqual([friendGameRow()]);
 	});

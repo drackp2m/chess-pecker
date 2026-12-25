@@ -1,34 +1,25 @@
 import type { FriendGame, GameDetail, PlayerRef, UserSummary } from '@chesspecker/api-definitions';
 import { PieceColor } from '@chesspecker/chess';
 
-import { FriendGameRow } from '@app/repository/definition/friend-game-schema.interface';
+import {
+	FriendGameContent,
+	FriendGameRow,
+} from '@app/repository/definition/friend-game-schema.interface';
 
 export abstract class FriendGameMapper {
-	static toRow(game: FriendGame, userUuid: string): FriendGameRow | undefined {
-		const playerColor = colorOf(game, userUuid);
-		const { result } = game;
+	static toRow(game: FriendGame, userUuid: string, savedAt: Date): FriendGameRow | undefined {
+		const content = contentOf(game, userUuid);
+		const { status, result, termination } = game;
 
-		if (undefined === playerColor || null === result) {
+		if (undefined === content) {
 			return undefined;
 		}
 
-		return {
-			uuid: game.uuid,
-			kind: 'friend',
-			white: game.white,
-			black: game.black,
-			playerColor,
-			startFen: game.startFen,
-			timeControl: game.timeControl,
-			record: game.record,
-			elapsedMs: game.elapsedMs,
-			nowMs: game.nowMs,
-			status: 'over',
-			result,
-			termination: game.termination,
-			createdAt: new Date(game.createdAt),
-			updatedAt: new Date(game.updatedAt),
-		};
+		if ('playing' === status) {
+			return { ...content, status, result: null, termination: null, savedAt };
+		}
+
+		return null === result ? undefined : { ...content, status, result, termination };
 	}
 
 	static toDetail(row: FriendGameRow): GameDetail {
@@ -46,6 +37,27 @@ export abstract class FriendGameMapper {
 			termination: row.termination,
 		};
 	}
+}
+
+function contentOf(game: FriendGame, userUuid: string): FriendGameContent | undefined {
+	const playerColor = colorOf(game, userUuid);
+
+	return undefined === playerColor
+		? undefined
+		: {
+				uuid: game.uuid,
+				kind: 'friend',
+				white: game.white,
+				black: game.black,
+				playerColor,
+				startFen: game.startFen,
+				timeControl: game.timeControl,
+				record: game.record,
+				elapsedMs: game.elapsedMs,
+				nowMs: game.nowMs,
+				createdAt: new Date(game.createdAt),
+				updatedAt: new Date(game.updatedAt),
+			};
 }
 
 function colorOf({ white, black }: FriendGame, userUuid: string): PieceColor | undefined {
