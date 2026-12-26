@@ -1,0 +1,127 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { DEFAULT_BOARD_COLOR } from '@app/definition/board-color.constant';
+import {
+	DEFAULT_BOARD_MATERIAL,
+	DEFAULT_PATTERN_WHOLE,
+} from '@app/definition/board-material.constant';
+import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
+import { DEFAULT_PIECE_MATERIAL } from '@app/definition/piece-material.constant';
+import { Setting } from '@app/model/setting.model';
+import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { SettingStore } from '@app/store/setting.store';
+
+function stored(type: SettingTypeKey, payload: unknown): Setting {
+	return new Setting({ type, payload: payload as never });
+}
+
+function configure(entities: Setting[] = []) {
+	const store = {
+		arrived: signal<readonly Setting[] | null>(null),
+		settingEntities: signal(entities),
+		save: vi.fn<(item: Setting) => void>(),
+	};
+
+	TestBed.configureTestingModule({
+		providers: [{ provide: SettingStore, useValue: store }],
+	});
+
+	const service = TestBed.inject(BoardAppearanceService);
+
+	TestBed.tick();
+
+	return { service, store };
+}
+
+function rootAttribute(name: string): string | null {
+	return document.documentElement.getAttribute(name);
+}
+
+describe('BoardAppearanceService', () => {
+	afterEach(() => {
+		TestBed.resetTestingModule();
+		document.documentElement.removeAttribute('data-board-material');
+		document.documentElement.removeAttribute('data-board-color');
+		document.documentElement.removeAttribute('data-piece-material');
+	});
+
+	it('stays on the defaults until the settings arrive', () => {
+		const { service } = configure();
+
+		expect(service.boardMaterial()).toBe(DEFAULT_BOARD_MATERIAL);
+		expect(service.boardColor()).toBe(DEFAULT_BOARD_COLOR);
+		expect(service.isPatternWhole()).toBe(DEFAULT_PATTERN_WHOLE);
+		expect(service.pieceMaterial()).toBe(DEFAULT_PIECE_MATERIAL);
+	});
+
+	it('falls back to the defaults on a material it does not know', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_MATERIAL', 'lava'), stored('PIECE_MATERIAL', 7)]);
+		TestBed.tick();
+
+		expect(service.boardMaterial()).toBe(DEFAULT_BOARD_MATERIAL);
+		expect(service.pieceMaterial()).toBe(DEFAULT_PIECE_MATERIAL);
+	});
+
+	it('applies the stored materials and names them on the root element', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_MATERIAL', 'wood'), stored('PIECE_MATERIAL', 'satin')]);
+		TestBed.tick();
+
+		expect(service.boardMaterial()).toBe('wood');
+		expect(service.pieceMaterial()).toBe('satin');
+		expect(rootAttribute('data-board-material')).toBe('wood');
+		expect(rootAttribute('data-piece-material')).toBe('satin');
+	});
+
+	it('falls back to the defaults on a colour or a pattern it does not know', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_COLOR', 'lava'), stored('BOARD_PATTERN_WHOLE', 'yes')]);
+		TestBed.tick();
+
+		expect(service.boardColor()).toBe(DEFAULT_BOARD_COLOR);
+		expect(service.isPatternWhole()).toBe(DEFAULT_PATTERN_WHOLE);
+	});
+
+	it('applies the stored colour and pattern and names the colour on the root element', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_COLOR', 'green'), stored('BOARD_PATTERN_WHOLE', true)]);
+		TestBed.tick();
+
+		expect(service.boardColor()).toBe('green');
+		expect(service.isPatternWhole()).toBe(true);
+		expect(rootAttribute('data-board-color')).toBe('green');
+	});
+
+	it('goes back to the defaults when the settings arrive empty', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_MATERIAL', 'wood')]);
+		TestBed.tick();
+		store.arrived.set([]);
+		TestBed.tick();
+
+		expect(service.boardMaterial()).toBe(DEFAULT_BOARD_MATERIAL);
+		expect(rootAttribute('data-board-material')).toBe(DEFAULT_BOARD_MATERIAL);
+	});
+
+	it('saves a choice over the row already stored instead of adding another', () => {
+		const material = stored('BOARD_MATERIAL', 'wood');
+		const { service, store } = configure([material]);
+
+		service.updateBoardMaterial('marble');
+
+		expect(store.save).toHaveBeenCalledTimes(1);
+		expect(store.save.mock.calls[0]?.[0]).toMatchObject({
+			uuid: material.uuid,
+			type: 'BOARD_MATERIAL',
+			payload: 'marble',
+		});
+	});
+});

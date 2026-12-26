@@ -1,0 +1,7 @@
+@layer base {
+	[data-piece-material='satin'] {
+		--board-piece-white-fill: url('#piece-satin-white') var(--board-piece-white);
+		--board-piece-black-fill: url('#piece-satin-black') var(--board-piece-black);
+		--board-piece-effect: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
+	}
+}

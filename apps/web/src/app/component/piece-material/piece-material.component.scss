@@ -1,0 +1,34 @@
+:host {
+	pointer-events: none;
+	position: absolute;
+	width: 0;
+	height: 0;
+}
+
+.white {
+	.lit {
+		stop-color: color-mix(in oklab, var(--board-piece-white) 30%, rgb(255 255 255));
+	}
+
+	.plain {
+		stop-color: var(--board-piece-white);
+	}
+
+	.shaded {
+		stop-color: color-mix(in oklab, var(--board-piece-white) 68%, rgb(120 92 64));
+	}
+}
+
+.black {
+	.lit {
+		stop-color: color-mix(in oklab, var(--board-piece-black) 62%, rgb(255 255 255));
+	}
+
+	.plain {
+		stop-color: var(--board-piece-black);
+	}
+
+	.shaded {
+		stop-color: color-mix(in oklab, var(--board-piece-black) 60%, rgb(0 0 0));
+	}
+}

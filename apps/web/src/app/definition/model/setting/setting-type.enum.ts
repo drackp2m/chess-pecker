@@ -16,6 +16,10 @@ export enum SettingType {
 	ANALYSIS_BAR = 'analysis-bar',
 	ANALYSIS_DEPTH = 'analysis-depth',
 	AVOID_DISTRACTIONS = 'avoid-distractions',
+	BOARD_MATERIAL = 'board-material',
+	BOARD_COLOR = 'board-color',
+	BOARD_PATTERN_WHOLE = 'board-pattern-whole',
+	PIECE_MATERIAL = 'piece-material',
 }
 
 export type SettingTypeKey = keyof typeof SettingType;

@@ -9,6 +9,73 @@
 		<app-board-demo />
 
 		<div class="flex-col gap-2">
+			<h5>{{ I18n.setting.BOARD_MATERIAL | i18n }}</h5>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_MATERIAL_INTRO | i18n }}</p>
+
+			<form [formGroup]="form" class="flex-col gap-1">
+				@for (material of boardMaterials; track material) {
+					<input
+						appThemed
+						type="radio"
+						[label]="boardMaterialLabel[material] | i18n"
+						[value]="material"
+						formControlName="boardMaterial"
+					/>
+				}
+			</form>
+		</div>
+
+		@if ('flat' !== boardAppearance.boardMaterial()) {
+			<div class="flex-col gap-2">
+				<h5>{{ I18n.setting.BOARD_PATTERN | i18n }}</h5>
+
+				<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_PATTERN_INTRO | i18n }}</p>
+
+				<form [formGroup]="form" class="flex-col gap-1">
+					<input
+						appThemed
+						type="checkbox"
+						[label]="I18n.setting.BOARD_PATTERN_TOGGLE | i18n"
+						formControlName="patternWhole"
+					/>
+				</form>
+			</div>
+		}
+
+		<div class="flex-col gap-2">
+			<h5>{{ I18n.setting.BOARD_COLOR | i18n }}</h5>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_COLOR_INTRO | i18n }}</p>
+
+			<form [formGroup]="form" class="flex-col gap-1">
+				<select appThemed [label]="I18n.setting.BOARD_COLOR" formControlName="boardColor">
+					@for (color of boardColors; track color) {
+						<option [value]="color">{{ boardColorLabel[color] | i18n }}</option>
+					}
+				</select>
+			</form>
+		</div>
+
+		<div class="flex-col gap-2">
+			<h5>{{ I18n.setting.PIECE_MATERIAL | i18n }}</h5>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_MATERIAL_INTRO | i18n }}</p>
+
+			<form [formGroup]="form" class="flex-col gap-1">
+				@for (material of pieceMaterials; track material) {
+					<input
+						appThemed
+						type="radio"
+						[label]="pieceMaterialLabel[material] | i18n"
+						[value]="material"
+						formControlName="pieceMaterial"
+					/>
+				}
+			</form>
+		</div>
+
+		<div class="flex-col gap-2">
 			<h5>{{ I18n.setting.MOVE_SPEED | i18n }}</h5>
 
 			<p class="fs-sm color-contrast-mid">{{ I18n.setting.MOVE_SPEED_INTRO | i18n }}</p>

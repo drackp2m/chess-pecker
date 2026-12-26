@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
 import { DEFAULT_MOVE_ANIMATION } from '@app/definition/board-animation.type';
 import { MOVE_INPUT_METHODS_ALL } from '@app/definition/board-input.type';
+import { DEFAULT_BOARD_MATERIAL } from '@app/definition/board-material.constant';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { DEFAULT_MOVE_LIFT } from '@app/definition/piece-lift.constant';
@@ -12,6 +13,7 @@ import { Puzzle } from '@app/definition/puzzle.type';
 import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
+import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
 import { provideTestingBookmarks } from '@app/testing/bookmark.harness';
@@ -78,6 +80,10 @@ function createHost() {
 					moveInputMethods: signal(MOVE_INPUT_METHODS_ALL),
 					moveLift: signal(DEFAULT_MOVE_LIFT),
 				},
+			},
+			{
+				provide: BoardAppearanceService,
+				useValue: { boardMaterial: signal(DEFAULT_BOARD_MATERIAL) },
 			},
 			{ provide: SoundService, useValue: { play: (): void => undefined } },
 			{

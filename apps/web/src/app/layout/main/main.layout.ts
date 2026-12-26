@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 
 import { ModalOutletComponent } from '@app/component/modal-outlet/modal-outlet.component';
 import { NotificationOutletComponent } from '@app/component/notification-outlet/notification-outlet.component';
+import { PieceMaterialComponent } from '@app/component/piece-material/piece-material.component';
 import { HeaderComponent } from '@app/layout/main/component/header.component';
 import { NavbarComponent } from '@app/layout/main/component/navbar.component';
 
@@ -10,6 +11,7 @@ import { NavbarComponent } from '@app/layout/main/component/navbar.component';
 	templateUrl: './main.layout.html',
 	styleUrl: './main.layout.scss',
 	imports: [
+		PieceMaterialComponent,
 		HeaderComponent,
 		RouterOutlet,
 		NavbarComponent,

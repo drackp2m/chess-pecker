@@ -1,0 +1,15 @@
+@if (material()) {
+	<svg [attr.viewBox]="viewBox()" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+		@for (cell of cells(); track cell.index) {
+			<svg [attr.x]="cell.x" [attr.y]="cell.y" [attr.width]="UNIT" [attr.height]="UNIT">
+				<image
+					[attr.href]="cell.src"
+					[attr.width]="cell.size"
+					[attr.height]="cell.size"
+					[attr.opacity]="cell.strength"
+					[attr.transform]="cell.transform"
+				/>
+			</svg>
+		}
+	</svg>
+}

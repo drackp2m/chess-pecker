@@ -22,6 +22,7 @@ import {
 	Square,
 } from '@chesspecker/chess';
 
+import { BoardTextureComponent } from '@app/component/board-texture/board-texture.component';
 import { BoardDragGesture } from '@app/component/chess-board/board-drag';
 import {
 	Point,
@@ -73,7 +74,7 @@ interface BoardSquare {
 	selector: 'app-chess-board',
 	templateUrl: './chess-board.component.html',
 	styleUrl: './chess-board.component.scss',
-	imports: [ChessPieceComponent, PixelGridDirective, I18nPipe],
+	imports: [ChessPieceComponent, BoardTextureComponent, PixelGridDirective, I18nPipe],
 })
 export class ChessBoardComponent {
 	protected readonly I18n = I18n;

@@ -28,6 +28,7 @@
 		"split:chess": "node tools/scripts/split-chess-set.mjs",
 		"svg:clean": "node tools/scripts/optimize-svg.mjs",
 		"svg:icons": "node tools/scripts/icons/index.mjs",
+		"texture:generate": "node tools/scripts/texture/index.mjs",
 		"prepare": "node .husky/prepare.mjs"
 	},
 	"devDependencies": {
@@ -54,6 +55,7 @@
 		"paper": "0.12.18",
 		"prettier": "3.9.6",
 		"semantic-release": "25.0.9",
+		"sharp": "0.35.6",
 		"stylelint": "17.14.1",
 		"stylelint-config-clean-order": "10.0.0",
 		"stylelint-config-standard-scss": "17.0.0",

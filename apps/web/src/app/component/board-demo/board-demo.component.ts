@@ -10,6 +10,7 @@ import {
 	Square,
 } from '@chesspecker/chess';
 
+import { BoardTextureComponent } from '@app/component/board-texture/board-texture.component';
 import { BoardDragGesture } from '@app/component/chess-board/board-drag';
 import { Point, dropOffset } from '@app/component/chess-board/board-geometry';
 import { PieceLaunch, describeLaunch, launchSlides } from '@app/component/chess-board/board-launch';
@@ -67,11 +68,12 @@ interface DemoSquare {
 	selector: 'app-board-demo',
 	templateUrl: './board-demo.component.html',
 	styleUrl: './board-demo.component.scss',
-	imports: [ChessPieceComponent, ButtonDirective, I18nPipe],
+	imports: [ChessPieceComponent, BoardTextureComponent, ButtonDirective, I18nPipe],
 	providers: [PuzzleLibraryStore, PuzzleStore],
 })
 export class BoardDemoComponent {
 	protected readonly I18n = I18n;
+	protected readonly STRIP_ROW = BOARD_SIZE - 1;
 
 	readonly store = inject(PuzzleStore);
 

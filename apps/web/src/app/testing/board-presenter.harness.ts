@@ -21,6 +21,7 @@ import { ChessBoardComponent } from '@app/component/chess-board/chess-board.comp
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import { BoardTransition, MoveAnimation } from '@app/definition/board-animation.type';
 import { MOVE_INPUT_METHODS_ALL } from '@app/definition/board-input.type';
+import { DEFAULT_BOARD_MATERIAL } from '@app/definition/board-material.constant';
 import {
 	BOARD_PRESENTER,
 	BoardPresenter,
@@ -28,6 +29,7 @@ import {
 } from '@app/definition/board-presenter.interface';
 import { DEFAULT_MOVE_SPEED, MoveSpeed } from '@app/definition/move-speed.type';
 import { DEFAULT_MOVE_LIFT } from '@app/definition/piece-lift.constant';
+import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
@@ -393,6 +395,10 @@ function providersFor(presenter: FakeBoardPresenter, animation: MoveAnimation, s
 				moveInputMethods: signal(MOVE_INPUT_METHODS_ALL),
 				moveLift: signal(DEFAULT_MOVE_LIFT),
 			},
+		},
+		{
+			provide: BoardAppearanceService,
+			useValue: { boardMaterial: signal(DEFAULT_BOARD_MATERIAL) },
 		},
 		{ provide: SoundService, useValue: { play: (): void => undefined } },
 	];

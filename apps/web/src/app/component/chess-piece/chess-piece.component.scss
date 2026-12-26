@@ -10,9 +10,13 @@
 
 	svg {
 		scale: 0.9;
+
 		overflow: visible;
+
 		width: 100%;
 		height: 100%;
+
+		filter: var(--board-piece-effect, none);
 	}
 
 	&.upside-down svg {
@@ -31,12 +35,12 @@
 	}
 
 	&.white {
-		--piece-color: var(--board-piece-white);
+		--piece-color: var(--board-piece-white-fill, var(--board-piece-white));
 		--piece-outline: var(--board-piece-white-outline);
 	}
 
 	&.black {
-		--piece-color: var(--board-piece-black);
+		--piece-color: var(--board-piece-black-fill, var(--board-piece-black));
 		--piece-outline: var(--board-piece-black-outline);
 
 		path {

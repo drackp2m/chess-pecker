@@ -57,3 +57,4 @@ Read these only when the task touches them:
 - `docs/agents/tooling.md` — CI, Husky hooks, `test:lock`, `test:tools`, dependency and pnpm updates.
 - `docs/agents/environment.md` — devcontainer, Docker, `.env`, API URL, CORS, Safari, routing and Pages.
 - `tools/scripts/icons/README.md` — the icon generator (never hand-edit a generated icon).
+- `tools/scripts/texture/README.md` — the board texture generator (never hand-edit a generated texture).

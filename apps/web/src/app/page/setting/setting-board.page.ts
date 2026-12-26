@@ -8,13 +8,29 @@ import {
 	MOVE_ANIMATION_LABEL,
 	MoveAnimation,
 } from '@app/definition/board-animation.type';
+import {
+	BOARD_COLORS,
+	BOARD_COLOR_LABEL,
+	BoardColorId,
+} from '@app/definition/board-color.constant';
 import { MOVE_INPUT_LABEL, buildMoveInputMethods } from '@app/definition/board-input.type';
+import {
+	BOARD_MATERIALS,
+	BOARD_MATERIAL_LABEL,
+	BoardMaterialId,
+} from '@app/definition/board-material.constant';
 import { MOVE_SPEEDS, MOVE_SPEED_LABEL, MoveSpeed } from '@app/definition/move-speed.type';
+import {
+	PIECE_MATERIALS,
+	PIECE_MATERIAL_LABEL,
+	PieceMaterialId,
+} from '@app/definition/piece-material.constant';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
+import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
 import { bindSetting } from '@app/util/setting-binding';
@@ -34,6 +50,12 @@ import { bindSetting } from '@app/util/setting-binding';
 export class SettingBoardPage {
 	protected readonly I18n = I18n;
 
+	readonly boardMaterials = BOARD_MATERIALS;
+	readonly boardMaterialLabel = BOARD_MATERIAL_LABEL;
+	readonly boardColors = BOARD_COLORS;
+	readonly boardColorLabel = BOARD_COLOR_LABEL;
+	readonly pieceMaterials = PIECE_MATERIALS;
+	readonly pieceMaterialLabel = PIECE_MATERIAL_LABEL;
 	readonly moveSpeeds = MOVE_SPEEDS;
 	readonly speedLabel = MOVE_SPEED_LABEL;
 	readonly moveAnimations = MOVE_ANIMATIONS;
@@ -41,6 +63,7 @@ export class SettingBoardPage {
 	readonly inputLabel = MOVE_INPUT_LABEL;
 	readonly analysisDepths = ANALYSIS_DEPTHS;
 
+	protected readonly boardAppearance = inject(BoardAppearanceService);
 	private readonly boardPreference = inject(BoardPreferenceService);
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly sound = inject(SoundService);
@@ -48,6 +71,18 @@ export class SettingBoardPage {
 	private readonly analysisDepth = computed(() => String(this.analysisPreference.depth()));
 
 	readonly form = new FormGroup({
+		boardMaterial: new FormControl<BoardMaterialId>(this.boardAppearance.boardMaterial(), {
+			nonNullable: true,
+		}),
+		boardColor: new FormControl<BoardColorId>(this.boardAppearance.boardColor(), {
+			nonNullable: true,
+		}),
+		patternWhole: new FormControl<boolean>(this.boardAppearance.isPatternWhole(), {
+			nonNullable: true,
+		}),
+		pieceMaterial: new FormControl<PieceMaterialId>(this.boardAppearance.pieceMaterial(), {
+			nonNullable: true,
+		}),
 		moveSpeed: new FormControl<MoveSpeed>(this.boardPreference.moveSpeed(), {
 			nonNullable: true,
 			validators: [Validators.required],
@@ -76,8 +111,29 @@ export class SettingBoardPage {
 	}));
 
 	constructor() {
+		this.bindAppearance();
 		this.bindBoard();
 		this.bindAnalysis();
+	}
+
+	private bindAppearance(): void {
+		const { boardMaterial, boardColor, patternWhole, pieceMaterial } = this.form.controls;
+
+		bindSetting(boardMaterial, this.boardAppearance.boardMaterial, (material) => {
+			this.boardAppearance.updateBoardMaterial(material);
+		});
+
+		bindSetting(boardColor, this.boardAppearance.boardColor, (color) => {
+			this.boardAppearance.updateBoardColor(color);
+		});
+
+		bindSetting(patternWhole, this.boardAppearance.isPatternWhole, (isWhole) => {
+			this.boardAppearance.updatePatternWhole(isWhole);
+		});
+
+		bindSetting(pieceMaterial, this.boardAppearance.pieceMaterial, (material) => {
+			this.boardAppearance.updatePieceMaterial(material);
+		});
 	}
 
 	private bindBoard(): void {

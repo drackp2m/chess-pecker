@@ -35,6 +35,14 @@
 					"/apple-touch-icon.png"
 				]
 			}
+		},
+		{
+			"name": "textures",
+			"installMode": "lazy",
+			"updateMode": "prefetch",
+			"resources": {
+				"files": ["/texture/**"]
+			}
 		}
 	]
 }

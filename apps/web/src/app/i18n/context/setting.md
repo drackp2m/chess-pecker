@@ -20,6 +20,22 @@ El género con el que la aplicación se dirige a quien la usa. Las tres opciones
 
 Explica que la tira de abajo es un ejercicio de verdad y que se puede fallar a propósito para ver cómo se comporta cada ajuste. «Cómete la torre negra» es la consigna de ese ejercicio y tiene que decir lo mismo que `common.DEMO_TASK`.
 
+## BOARD_MATERIAL*, PIECE_MATERIAL*
+
+De qué parecen hechos el tablero y las piezas: es sólo su aspecto, no un juego de piezas distinto.
+
+## MATERIAL_*
+
+Las opciones de material, una sola palabra cada una. `MATERIAL_FLAT` y `MATERIAL_SATIN` son adjetivos y concuerdan con «material»; las demás son el nombre del material. `MATERIAL_FLAT` es la opción sin textura ni brillo, y sale tanto en el tablero como en las piezas.
+
+## BOARD_COLOR*
+
+Los dos colores de las casillas, claras y oscuras, que se combinan con cualquier material. `BOARD_COLOR_MATERIAL` («Los del material») deja los colores que trae el material elegido; las demás opciones son el nombre del color de las casillas oscuras.
+
+## BOARD_PATTERN*
+
+Si la veta o las manchas del material siguen de una casilla a la de al lado, o si cada casilla parece cortada de un trozo distinto. «Dibujo» es la veta del material, no una ilustración.
+
 ## MOVE_SPEED*
 
 La velocidad de lo que el tablero juega solo. Las tres opciones —lenta, normal, rápida— son adjetivos cortos y concuerdan con «velocidad» en el idioma de destino.

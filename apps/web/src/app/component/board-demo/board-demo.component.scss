@@ -1,6 +1,7 @@
 :host {
-	// Under every level a piece can be given, since it is the one being taken.
-	--layer-taken: 0;
+	// The lowest level a piece can be given, since it is the one being taken: over the
+	// texture, and under whatever is coming for it.
+	--layer-taken: 1;
 
 	// Clear of every level a piece can be given, the way the full board keeps it.
 	--layer-ghost: 90;
@@ -115,7 +116,6 @@
 	}
 
 	&:focus-visible {
-		z-index: 1;
 		outline: 2px solid var(--color-contrast);
 		outline-offset: -2px;
 	}

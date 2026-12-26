@@ -1,0 +1,26 @@
+@layer base {
+	[data-board-material][data-board-color='brown'] {
+		--board-square-light: rgb(240 217 181);
+		--board-square-dark: rgb(181 136 99);
+	}
+
+	[data-board-material][data-board-color='green'] {
+		--board-square-light: rgb(235 236 208);
+		--board-square-dark: rgb(115 149 82);
+	}
+
+	[data-board-material][data-board-color='blue'] {
+		--board-square-light: rgb(224 231 238);
+		--board-square-dark: rgb(108 144 178);
+	}
+
+	[data-board-material][data-board-color='gray'] {
+		--board-square-light: rgb(228 228 226);
+		--board-square-dark: rgb(134 136 140);
+	}
+
+	[data-board-material][data-board-color='purple'] {
+		--board-square-light: rgb(234 228 242);
+		--board-square-dark: rgb(140 118 172);
+	}
+}
