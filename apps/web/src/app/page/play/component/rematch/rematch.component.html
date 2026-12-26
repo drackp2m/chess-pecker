@@ -1,0 +1,50 @@
+@if (received(); as invitation) {
+	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1" role="status">
+		@if (answers.isWaiting(invitation)) {
+			<span>{{ I18n.match.INVITATION_WAITING | i18n: { username: username() } }}</span>
+
+			<button appThemed [disabled]="store.isSubmitting()" (click)="answers.stopWaiting(invitation)">
+				{{ I18n.common.CANCEL | i18n }}
+			</button>
+		} @else {
+			<span class="flex-col gap-1">
+				<span>{{ I18n.match.REMATCH_RECEIVED | i18n: { username: username() } }}</span>
+
+				@if (answers.isBusyFor(invitation)) {
+					<span class="fs-sm">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
+				}
+			</span>
+
+			<span class="flex-row gap-2">
+				<button
+					appThemed
+					[disabled]="store.isSubmitting()"
+					(click)="answers.decline(invitation.uuid)"
+				>
+					{{ I18n.match.INVITATION_DECLINE | i18n }}
+				</button>
+
+				<button
+					appThemed
+					color="accent"
+					[disabled]="!answers.canAccept(invitation)"
+					(click)="answers.accept(invitation)"
+				>
+					{{ I18n.match.INVITATION_ACCEPT | i18n }}
+				</button>
+			</span>
+		}
+	</div>
+} @else if (sent(); as invitation) {
+	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1" role="status">
+		<span>{{ I18n.match.REMATCH_SENT | i18n: { username: username() } }}</span>
+
+		<button appThemed [disabled]="store.isSubmitting()" (click)="answers.cancel(invitation.uuid)">
+			{{ I18n.common.CANCEL | i18n }}
+		</button>
+	</div>
+} @else {
+	<button appThemed color="accent" [disabled]="store.isSubmitting()" (click)="ask()">
+		{{ I18n.match.REMATCH | i18n }}
+	</button>
+}

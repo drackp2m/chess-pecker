@@ -5,6 +5,7 @@ import { I18n } from '@app/i18n';
 import {
 	LiveStanding,
 	endingHeadline,
+	friendSeatOf,
 	liveHeadline,
 	seatOf,
 } from '@app/page/play/store/live-match';
@@ -31,6 +32,18 @@ function standing(over: Partial<LiveStanding> = {}): LiveStanding {
 		...over,
 	};
 }
+
+describe('friendSeatOf', () => {
+	it('has no seat in a game of others', () => {
+		expect(friendSeatOf(opened({ status: 'over' }), 'uuid-carol')).toBeUndefined();
+	});
+
+	it('knows the rival once the game is over', () => {
+		expect(friendSeatOf(opened({ status: 'over' }), 'uuid-ada')).toMatchObject({
+			rival: { username: 'bob' },
+		});
+	});
+});
 
 describe('seatOf', () => {
 	it('has no seat in a game of the device, over, or of others', () => {

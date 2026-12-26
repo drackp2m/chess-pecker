@@ -17,6 +17,7 @@ export function buildFriendGame(invitation: GameInvitation): Game {
 		white: isInviterWhite ? inviter : invitee,
 		black: isInviterWhite ? invitee : inviter,
 		startFen,
+		startPosition: invitation.startPosition ?? null,
 		timeControl,
 		record: [],
 		elapsedMs: [],

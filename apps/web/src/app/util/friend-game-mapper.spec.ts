@@ -30,6 +30,14 @@ describe('FriendGameMapper.toRow', () => {
 		);
 	});
 
+	it('keeps the saved position it started from', () => {
+		const game = syncFriendGame({ startPositionUuid: 'position-1' });
+
+		expect(FriendGameMapper.toRow(game, 'uuid-ada', SAVED)).toMatchObject({
+			startPositionUuid: 'position-1',
+		});
+	});
+
 	it('keeps what its player explored', () => {
 		const explorations = [{ at: 1, events: ['c7c5'] }];
 

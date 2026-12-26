@@ -178,4 +178,13 @@ export interface MatchI18nParams {
 	'match.01MAQ3QRJWPRWZ1FXX5BNSW8VP': {
 		time: string;
 	};
+	'match.01MARXX23FEDCAAEJ0RW1J0G52': {
+		username: string;
+	};
+	'match.01MARXX2M0HJPBJ3NYPJWTT870': {
+		username: string;
+	};
+	'match.01MARXX3NADC1K4VXN9W54P9BF': {
+		title: string;
+	};
 }

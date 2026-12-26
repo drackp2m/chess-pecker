@@ -15,6 +15,7 @@ const INVITATION: GameInvitation = {
 	inviterColor: null,
 	timeControl: '600+2',
 	startFen: 'fen',
+	rematchOfUuid: null,
 	gameUuid: null,
 	confirmWithinMs: 30_000,
 	createdAt: '2026-12-23T10:00:00.000Z',

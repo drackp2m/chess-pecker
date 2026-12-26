@@ -159,6 +159,18 @@ describe('GetLineageUseCase', () => {
 		expect(game).not.toHaveBeenCalled();
 	});
 
+	it('goes on from a game with a friend to the saved position it started from', async () => {
+		const { lineage, position } = await configure();
+
+		await seedFriendGames([friendGameRow({ startPositionUuid: 'friend-start' })]);
+		await lineage.execute({ entity: 'game', uuid: SERVER_GAME });
+
+		expect(position).toHaveBeenCalledWith('/:uuid/lineage', {
+			path: { uuid: 'friend-start' },
+			query: { via: SERVER_GAME },
+		});
+	});
+
 	it('finds on the device a game with a friend still being played', async () => {
 		const { lineage, game } = await configure({
 			positions: [positionRow({ sourceGameUuid: SERVER_GAME, sourceAt: 2 })],

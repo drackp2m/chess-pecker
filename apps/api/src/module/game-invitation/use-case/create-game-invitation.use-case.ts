@@ -2,84 +2,58 @@ import type {
 	CreateGameInvitationRequest,
 	GameInvitation as GameInvitationResponse,
 } from '@chesspecker/api-definitions';
+import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
 
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
-import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
-import { ListFriendsUseCase } from '../../friendship/use-case/list-friends.use-case';
-import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
-import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
+import { NotFoundException } from '../../../shared/exception/not-found.exception';
+import { PositionRepository } from '../../position/position.repository';
+import { canSeePosition, positionOwner } from '../../position/util/position-detail.util';
+import { loadViewer } from '../../privacy/util/load-viewer.util';
 import { User } from '../../user/user.entity';
-import { GameInvitationStatus } from '../definition/game-invitation-status.enum';
-import { GameInvitation } from '../game-invitation.entity';
-import { GameInvitationRepository } from '../game-invitation.repository';
-import { presentInvitation } from '../util/game-invitation.util';
 import { resolveStartFen } from '../util/start-fen.util';
 
-import { AnnounceGameInvitationUseCase } from './announce-game-invitation.use-case';
+import { InvitationTerms, SendGameInvitationUseCase } from './send-game-invitation.use-case';
+
+type InvitationStart = Pick<InvitationTerms, 'startFen' | 'startPosition'>;
 
 @Injectable()
 export class CreateGameInvitationUseCase {
 	constructor(
-		@Inject(GameInvitationRepository)
-		private readonly gameInvitationRepository: GameInvitationRepository,
-		@Inject(ListFriendsUseCase)
-		private readonly listFriendsUseCase: ListFriendsUseCase,
-		@Inject(CreateNotificationsUseCase)
-		private readonly createNotificationsUseCase: CreateNotificationsUseCase,
-		@Inject(AnnounceGameInvitationUseCase)
-		private readonly announceGameInvitationUseCase: AnnounceGameInvitationUseCase,
+		@Inject(EntityManager)
+		private readonly entityManager: EntityManager,
+		@Inject(PositionRepository)
+		private readonly positionRepository: PositionRepository,
+		@Inject(SendGameInvitationUseCase)
+		private readonly sendGameInvitationUseCase: SendGameInvitationUseCase,
 	) {}
 
 	async execute(
 		inviter: User,
 		request: CreateGameInvitationRequest,
 	): Promise<GameInvitationResponse> {
-		const invitee = await this.resolveInvitee(inviter, request.inviteeUuid);
-		const startFen = resolveStartFen(request.startFen);
+		const { inviteeUuid, inviterColor, timeControl, startFen, startPositionUuid } = request;
+		const start =
+			undefined === startPositionUuid
+				? { startFen: resolveStartFen(startFen), startPosition: null }
+				: await this.startAt(inviter, startPositionUuid);
 
-		if (await this.gameInvitationRepository.existsPending(inviter.uuid, invitee.uuid)) {
-			throw new PreconditionFailedException('already exists', 'invitation');
-		}
-
-		await this.gameInvitationRepository.deleteExpired(inviter.uuid, invitee.uuid);
-
-		const invitation = await this.gameInvitationRepository.insert(
-			new GameInvitation({
-				inviter,
-				invitee,
-				inviterColor: request.inviterColor,
-				timeControl: request.timeControl,
-				startFen,
-				status: GameInvitationStatus.Pending,
-			}),
-		);
-
-		await this.notifyInvitee(invitation);
-		this.announceGameInvitationUseCase.execute(invitation);
-
-		return presentInvitation(invitation);
+		return this.sendGameInvitationUseCase.execute(inviter, {
+			inviteeUuid,
+			inviterColor,
+			timeControl,
+			...start,
+			rematchOf: null,
+		});
 	}
 
-	private async resolveInvitee(inviter: User, uuid: string): Promise<User> {
-		const friends = await this.listFriendsUseCase.execute(inviter);
-		const invitee = friends.find((friend) => friend.uuid === uuid);
+	private async startAt(inviter: User, uuid: string): Promise<InvitationStart> {
+		const position = await this.positionRepository.getOne({ uuid }, { populate: ['owner'] });
+		const viewer = await loadViewer(this.entityManager.fork(), inviter, [positionOwner(position)]);
 
-		if (undefined === invitee) {
-			throw new ForbiddenException('not a friend', 'inviteeUuid');
+		if (!canSeePosition(viewer, position)) {
+			throw new NotFoundException('not exists', 'position');
 		}
 
-		return invitee;
-	}
-
-	private async notifyInvitee(invitation: GameInvitation): Promise<void> {
-		await this.createNotificationsUseCase.execute([
-			{
-				user: invitation.invitee,
-				type: UserNotificationType.GameInvitation,
-				actor: invitation.inviter,
-				invitation,
-			},
-		]);
+		return { startFen: resolveStartFen(position.fen), startPosition: position };
 	}
 }

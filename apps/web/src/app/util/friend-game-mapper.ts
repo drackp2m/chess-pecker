@@ -51,6 +51,9 @@ function contentOf(game: FriendGame, userUuid: string): FriendGameContent | unde
 				black: game.black,
 				playerColor,
 				startFen: game.startFen,
+				...(undefined === game.startPositionUuid
+					? {}
+					: { startPositionUuid: game.startPositionUuid }),
 				timeControl: game.timeControl,
 				record: game.record,
 				elapsedMs: game.elapsedMs,

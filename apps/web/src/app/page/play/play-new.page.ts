@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import type { CreateGameInvitationRequest } from '@chesspecker/api-definitions';
 import { PieceColor } from '@chesspecker/chess';
 
 import { GameKind, MatchOpponentModel } from '@app/definition/match.type';
@@ -17,6 +18,7 @@ import {
 	isOverFen,
 	isReadableFen,
 	setupAfter,
+	startLinkOf,
 } from '@app/page/play/store/game-setup';
 import { normalizeElo } from '@app/page/play/store/match-state';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -27,6 +29,7 @@ import { FriendStore } from '@app/store/friend.store';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { SessionStore } from '@app/store/session.store';
+import { GetStartPositionUseCase, StartPosition } from '@app/use-case/get-start-position.use-case';
 import { HttpError } from '@app/util/http-error';
 
 type RivalKind = GameKind | 'friend';
@@ -68,6 +71,7 @@ export class PlayNewPage implements OnInit {
 	private readonly invitations = inject(GameInvitationStore);
 	private readonly friendStore = inject(FriendStore);
 	private readonly notificationService = inject(NotificationService);
+	private readonly getStartPositionUseCase = inject(GetStartPositionUseCase);
 
 	readonly setup = signal<GameSetup>(setupAfter(undefined));
 	readonly isLoaded = signal(false);
@@ -75,7 +79,10 @@ export class PlayNewPage implements OnInit {
 	readonly isStarting = signal(false);
 	readonly friendChoice = signal(INITIAL_FRIEND_CHOICE);
 
-	private readonly invited = inject(ActivatedRoute).snapshot.queryParamMap.get('friend');
+	private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+	private readonly invited = this.query.get('friend');
+	private readonly startUuid = this.query.get('position');
+	private readonly start = signal<StartPosition | undefined>(undefined);
 	private readonly isFriendChosen = signal(null !== this.invited);
 
 	readonly kinds = computed<readonly RivalKind[]>(() =>
@@ -85,6 +92,8 @@ export class PlayNewPage implements OnInit {
 	readonly rival = computed<RivalKind>(() =>
 		this.isFriendChosen() && this.session.isAuthenticated() ? 'friend' : this.setup().kind,
 	);
+
+	readonly linkedStart = computed(() => startLinkOf(this.start(), this.setup().fen));
 
 	readonly isAnalysisShown = computed(
 		() => this.setup().showAnalysis ?? this.analysisPreference.isBarShown(),
@@ -129,7 +138,12 @@ export class PlayNewPage implements OnInit {
 
 	async play(): Promise<void> {
 		const setup: GameSetup = { ...this.setup(), showAnalysis: this.isAnalysisShown() };
-		const game = gameOfSetup(setup, { uuid: crypto.randomUUID(), at: new Date() });
+		const start = this.linkedStart();
+		const game = gameOfSetup(setup, {
+			uuid: crypto.randomUUID(),
+			at: new Date(),
+			...(undefined === start ? {} : { startPositionUuid: start.uuid }),
+		});
 
 		if (undefined === game) {
 			this.fenError.set(I18n.match.FEN_UNREADABLE);
@@ -153,9 +167,8 @@ export class PlayNewPage implements OnInit {
 	async invite(): Promise<void> {
 		const { friend } = this.friendChoice();
 		const { fen } = this.setup();
-		const request = invitationOf(this.friendChoice(), fen);
 
-		if (undefined === friend || undefined === request) {
+		if (undefined === friend) {
 			return;
 		}
 
@@ -167,6 +180,14 @@ export class PlayNewPage implements OnInit {
 
 		this.isStarting.set(true);
 
+		const request = invitationOf(this.friendChoice(), fen, await this.settledStart());
+
+		if (undefined !== request) {
+			await this.send(request, friend.username);
+		}
+	}
+
+	private async send(request: CreateGameInvitationRequest, username: string): Promise<void> {
 		try {
 			await this.invitations.invite(request);
 		} catch (error: unknown) {
@@ -176,9 +197,7 @@ export class PlayNewPage implements OnInit {
 			return;
 		}
 
-		this.notificationService.notify(
-			i18nRef(I18n.match.INVITATION_SENT, { username: friend.username }),
-		);
+		this.notificationService.notify(i18nRef(I18n.match.INVITATION_SENT, { username }));
 		await this.router.navigateByUrl('/play');
 	}
 
@@ -195,9 +214,35 @@ export class PlayNewPage implements OnInit {
 	}
 
 	private async load(): Promise<void> {
-		const latest = await this.repository.findLatestPlayed().catch(() => undefined);
+		const [latest, start] = await Promise.all([
+			this.repository.findLatestPlayed().catch(() => undefined),
+			this.loadStart(),
+		]);
 
-		this.setup.set(setupAfter(latest));
+		this.start.set(start);
+		this.setup.set({ ...setupAfter(latest), fen: start?.fen ?? '' });
 		this.isLoaded.set(true);
+	}
+
+	private async loadStart(): Promise<StartPosition | undefined> {
+		if (null === this.startUuid) {
+			return undefined;
+		}
+
+		const start = await this.getStartPositionUseCase.execute(this.startUuid);
+
+		if (undefined === start) {
+			this.notificationService.notify(i18nRef(I18n.match.START_POSITION_ERROR));
+		}
+
+		return start;
+	}
+
+	private async settledStart(): Promise<StartPosition | undefined> {
+		const start = this.linkedStart();
+
+		return undefined === start || start.isOnServer
+			? start
+			: this.getStartPositionUseCase.execute(start.uuid);
 	}
 }

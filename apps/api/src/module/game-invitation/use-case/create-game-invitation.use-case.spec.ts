@@ -1,17 +1,16 @@
 import type { CreateGameInvitationRequest } from '@chesspecker/api-definitions';
+import { EntityManager } from '@mikro-orm/core';
 import { mock, mockReset } from 'vitest-mock-extended';
 
-import { ForbiddenException } from '../../../shared/exception/forbidden.exception';
+import { NotFoundException } from '../../../shared/exception/not-found.exception';
 import { PreconditionFailedException } from '../../../shared/exception/precondition-failed.exception';
-import { ListFriendsUseCase } from '../../friendship/use-case/list-friends.use-case';
-import { UserNotificationType } from '../../notification/definition/user-notification-type.enum';
-import { CreateNotificationsUseCase } from '../../notification/use-case/create-notifications.use-case';
+import { Position } from '../../position/position.entity';
+import { PositionRepository } from '../../position/position.repository';
+import { AFTER_E4_E5, START_FEN } from '../../sync/test/game.fixture';
 import { User } from '../../user/user.entity';
-import { GameInvitationStatus } from '../definition/game-invitation-status.enum';
-import { GameInvitationRepository } from '../game-invitation.repository';
 
-import { AnnounceGameInvitationUseCase } from './announce-game-invitation.use-case';
 import { CreateGameInvitationUseCase } from './create-game-invitation.use-case';
+import { SendGameInvitationUseCase } from './send-game-invitation.use-case';
 
 const REQUEST: CreateGameInvitationRequest = {
 	inviteeUuid: 'bob',
@@ -19,70 +18,70 @@ const REQUEST: CreateGameInvitationRequest = {
 	timeControl: '600~3',
 };
 
+const MATED = 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3';
+
 describe('CreateGameInvitationUseCase', () => {
-	const repository = mock<GameInvitationRepository>();
-	const listFriends = mock<ListFriendsUseCase>();
-	const createNotifications = mock<CreateNotificationsUseCase>();
-	const announce = mock<AnnounceGameInvitationUseCase>();
-	const useCase = new CreateGameInvitationUseCase(
-		repository,
-		listFriends,
-		createNotifications,
-		announce,
-	);
-	const ada = new User({ uuid: 'ada', username: 'ada' });
-	const bob = new User({ uuid: 'bob', username: 'bob' });
+	const entityManager = mock<EntityManager>();
+	const positionRepository = mock<PositionRepository>();
+	const send = mock<SendGameInvitationUseCase>();
+	const useCase = new CreateGameInvitationUseCase(entityManager, positionRepository, send);
+	const ada = new User({ uuid: 'ada', username: 'ada', positionVisibility: 'nobody' });
+	const bob = new User({ uuid: 'bob', username: 'bob', positionVisibility: 'nobody' });
+	const fromPosition = { ...REQUEST, startPositionUuid: 'position' };
+
+	const position = (owner: User, fen = AFTER_E4_E5): Position =>
+		new Position({ uuid: 'position', owner, fen });
 
 	beforeEach(() => {
-		mockReset(repository);
-		mockReset(listFriends);
-		mockReset(createNotifications);
-		mockReset(announce);
-		listFriends.execute.mockResolvedValue([bob]);
-		repository.existsPending.mockResolvedValue(false);
-		repository.insert.mockImplementation((invitation) => Promise.resolve(invitation));
-	});
-
-	it('refuses somebody who is not a friend', async () => {
-		listFriends.execute.mockResolvedValue([]);
-
-		await expect(useCase.execute(ada, REQUEST)).rejects.toThrow(ForbiddenException);
-		expect(repository.insert).not.toHaveBeenCalled();
+		mockReset(entityManager);
+		mockReset(positionRepository);
+		mockReset(send);
+		entityManager.fork.mockReturnValue(entityManager);
+		entityManager.find.mockResolvedValue([]);
 	});
 
 	it('refuses a position nobody can play from', async () => {
 		await expect(useCase.execute(ada, { ...REQUEST, startFen: 'not a fen' })).rejects.toThrow(
 			PreconditionFailedException,
 		);
-		expect(repository.insert).not.toHaveBeenCalled();
+		expect(send.execute).not.toHaveBeenCalled();
 	});
 
-	it('refuses a second invitation while the first has no answer', async () => {
-		repository.existsPending.mockResolvedValue(true);
+	it('answers not found for a position that whoever invites cannot see', async () => {
+		positionRepository.getOne.mockResolvedValue(position(bob));
 
-		const inviting = useCase.execute(ada, REQUEST);
-
-		await expect(inviting).rejects.toThrow(PreconditionFailedException);
-		await expect(inviting).rejects.toMatchObject({ response: { invitation: 'already exists' } });
-		expect(createNotifications.execute).not.toHaveBeenCalled();
+		await expect(useCase.execute(ada, fromPosition)).rejects.toThrow(NotFoundException);
+		expect(send.execute).not.toHaveBeenCalled();
 	});
 
-	it('keeps the invitation, tells the friend and announces it', async () => {
-		const sent = await useCase.execute(ada, REQUEST);
-		const kept = repository.insert.mock.calls[0]?.[0];
+	it('refuses a saved position where the game is over', async () => {
+		positionRepository.getOne.mockResolvedValue(position(ada, MATED));
 
-		expect(repository.deleteExpired).toHaveBeenCalledWith('ada', 'bob');
-		expect(kept).toMatchObject({
-			inviter: ada,
-			invitee: bob,
-			inviterColor: 'black',
-			timeControl: '600~3',
-			status: GameInvitationStatus.Pending,
+		await expect(useCase.execute(ada, fromPosition)).rejects.toThrow(PreconditionFailedException);
+	});
+
+	it('starts where every game does when nothing else is asked', async () => {
+		await useCase.execute(ada, REQUEST);
+
+		expect(send.execute).toHaveBeenCalledWith(ada, {
+			...REQUEST,
+			startFen: START_FEN,
+			startPosition: null,
+			rematchOf: null,
 		});
-		expect(sent).toMatchObject({ uuid: kept?.uuid, timeControl: '600~3', gameUuid: null });
-		expect(createNotifications.execute).toHaveBeenCalledWith([
-			{ user: bob, type: UserNotificationType.GameInvitation, actor: ada, invitation: kept },
-		]);
-		expect(announce.execute).toHaveBeenCalledWith(kept);
+	});
+
+	it('starts from a saved position and keeps the link to it', async () => {
+		const own = position(ada);
+
+		positionRepository.getOne.mockResolvedValue(own);
+		await useCase.execute(ada, fromPosition);
+
+		expect(send.execute).toHaveBeenCalledWith(ada, {
+			...REQUEST,
+			startFen: AFTER_E4_E5,
+			startPosition: own,
+			rematchOf: null,
+		});
 	});
 });

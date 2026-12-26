@@ -69,6 +69,10 @@ export class GameInvitationStore
 		await this.submit(() => this.apiSdk.POST.gameInvitation('', { params: request }));
 	}
 
+	async askRematch(gameUuid: string): Promise<void> {
+		await this.submit(() => this.apiSdk.POST.gameInvitation('/rematch', { params: { gameUuid } }));
+	}
+
 	async find(uuid: string): Promise<GameInvitation> {
 		return this.apiSdk.GET.gameInvitation('/:uuid', { path: { uuid }, cancellable: false });
 	}

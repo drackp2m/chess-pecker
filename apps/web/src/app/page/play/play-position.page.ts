@@ -6,11 +6,13 @@ import { VisibilityPickerComponent } from '@app/component/visibility-picker/visi
 import type { TranslationRef } from '@app/definition/i18n.type';
 import type { LineagePath } from '@app/definition/lineage.type';
 import { ButtonDirective } from '@app/directive/button.directive';
+import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { injectResolvedPosition } from '@app/page/play/service/position.resolver';
+import { isOverFen } from '@app/page/play/store/game-setup';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LanguageService } from '@app/service/language.service';
 import { UpdatePositionVisibilityUseCase } from '@app/use-case/update-position-visibility.use-case';
@@ -25,6 +27,7 @@ import { QueuedChoice } from '@app/util/queued-choice';
 		VisibilityPickerComponent,
 		LineagePathComponent,
 		ButtonDirective,
+		RouterLinkDirective,
 		I18nPipe,
 	],
 	providers: [provideI18nScope('match')],
@@ -45,6 +48,8 @@ export class PlayPositionPage {
 			: LineageMapper.ofPositionDetail(this.opened.position);
 
 	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
+
+	readonly canPlay = 'anonymous' !== this.position.owner.kind && !isOverFen(this.position.fen);
 
 	readonly hasGame = signal(false);
 

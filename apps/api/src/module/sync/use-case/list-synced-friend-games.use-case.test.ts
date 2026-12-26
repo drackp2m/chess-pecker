@@ -5,6 +5,7 @@ import { TestingModule } from '@nestjs/testing';
 import { createIntegrationTestingModule } from '../../../shared/test/create-integration-testing-module';
 import { AppModule } from '../../app/app.module';
 import { Game } from '../../game/game.entity';
+import { Position } from '../../position/position.entity';
 import { User } from '../../user/user.entity';
 import { SyncModule } from '../sync.module';
 import { START_FEN } from '../test/game.fixture';
@@ -115,6 +116,17 @@ describe('ListSyncedFriendGamesUseCase', () => {
 
 		expect(forAda?.explorations).toStrictEqual([{ at: 1, events: ['c7c5'] }]);
 		expect(forBob?.explorations).toStrictEqual([{ at: 1, events: ['e7e6'] }]);
+	});
+
+	it('names the saved position the game started from', async () => {
+		const startPosition = new Position({ owner: ada, fen: START_FEN });
+
+		await entityManager.fork().persist(startPosition).flush();
+		await seedFriendGame({ startPosition });
+
+		const [game] = await useCase.execute(bob, {});
+
+		expect(game?.startPositionUuid).toBe(startPosition.uuid);
 	});
 
 	it('walks the games page by page, by when each one ended', async () => {

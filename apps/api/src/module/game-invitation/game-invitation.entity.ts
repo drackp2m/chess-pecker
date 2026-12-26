@@ -4,6 +4,7 @@ import { Check, Entity, Enum, Index, ManyToOne, Property } from '@mikro-orm/deco
 
 import { CustomBaseEntity } from '../../shared/util/custom-base.entity';
 import { Game } from '../game/game.entity';
+import { Position } from '../position/position.entity';
 import { User } from '../user/user.entity';
 
 import { GameInvitationStatus } from './definition/game-invitation-status.enum';
@@ -43,6 +44,12 @@ export class GameInvitation extends CustomBaseEntity<GameInvitation> {
 
 	@Property({ type: 'string' })
 	startFen!: string;
+
+	@ManyToOne(() => Position, { deleteRule: 'set null', nullable: true })
+	startPosition?: Position | null;
+
+	@ManyToOne(() => Game, { deleteRule: 'set null', nullable: true })
+	rematchOf?: Game | null;
 
 	@Enum({ items: () => GameInvitationStatus, default: GameInvitationStatus.Pending })
 	status!: GameInvitationStatus;

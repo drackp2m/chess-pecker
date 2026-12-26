@@ -27,6 +27,7 @@ export interface FriendGameContent {
 	readonly black: UserSummary | null;
 	readonly playerColor: PieceColor;
 	readonly startFen: string;
+	readonly startPositionUuid?: string;
 	readonly timeControl: string;
 	readonly record: readonly ChessEvent[];
 	readonly elapsedMs: readonly number[];

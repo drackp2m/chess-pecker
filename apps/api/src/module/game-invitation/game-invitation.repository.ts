@@ -30,6 +30,20 @@ export class GameInvitationRepository extends CustomRepository<GameInvitation> {
 		return 0 < pending.length;
 	}
 
+	async hasAskedRematch(inviterUuid: string, gameUuid: string): Promise<boolean> {
+		const asked = await this.getMany(
+			{
+				status: GameInvitationStatus.Pending,
+				createdAt: { $gt: invitationExpiryLimit() },
+				inviter: inviterUuid,
+				rematchOf: gameUuid,
+			},
+			{ limit: 1 },
+		);
+
+		return 0 < asked.length;
+	}
+
 	async getOneOf(userUuid: string, uuid: string): Promise<GameInvitation> {
 		return this.getOne(
 			{ uuid, $or: [{ inviter: userUuid }, { invitee: userUuid }] },

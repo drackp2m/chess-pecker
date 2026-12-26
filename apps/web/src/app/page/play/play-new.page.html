@@ -89,6 +89,14 @@
 				(input)="updateFen($event)"
 			/>
 
+			@if (linkedStart(); as start) {
+				@let title = start.title ?? (I18n.match.POSITION_UNTITLED | i18n);
+
+				<p class="fs-sm color-contrast-mid">
+					{{ I18n.match.START_POSITION_SAVED | i18n: { title } }}
+				</p>
+			}
+
 			@if (fenError(); as error) {
 				<p class="error fs-sm" role="alert">{{ error | i18n }}</p>
 			}

@@ -4,6 +4,9 @@
 	<span class="fs-sm color-contrast-mid">
 		<app-time-control [value]="invitation.timeControl" />
 		· {{ side.key | i18n: side.params }}
+		@if (null !== invitation.rematchOfUuid) {
+			· {{ I18n.match.REMATCH | i18n }}
+		}
 		@if (hasOwnStart(invitation)) {
 			· {{ I18n.match.INVITATION_CUSTOM_START | i18n }}
 		}
@@ -28,13 +31,13 @@
 								[ngTemplateOutletContext]="{ $implicit: invitation, isReceived: true }"
 							/>
 
-							@if (isBusyFor(invitation)) {
+							@if (answers.isBusyFor(invitation)) {
 								<span class="fs-sm">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
 							}
 						</span>
 					</span>
 
-					@if (isWaiting(invitation)) {
+					@if (answers.isWaiting(invitation)) {
 						<span class="flex-row flex-wrap gap-2 align-center">
 							<span class="fs-sm" role="status">
 								{{
@@ -42,7 +45,11 @@
 								}}
 							</span>
 
-							<button appThemed [disabled]="store.isSubmitting()" (click)="stopWaiting(invitation)">
+							<button
+								appThemed
+								[disabled]="store.isSubmitting()"
+								(click)="answers.stopWaiting(invitation)"
+							>
 								{{ I18n.common.CANCEL | i18n }}
 							</button>
 						</span>
@@ -51,10 +58,8 @@
 							<button
 								appThemed
 								color="accent"
-								[disabled]="
-									store.isSubmitting() || null !== store.waiting() || isBusyFor(invitation)
-								"
-								(click)="accept(invitation)"
+								[disabled]="!answers.canAccept(invitation)"
+								(click)="answers.accept(invitation)"
 							>
 								{{ I18n.match.INVITATION_ACCEPT | i18n }}
 							</button>
@@ -62,7 +67,7 @@
 							<button
 								appThemed
 								[disabled]="store.isSubmitting()"
-								(click)="decline(invitation.uuid)"
+								(click)="answers.decline(invitation.uuid)"
 							>
 								{{ I18n.match.INVITATION_DECLINE | i18n }}
 							</button>
@@ -94,7 +99,11 @@
 						</span>
 					</span>
 
-					<button appThemed [disabled]="store.isSubmitting()" (click)="cancel(invitation.uuid)">
+					<button
+						appThemed
+						[disabled]="store.isSubmitting()"
+						(click)="answers.cancel(invitation.uuid)"
+					>
 						{{ I18n.common.CANCEL | i18n }}
 					</button>
 				</li>

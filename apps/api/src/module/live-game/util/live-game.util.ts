@@ -2,6 +2,7 @@ import { undoLog } from '@chesspecker/api-definitions';
 import type { FriendGame, GameColor, LiveGame, LivePresence } from '@chesspecker/api-definitions';
 import type { ChessExploration } from '@chesspecker/chess';
 
+import { optionalField } from '../../../shared/util/optional-field';
 import { toIsoDate } from '../../../shared/util/to-iso-date';
 import { Game } from '../../game/game.entity';
 import { User } from '../../user/user.entity';
@@ -30,6 +31,7 @@ export function presentFriendGame(game: Game, userUuid: string | undefined): Fri
 		white: presentPlayer(game.white),
 		black: presentPlayer(game.black),
 		startFen: game.startFen,
+		...optionalField('startPositionUuid', game.startPosition?.uuid),
 		timeControl: game.timeControl ?? '',
 		record: game.record,
 		elapsedMs: game.elapsedMs ?? [],

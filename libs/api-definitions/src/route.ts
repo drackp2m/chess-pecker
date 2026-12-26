@@ -13,6 +13,7 @@ import type {
 	CreateGameInvitationRequest,
 	GameInvitation,
 	GameInvitations,
+	RematchRequest,
 } from './game-invitation';
 import type { Lineage, ViaRequest } from './lineage';
 import type { LiveGame, SyncFriendGame } from './live-game';
@@ -145,6 +146,7 @@ export interface GameInvitationGetRoutes {
 
 export interface GameInvitationPostRoutes {
 	'': { params: CreateGameInvitationRequest; response: GameInvitation };
+	'/rematch': { params: RematchRequest; response: GameInvitation };
 }
 
 export interface GameInvitationPatchRoutes {

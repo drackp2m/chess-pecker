@@ -6,9 +6,11 @@ import {
 	gameOfSetup,
 	isOverFen,
 	setupAfter,
+	startLinkOf,
 } from '@app/page/play/store/game-setup';
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { StartPosition } from '@app/use-case/get-start-position.use-case';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -131,5 +133,33 @@ describe('gameOfSetup', () => {
 		expect(game?.status).toBe('over');
 		expect(game?.result).toBe('0-1');
 		expect(game?.termination).toBe('checkmate');
+	});
+});
+
+describe('startLinkOf', () => {
+	const start: StartPosition = {
+		uuid: 'position-1',
+		fen: BLACK_TO_MOVE,
+		title: undefined,
+		isOnServer: true,
+	};
+
+	it('drops the saved position when the FEN is no longer its own', () => {
+		expect(startLinkOf(start, '')).toBeUndefined();
+		expect(startLinkOf(start, INITIAL)).toBeUndefined();
+		expect(startLinkOf(undefined, BLACK_TO_MOVE)).toBeUndefined();
+	});
+
+	it('keeps it while the FEN is the same', () => {
+		expect(startLinkOf(start, ` ${BLACK_TO_MOVE} `)).toBe(start);
+	});
+
+	it('stores the link in the game', () => {
+		const birth = { ...BORN, startPositionUuid: 'position-1' };
+
+		expect(gameOfSetup(setup({ fen: BLACK_TO_MOVE }), birth)).toMatchObject({
+			startFen: BLACK_TO_MOVE,
+			startPositionUuid: 'position-1',
+		});
 	});
 });

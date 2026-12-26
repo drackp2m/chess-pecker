@@ -119,9 +119,17 @@ async function findFriendStep(
 ): Promise<LocalStep | undefined> {
 	const game = await transaction.table('friendGame').find(uuid);
 
-	return undefined === game
-		? undefined
-		: { step: LineageMapper.ofGameDetail(FriendGameMapper.toDetail(game)), parent: undefined };
+	if (undefined === game) {
+		return undefined;
+	}
+
+	const { startPositionUuid } = game;
+
+	return {
+		step: LineageMapper.ofGameDetail(FriendGameMapper.toDetail(game)),
+		parent:
+			undefined === startPositionUuid ? undefined : refTo('position', startPositionUuid, uuid),
+	};
 }
 
 function startOf(game: GameRow): LineageRef | undefined {

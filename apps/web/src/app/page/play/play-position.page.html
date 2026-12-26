@@ -13,6 +13,17 @@
 		/>
 
 		<aside class="panel flex-col gap-4">
+			@if (canPlay) {
+				<button
+					appThemed
+					color="contrast"
+					appRouterLink="/play/new"
+					[queryParams]="{ position: position.uuid }"
+				>
+					{{ I18n.match.PLAY_FROM_HERE | i18n }}
+				</button>
+			}
+
 			@if (visibility) {
 				<div class="flex-col gap-2">
 					<h5>{{ I18n.match.VISIBILITY | i18n }}</h5>

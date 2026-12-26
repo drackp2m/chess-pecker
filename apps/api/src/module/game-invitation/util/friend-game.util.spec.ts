@@ -1,5 +1,6 @@
 import type { GameColor } from '@chesspecker/api-definitions';
 
+import { Position } from '../../position/position.entity';
 import { User } from '../../user/user.entity';
 import { GameInvitation } from '../game-invitation.entity';
 
@@ -30,6 +31,13 @@ describe('buildFriendGame', () => {
 			elapsedMs: [],
 			status: 'playing',
 		});
+	});
+
+	it('keeps the link to the saved position it starts from', () => {
+		const startPosition = new Position({ uuid: 'position' });
+		const linked = Object.assign(invitation(null), { startPosition });
+
+		expect(buildFriendGame(linked).startPosition).toBe(startPosition);
 	});
 
 	it('gives the inviter the colour they asked for', () => {

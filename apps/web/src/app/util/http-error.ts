@@ -9,6 +9,7 @@ export const API_FAILURE = {
 	staleTrainingList: 'training/already in progress',
 	missingGoal: 'goal/goal is required',
 	pendingInvitation: 'invitation/already exists',
+	pendingRematch: 'rematch/already asked',
 	inviterOffline: 'inviter/not online',
 	inviterPlaying: 'inviter/already playing',
 	inviteePlaying: 'invitee/already playing',

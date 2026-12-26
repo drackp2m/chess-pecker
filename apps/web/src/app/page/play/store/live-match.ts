@@ -25,6 +25,13 @@ export interface LiveStanding {
 }
 
 export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSeat | undefined {
+	return 'playing' === opened.game.status ? friendSeatOf(opened, userUuid) : undefined;
+}
+
+export function friendSeatOf(
+	opened: OpenedGame,
+	userUuid: string | undefined,
+): LiveSeat | undefined {
 	if ('seen' !== opened.kind || 'friend' !== opened.game.kind) {
 		return undefined;
 	}
@@ -32,7 +39,7 @@ export function seatOf(opened: OpenedGame, userUuid: string | undefined): LiveSe
 	const { game } = opened;
 	const color = opened.playerColor ?? colorOf(game, userUuid);
 
-	if ('playing' !== game.status || undefined === color) {
+	if (undefined === color) {
 		return undefined;
 	}
 

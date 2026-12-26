@@ -24,6 +24,7 @@ function invitation(over: Partial<GameInvitation> = {}): GameInvitation {
 		inviterColor: null,
 		timeControl: '600',
 		startFen: 'fen',
+		rematchOfUuid: null,
 		gameUuid: null,
 		confirmWithinMs: null,
 		createdAt: '2026-12-23T10:00:00.000Z',

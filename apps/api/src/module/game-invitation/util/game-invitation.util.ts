@@ -14,6 +14,7 @@ export function presentInvitation(invitation: GameInvitation): GameInvitationRes
 		inviterColor: invitation.inviterColor ?? null,
 		timeControl: invitation.timeControl,
 		startFen: invitation.startFen,
+		rematchOfUuid: invitation.rematchOf?.uuid ?? null,
 		gameUuid: invitation.game?.uuid ?? null,
 		confirmWithinMs: confirmWithinMs(invitation.readyAt),
 		createdAt: toIsoDate(invitation.createdAt),

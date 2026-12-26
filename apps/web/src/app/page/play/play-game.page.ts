@@ -17,6 +17,7 @@ import { LineagePathComponent } from '@app/page/play/component/lineage-path/line
 import { LiveNoticeComponent } from '@app/page/play/component/live-notice/live-notice.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
 import { PlayerClockComponent } from '@app/page/play/component/player-clock/player-clock.component';
+import { RematchComponent } from '@app/page/play/component/rematch/rematch.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
 import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { UndoNoticeComponent } from '@app/page/play/component/undo-notice/undo-notice.component';
@@ -44,7 +45,7 @@ import { PositionSaverService } from '@app/page/play/service/position-saver.serv
 import { RecordedClockService } from '@app/page/play/service/recorded-clock.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
 import { neutralOutcome } from '@app/page/play/store/game-summary';
-import { endingHeadline } from '@app/page/play/store/live-match';
+import { endingHeadline, friendSeatOf } from '@app/page/play/store/live-match';
 import {
 	gameOf,
 	outcomeOf,
@@ -55,6 +56,7 @@ import { MatchStore } from '@app/page/play/store/match.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
 import { ModalStore } from '@app/store/modal.store';
+import { SessionStore } from '@app/store/session.store';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { LineageMapper } from '@app/util/lineage-mapper';
 import { PgnClock } from '@app/util/pgn-clock';
@@ -102,6 +104,7 @@ function hasPlayed(opened: OpenedGame): boolean {
 		LiveNoticeComponent,
 		MatchAnalysisComponent,
 		PlayerClockComponent,
+		RematchComponent,
 		TimeControlComponent,
 		UndoNoticeComponent,
 		ButtonDirective,
@@ -149,6 +152,7 @@ export class PlayGamePage implements OnInit {
 	private readonly modalStore = inject(ModalStore);
 	private readonly positionSaver = inject(PositionSaverService);
 	private readonly exporter = inject(PgnExporterService);
+	private readonly session = inject(SessionStore);
 
 	readonly uuid = this.opened.game.uuid;
 
@@ -160,6 +164,12 @@ export class PlayGamePage implements OnInit {
 	readonly via = 'seen' === this.opened.kind ? this.opened.via : undefined;
 
 	readonly canChooseVisibility = hasPlayed(this.opened);
+
+	readonly rival = friendSeatOf(this.opened, this.session.user()?.uuid)?.rival;
+
+	readonly canAskRematch = computed(
+		() => this.session.isAuthenticated() && this.store.isFinished(),
+	);
 
 	readonly headline = computed<TranslationRef>(() => {
 		if (this.store.isExploring()) {

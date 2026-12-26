@@ -5,6 +5,7 @@ import type { StockfishElo } from '@app/page/play/service/stockfish-opponent.ser
 import { gameOf } from '@app/page/play/store/match-game';
 import { DEFAULT_ELO, lineStatus, normalizeElo } from '@app/page/play/store/match-state';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
+import { StartPosition } from '@app/use-case/get-start-position.use-case';
 
 export interface GameSetup {
 	readonly kind: GameKind;
@@ -18,6 +19,7 @@ export interface GameSetup {
 export interface GameBirth {
 	readonly uuid: string;
 	readonly at: Date;
+	readonly startPositionUuid?: string;
 }
 
 export function setupAfter(latest: GameRow | undefined): GameSetup {
@@ -43,6 +45,17 @@ export function isOverFen(fen: string): boolean {
 	return '' !== trimmed && 'playing' !== lineStatus([ChessFen.parse(trimmed)]);
 }
 
+export function startLinkOf(
+	start: StartPosition | undefined,
+	fen: string,
+): StartPosition | undefined {
+	const trimmed = fen.trim();
+	const isSame =
+		ChessFen.isValid(trimmed) && start?.fen === ChessFen.serialize(ChessFen.parse(trimmed));
+
+	return isSame ? start : undefined;
+}
+
 export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undefined {
 	if (!isReadableFen(setup.fen)) {
 		return undefined;
@@ -51,10 +64,10 @@ export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undef
 	const fen = setup.fen.trim();
 	const start = '' === fen ? ChessFen.initial() : ChessFen.parse(fen);
 	const playerColor = 'local' === setup.kind ? 'white' : setup.playerColor;
-
-	return gameOf(
+	const { uuid, at, startPositionUuid } = birth;
+	const game = gameOf(
 		{
-			uuid: birth.uuid,
+			uuid,
 			startFen: ChessFen.serialize(start),
 			record: [],
 			explorations: [],
@@ -65,6 +78,8 @@ export function gameOfSetup(setup: GameSetup, birth: GameBirth): GameRow | undef
 			orientation: playerColor,
 			status: lineStatus([start]),
 		},
-		{ uuid: birth.uuid, kind: setup.kind, createdAt: birth.at, updatedAt: birth.at },
+		{ uuid, kind: setup.kind, createdAt: at, updatedAt: at },
 	);
+
+	return undefined === startPositionUuid ? game : { ...game, startPositionUuid };
 }

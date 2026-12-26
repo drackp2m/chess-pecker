@@ -1,8 +1,12 @@
-import { createGameInvitationRequestSchema } from '@chesspecker/api-definitions';
+import {
+	createGameInvitationRequestSchema,
+	rematchRequestSchema,
+} from '@chesspecker/api-definitions';
 import type {
 	CreateGameInvitationRequest,
 	GameInvitation,
 	GameInvitations,
+	RematchRequest,
 } from '@chesspecker/api-definitions';
 import {
 	Body,
@@ -21,6 +25,7 @@ import { CurrentUser } from '../auth/decorator/current-user.decorator';
 import { User } from '../user/user.entity';
 
 import { AcceptGameInvitationUseCase } from './use-case/accept-game-invitation.use-case';
+import { AskRematchUseCase } from './use-case/ask-rematch.use-case';
 import { CancelGameInvitationUseCase } from './use-case/cancel-game-invitation.use-case';
 import { ConfirmGameInvitationUseCase } from './use-case/confirm-game-invitation.use-case';
 import { CreateGameInvitationUseCase } from './use-case/create-game-invitation.use-case';
@@ -38,6 +43,8 @@ export class GameInvitationController {
 		private readonly getGameInvitationUseCase: GetGameInvitationUseCase,
 		@Inject(CreateGameInvitationUseCase)
 		private readonly createGameInvitationUseCase: CreateGameInvitationUseCase,
+		@Inject(AskRematchUseCase)
+		private readonly askRematchUseCase: AskRematchUseCase,
 		@Inject(AcceptGameInvitationUseCase)
 		private readonly acceptGameInvitationUseCase: AcceptGameInvitationUseCase,
 		@Inject(ConfirmGameInvitationUseCase)
@@ -66,6 +73,14 @@ export class GameInvitationController {
 		@Body({ schema: createGameInvitationRequestSchema }) request: CreateGameInvitationRequest,
 	): Promise<GameInvitation> {
 		return this.createGameInvitationUseCase.execute(user, request);
+	}
+
+	@Post('rematch')
+	async askRematch(
+		@CurrentUser() user: User,
+		@Body({ schema: rematchRequestSchema }) { gameUuid }: RematchRequest,
+	): Promise<GameInvitation> {
+		return this.askRematchUseCase.execute(user, gameUuid);
 	}
 
 	@Patch(':uuid/accept')

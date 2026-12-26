@@ -205,5 +205,11 @@
 	"01MAQ3QRJWPRWZ1FXX5BNSW8VP": "Reintentando… Llevas {time} sin conexión.",
 	"01MAQRH6NZZA949E9D9SR9HB1K": "El servidor aún no ha confirmado tu última jugada. Está guardada en este dispositivo y se enviará en cuanto haya conexión.",
 	"01MAQRH7CAR0Z5QPS2AJJFDF4A": "Jugada sin confirmar",
-	"01MAQVZSQBXG4R8P4NJ8WBC6E0": "Partida entre amigos"
+	"01MAQVZSQBXG4R8P4NJ8WBC6E0": "Partida entre amigos",
+	"01MARXX1JQDATWGNEJ1FAJ5HPX": "Revancha",
+	"01MARXX23FEDCAAEJ0RW1J0G52": "{username} quiere la revancha.",
+	"01MARXX2M0HJPBJ3NYPJWTT870": "Has pedido la revancha a {username}.",
+	"01MARXX357KMST7VR4VP4X9V44": "Jugar desde aquí",
+	"01MARXX3NADC1K4VXN9W54P9BF": "Posición guardada: {title}",
+	"01MARXX45M8X54SP0GSPHC71SX": "No se ha podido cargar la posición guardada."
 }

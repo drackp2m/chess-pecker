@@ -137,6 +137,10 @@
 
 				<app-live-notice />
 			}
+
+			@if (rival && canAskRematch()) {
+				<app-rematch [gameUuid]="uuid" [username]="rival.username" />
+			}
 		</div>
 
 		<aside class="panel flex-col gap-4">
