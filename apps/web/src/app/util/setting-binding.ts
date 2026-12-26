@@ -1,4 +1,4 @@
-import { Signal, effect } from '@angular/core';
+import { Signal, effect, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 
@@ -29,7 +29,9 @@ export function bindSetting<T>(
 		changes();
 
 		if (isFirstChangeIgnored) {
-			write(control.getRawValue());
+			untracked(() => {
+				write(control.getRawValue());
+			});
 		} else {
 			isFirstChangeIgnored = true;
 		}
