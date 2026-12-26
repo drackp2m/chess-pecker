@@ -1,12 +1,14 @@
 import type { GameContent, GameKind } from '@chesspecker/api-definitions';
 import { ChessFen, ChessPgnWriter, ChessRecord } from '@chesspecker/chess';
-import type { ChessEvent, ChessMoveRecord, PgnHeaders, PgnResult } from '@chesspecker/chess';
+import type { PgnDocument, PgnHeaders } from '@chesspecker/chess';
+
+import { PgnClock } from '@app/util/pgn-clock';
 
 const SITE = 'Chess Pecker';
 
 export interface ExportedGame extends Pick<
 	GameContent,
-	'startFen' | 'record' | 'result' | 'headers'
+	'startFen' | 'record' | 'result' | 'headers' | 'timeControl' | 'elapsedMs'
 > {
 	readonly kind: GameKind;
 	readonly playedAt: Date;
@@ -24,16 +26,31 @@ export abstract class PgnExport {
 	static game(game: ExportedGame): string {
 		const replay = ChessRecord.replay(game.startFen, game.record);
 
-		return this.write(game, 'replay' === replay.kind ? replay.moves : [], game.result ?? '*');
+		const moves = 'replay' === replay.kind ? replay.moves : [];
+
+		return this.write(game, {
+			moves,
+			times: PgnClock.write(game, moves),
+			result: game.result ?? '*',
+		});
 	}
 
 	static until(game: ExportedGame, { at, moves }: ExportCut): string | undefined {
-		const events: ChessEvent[] = [...ChessRecord.cut(game.record, at), ...moves];
-		const replay = ChessRecord.replay(game.startFen, events);
+		const record = ChessRecord.cut(game.record, at);
+		const replay = ChessRecord.replay(game.startFen, [...record, ...moves]);
 
-		return 'failure' === replay.kind
-			? undefined
-			: this.write(game, replay.moves.slice(0, replay.cursor), '*');
+		if ('failure' === replay.kind) {
+			return undefined;
+		}
+
+		const played = replay.moves.slice(0, replay.cursor - moves.length);
+		const times = PgnClock.write({ ...game, record }, played);
+
+		return this.write(game, {
+			moves: replay.moves.slice(0, replay.cursor),
+			times,
+			result: '*',
+		});
 	}
 
 	static position(fen: string, title?: string): string {
@@ -47,14 +64,12 @@ export abstract class PgnExport {
 
 	private static write(
 		game: ExportedGame,
-		moves: readonly ChessMoveRecord[],
-		result: PgnResult,
+		line: Pick<PgnDocument, 'moves' | 'times' | 'result'>,
 	): string {
 		return ChessPgnWriter.write({
 			headers: this.headersOf(game),
 			startFen: game.startFen,
-			moves,
-			result,
+			...line,
 		});
 	}
 
@@ -69,6 +84,7 @@ export abstract class PgnExport {
 					Date: this.dateOf(game.playedAt),
 					White: white,
 					Black: black,
+					...PgnClock.headersOf(game.timeControl),
 				};
 	}
 

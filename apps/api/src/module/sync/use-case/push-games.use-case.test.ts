@@ -463,12 +463,13 @@ describe('PushGamesUseCase', () => {
 		});
 
 		it('goes up imported, with nobody playing it and its headers', async () => {
-			const node = importedNode();
+			const node = importedNode({ timeControl: '600', elapsedMs: [1_000, 3_000, 4_000] });
 
 			await useCase.execute(user, { games: [node] });
 
 			const [game] = await storedGames();
 
+			expect(game?.elapsedMs).toStrictEqual(node.elapsedMs);
 			expect(game?.white ?? null).toBeNull();
 			expect(game?.black ?? null).toBeNull();
 			expect(game?.record).toStrictEqual(node.record);

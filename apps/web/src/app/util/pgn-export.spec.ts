@@ -2,6 +2,7 @@ import { ChessPgn, PgnEntry, PgnGame } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
 import { AFTER_E4_E5, INITIAL_FEN } from '@app/testing/game.harness';
+import { PgnClock } from '@app/util/pgn-clock';
 import { ExportedGame, PgnExport } from '@app/util/pgn-export';
 
 const GAME: ExportedGame = {
@@ -65,6 +66,14 @@ describe('PgnExport.game', () => {
 			Result: '1-0',
 		});
 	});
+
+	it('gives back the same times when the file is imported again', () => {
+		const timed = { timeControl: '600~5', elapsedMs: [7_000, 9_500, 30_000] };
+		const game = readBack(PgnExport.game({ ...GAME, kind: 'friend', ...timed }));
+
+		expect(game.headers).toMatchObject({ TimeControl: '600', TimeDelay: '5' });
+		expect(PgnClock.read(game, GAME.record)).toEqual(timed);
+	});
 });
 
 describe('PgnExport.until', () => {
@@ -89,6 +98,13 @@ describe('PgnExport.until', () => {
 		const game = readBack(PgnExport.until(GAME, { at: 1, moves: ['c7c5', 'g1f3'] }));
 
 		expect(sans(game)).toBe('e4 c5 Nf3');
+	});
+
+	it('has times only for the moves that were played', () => {
+		const timed = { ...GAME, timeControl: '1/86400', elapsedMs: [1_000, 3_000, 6_000] };
+		const game = readBack(PgnExport.until(timed, { at: 1, moves: ['c7c5'] }));
+
+		expect(game.times).toEqual([{ tookMs: 1_000 }, {}]);
 	});
 });
 

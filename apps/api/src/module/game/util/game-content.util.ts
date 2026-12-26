@@ -7,6 +7,7 @@ export function presentGameContent(game: Game): GameContent {
 	return {
 		startFen: game.startFen,
 		record: game.record,
+		...optionalField('elapsedMs', game.elapsedMs),
 		status: game.status,
 		result: game.result ?? null,
 		termination: game.termination ?? null,

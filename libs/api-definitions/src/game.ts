@@ -68,6 +68,7 @@ export interface GameFields {
 	readonly startFen: string;
 	readonly startPositionUuid?: string;
 	readonly record: readonly ChessEvent[];
+	readonly elapsedMs?: readonly number[];
 	readonly explorations?: readonly ChessExploration[];
 	readonly status: GameStatus;
 	readonly result: GameResult | null;
@@ -126,6 +127,7 @@ export const pushGameNodeSchema = z.object({
 	startFen: z.string().min(1).max(100),
 	startPositionUuid: z.uuid().optional(),
 	record: z.array(gameEventSchema).max(MAX_GAME_EVENTS),
+	elapsedMs: z.array(z.number().int().nonnegative()).max(MAX_GAME_EVENTS).optional(),
 	explorations: gameExplorationsSchema.optional(),
 	status: z.enum(GAME_STATUSES),
 	result: z.enum(GAME_RESULTS).nullable(),
@@ -170,6 +172,7 @@ export type GameContent = Pick<
 	GameFields,
 	| 'startFen'
 	| 'record'
+	| 'elapsedMs'
 	| 'status'
 	| 'result'
 	| 'termination'

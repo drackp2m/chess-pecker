@@ -194,8 +194,16 @@ export class LiveMatchService {
 	detail(): GameDetail {
 		const { game } = this.seat;
 		const { status, result, termination } = this.opponent.game() ?? game;
+		const elapsedMs = (this.opponent.game() ?? this.copy)?.elapsedMs;
 
-		return { ...game, record: this.store.record(), status, result, termination };
+		return {
+			...game,
+			record: this.store.record(),
+			...(undefined === elapsedMs ? {} : { elapsedMs }),
+			status,
+			result,
+			termination,
+		};
 	}
 
 	private rivalPresence(): PresenceState {
@@ -214,9 +222,11 @@ export class LiveMatchService {
 
 	private playerOf(color: PieceColor): SeatedPlayer {
 		const { me, rival } = this.seat;
+		const user = color === this.seat.color ? me : rival;
 
 		return {
-			user: color === this.seat.color ? me : rival,
+			name: user.username,
+			user,
 			time: this.timeOf(color),
 			isRunning: 'playing' === this.store.status() && color === this.opponent.clock()?.turn,
 			presence: color === this.rivalColor ? this.rivalPresence() : 'here',

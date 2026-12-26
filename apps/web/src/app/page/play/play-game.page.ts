@@ -57,6 +57,7 @@ import { AnalysisPreferenceService } from '@app/service/analysis-preference.serv
 import { ModalStore } from '@app/store/modal.store';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { LineageMapper } from '@app/util/lineage-mapper';
+import { PgnClock } from '@app/util/pgn-clock';
 
 function opposite(color: PieceColor): PieceColor {
 	return 'white' === color ? 'black' : 'white';
@@ -151,7 +152,8 @@ export class PlayGamePage implements OnInit {
 
 	readonly uuid = this.opened.game.uuid;
 
-	readonly timeControl = this.opened.game.timeControl;
+	readonly timeControl =
+		this.opened.game.timeControl ?? PgnClock.controlOf(this.opened.game.headers ?? {});
 
 	readonly seen = viewOf(this.opened);
 

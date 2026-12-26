@@ -78,6 +78,17 @@ describe('ChessPgnWriter.write', () => {
 		expect(ChessPgnWriter.write(game)).toContain('\n\n1... Kd7 2. e4 Kd6 *\n');
 	});
 
+	it('writes the times of each move to the tenth, and numbers the move after them', () => {
+		const game = documentOf('1. e4 e5 2. Nf3 *');
+		const times = [{ clockMs: 3_598_250, tookMs: 1_700 }, { tookMs: 60_000 }];
+
+		expect(ChessPgnWriter.write({ ...game, times }).split('\n\n')[1]).toBe(
+			['1. e4 {[%clk 0:59:58.3] [%emt 0:00:01.7]} 1... e5 {[%emt 0:01:00.0]} 2. Nf3 *', ''].join(
+				'\n',
+			),
+		);
+	});
+
 	it('writes no line longer than eighty characters', () => {
 		const shuffle = '1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8';
 		const game = documentOf(`${shuffle} 7. Nf3 Nf6 8. Ng1 Ng8 9. Nf3 Nf6 10. Ng1 Ng8 1/2-1/2`);

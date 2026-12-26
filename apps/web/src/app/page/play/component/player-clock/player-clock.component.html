@@ -1,7 +1,9 @@
 <span class="who flex-row gap-2 align-center">
-	<app-avatar [uuid]="user().uuid" />
+	@if (player().user; as user) {
+		<app-avatar [uuid]="user.uuid" />
+	}
 
-	<span class="name fw-lg">{{ user().username }}</span>
+	<span class="name fw-lg">{{ player().name }}</span>
 
 	@if (absence(); as key) {
 		<span class="absence fs-sm color-contrast-mid">{{ key | i18n }}</span>

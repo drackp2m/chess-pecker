@@ -3,6 +3,7 @@ import type { ChessMoveRecord, PgnGame, PgnHeaders, PgnResult } from '@chesspeck
 
 import { HeaderFallbacks, KEY_HEADERS } from '@app/definition/game-import.type';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
+import { PgnClock } from '@app/util/pgn-clock';
 import { PgnHeader } from '@app/util/pgn-header';
 
 const MAX_LABEL = 200;
@@ -25,12 +26,15 @@ export function importedGameRow(
 	const white = PgnHeader.read(game.headers, 'White', fallbacks)?.slice(0, MAX_LABEL);
 	const black = PgnHeader.read(game.headers, 'Black', fallbacks)?.slice(0, MAX_LABEL);
 
+	const record = game.moves.map((move) => ChessNotation.describeLong(move));
+
 	return {
 		uuid: birth.uuid,
 		clientRef: birth.uuid,
 		kind: 'imported',
 		startFen: game.startFen,
-		record: game.moves.map((move) => ChessNotation.describeLong(move)),
+		record,
+		...PgnClock.read(game, record),
 		...outcomeOf(game.moves.at(-1), game.result),
 		playerColor: 'white',
 		orientation: 'white',

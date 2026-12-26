@@ -5,6 +5,7 @@ import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.int
 
 type GameExtras = Pick<
 	GameRow,
+	| 'elapsedMs'
 	| 'explorations'
 	| 'opponentModel'
 	| 'stockfishElo'
@@ -69,6 +70,7 @@ function outcomeOf(game: SyncGame): GameOutcome {
 
 function extrasOf(source: GameExtras): GameExtras {
 	return {
+		...(undefined === source.elapsedMs ? {} : { elapsedMs: source.elapsedMs }),
 		...(undefined === source.explorations ? {} : { explorations: source.explorations }),
 		...(undefined === source.opponentModel ? {} : { opponentModel: source.opponentModel }),
 		...(undefined === source.stockfishElo ? {} : { stockfishElo: source.stockfishElo }),

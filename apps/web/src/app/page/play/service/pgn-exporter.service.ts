@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { GameView, PositionView } from '@app/definition/lineage.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { PlayerNameService } from '@app/page/play/service/player-name.service';
+import { timingOf } from '@app/page/play/store/seated-player';
 import { I18nService } from '@app/service/i18n.service';
 import { NotificationService } from '@app/service/notification.service';
 import { GetPositionSourceUseCase } from '@app/use-case/get-position-source.use-case';
@@ -56,6 +57,7 @@ export class PgnExporterService {
 
 	private describe(opened: OpenedGame): ExportedGame {
 		const { game } = opened;
+		const elapsedMs = timingOf(opened)?.elapsedMs;
 		const view =
 			'own' === opened.kind
 				? LineageMapper.ofGameRow(opened.game)
@@ -67,6 +69,8 @@ export class PgnExporterService {
 			record: game.record,
 			result: game.result,
 			...(undefined === game.headers ? {} : { headers: game.headers }),
+			...(undefined === game.timeControl ? {} : { timeControl: game.timeControl }),
+			...(undefined === elapsedMs ? {} : { elapsedMs }),
 			playedAt: view.createdAt,
 			event: this.eventOf(view),
 			white: this.names.written(view, 'white'),
@@ -75,6 +79,10 @@ export class PgnExporterService {
 	}
 
 	private eventOf(game: GameView): string {
+		if ('friend' === game.kind) {
+			return this.i18n.translate(I18n.match.FRIEND_GAME);
+		}
+
 		if ('engine' !== game.kind) {
 			return this.i18n.translate(I18n.match.LOCAL_GAME);
 		}

@@ -229,6 +229,7 @@ function buildGame(
 		startFen: node.startFen,
 		startPosition: start ?? null,
 		record: node.record,
+		elapsedMs: node.elapsedMs ?? null,
 		explorations: node.explorations ?? null,
 		status: node.status,
 		result: node.result,

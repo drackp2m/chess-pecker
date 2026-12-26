@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { StillGame, stillGameOf, stillTime } from '@app/page/play/store/seated-player';
+import { StillGame, stillGameOf, stillTime, timingOf } from '@app/page/play/store/seated-player';
 import { INITIAL_FEN, gameDetail, gameRow } from '@app/testing/game.harness';
 
 const TIMING = { elapsedMs: [2_000, 5_000], nowMs: 9_000 };
@@ -13,8 +13,31 @@ const PLAYED: StillGame = {
 	...TIMING,
 };
 
+describe('timingOf', () => {
+	it('takes the end of the last move as the end of the game', () => {
+		const game = gameRow({ kind: 'imported', elapsedMs: [2_000, 5_000] });
+
+		expect(timingOf({ kind: 'own', game })).toEqual({ elapsedMs: [2_000, 5_000], nowMs: 5_000 });
+	});
+
+	it('leaves no time to whoever lost on time', () => {
+		const game = gameDetail({
+			kind: 'friend',
+			timeControl: '600',
+			elapsedMs: [2_000, 5_000],
+			status: 'over',
+			result: '0-1',
+			termination: 'timeout',
+		});
+		const still = stillGameOf({ kind: 'seen', game }) ?? PLAYED;
+
+		expect(stillTime(still, 'white', 2)).toEqual({ reading: 'still', ms: 0 });
+		expect(stillTime(still, 'black', 2)).toEqual({ reading: 'still', ms: 597_000 });
+	});
+});
+
 describe('stillGameOf', () => {
-	it('has no clocks for a game of the device nor for one whose times are not known', () => {
+	it('has no clocks for a game whose times are not known', () => {
 		expect(stillGameOf({ kind: 'own', game: gameRow() })).toBeUndefined();
 		expect(stillGameOf({ kind: 'seen', game: gameDetail() })).toBeUndefined();
 	});
@@ -49,5 +72,12 @@ describe('stillTime', () => {
 
 		expect(stillTime(byDays, 'black', 2)).toEqual({ reading: 'took', ms: 3_000 });
 		expect(stillTime(byDays, 'black', 1)).toEqual({ reading: 'took', ms: undefined });
+	});
+
+	it('tells only how long each move took when the clocks are not known', () => {
+		expect(stillTime({ ...PLAYED, timeControl: '' }, 'black', 2)).toEqual({
+			reading: 'took',
+			ms: 3_000,
+		});
 	});
 });

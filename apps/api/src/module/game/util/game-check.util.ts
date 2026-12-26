@@ -8,6 +8,7 @@ type GameShape = Pick<
 	| 'playerColor'
 	| 'startFen'
 	| 'record'
+	| 'elapsedMs'
 	| 'explorations'
 	| 'status'
 	| 'result'
@@ -16,7 +17,13 @@ type GameShape = Pick<
 >;
 
 export function checkGame(game: GameShape): string | undefined {
-	return checkFields(game) ?? checkOutcome(game) ?? checkReplay(game) ?? checkExplorations(game);
+	return (
+		checkFields(game) ??
+		checkTimes(game) ??
+		checkOutcome(game) ??
+		checkReplay(game) ??
+		checkExplorations(game)
+	);
 }
 
 function checkFields(game: GameShape): string | undefined {
@@ -39,6 +46,24 @@ function checkFields(game: GameShape): string | undefined {
 	}
 
 	return undefined;
+}
+
+function checkTimes({ kind, record, elapsedMs }: GameShape): string | undefined {
+	if (undefined === elapsedMs) {
+		return undefined;
+	}
+
+	if ('imported' !== kind) {
+		return 'only an imported game brings its times';
+	}
+
+	if (record.length !== elapsedMs.length) {
+		return 'elapsedMs has one time for each event of the record';
+	}
+
+	return elapsedMs.some((atMs, index) => atMs < (elapsedMs[index - 1] ?? 0))
+		? 'elapsedMs goes back in time'
+		: undefined;
 }
 
 function checkOutcome(game: GameShape): string | undefined {

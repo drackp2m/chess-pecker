@@ -45,6 +45,12 @@ describe('GameMapper.toNode', () => {
 	it('sends no colour for an imported game, which nobody here played', () => {
 		expect(GameMapper.toNode(gameRow({ kind: 'imported' })).playerColor).toBeNull();
 	});
+
+	it('sends the times of an imported game', () => {
+		const node = GameMapper.toNode(gameRow({ kind: 'imported', elapsedMs: [2_000, 5_000] }));
+
+		expect(node.elapsedMs).toEqual([2_000, 5_000]);
+	});
 });
 
 describe('GameMapper.toRow', () => {
@@ -82,6 +88,12 @@ describe('GameMapper.toRow', () => {
 		const row = GameMapper.toRow(syncGame({ kind: 'imported', playerColor: null }));
 
 		expect(row).toMatchObject({ playerColor: 'white', orientation: 'white' });
+	});
+
+	it('keeps the times that come from the server', () => {
+		const row = GameMapper.toRow(syncGame({ kind: 'imported', elapsedMs: [2_000, 5_000] }));
+
+		expect(row.elapsedMs).toEqual([2_000, 5_000]);
 	});
 
 	it('keeps the ending of a game that is over', () => {

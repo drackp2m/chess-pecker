@@ -2,23 +2,25 @@ import { ChessBoard } from './chess-board';
 import { ChessFen } from './chess-fen';
 import { ChessNotation } from './chess-notation';
 import { ChessPgnKey } from './chess-pgn-key';
+import { ChessPgnTime } from './chess-pgn-time';
 import { INITIAL_FEN } from './chess.constant';
 import {
 	ChessMoveRecord,
 	ChessPosition,
 	PgnEntry,
 	PgnHeaders,
+	PgnMoveTime,
 	PgnOutline,
 	PgnResult,
 } from './chess.type';
 
 const SKIPPED: readonly RegExp[] = [
 	/\s+/y,
-	/\{[^}]*\}?/y,
 	/[;%][^\n]*/y,
 	/\$\d+|[!?]+/y,
 	/\d+(?:\.+|(?=[\s(){};]|$))/y,
 ];
+const COMMENT = /\{([^}]*)\}?/y;
 const HEADER = /\[\s*(\w+)\s+"((?:[^"\\]|\\.)*)"\s*\]/y;
 const RESULT = /(?:1-0|0-1|1\/2-1\/2|\*)(?=[\s(){}[\];]|$)/y;
 const SYMBOL = /[^\s(){}[\];]+|[\s\S]/y;
@@ -26,6 +28,7 @@ const RESULTS: readonly string[] = ['1-0', '0-1', '1/2-1/2', '*'];
 
 type PgnToken =
 	| { readonly kind: 'header'; readonly name: string; readonly value: string }
+	| { readonly kind: 'time'; readonly time: PgnMoveTime }
 	| { readonly kind: 'open' }
 	| { readonly kind: 'close' }
 	| { readonly kind: 'result'; readonly value: PgnResult }
@@ -45,6 +48,7 @@ interface PgnSpan {
 interface PgnDraft {
 	readonly headers: Record<string, string>;
 	readonly moves: string[];
+	readonly times: Map<number, PgnMoveTime>;
 	result: PgnResult | undefined;
 	depth: number;
 	start: number | undefined;
@@ -100,6 +104,7 @@ export abstract class ChessPgn {
 		return {
 			headers: Object.create(null) as Record<string, string>,
 			moves: [],
+			times: new Map(),
 			result: undefined,
 			depth: 0,
 			start: undefined,
@@ -131,15 +136,30 @@ export abstract class ChessPgn {
 			}
 		}
 
-		const header = this.match(HEADER, pgn, index);
+		const comment = this.match(COMMENT, pgn, index);
 
-		if (undefined !== header) {
-			const value = (header[2] ?? '').replace(/\\(["\\])/g, '$1');
+		if (undefined !== comment) {
+			const time = ChessPgnTime.read(comment[1] ?? '');
 
-			return { token: { kind: 'header', name: header[1] ?? '', value }, length: header[0].length };
+			return {
+				token: undefined === time ? undefined : { kind: 'time', time },
+				length: comment[0].length,
+			};
 		}
 
-		return this.readMovetext(pgn, index);
+		return this.readHeader(pgn, index) ?? this.readMovetext(pgn, index);
+	}
+
+	private static readHeader(pgn: string, index: number): PgnRead | undefined {
+		const header = this.match(HEADER, pgn, index);
+
+		if (undefined === header) {
+			return undefined;
+		}
+
+		const value = (header[2] ?? '').replace(/\\(["\\])/g, '$1');
+
+		return { token: { kind: 'header', name: header[1] ?? '', value }, length: header[0].length };
 	}
 
 	private static readMovetext(pgn: string, index: number): PgnRead {
@@ -181,6 +201,10 @@ export abstract class ChessPgn {
 			draft.result = token.value;
 		} else if (0 === draft.depth && 'symbol' === token.kind) {
 			draft.moves.push(token.value);
+		} else if (0 === draft.depth && 'time' === token.kind && 0 < draft.moves.length) {
+			const ply = draft.moves.length - 1;
+
+			draft.times.set(ply, { ...draft.times.get(ply), ...token.time });
 		}
 	}
 
@@ -204,6 +228,9 @@ export abstract class ChessPgn {
 			headers,
 			startFen: ChessFen.serialize(start),
 			moves,
+			...(0 === draft.times.size
+				? {}
+				: { times: moves.map((_, ply) => draft.times.get(ply) ?? {}) }),
 			result: draft.result ?? this.headerResult(headers),
 		};
 	}

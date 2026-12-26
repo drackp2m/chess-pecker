@@ -64,11 +64,17 @@ export type PgnResult = '1-0' | '0-1' | '1/2-1/2' | '*';
 
 export type PgnHeaders = Readonly<Record<string, string>>;
 
+export interface PgnMoveTime {
+	readonly clockMs?: number;
+	readonly tookMs?: number;
+}
+
 export interface PgnGame {
 	readonly kind: 'game';
 	readonly headers: PgnHeaders;
 	readonly startFen: string;
 	readonly moves: readonly ChessMoveRecord[];
+	readonly times?: readonly PgnMoveTime[];
 	readonly result: PgnResult;
 }
 

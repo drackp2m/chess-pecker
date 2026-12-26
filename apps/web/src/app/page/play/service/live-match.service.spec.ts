@@ -94,7 +94,7 @@ describe('LiveMatchService', () => {
 
 		store.flipBoard();
 
-		expect(live.top().user.username).toBe('bob');
+		expect(live.top().name).toBe('bob');
 	});
 
 	it('only shows the copy of the device, with its date, until the server answers', async () => {

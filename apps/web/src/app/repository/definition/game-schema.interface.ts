@@ -28,6 +28,7 @@ export type GameRow = LocalRecord &
 		readonly startFen: string;
 		readonly startPositionUuid?: string;
 		readonly record: readonly ChessEvent[];
+		readonly elapsedMs?: readonly number[];
 		readonly explorations?: readonly ChessExploration[];
 		readonly playerColor: PieceColor;
 		readonly orientation: PieceColor;

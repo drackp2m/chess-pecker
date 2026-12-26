@@ -1,3 +1,4 @@
+import { ChessPgnTime } from './chess-pgn-time';
 import { INITIAL_FEN } from './chess.constant';
 import { ChessMoveRecord, PgnDocument, PgnHeaders } from './chess.type';
 
@@ -39,21 +40,27 @@ export abstract class ChessPgnWriter {
 		return value.replace(/\s+/g, ' ').replace(/["\\]/g, (character) => `\\${character}`);
 	}
 
-	private static movetext({ moves, result }: PgnDocument): string[] {
+	private static movetext({ moves, times = [], result }: PgnDocument): string[] {
+		const comments = moves.map((_, index) => ChessPgnTime.write(times[index] ?? {}));
+
 		return [
-			...moves.flatMap((move, index) => [...this.numberOf(move, 0 === index), move.san]),
+			...moves.flatMap((move, index) => [
+				...this.numberOf(move, 0 === index || 0 < (comments[index - 1]?.length ?? 0)),
+				move.san,
+				...(comments[index] ?? []),
+			]),
 			result,
 		];
 	}
 
-	private static numberOf(move: ChessMoveRecord, isFirst: boolean): string[] {
+	private static numberOf(move: ChessMoveRecord, isApart: boolean): string[] {
 		const number = move.fullmoveNumber.toString();
 
 		if ('white' === move.color) {
 			return [`${number}.`];
 		}
 
-		return isFirst ? [`${number}...`] : [];
+		return isApart ? [`${number}...`] : [];
 	}
 
 	private static wrap(words: readonly string[]): string {

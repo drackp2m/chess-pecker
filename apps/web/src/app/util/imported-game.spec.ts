@@ -62,6 +62,12 @@ describe('importedGameRow', () => {
 		});
 	});
 
+	it('keeps the time of each move', () => {
+		const row = rowOf('[TimeControl "60+0"]\n1. e4 {[%clk 0:00:58]} e5 {[%clk 0:00:57]} *');
+
+		expect(row).toMatchObject({ timeControl: '60', elapsedMs: [2_000, 5_000] });
+	});
+
 	it('waits to go up as a game nobody here played', () => {
 		expect(rowOf('[White "Ana"]\n[Black "Bea"]\n1. e4 e5 1-0')).toMatchObject({
 			uuid: 'game-9',

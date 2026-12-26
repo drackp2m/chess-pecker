@@ -6,6 +6,8 @@ import { parseTimeControl } from './time-control';
 import type { TimeControl } from './time-control';
 import { undoBonusMs, undoTerms } from './undo-terms';
 
+const UNTIMED: TimeControl = { kind: 'move', perMoveMs: 0 };
+
 export interface ClockedGame {
 	readonly timeControl: string;
 	readonly startTurn: GameColor;
@@ -66,22 +68,18 @@ export function gameClockAt(game: ClockedGame, nowMs: number): GameClock | undef
 	};
 }
 
-export function clockAtPly(game: ClockedGame, ply: number): PlyClock | undefined {
-	const turns = replayClock(game)?.turns;
-	const turn = turns?.[ply];
+export function plyClocks(game: ClockedGame): readonly PlyClock[] {
+	const { turns } = replayWith(parseTimeControl(game.timeControl) ?? UNTIMED, game);
 
-	if (undefined === turn) {
-		return undefined;
-	}
+	return turns.map(({ color, left, tookMs }, ply) => {
+		const beforeMs = turns[ply - 1]?.tookMs;
 
-	const { color, left, tookMs } = turn;
-	const beforeMs = turns?.[ply - 1]?.tookMs;
-
-	return {
-		left,
-		tookMs:
-			'black' === color ? { white: tookMs, black: beforeMs } : { white: beforeMs, black: tookMs },
-	};
+		return {
+			left,
+			tookMs:
+				'black' === color ? { white: tookMs, black: beforeMs } : { white: beforeMs, black: tookMs },
+		};
+	});
 }
 
 export function undoClockAt(game: ClockedGame, back: number, nowMs: number): ClockPair | undefined {
@@ -93,10 +91,10 @@ export function undoClockAt(game: ClockedGame, back: number, nowMs: number): Clo
 function replayClock(game: ClockedGame): ClockDraft | undefined {
 	const control = parseTimeControl(game.timeControl);
 
-	if (undefined === control) {
-		return undefined;
-	}
+	return undefined === control ? undefined : replayWith(control, game);
+}
 
+function replayWith(control: TimeControl, game: ClockedGame): ClockDraft {
 	const budget = 'clock' === control.kind ? control.initialMs : control.perMoveMs;
 	const left = { white: budget, black: budget };
 	const draft: ClockDraft = {

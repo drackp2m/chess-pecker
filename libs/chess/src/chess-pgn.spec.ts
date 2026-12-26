@@ -93,6 +93,23 @@ describe('ChessPgn.read', () => {
 		expect(requireGame(entries[0]).result).toBe('*');
 	});
 
+	it('reads the time of each move of the main line', () => {
+		const pgn = [
+			'{[%clk 0:10:00]} 1. e4 {[%eval 0.2] [%clk 0:09:58.3]} (1. d4 {[%clk 0:01:00]})',
+			'1... e5 {a remark} 2. Nf3 {[%clk 9:50]} {[%emt 8.5]} *',
+		].join('\n');
+
+		expect(requireGame(ChessPgn.read(pgn)[0]).times).toEqual([
+			{ clockMs: 598_300 },
+			{},
+			{ clockMs: 590_000, tookMs: 8_500 },
+		]);
+	});
+
+	it('has no times when no move brings its own', () => {
+		expect(requireGame(ChessPgn.read('1. e4 {good} e5 *')[0])).not.toHaveProperty('times');
+	});
+
 	it('starts from the position of the FEN header', () => {
 		const fen = '4k3/8/8/8/8/8/4P3/4K3 b - - 0 1';
 		const game = requireGame(ChessPgn.read(`[SetUp "1"]\n[FEN "${fen}"]\n\n1... Kd7 2. e4 *`)[0]);
@@ -189,6 +206,16 @@ describe('ChessPgn.scan', () => {
 
 		expect(alone).toEqual(ChessPgn.read(pgn));
 		expect(alone).toHaveLength(3);
+	});
+
+	it('keeps the time of the last move in a game without a result', () => {
+		const pgn = '1. e4 {[%clk 0:01:00]} e5 {[%clk 0:00:59]}\n[Event "Two"]\n1. d4 *';
+		const { start, end } = [...ChessPgn.scan(pgn)][0] ?? { start: 0, end: 0 };
+
+		expect(requireGame(ChessPgn.read(pgn.slice(start, end))[0]).times).toEqual([
+			{ clockMs: 60_000 },
+			{ clockMs: 59_000 },
+		]);
 	});
 
 	it('gives the same key to a game with other comments, variations, marks or spacing', () => {

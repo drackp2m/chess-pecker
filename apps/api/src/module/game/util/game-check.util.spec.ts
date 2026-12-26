@@ -29,6 +29,28 @@ describe('checkGame', () => {
 		});
 	});
 
+	describe('its times', () => {
+		it('refuses them on a game played here', () => {
+			expect(checkGame(gameNode({ elapsedMs: [] }))).toBe('only an imported game brings its times');
+		});
+
+		it('asks for one for each event', () => {
+			expect(checkGame(importedNode({ elapsedMs: [1_000] }))).toBe(
+				'elapsedMs has one time for each event of the record',
+			);
+		});
+
+		it('refuses a move played before the one before it', () => {
+			expect(checkGame(importedNode({ elapsedMs: [2_000, 1_000, 3_000] }))).toBe(
+				'elapsedMs goes back in time',
+			);
+		});
+
+		it('takes those of an imported game', () => {
+			expect(checkGame(importedNode({ elapsedMs: [0, 1_000, 1_000] }))).toBeUndefined();
+		});
+	});
+
 	describe('its outcome', () => {
 		it('refuses a result on a game being played', () => {
 			expect(checkGame(gameNode({ result: '1-0' }))).toBe('a game being played has no result');

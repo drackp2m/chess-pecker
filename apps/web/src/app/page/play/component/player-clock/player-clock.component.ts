@@ -20,7 +20,6 @@ export class PlayerClockComponent {
 
 	readonly player = input.required<SeatedPlayer>();
 
-	readonly user = computed(() => this.player().user);
 	readonly isRunning = computed(() => this.player().isRunning);
 	readonly reading = computed(() => this.player().time.reading);
 	readonly ms = computed(() => this.player().time.ms);
