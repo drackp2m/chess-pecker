@@ -16,6 +16,7 @@ import { SettingStore } from '@app/store/setting.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
+import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
 
 export type ResettableStores = Readonly<Record<Entity, readonly Resettable[]>>;
@@ -36,7 +37,7 @@ export const RESETTABLE_STORES = new InjectionToken<ResettableStores>('RESETTABL
 		receivedShare: [inject(ReceivedShareStore)],
 		friendship: [inject(ProfileStore), inject(FriendStore)],
 		gameInvitation: [inject(GameInvitationStore)],
-		friendGame: [],
+		friendGame: [inject(UnansweredPlayStore)],
 		liveGame: [inject(LiveGameStore)],
 		notification: [inject(NotificationStore)],
 		avatar: [inject(AvatarStore), inject(UserDirectoryStore)],

@@ -23,6 +23,7 @@ import { LiveGameStore } from '@app/store/live-game.store';
 import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
+import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
 import { RemountRouteReuseStrategy } from '@app/strategy/remount-route-reuse.strategy';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
@@ -50,6 +51,7 @@ export const appConfig: ApplicationConfig = {
 			const _notificationStore = inject(NotificationStore);
 			const _liveInvitationService = inject(LiveInvitationService);
 			const _liveGameStore = inject(LiveGameStore);
+			const _unansweredPlayStore = inject(UnansweredPlayStore);
 			const _liveGameNewsService = inject(LiveGameNewsService);
 			const _notifyLostConnectionUseCase = inject(NotifyLostConnectionUseCase);
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);

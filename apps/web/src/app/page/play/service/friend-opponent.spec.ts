@@ -169,6 +169,65 @@ describe('FriendOpponent', () => {
 		expect(opponent.settled()).toEqual(PLAYED);
 	});
 
+	it('says after a while that a move has no answer, until it has one', async () => {
+		const { opponent, socket } = await watching();
+
+		socket.request.mockReturnValueOnce(new Promise<LiveGameReply>(() => undefined));
+		opponent.played(openingMove(), 0);
+
+		expect(opponent.unansweredMove()).toEqual({
+			known: 0,
+			move: 'e2e4',
+			playedAt: expect.any(Date) as unknown,
+		});
+		expect(opponent.isMoveUnanswered()).toBe(false);
+
+		await vi.advanceTimersByTimeAsync(3_100);
+
+		expect(opponent.isMoveUnanswered()).toBe(true);
+
+		socket.push('live-game:changed', PLAYED);
+
+		expect(opponent.unansweredMove()).toBeNull();
+		expect(opponent.isMoveUnanswered()).toBe(false);
+	});
+
+	it('sends the move that was left without an answer the last time', async () => {
+		const { opponent, socket, notify } = setup();
+		const left = { known: 0, move: 'e2e4', playedAt: new Date() };
+
+		socket.isConnected.set(false);
+		opponent.watch(SERVER_GAME, left);
+		await flush();
+
+		expect(opponent.isMoveUnanswered()).toBe(true);
+		expect(opponent.unansweredMove()).toEqual(left);
+
+		socket.request.mockResolvedValueOnce(done(liveGame()));
+		socket.request.mockResolvedValueOnce(done(PLAYED));
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(socket.request).toHaveBeenLastCalledWith('live-game:move', MOVE);
+		expect(opponent.settled()).toEqual(PLAYED);
+		expect(notify).not.toHaveBeenCalled();
+	});
+
+	it('says so once when the game went on with another move', async () => {
+		const { opponent, socket, notify } = await watching();
+		const other = liveGame({ record: ['d2d4'], elapsedMs: [1_000], nowMs: 1_000 });
+
+		socket.isConnected.set(false);
+		opponent.played(openingMove(), 0);
+		await flush();
+		socket.request.mockResolvedValueOnce(done(other));
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(opponent.settled()).toEqual(other);
+		expect(notify.mock.calls).toEqual([[{ key: I18n.match.LIVE_MOVE_ERROR }]]);
+	});
+
 	it('runs the clock from what the server said, and hands it over with the move', async () => {
 		const { opponent, socket } = await watching(liveGame({ nowMs: 1_000 }));
 

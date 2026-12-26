@@ -202,5 +202,7 @@
 	"01MAPHZ0CA84RK8DB9TPVS6ACA": "Así estaba el {date}",
 	"01MAQ2WHYP9HBH2EBNXW8SMDDF": "Tardó {time}",
 	"01MAQ3QQXW7EX8P8XGECHSJYM4": "Llevas {time} sin conexión. El reloj sigue corriendo.",
-	"01MAQ3QRJWPRWZ1FXX5BNSW8VP": "Reintentando… Llevas {time} sin conexión."
+	"01MAQ3QRJWPRWZ1FXX5BNSW8VP": "Reintentando… Llevas {time} sin conexión.",
+	"01MAQRH6NZZA949E9D9SR9HB1K": "El servidor aún no ha confirmado tu última jugada. Está guardada en este dispositivo y se enviará en cuanto haya conexión.",
+	"01MAQRH7CAR0Z5QPS2AJJFDF4A": "Jugada sin confirmar"
 }

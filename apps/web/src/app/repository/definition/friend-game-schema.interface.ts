@@ -4,6 +4,22 @@ import { DBSchema } from 'idb';
 
 import { GameResult, GameTermination } from '@app/definition/match.type';
 
+export interface UnansweredMove {
+	readonly known: number;
+	readonly move: string;
+	readonly playedAt: Date;
+}
+
+export interface UnansweredExploration {
+	readonly index?: number;
+	readonly exploration: ChessExploration;
+}
+
+export interface UnansweredPlay {
+	readonly move: UnansweredMove | null;
+	readonly explorations: readonly UnansweredExploration[];
+}
+
 export interface FriendGameContent {
 	readonly uuid: string;
 	readonly kind: 'friend';
@@ -31,6 +47,7 @@ export interface OngoingFriendGameRow extends FriendGameContent {
 	readonly result: null;
 	readonly termination: null;
 	readonly savedAt: Date;
+	readonly unanswered?: UnansweredPlay;
 }
 
 export type FriendGameRow = FinishedFriendGameRow | OngoingFriendGameRow;

@@ -28,13 +28,21 @@ export class SaveFriendGamesUseCase {
 
 			await Promise.all(
 				rows.map(async (row) => {
-					if (!isBehind(row, await table.find(row.uuid))) {
-						await table.upsert(row);
+					const known = await table.find(row.uuid);
+
+					if (!isBehind(row, known)) {
+						await table.upsert(withUnanswered(row, known));
 					}
 				}),
 			);
 		});
 	}
+}
+
+function withUnanswered(row: FriendGameRow, known: FriendGameRow | undefined): FriendGameRow {
+	return 'playing' === row.status && 'playing' === known?.status && undefined !== known.unanswered
+		? { ...row, unanswered: known.unanswered }
+		: row;
 }
 
 function isBehind(row: FriendGameRow, known: FriendGameRow | undefined): boolean {

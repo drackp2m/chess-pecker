@@ -25,6 +25,7 @@ import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { MatchOpponent } from '@app/page/play/service/match-opponent';
 import { clockedGameOf } from '@app/page/play/store/live-undo';
+import { UnansweredMove } from '@app/repository/definition/friend-game-schema.interface';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { NotificationService } from '@app/service/notification.service';
 
@@ -42,9 +43,11 @@ export interface UndoRequest {
 interface PendingMove {
 	readonly request: PlayLiveMoveRequest;
 	readonly at: number;
+	readonly playedAt: Date;
 }
 
 const TICK_MS = 100;
+const UNANSWERED_MS = 3_000;
 const DEADLINE_MARGIN_MS = 300;
 
 @Injectable()
@@ -80,6 +83,22 @@ export class FriendOpponent implements MatchOpponent {
 
 	readonly settled = computed(() => (undefined === this.pending() ? this.game() : undefined));
 
+	readonly unansweredMove = computed<UnansweredMove | null>(() => {
+		const pending = this.pending();
+
+		return undefined === pending
+			? null
+			: { known: pending.request.known, move: pending.request.move, playedAt: pending.playedAt };
+	});
+
+	readonly isMoveUnanswered = computed(() => {
+		const pending = this.pending();
+
+		return (
+			undefined !== pending && (!this.isConnected() || UNANSWERED_MS <= this.now() - pending.at)
+		);
+	});
+
 	readonly clocked = computed<ClockedGame | undefined>(() => {
 		const received = this.received();
 
@@ -105,8 +124,9 @@ export class FriendOpponent implements MatchOpponent {
 		return undefined === clocked ? undefined : gameClockAt(clocked, this.elapsedMs());
 	});
 
-	watch(uuid: string): void {
+	watch(uuid: string, unanswered: UnansweredMove | null = null): void {
 		this.uuid = uuid;
+		this.resume(unanswered);
 
 		const leave = this.apiSocket.on('live-game:changed', (game) => {
 			this.receive(game);
@@ -141,6 +161,7 @@ export class FriendOpponent implements MatchOpponent {
 		const pending: PendingMove = {
 			request: { uuid: this.uuid, known, move: ChessNotation.describeLong(move) },
 			at: performance.now(),
+			playedAt: new Date(),
 		};
 
 		this.pending.set(pending);
@@ -209,6 +230,20 @@ export class FriendOpponent implements MatchOpponent {
 
 	offerDraw(): Promise<boolean> {
 		return Promise.resolve(false);
+	}
+
+	private resume(unanswered: UnansweredMove | null): void {
+		if (null === unanswered) {
+			return;
+		}
+
+		const { known, move, playedAt } = unanswered;
+
+		this.pending.set({
+			request: { uuid: this.uuid, known, move },
+			at: performance.now(),
+			playedAt,
+		});
 	}
 
 	private followVisibility(): void {
@@ -302,8 +337,9 @@ export class FriendOpponent implements MatchOpponent {
 
 	private settle(pending: PendingMove, reply: LiveGameReply): void {
 		const { game } = reply;
+		const isWaiting = pending === this.pending();
 
-		if (pending === this.pending()) {
+		if (isWaiting) {
 			this.pending.set(undefined);
 		}
 
@@ -314,7 +350,7 @@ export class FriendOpponent implements MatchOpponent {
 		const { known, move } = pending.request;
 		const isAnswered = 'done' === reply.kind || 'over' === reply.reason;
 
-		if (!isAnswered && move !== game?.record[known]) {
+		if (isWaiting && !isAnswered && move !== game?.record[known]) {
 			this.notificationService.notify(i18nRef(I18n.match.LIVE_MOVE_ERROR));
 		}
 	}
@@ -331,7 +367,13 @@ export class FriendOpponent implements MatchOpponent {
 			undefined !== pending &&
 			('over' === game.status || pending.request.known < game.record.length)
 		) {
+			const { known, move } = pending.request;
+
 			this.pending.set(undefined);
+
+			if ('playing' === game.status && move !== game.record[known]) {
+				this.notificationService.notify(i18nRef(I18n.match.LIVE_MOVE_ERROR));
+			}
 		}
 
 		this.received.set({ game, at: performance.now() });

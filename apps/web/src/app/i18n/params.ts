@@ -206,4 +206,10 @@ export interface CommonI18nParams {
 	'01MAKZAJ63982819PZWW9RWPR2': {
 		username: string;
 	};
+	'01MAQRH837VDVK35ECNXXXRG09': {
+		username: string;
+	};
+	'01MAQRH8VKNAVS0K7DPT4BCQ5H': {
+		username: string;
+	};
 }

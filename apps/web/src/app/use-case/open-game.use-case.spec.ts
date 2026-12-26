@@ -82,6 +82,21 @@ describe('OpenGameUseCase', () => {
 		expect(get).not.toHaveBeenCalled();
 	});
 
+	it('opens it with what the server has not answered yet', async () => {
+		const { open } = configure();
+		const unanswered = {
+			move: { known: 0, move: 'e2e4', playedAt: GAME_UPDATED },
+			explorations: [],
+		};
+
+		await seedFriendGames([liveGameRow({ unanswered })]);
+
+		await expect(open.execute(SERVER_GAME)).resolves.toMatchObject({
+			game: { record: [] },
+			unanswered,
+		});
+	});
+
 	it('waits for the first pass before taking a game for somebody else’s', async () => {
 		const { open, get, whenReady, repository } = configure({ isReady: false });
 

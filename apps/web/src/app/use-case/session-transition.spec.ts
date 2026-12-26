@@ -49,6 +49,7 @@ import { SettingStore } from '@app/store/setting.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
+import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
 import { friendGameRow } from '@app/testing/game.harness';
 import { CountUnsavedWorkUseCase } from '@app/use-case/count-unsaved-work.use-case';
@@ -106,6 +107,7 @@ const STORES = [
 	SettingStore,
 	ShareStore,
 	TrainingStore,
+	UnansweredPlayStore,
 	UserDirectoryStore,
 ] as const;
 

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import type { GameDetail } from '@chesspecker/api-definitions';
 import { PieceColor } from '@chesspecker/chess';
 
+import { UnansweredPlay } from '@app/repository/definition/friend-game-schema.interface';
 import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { GameRepository } from '@app/repository/game.repository';
@@ -26,6 +27,7 @@ export interface SeenGame {
 	readonly playerColor?: PieceColor;
 	readonly savedAt?: Date;
 	readonly timing?: GameTiming;
+	readonly unanswered?: UnansweredPlay;
 }
 
 export type OpenedGame = OwnGame | SeenGame;
@@ -66,6 +68,9 @@ export class OpenGameUseCase {
 			playerColor: row.playerColor,
 			timing: { elapsedMs: row.elapsedMs, nowMs: row.nowMs },
 			...('playing' === row.status ? { savedAt: row.savedAt } : {}),
+			...('playing' === row.status && undefined !== row.unanswered
+				? { unanswered: row.unanswered }
+				: {}),
 		};
 	}
 

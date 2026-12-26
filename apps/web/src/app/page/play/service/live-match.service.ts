@@ -19,6 +19,7 @@ import {
 	stillGameOf,
 	stillTime,
 } from '@app/page/play/store/seated-player';
+import { UnansweredPlay } from '@app/repository/definition/friend-game-schema.interface';
 import { SessionStore } from '@app/store/session.store';
 import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { ClockText } from '@app/util/clock-text';
@@ -45,6 +46,12 @@ export function injectLiveMatch(): LiveMatchService | undefined {
 
 function savedAtOf(opened: OpenedGame): Date | undefined {
 	return 'seen' === opened.kind ? opened.savedAt : undefined;
+}
+
+export function unansweredOf(opened: OpenedGame): UnansweredPlay {
+	const nothing: UnansweredPlay = { move: null, explorations: [] };
+
+	return 'seen' === opened.kind ? (opened.unanswered ?? nothing) : nothing;
 }
 
 @Injectable()
@@ -83,6 +90,8 @@ export class LiveMatchService {
 	readonly copyDate = computed(() =>
 		this.opponent.isConnected() || this.opponent.canPlay() ? undefined : this.savedAt,
 	);
+
+	readonly isMoveUnanswered = this.opponent.isMoveUnanswered;
 
 	readonly rivalName = this.seat.rival.username;
 
@@ -168,9 +177,18 @@ export class LiveMatchService {
 
 	open(): void {
 		const { game, color } = this.seat;
+		const { move, explorations } = unansweredOf(this.opened);
 
-		this.store.restore(snapshotOfDetail(game, color));
-		this.opponent.watch(game.uuid);
+		this.store.restore({
+			...snapshotOfDetail(game, color),
+			explorations: explorations.map(({ exploration }) => exploration),
+		});
+
+		if (move?.known === game.record.length) {
+			this.store.playNotation(move.move);
+		}
+
+		this.opponent.watch(game.uuid, move);
 	}
 
 	detail(): GameDetail {
@@ -191,7 +209,7 @@ export class LiveMatchService {
 
 		return undefined === game
 			? { reading: 'live', ms: this.opponent.clock()?.[color] }
-			: stillTime(game, color, this.store.cursor());
+			: stillTime(game, color, Math.min(this.store.cursor(), ChessRecord.plies(game.record)));
 	}
 
 	private playerOf(color: PieceColor): SeatedPlayer {

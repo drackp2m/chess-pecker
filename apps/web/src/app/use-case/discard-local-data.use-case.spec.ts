@@ -16,6 +16,7 @@ import { SettingStore } from '@app/store/setting.store';
 import { ShareStore } from '@app/store/share.store';
 import { SyncStore } from '@app/store/sync.store';
 import { TrainingStore } from '@app/store/training.store';
+import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
 import { UserDirectoryStore } from '@app/store/user-directory.store';
 import { DiscardLocalDataUseCase } from '@app/use-case/discard-local-data.use-case';
 import { SYNC_LOCK, withExclusiveLock } from '@app/util/exclusive-lock';
@@ -35,6 +36,7 @@ const STORES = [
 	ShareStore,
 	SyncStore,
 	TrainingStore,
+	UnansweredPlayStore,
 	UserDirectoryStore,
 ] as const;
 

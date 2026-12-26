@@ -2,9 +2,11 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { UnansweredPlay } from '@app/repository/definition/friend-game-schema.interface';
 import { FriendGameRepository } from '@app/repository/friend-game.repository';
 import { SessionStore } from '@app/store/session.store';
 import {
+	GAME_UPDATED,
 	SERVER_GAME,
 	configureGameDatabase,
 	friendGameRow,
@@ -14,6 +16,11 @@ import {
 	syncFriendGame,
 } from '@app/testing/game.harness';
 import { SaveFriendGamesUseCase } from '@app/use-case/save-friend-games.use-case';
+
+const UNANSWERED: UnansweredPlay = {
+	move: { known: 0, move: 'e2e4', playedAt: GAME_UPDATED },
+	explorations: [],
+};
 
 function configure(userUuid: string | null) {
 	const user = null === userUuid ? null : { uuid: userUuid, username: userUuid };
@@ -66,6 +73,28 @@ describe('SaveFriendGamesUseCase', () => {
 		await save.execute([liveGame({ record: ['e2e4'], elapsedMs: [2_000] })]);
 
 		await expect(repository.list('friendGame')).resolves.toEqual([known]);
+	});
+
+	it('takes what the server says without losing what it has not answered', async () => {
+		const { save, repository } = configure('uuid-ada');
+
+		await seedFriendGames([liveGameRow({ unanswered: UNANSWERED })]);
+		await save.execute([liveGame({ nowMs: 9_000 })]);
+
+		await expect(repository.find('friendGame', SERVER_GAME)).resolves.toMatchObject({
+			record: [],
+			nowMs: 9_000,
+			unanswered: UNANSWERED,
+		});
+	});
+
+	it('forgets what was left without an answer when the game ends', async () => {
+		const { save, repository } = configure('uuid-ada');
+
+		await seedFriendGames([liveGameRow({ unanswered: UNANSWERED })]);
+		await save.execute([syncFriendGame()]);
+
+		await expect(repository.list('friendGame')).resolves.toEqual([friendGameRow()]);
 	});
 
 	it('replaces the copy of a game when it ends', async () => {

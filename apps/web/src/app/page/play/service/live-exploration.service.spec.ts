@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
 import { LiveExplorationService } from '@app/page/play/service/live-exploration.service';
 import { MatchStore } from '@app/page/play/store/match.store';
+import { UnansweredExploration } from '@app/repository/definition/friend-game-schema.interface';
 import { ApiSocketService } from '@app/service/api-socket.service';
 import { SERVER_GAME, liveGame } from '@app/testing/game.harness';
 import { fakeLiveSocket } from '@app/testing/live-socket.harness';
@@ -37,9 +38,14 @@ async function flush(): Promise<void> {
 	});
 }
 
-function setup(game: LiveGame | undefined = liveGame()) {
+function setup(
+	game: LiveGame | undefined = liveGame(),
+	unanswered: readonly UnansweredExploration[] = [],
+) {
 	const socket = fakeLiveSocket();
-	const explorations = signal<readonly ChessExploration[]>([]);
+	const explorations = signal<readonly ChessExploration[]>(
+		unanswered.map(({ exploration }) => exploration),
+	);
 	const settled = signal<LiveGame | undefined>(game);
 
 	TestBed.configureTestingModule({
@@ -54,9 +60,11 @@ function setup(game: LiveGame | undefined = liveGame()) {
 		],
 	});
 
-	TestBed.inject(LiveExplorationService).watch(SERVER_GAME);
+	const service = TestBed.inject(LiveExplorationService);
 
-	return { socket, explorations, settled };
+	service.watch(SERVER_GAME, unanswered);
+
+	return { service, socket, explorations, settled };
 }
 
 describe('LiveExplorationService', () => {
@@ -141,6 +149,35 @@ describe('LiveExplorationService', () => {
 		await flush();
 
 		expect(socket.request.mock.calls).toEqual([sentAt(1, FIRST), sentAt(1, LONGER)]);
+	});
+
+	it('says which ones have no answer yet, with the place of the ones that had one', async () => {
+		const { service, socket, explorations } = setup();
+
+		socket.request.mockResolvedValueOnce(done(FIRST));
+		explorations.set([FIRST]);
+		await flush();
+
+		expect(service.unanswered()).toEqual([]);
+
+		socket.isConnected.set(false);
+		explorations.set([LONGER, SECOND]);
+
+		expect(service.unanswered()).toEqual([
+			{ index: 0, exploration: LONGER },
+			{ exploration: SECOND },
+		]);
+	});
+
+	it('sends in their place the ones left without an answer the last time', async () => {
+		const left = [{ index: 0, exploration: LONGER }, { exploration: SECOND }];
+		const { socket } = setup(liveGame({ explorations: [FIRST] }), left);
+
+		socket.request.mockResolvedValueOnce(done(LONGER));
+		socket.request.mockResolvedValueOnce(done(LONGER, SECOND));
+		await flush();
+
+		expect(socket.request.mock.calls).toEqual([sentAt(0, LONGER), sentAt(1, SECOND)]);
 	});
 
 	it('sends one at a time, with the last thing explored meanwhile', async () => {

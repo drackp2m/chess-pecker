@@ -1,5 +1,11 @@
 @let username = match.rivalName;
 
+@if (match.isMoveUnanswered()) {
+	<p class="notice p-3 br-1 fs-sm" role="status">
+		{{ I18n.match.LIVE_MOVE_UNANSWERED | i18n }}
+	</p>
+}
+
 @switch (match.draw()) {
 	@case ('received') {
 		<div

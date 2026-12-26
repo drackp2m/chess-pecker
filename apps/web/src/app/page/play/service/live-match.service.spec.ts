@@ -146,6 +146,31 @@ describe('LiveMatchService', () => {
 		expect(live.bottom()).toMatchObject({ time: { reading: 'live' }, isRunning: true });
 	});
 
+	it('opens with the move without an answer on the board, and lets the server decide', async () => {
+		const left: OpenedGame = {
+			...OPENED,
+			playerColor: 'white',
+			savedAt: GAME_UPDATED,
+			timing: { elapsedMs: [], nowMs: 0 },
+			unanswered: {
+				move: { known: 0, move: 'e2e4', playedAt: GAME_UPDATED },
+				explorations: [{ index: 2, exploration: { at: 1, events: ['c7c5'] } }],
+			},
+		};
+		const { live, store, socket } = await openAs('uuid-ada', left, false);
+
+		expect(live.isMoveUnanswered()).toBe(true);
+		expect(store.record()).toEqual(['e2e4']);
+		expect(store.explorations()).toEqual([{ at: 1, events: ['c7c5'] }]);
+
+		socket.request.mockResolvedValueOnce({ kind: 'refused', reason: 'stale', game: liveGame() });
+		socket.isConnected.set(true);
+		await flush();
+
+		expect(live.isMoveUnanswered()).toBe(false);
+		expect(store.record()).toEqual([]);
+	});
+
 	it('keeps the real clocks while looking at an earlier move', async () => {
 		const { live, store, socket } = await openAs('uuid-bob');
 

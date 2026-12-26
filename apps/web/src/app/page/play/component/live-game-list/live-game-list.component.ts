@@ -9,6 +9,7 @@ import { GameDateService } from '@app/page/play/service/game-date.service';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveGameStore, ShownLiveGame } from '@app/store/live-game.store';
 import { SessionStore } from '@app/store/session.store';
+import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
 import { colorIn, isTurnOf, mostUrgentFirst } from '@app/util/live-game-turn';
 
 interface LiveGameItem {
@@ -31,6 +32,7 @@ export class LiveGameListComponent {
 	protected readonly I18n = I18n;
 
 	private readonly store = inject(LiveGameStore);
+	private readonly unansweredPlay = inject(UnansweredPlayStore);
 	private readonly session = inject(SessionStore);
 	private readonly dates = inject(GameDateService);
 
@@ -40,6 +42,10 @@ export class LiveGameListComponent {
 
 		return mostUrgentFirst(games, userUuid).flatMap((game) => rowOf(game, userUuid));
 	});
+
+	isUnanswered({ uuid }: LiveGameItem): boolean {
+		return this.unansweredPlay.moves().has(uuid);
+	}
 
 	copyDate({ savedAt }: LiveGameItem): string | undefined {
 		return undefined === savedAt || !this.store.isOutdated()

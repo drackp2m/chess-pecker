@@ -7,7 +7,7 @@
 				<li>
 					<a
 						class="game flex-row gap-2 align-center p-3 br-1"
-						[class.mine]="row.isMyTurn"
+						[class.mine]="row.isMyTurn && !isUnanswered(row)"
 						[appRouterLink]="link(row.uuid)"
 					>
 						<app-avatar [uuid]="row.rivalUuid" />
@@ -16,7 +16,11 @@
 							<span class="fw-lg">{{ row.username }}</span>
 
 							<span class="fs-sm color-contrast-mid">
-								{{ row.turn.key | i18n: row.turn.params }} ·
+								@if (isUnanswered(row)) {
+									{{ I18n.match.LIVE_MOVE_WAITING | i18n }} ·
+								} @else {
+									{{ row.turn.key | i18n: row.turn.params }} ·
+								}
 								<app-time-control [value]="row.timeControl" />
 							</span>
 
