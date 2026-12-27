@@ -9,12 +9,12 @@ export interface BoardTexture {
 }
 
 export interface SquareFinish {
+	readonly texture: BoardTexture;
 	readonly angle: 0 | 90 | 'random';
 	readonly strength: number;
 }
 
 export interface BoardMaterial {
-	readonly texture: BoardTexture;
 	readonly blend: 'multiply' | 'overlay';
 	readonly light: SquareFinish;
 	readonly dark: SquareFinish;
@@ -46,43 +46,47 @@ export const BOARD_MATERIAL_LABEL = {
 	parchment: I18n.setting.MATERIAL_PARCHMENT,
 } as const satisfies Record<BoardMaterialId, string>;
 
+const TEXTURE = {
+	maple: { src: '/texture/maple.webp', size: 10 },
+	sapele: { src: '/texture/sapele.webp', size: 10 },
+	marble: { src: '/texture/marble.webp', size: 10 },
+	granite: { src: '/texture/granite.webp', size: 10 },
+	slate: { src: '/texture/slate.webp', size: 10 },
+	linen: { src: '/texture/linen.webp', size: 10 },
+	parchment: { src: '/texture/parchment.webp', size: 10 },
+} as const satisfies Record<string, BoardTexture>;
+
 export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | undefined>> = {
 	flat: undefined,
 	wood: {
-		texture: { src: '/texture/wood.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 0, strength: 0.5 },
-		dark: { angle: 90, strength: 1 },
+		light: { texture: TEXTURE.maple, angle: 90, strength: 0.75 },
+		dark: { texture: TEXTURE.sapele, angle: 90, strength: 1 },
 	},
 	marble: {
-		texture: { src: '/texture/marble.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 'random', strength: 1 },
-		dark: { angle: 'random', strength: 1 },
+		light: { texture: TEXTURE.marble, angle: 'random', strength: 0.65 },
+		dark: { texture: TEXTURE.marble, angle: 'random', strength: 0.85 },
 	},
 	granite: {
-		texture: { src: '/texture/granite.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 'random', strength: 0.72 },
-		dark: { angle: 'random', strength: 0.68 },
+		light: { texture: TEXTURE.granite, angle: 'random', strength: 0.5 },
+		dark: { texture: TEXTURE.granite, angle: 'random', strength: 0.68 },
 	},
 	slate: {
-		texture: { src: '/texture/slate.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 0, strength: 0.8 },
-		dark: { angle: 0, strength: 1 },
+		light: { texture: TEXTURE.slate, angle: 0, strength: 0.36 },
+		dark: { texture: TEXTURE.slate, angle: 0, strength: 1 },
 	},
 	linen: {
-		texture: { src: '/texture/linen.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 0, strength: 1 },
-		dark: { angle: 0, strength: 1 },
+		light: { texture: TEXTURE.linen, angle: 0, strength: 0.78 },
+		dark: { texture: TEXTURE.linen, angle: 0, strength: 0.9 },
 	},
 	parchment: {
-		texture: { src: '/texture/parchment.webp', size: 10 },
 		blend: 'multiply',
-		light: { angle: 'random', strength: 0.9 },
-		dark: { angle: 'random', strength: 1 },
+		light: { texture: TEXTURE.parchment, angle: 'random', strength: 0.68 },
+		dark: { texture: TEXTURE.parchment, angle: 'random', strength: 1 },
 	},
 };
 

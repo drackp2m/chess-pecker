@@ -1,61 +1,65 @@
 @layer base {
 	[data-board-material='wood'] {
-		--board-square-light: rgb(244 214 166);
-		--board-square-dark: rgb(178 112 66);
+		--board-square-light: rgb(250 225 194);
+		--board-square-dark: rgb(148 94 68);
 	}
 
 	[data-board-material='marble'] {
-		--board-square-light: rgb(240 238 232);
-		--board-square-dark: rgb(122 142 134);
+		--board-square-light: rgb(254 250 249);
+		--board-square-dark: rgb(236 189 193);
 	}
 
 	[data-board-material='granite'] {
-		--board-square-light: rgb(242 240 236);
+		--board-square-light: rgb(247 245 242);
 		--board-square-dark: rgb(138 138 144);
 	}
 
 	[data-board-material='slate'] {
-		--board-square-light: rgb(214 219 222);
-		--board-square-dark: rgb(124 137 148);
+		--board-square-light: rgb(240 239 237);
+		--board-square-dark: rgb(84 84 85);
 	}
 
 	[data-board-material='linen'] {
 		--board-square-light: rgb(250 241 222);
-		--board-square-dark: rgb(128 158 121);
+		--board-square-dark: rgb(200 172 132);
 	}
 
 	[data-board-material='parchment'] {
-		--board-square-light: rgb(246 233 200);
-		--board-square-dark: rgb(204 168 116);
+		--board-square-light: rgb(253 244 222);
+		--board-square-dark: rgb(208 168 112);
 	}
 
 	[data-theme='dark'][data-board-material='wood'] {
-		--board-square-light: rgb(226 194 146);
-		--board-square-dark: rgb(154 96 56);
+		--board-square-light: rgb(230 205 174);
+		--board-square-dark: rgb(130 81 58);
 	}
 
 	[data-theme='dark'][data-board-material='marble'] {
-		--board-square-light: rgb(218 216 210);
-		--board-square-dark: rgb(102 122 115);
+		--board-square-light: rgb(234 229 227);
+		--board-square-dark: rgb(212 166 170);
 	}
 
 	[data-theme='dark'][data-board-material='granite'] {
-		--board-square-light: rgb(220 218 214);
+		--board-square-light: rgb(226 224 220);
 		--board-square-dark: rgb(118 118 124);
 	}
 
 	[data-theme='dark'][data-board-material='slate'] {
-		--board-square-light: rgb(194 200 204);
-		--board-square-dark: rgb(106 119 130);
+		--board-square-light: rgb(220 219 217);
+		--board-square-dark: rgb(74 74 75);
 	}
 
 	[data-theme='dark'][data-board-material='linen'] {
 		--board-square-light: rgb(230 221 202);
-		--board-square-dark: rgb(108 137 103);
+		--board-square-dark: rgb(174 148 111);
 	}
 
 	[data-theme='dark'][data-board-material='parchment'] {
-		--board-square-light: rgb(226 212 178);
-		--board-square-dark: rgb(182 147 98);
+		--board-square-light: rgb(235 225 202);
+		--board-square-dark: rgb(186 148 96);
+	}
+
+	[data-board-material='slate'][data-board-color='material'] {
+		--board-square-target: rgb(128 128 128 / 70%);
 	}
 }

@@ -36,17 +36,17 @@ export function textureLayout(
 	seed: number,
 	isWhole: boolean,
 ): readonly TextureWindow[] {
-	const { size } = material.texture;
 	const random = seededRandom(seed);
 	const draw = (): Draw => ({ x: random(), y: random(), turn: random() });
 	const board = draw();
 
 	return Array.from({ length: SQUARE_COUNT }, (_unused, index) => {
+		const finish = finishOf(material, index);
 		const square = draw();
 
 		return isWhole
-			? windowOnBoard(size, index, board)
-			: windowOnSquare(size, finishOf(material, index), square);
+			? windowOnBoard(finish.texture.size, index, board)
+			: windowOnSquare(finish, square);
 	});
 }
 
@@ -62,7 +62,9 @@ function windowOnBoard(size: number, index: number, draw: Draw): TextureWindow {
 	};
 }
 
-function windowOnSquare(size: number, finish: SquareFinish, draw: Draw): TextureWindow {
+function windowOnSquare(finish: SquareFinish, draw: Draw): TextureWindow {
+	const { size } = finish.texture;
+
 	return {
 		x: placeWithin(size, SQUARE_REACH, draw.x),
 		y: placeWithin(size, SQUARE_REACH, draw.y),

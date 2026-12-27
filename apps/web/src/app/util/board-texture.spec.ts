@@ -1,16 +1,17 @@
 import { ChessSquare, SQUARE_COUNT, Square } from '@chesspecker/chess';
 import { describe, expect, it } from 'vitest';
 
-import { BoardMaterial } from '@app/definition/board-material.constant';
+import { BoardMaterial, BoardTexture } from '@app/definition/board-material.constant';
 import { TextureWindow, finishOf, seededRandom, textureLayout } from '@app/util/board-texture';
 
 const SIZE = 10;
 
+const TEXTURE: BoardTexture = { src: '/texture/test.webp', size: SIZE };
+
 const MATERIAL: BoardMaterial = {
-	texture: { src: '/texture/test.webp', size: SIZE },
 	blend: 'multiply',
-	light: { angle: 'random', strength: 1 },
-	dark: { angle: 90, strength: 0.5 },
+	light: { texture: TEXTURE, angle: 'random', strength: 1 },
+	dark: { texture: TEXTURE, angle: 90, strength: 0.5 },
 };
 
 function windowAt(layout: readonly TextureWindow[], square: Square): TextureWindow {

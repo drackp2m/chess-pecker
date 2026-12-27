@@ -61,7 +61,7 @@ export class BoardTextureComponent {
 }
 
 function describeCell(material: BoardMaterial, view: TextureWindow, index: number): TextureCell {
-	const { texture } = material;
+	const { texture, strength } = finishOf(material, index);
 	const centre = (UNIT / 2).toString();
 	const left = (-view.x * UNIT).toString();
 	const top = (-view.y * UNIT).toString();
@@ -72,7 +72,7 @@ function describeCell(material: BoardMaterial, view: TextureWindow, index: numbe
 		y: ChessSquare.rowOf(index) * UNIT,
 		src: texture.src,
 		size: texture.size * UNIT,
-		strength: finishOf(material, index).strength,
+		strength,
 		transform: `translate(${centre} ${centre}) rotate(${view.angle.toString()}) translate(${left} ${top})`,
 	};
 }

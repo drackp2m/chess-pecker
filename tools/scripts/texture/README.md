@@ -28,6 +28,8 @@ window out of it for every square, so it never repeats and its edges need not ma
 It is laid over the squares with `multiply`: white leaves the square's colour alone, anything else
 darkens it. Keep it close to white and neutral, or it will tint every colour the board can have.
 
+Light and dark squares can use different textures, as wood does: maple and sapele.
+
 ## Adding a texture
 
 1. Write its `create…()` in `textures.mjs` and register it in `TEXTURES`.
