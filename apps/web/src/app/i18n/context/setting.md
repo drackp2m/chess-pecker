@@ -26,7 +26,7 @@ De qué parecen hechos el tablero y las piezas: es sólo su aspecto, no un juego
 
 ## MATERIAL_*
 
-Las opciones de material, una sola palabra cada una. `MATERIAL_FLAT` y `MATERIAL_SATIN` son adjetivos y concuerdan con «material»; las demás son el nombre del material. `MATERIAL_FLAT` es la opción sin textura ni brillo, y sale tanto en el tablero como en las piezas.
+Las opciones de material, una sola palabra cada una salvo `MATERIAL_IVORY`, que nombra el material de las piezas blancas y el de las negras. `MATERIAL_FLAT` y `MATERIAL_SATIN` son adjetivos y concuerdan con «material»; las demás son el nombre del material. `MATERIAL_FLAT` es la opción sin textura ni brillo, y sale tanto en el tablero como en las piezas.
 
 ## BOARD_COLOR*
 

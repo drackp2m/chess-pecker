@@ -1,6 +1,7 @@
 import { I18n } from '@app/i18n';
 
-export type BoardMaterialId = 'flat' | 'wood' | 'marble' | 'granite';
+export type BoardMaterialId =
+	'flat' | 'wood' | 'marble' | 'granite' | 'slate' | 'linen' | 'parchment';
 
 export interface BoardTexture {
 	readonly src: string;
@@ -19,7 +20,15 @@ export interface BoardMaterial {
 	readonly dark: SquareFinish;
 }
 
-export const BOARD_MATERIALS: readonly BoardMaterialId[] = ['flat', 'wood', 'marble', 'granite'];
+export const BOARD_MATERIALS: readonly BoardMaterialId[] = [
+	'flat',
+	'wood',
+	'marble',
+	'granite',
+	'slate',
+	'linen',
+	'parchment',
+];
 
 export const DEFAULT_BOARD_MATERIAL: BoardMaterialId = 'flat';
 
@@ -32,6 +41,9 @@ export const BOARD_MATERIAL_LABEL = {
 	wood: I18n.setting.MATERIAL_WOOD,
 	marble: I18n.setting.MATERIAL_MARBLE,
 	granite: I18n.setting.MATERIAL_GRANITE,
+	slate: I18n.setting.MATERIAL_SLATE,
+	linen: I18n.setting.MATERIAL_LINEN,
+	parchment: I18n.setting.MATERIAL_PARCHMENT,
 } as const satisfies Record<BoardMaterialId, string>;
 
 export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | undefined>> = {
@@ -51,8 +63,26 @@ export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | un
 	granite: {
 		texture: { src: '/texture/granite.webp', size: 10 },
 		blend: 'multiply',
+		light: { angle: 'random', strength: 0.72 },
+		dark: { angle: 'random', strength: 0.68 },
+	},
+	slate: {
+		texture: { src: '/texture/slate.webp', size: 10 },
+		blend: 'multiply',
+		light: { angle: 0, strength: 0.8 },
+		dark: { angle: 0, strength: 1 },
+	},
+	linen: {
+		texture: { src: '/texture/linen.webp', size: 10 },
+		blend: 'multiply',
+		light: { angle: 0, strength: 1 },
+		dark: { angle: 0, strength: 1 },
+	},
+	parchment: {
+		texture: { src: '/texture/parchment.webp', size: 10 },
+		blend: 'multiply',
 		light: { angle: 'random', strength: 0.9 },
-		dark: { angle: 'random', strength: 0.85 },
+		dark: { angle: 'random', strength: 1 },
 	},
 };
 

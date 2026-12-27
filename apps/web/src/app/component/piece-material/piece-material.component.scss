@@ -5,7 +5,7 @@
 	height: 0;
 }
 
-.white {
+.satin-white {
 	.lit {
 		stop-color: color-mix(in oklab, var(--board-piece-white) 30%, rgb(255 255 255));
 	}
@@ -19,7 +19,7 @@
 	}
 }
 
-.black {
+.satin-black {
 	.lit {
 		stop-color: color-mix(in oklab, var(--board-piece-black) 62%, rgb(255 255 255));
 	}
@@ -30,5 +30,41 @@
 
 	.shaded {
 		stop-color: color-mix(in oklab, var(--board-piece-black) 60%, rgb(0 0 0));
+	}
+}
+
+.ivory-white {
+	.rim {
+		stop-color: rgb(224 208 174);
+	}
+
+	.lit {
+		stop-color: rgb(255 250 240);
+	}
+
+	.plain {
+		stop-color: var(--board-piece-white);
+	}
+
+	.shaded {
+		stop-color: rgb(201 173 127);
+	}
+}
+
+.ivory-black {
+	.rim {
+		stop-color: rgb(47 34 28);
+	}
+
+	.lit {
+		stop-color: rgb(84 64 54);
+	}
+
+	.plain {
+		stop-color: var(--board-piece-black);
+	}
+
+	.shaded {
+		stop-color: rgb(33 23 19);
 	}
 }

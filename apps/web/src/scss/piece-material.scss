@@ -4,4 +4,12 @@
 		--board-piece-black-fill: url('#piece-satin-black') var(--board-piece-black);
 		--board-piece-effect: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
 	}
+
+	[data-piece-material='ivory'] {
+		--board-piece-white: rgb(243 231 202);
+		--board-piece-black: rgb(58 42 35);
+		--board-piece-white-fill: url('#piece-ivory-white') var(--board-piece-white);
+		--board-piece-black-fill: url('#piece-ivory-black') var(--board-piece-black);
+		--board-piece-effect: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
+	}
 }

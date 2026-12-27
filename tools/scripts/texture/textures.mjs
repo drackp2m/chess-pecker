@@ -79,8 +79,97 @@ function createGranite() {
 	};
 }
 
+function createSlate() {
+	const warp = createNoise(307);
+	const layer = createNoise(331);
+	const grain = createNoise(347);
+	const cloud = createNoise(367);
+
+	const heightAt = (x, y) => {
+		const bend = 0.35 * warp(x * 0.8, y * 0.8, 3);
+		const relief = layer(x * 0.55 + bend, y * 1.1 + bend, 5) * 2.6;
+		const step = Math.floor(relief);
+
+		return 0.45 * (step + smoothstep(0.35, 1, relief - step)) + 1.1 * relief;
+	};
+
+	return (x, y) => {
+		const slope = heightAt(x + 0.02, y + 0.035) - heightAt(x, y);
+		const edge = clamp(0.3 + slope * 0.95);
+		const mottle = clamp(0.5 + 0.5 * cloud(x * 0.9, y * 1.3, 4));
+		const dust = grain(x * 34, y * 40, 3);
+
+		return mix(WHITE, [70, 76, 84], clamp(0.5 * edge + 0.24 * mottle + 0.2 * dust));
+	};
+}
+
+function createThread(threads) {
+	const dye = createNoise(419);
+	const run = createNoise(431);
+
+	return (across, along, side, uneven) => {
+		const index = Math.floor(across);
+		const own = 2 * dye(index, side, 1);
+		const pale = smoothstep(0.74, 0.86, own);
+		const offset = Math.abs(across - index - 0.5) * 2;
+		const stretch = run((along / threads) * 2.6 + side, index * 7.3, 3);
+
+		return {
+			index,
+			body: 1 - smoothstep(0.5 + 0.35 * pale, 1.12, offset),
+			tone: clamp(0.46 + uneven * (0.3 * own + 1.05 * stretch) + 0.6 * pale),
+		};
+	};
+}
+
+function createLinen() {
+	const threads = 27;
+	const wave = createNoise(401);
+	const fibre = createNoise(443);
+	const threadAt = createThread(threads);
+
+	return (x, y) => {
+		const u = x * threads + 0.16 * wave(x * 2, y * 2, 2);
+		const v = y * threads + 0.16 * wave(x * 2 + 40, y * 2, 2);
+		const warp = threadAt(u, v, 3, 0.4);
+		const weft = threadAt(v, u, 90, 1);
+		const isWarpOver = 0 === (warp.index + weft.index) % 2;
+		const over = isWarpOver ? warp : weft;
+		const under = isWarpOver ? weft : warp;
+		const crown = Math.sin(Math.PI * (isWarpOver ? v - weft.index : u - warp.index));
+		const top = over.body * (0.45 + 0.55 * crown);
+		const light = top * (0.62 + 0.38 * over.tone) + (1 - top) * (0.08 + 0.4 * under.tone);
+		const hairs = fibre(x * 60, y * 60, 2);
+
+		return mix(WHITE, [146, 142, 133], clamp(0.86 - light + 0.08 * hairs));
+	};
+}
+
+function createParchment() {
+	const stain = createNoise(503);
+	const crease = createNoise(521);
+	const fibre = createNoise(541);
+	const fleck = createNoise(557);
+
+	return (x, y) => {
+		const u = x + 0.4 * crease(x * 0.8, y * 0.8, 3);
+		const v = y + 0.4 * crease(x * 0.8 + 30, y * 0.8, 3);
+		const blotch = smoothstep(-0.32, 0.5, stain(u * 0.75, v * 0.75, 5));
+		const fold = veinAt(crease(u * 1.1 + 7, v * 1.1, 2), 0.035);
+		const hair = veinAt(fibre(u * 7, v * 2.5, 2), 0.035) * clamp(0.35 + 2 * stain(x * 2, y * 2, 2));
+		const speck = smoothstep(0.4, 0.56, fleck(x * 26, y * 26, 2));
+		const tooth = fibre(x * 32, y * 32, 3);
+		const dark = 0.05 + 0.23 * blotch + 0.11 * fold + 0.16 * hair + 0.22 * speck + 0.16 * tooth;
+
+		return mix(WHITE, [100, 97, 92], clamp(dark));
+	};
+}
+
 export const TEXTURES = {
 	wood: { pixels: 1600, quality: 74, create: createWood },
 	marble: { pixels: 1700, quality: 72, create: createMarble },
 	granite: { pixels: 1500, quality: 50, create: createGranite },
+	slate: { pixels: 1500, quality: 60, create: createSlate },
+	linen: { pixels: 1500, quality: 50, create: createLinen },
+	parchment: { pixels: 1500, quality: 66, create: createParchment },
 };
