@@ -1,12 +1,9 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { BOARD_SIZE, ChessSquare, PieceColor } from '@chesspecker/chess';
 
-import {
-	BOARD_MATERIAL,
-	BoardMaterial,
-	DEFAULT_BOARD_SEED,
-} from '@app/definition/board-material.constant';
+import { BOARD_MATERIAL, BoardMaterial } from '@app/definition/board-material.constant';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { randomBoardSeed } from '@app/util/board-seed';
 import { TextureWindow, finishOf, textureLayout } from '@app/util/board-texture';
 
 const UNIT = 100;
@@ -35,10 +32,27 @@ export class BoardTextureComponent {
 
 	readonly orientation = input<PieceColor>('white');
 	readonly firstRow = input(0);
+	readonly gameSeed = input<number>();
 
 	private readonly appearance = inject(BoardAppearanceService);
 
+	private readonly loadSeed = linkedSignal({
+		source: this.gameSeed,
+		computation: () => randomBoardSeed(),
+	});
+
 	readonly material = computed(() => BOARD_MATERIAL[this.appearance.boardMaterial()]);
+
+	readonly seed = computed(() => {
+		switch (this.appearance.boardSeedMode()) {
+			case 'fixed':
+				return this.appearance.boardSeed();
+			case 'game':
+				return this.gameSeed() ?? this.appearance.boardSeed();
+			case 'load':
+				return this.loadSeed();
+		}
+	});
 
 	readonly viewBox = computed(() => {
 		const top = this.firstRow() * UNIT;
@@ -54,7 +68,7 @@ export class BoardTextureComponent {
 			return [];
 		}
 
-		return textureLayout(material, DEFAULT_BOARD_SEED, this.appearance.isPatternWhole())
+		return textureLayout(material, this.seed(), this.appearance.isPatternWhole())
 			.map((view, index) => describeCell(material, view, index))
 			.slice(this.firstRow() * BOARD_SIZE);
 	});

@@ -36,6 +36,10 @@ Los dos colores de las casillas, claras y oscuras, que se combinan con cualquier
 
 Si la veta o las manchas del material siguen de una casilla a la de al lado, o si cada casilla parece cortada de un trozo distinto. «Dibujo» es la veta del material, no una ilustración.
 
+## BOARD_SEED*
+
+Qué trozo del material le toca a cada casilla, es decir, cómo queda repartido el dibujo por el tablero; no es la disposición de las piezas. Las opciones concuerdan con «disposición»: siempre la misma, una por partida (y por ejercicio) o al azar cada vez que se abre un tablero. «Barajar», en el párrafo, es el botón `common.BOARD_DEMO_SHUFFLE` y tiene que decir lo mismo.
+
 ## MOVE_SPEED*
 
 La velocidad de lo que el tablero juega solo. Las tres opciones —lenta, normal, rápida— son adjetivos cortos y concuerdan con «velocidad» en el idioma de destino.

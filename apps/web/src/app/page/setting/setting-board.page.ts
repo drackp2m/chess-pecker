@@ -19,6 +19,11 @@ import {
 	BOARD_MATERIAL_LABEL,
 	BoardMaterialId,
 } from '@app/definition/board-material.constant';
+import {
+	BOARD_SEED_MODES,
+	BOARD_SEED_MODE_LABEL,
+	BoardSeedMode,
+} from '@app/definition/board-seed.constant';
 import { MOVE_SPEEDS, MOVE_SPEED_LABEL, MoveSpeed } from '@app/definition/move-speed.type';
 import {
 	PIECE_MATERIALS,
@@ -54,6 +59,8 @@ export class SettingBoardPage {
 	readonly boardMaterialLabel = BOARD_MATERIAL_LABEL;
 	readonly boardColors = BOARD_COLORS;
 	readonly boardColorLabel = BOARD_COLOR_LABEL;
+	readonly boardSeedModes = BOARD_SEED_MODES;
+	readonly boardSeedModeLabel = BOARD_SEED_MODE_LABEL;
 	readonly pieceMaterials = PIECE_MATERIALS;
 	readonly pieceMaterialLabel = PIECE_MATERIAL_LABEL;
 	readonly moveSpeeds = MOVE_SPEEDS;
@@ -78,6 +85,9 @@ export class SettingBoardPage {
 			nonNullable: true,
 		}),
 		patternWhole: new FormControl<boolean>(this.boardAppearance.isPatternWhole(), {
+			nonNullable: true,
+		}),
+		seedMode: new FormControl<BoardSeedMode>(this.boardAppearance.boardSeedMode(), {
 			nonNullable: true,
 		}),
 		pieceMaterial: new FormControl<PieceMaterialId>(this.boardAppearance.pieceMaterial(), {
@@ -117,7 +127,7 @@ export class SettingBoardPage {
 	}
 
 	private bindAppearance(): void {
-		const { boardMaterial, boardColor, patternWhole, pieceMaterial } = this.form.controls;
+		const { boardMaterial, boardColor, patternWhole, seedMode, pieceMaterial } = this.form.controls;
 
 		bindSetting(boardMaterial, this.boardAppearance.boardMaterial, (material) => {
 			this.boardAppearance.updateBoardMaterial(material);
@@ -129,6 +139,10 @@ export class SettingBoardPage {
 
 		bindSetting(patternWhole, this.boardAppearance.isPatternWhole, (isWhole) => {
 			this.boardAppearance.updatePatternWhole(isWhole);
+		});
+
+		bindSetting(seedMode, this.boardAppearance.boardSeedMode, (mode) => {
+			this.boardAppearance.updateBoardSeedMode(mode);
 		});
 
 		bindSetting(pieceMaterial, this.boardAppearance.pieceMaterial, (material) => {

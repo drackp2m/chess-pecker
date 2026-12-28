@@ -41,6 +41,24 @@
 					/>
 				</form>
 			</div>
+
+			<div class="flex-col gap-2">
+				<h5>{{ I18n.setting.BOARD_SEED | i18n }}</h5>
+
+				<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_SEED_INTRO | i18n }}</p>
+
+				<form [formGroup]="form" class="flex-col gap-1">
+					@for (mode of boardSeedModes; track mode) {
+						<input
+							appThemed
+							type="radio"
+							[label]="boardSeedModeLabel[mode] | i18n"
+							[value]="mode"
+							formControlName="seedMode"
+						/>
+					}
+				</form>
+			</div>
 		}
 
 		<div class="flex-col gap-2">

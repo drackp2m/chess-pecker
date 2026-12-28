@@ -192,6 +192,8 @@ export const SETTING_ENTITY = {
 	BOARD_MATERIAL: 'accountSetting',
 	BOARD_COLOR: 'accountSetting',
 	BOARD_PATTERN_WHOLE: 'accountSetting',
+	BOARD_SEED_MODE: 'accountSetting',
+	BOARD_SEED: 'accountSetting',
 	PIECE_MATERIAL: 'accountSetting',
 } as const satisfies Readonly<Record<SettingTypeKey, Entity>>;
 

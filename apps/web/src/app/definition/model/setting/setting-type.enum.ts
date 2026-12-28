@@ -19,6 +19,8 @@ export enum SettingType {
 	BOARD_MATERIAL = 'board-material',
 	BOARD_COLOR = 'board-color',
 	BOARD_PATTERN_WHOLE = 'board-pattern-whole',
+	BOARD_SEED_MODE = 'board-seed-mode',
+	BOARD_SEED = 'board-seed',
 	PIECE_MATERIAL = 'piece-material',
 }
 

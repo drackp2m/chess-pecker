@@ -14,6 +14,12 @@ interface Draw {
 	readonly turn: number;
 }
 
+interface BoardPlace {
+	readonly x: number;
+	readonly y: number;
+	readonly angle: number;
+}
+
 const BOARD_REACH = BOARD_SIZE / 2;
 const SQUARE_REACH = Math.SQRT1_2;
 
@@ -38,15 +44,13 @@ export function textureLayout(
 ): readonly TextureWindow[] {
 	const random = seededRandom(seed);
 	const draw = (): Draw => ({ x: random(), y: random(), turn: random() });
-	const board = draw();
+	const board = placeBoard(material, draw());
 
 	return Array.from({ length: SQUARE_COUNT }, (_unused, index) => {
 		const finish = finishOf(material, index);
 		const square = draw();
 
-		return isWhole
-			? windowOnBoard(finish.texture.size, index, board)
-			: windowOnSquare(finish, square);
+		return isWhole ? windowOnBoard(board, index) : windowOnSquare(finish, square);
 	});
 }
 
@@ -54,11 +58,27 @@ export function finishOf(material: BoardMaterial, index: number): SquareFinish {
 	return ChessSquare.isLight(index) ? material.light : material.dark;
 }
 
-function windowOnBoard(size: number, index: number, draw: Draw): TextureWindow {
+function placeBoard(material: BoardMaterial, draw: Draw): BoardPlace {
+	const { size } = material.light.texture;
+	const turns = 'random' === material.light.angle ? 4 : 2;
+
 	return {
-		x: placeWithin(size, BOARD_REACH, draw.x) + ChessSquare.fileOf(index) + 0.5 - BOARD_REACH,
-		y: placeWithin(size, BOARD_REACH, draw.y) + ChessSquare.rowOf(index) + 0.5 - BOARD_REACH,
-		angle: 0,
+		x: placeWithin(size, BOARD_REACH, draw.x),
+		y: placeWithin(size, BOARD_REACH, draw.y),
+		angle: Math.floor(draw.turn * turns) * (360 / turns),
+	};
+}
+
+function windowOnBoard({ x, y, angle }: BoardPlace, index: number): TextureWindow {
+	const across = ChessSquare.fileOf(index) + 0.5 - BOARD_REACH;
+	const down = ChessSquare.rowOf(index) + 0.5 - BOARD_REACH;
+	const cos = Math.round(Math.cos((angle * Math.PI) / 180));
+	const sin = Math.round(Math.sin((angle * Math.PI) / 180));
+
+	return {
+		x: x + across * cos + down * sin,
+		y: y + down * cos - across * sin,
+		angle,
 	};
 }
 

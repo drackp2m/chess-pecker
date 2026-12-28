@@ -14,6 +14,28 @@ const MATERIAL: BoardMaterial = {
 	dark: { texture: TEXTURE, angle: 90, strength: 0.5 },
 };
 
+const GRAINED: BoardMaterial = {
+	...MATERIAL,
+	light: { texture: TEXTURE, angle: 90, strength: 1 },
+};
+
+const SEEDS = Array.from({ length: 40 }, (_unused, index) => index);
+
+function anglesOf(layout: readonly TextureWindow[]): readonly number[] {
+	return [...new Set(layout.map(({ angle }) => angle))];
+}
+
+function drawnOffset(from: TextureWindow, to: TextureWindow): { x: number; y: number } {
+	const turn = (from.angle * Math.PI) / 180;
+	const across = to.x - from.x;
+	const down = to.y - from.y;
+
+	return {
+		x: across * Math.cos(turn) - down * Math.sin(turn),
+		y: across * Math.sin(turn) + down * Math.cos(turn),
+	};
+}
+
 function windowAt(layout: readonly TextureWindow[], square: Square): TextureWindow {
 	const found = layout[ChessSquare.toIndex(square)];
 
@@ -57,23 +79,36 @@ describe('textureLayout', () => {
 	});
 
 	it('carries a whole pattern on from each square to the next, whatever its colour', () => {
-		const layout = textureLayout(MATERIAL, 1, true);
-		const from = windowAt(layout, 'a8');
-		const beside = windowAt(layout, 'b8');
-		const below = windowAt(layout, 'a7');
+		for (const seed of SEEDS) {
+			const layout = textureLayout(MATERIAL, seed, true);
+			const from = windowAt(layout, 'a8');
+			const beside = drawnOffset(from, windowAt(layout, 'b8'));
+			const below = drawnOffset(from, windowAt(layout, 'a7'));
 
-		expect(beside.x - from.x).toBeCloseTo(1);
-		expect(beside.y - from.y).toBeCloseTo(0);
-		expect(below.x - from.x).toBeCloseTo(0);
-		expect(below.y - from.y).toBeCloseTo(1);
+			expect(beside.x).toBeCloseTo(1);
+			expect(beside.y).toBeCloseTo(0);
+			expect(below.x).toBeCloseTo(0);
+			expect(below.y).toBeCloseTo(1);
+		}
 	});
 
-	it('turns no square of a whole pattern', () => {
-		expect(textureLayout(MATERIAL, 1, true).every(({ angle }) => 0 === angle)).toBe(true);
+	it('turns a whole pattern as one piece, by quarters', () => {
+		const angles = SEEDS.map((seed) => anglesOf(textureLayout(MATERIAL, seed, true)));
+
+		expect(angles.every((found) => 1 === found.length)).toBe(true);
+		expect([...new Set(angles.flat())].sort((a, b) => a - b)).toEqual([0, 90, 180, 270]);
+	});
+
+	it('only turns a whole pattern upside down when the material has a direction', () => {
+		const angles = SEEDS.flatMap((seed) => anglesOf(textureLayout(GRAINED, seed, true)));
+
+		expect([...new Set(angles)].sort((a, b) => a - b)).toEqual([0, 180]);
 	});
 
 	it('keeps a whole pattern inside the texture', () => {
-		const centres = textureLayout(MATERIAL, 3, true).flatMap(({ x, y }) => [x, y]);
+		const centres = SEEDS.flatMap((seed) => textureLayout(MATERIAL, seed, true)).flatMap(
+			({ x, y }) => [x, y],
+		);
 
 		expect(Math.min(...centres)).toBeGreaterThanOrEqual(0.5);
 		expect(Math.max(...centres)).toBeLessThanOrEqual(SIZE - 0.5);

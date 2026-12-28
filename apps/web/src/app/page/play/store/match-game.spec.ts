@@ -9,6 +9,7 @@ import {
 	snapshotOfGame,
 } from '@app/page/play/store/match-game';
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
+import { boardSeedOf } from '@app/util/board-seed';
 
 const INITIAL = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -17,6 +18,8 @@ const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 
 const CREATED = new Date('2026-12-01T10:00:00.000Z');
 
 const UPDATED = new Date('2026-12-02T10:00:00.000Z');
+
+const SEED = boardSeedOf(CREATED.getTime());
 
 const ENGINE: GameIdentity = {
 	uuid: 'game-1',
@@ -158,13 +161,27 @@ describe('gameOf', () => {
 
 describe('snapshotOfGame', () => {
 	it('gives back the snapshot a game being played was made from', () => {
-		expect(snapshotOfGame(gameOf(snapshot(), ENGINE))).toEqual(snapshot());
+		expect(snapshotOfGame(gameOf(snapshot(), ENGINE))).toEqual(snapshot({ boardSeed: SEED }));
 	});
 
 	it('gives back what was explored in it', () => {
 		const explored = snapshot({ explorations: [{ at: 2, events: ['g1f3'] }] });
 
-		expect(snapshotOfGame(gameOf(explored, ENGINE))).toEqual(explored);
+		expect(snapshotOfGame(gameOf(explored, ENGINE))).toEqual({ ...explored, boardSeed: SEED });
+	});
+
+	it('keeps the board of a game as it goes on', () => {
+		const later = snapshot({ record: ['e2e4', 'e7e5', 'g1f3'] });
+
+		expect(snapshotOfGame(gameOf(later, LOCAL)).boardSeed).toBe(SEED);
+	});
+
+	it('gives each game of one import a board of its own', () => {
+		const other = snapshot({ record: ['d2d4', 'd7d5'] });
+
+		expect(snapshotOfGame(gameOf(other, IMPORTED)).boardSeed).not.toBe(
+			snapshotOfGame(gameOf(snapshot(), IMPORTED)).boardSeed,
+		);
 	});
 
 	it('reads an imported game with nothing explored', () => {
@@ -202,7 +219,16 @@ describe('snapshotOfDetail', () => {
 			showAnalysis: undefined,
 			orientation: 'white',
 			status: 'playing',
+			boardSeed: SEED,
 		});
+	});
+
+	it('shows an imported game on the same board its owner sees', () => {
+		const imported: GameDetail = { ...DETAIL, kind: 'imported', record: snapshot().record };
+
+		expect(snapshotOfDetail(imported).boardSeed).toBe(
+			snapshotOfGame(gameOf(snapshot(), IMPORTED)).boardSeed,
+		);
 	});
 
 	it('opens a game of ours from our side', () => {

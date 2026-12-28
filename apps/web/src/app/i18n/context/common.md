@@ -64,6 +64,10 @@ Textos accesibles de una casilla. `{square}` es la coordenada algebraica (e4, d5
 
 La consigna de un ejercicio: encontrar la jugada que le toca a ese bando.
 
+## BOARD_DEMO_SHUFFLE
+
+Botón debajo del tablero de muestra de los ajustes. Reparte de otra manera el dibujo del material por las casillas, como quien baraja cartas; no mueve las piezas.
+
 ## DEMO_*
 
 La demostración del tablero que se ve en la página de ajustes y en la de inicio. `DEMO_TASK` dice qué hay que hacer y tiene que decir lo mismo que el `BOARD_INTRO` del scope `setting`.

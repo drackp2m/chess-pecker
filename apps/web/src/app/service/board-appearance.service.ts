@@ -12,6 +12,13 @@ import {
 	normalizeBoardMaterial,
 	normalizePatternWhole,
 } from '@app/definition/board-material.constant';
+import {
+	BoardSeedMode,
+	DEFAULT_BOARD_SEED,
+	DEFAULT_BOARD_SEED_MODE,
+	normalizeBoardSeed,
+	normalizeBoardSeedMode,
+} from '@app/definition/board-seed.constant';
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { SettingPayload } from '@app/definition/model/setting/setting-type.type';
 import {
@@ -21,6 +28,7 @@ import {
 } from '@app/definition/piece-material.constant';
 import { Setting } from '@app/model/setting.model';
 import { SettingStore } from '@app/store/setting.store';
+import { randomBoardSeed } from '@app/util/board-seed';
 
 @Injectable({
 	providedIn: 'root',
@@ -31,11 +39,15 @@ export class BoardAppearanceService {
 	private readonly board = signal<BoardMaterialId>(DEFAULT_BOARD_MATERIAL);
 	private readonly color = signal<BoardColorId>(DEFAULT_BOARD_COLOR);
 	private readonly patternWhole = signal<boolean>(DEFAULT_PATTERN_WHOLE);
+	private readonly seedMode = signal<BoardSeedMode>(DEFAULT_BOARD_SEED_MODE);
+	private readonly seed = signal<number>(DEFAULT_BOARD_SEED);
 	private readonly piece = signal<PieceMaterialId>(DEFAULT_PIECE_MATERIAL);
 
 	readonly boardMaterial = this.board.asReadonly();
 	readonly boardColor = this.color.asReadonly();
 	readonly isPatternWhole = this.patternWhole.asReadonly();
+	readonly boardSeedMode = this.seedMode.asReadonly();
+	readonly boardSeed = this.seed.asReadonly();
 	readonly pieceMaterial = this.piece.asReadonly();
 
 	constructor() {
@@ -49,6 +61,8 @@ export class BoardAppearanceService {
 			this.board.set(normalizeBoardMaterial(this.read('BOARD_MATERIAL', settings)));
 			this.color.set(normalizeBoardColor(this.read('BOARD_COLOR', settings)));
 			this.patternWhole.set(normalizePatternWhole(this.read('BOARD_PATTERN_WHOLE', settings)));
+			this.seedMode.set(normalizeBoardSeedMode(this.read('BOARD_SEED_MODE', settings)));
+			this.seed.set(normalizeBoardSeed(this.read('BOARD_SEED', settings)));
 			this.piece.set(normalizePieceMaterial(this.read('PIECE_MATERIAL', settings)));
 		});
 
@@ -74,6 +88,18 @@ export class BoardAppearanceService {
 	updatePatternWhole(isWhole: boolean): void {
 		this.patternWhole.set(isWhole);
 		this.store('BOARD_PATTERN_WHOLE', isWhole);
+	}
+
+	updateBoardSeedMode(mode: BoardSeedMode): void {
+		this.seedMode.set(mode);
+		this.store('BOARD_SEED_MODE', mode);
+	}
+
+	shuffleBoard(): void {
+		const seed = randomBoardSeed();
+
+		this.seed.set(seed);
+		this.store('BOARD_SEED', seed);
 	}
 
 	updatePieceMaterial(material: PieceMaterialId): void {

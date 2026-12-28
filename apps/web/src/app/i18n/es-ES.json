@@ -250,5 +250,6 @@
 	"01MAM92GSQXPZGGW1ZRY5KHZ6V": "Jugar, tienes una partida con reloj en curso",
 	"01MAM92HFX3KB1P6YJA1ME40S0": "Jugar, te toca en una partida por días",
 	"01MAQRH837VDVK35ECNXXXRG09": "El servidor ya ha recibido tu jugada contra {username}.",
-	"01MAQRH8VKNAVS0K7DPT4BCQ5H": "El servidor no ha aceptado tu jugada contra {username}, que estaba sin confirmar."
+	"01MAQRH8VKNAVS0K7DPT4BCQ5H": "El servidor no ha aceptado tu jugada contra {username}, que estaba sin confirmar.",
+	"01MAWW9J8Z8HC41DY0EC1A327Q": "Barajar"
 }

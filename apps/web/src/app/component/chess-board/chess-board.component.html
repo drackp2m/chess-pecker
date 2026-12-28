@@ -58,7 +58,7 @@
 		</button>
 	}
 
-	<app-board-texture [orientation]="store.orientation()" />
+	<app-board-texture [orientation]="store.orientation()" [gameSeed]="store.boardSeed?.()" />
 
 	@if (ghost(); as dragged) {
 		<app-chess-piece

@@ -7,6 +7,7 @@ import {
 	DEFAULT_BOARD_MATERIAL,
 	DEFAULT_PATTERN_WHOLE,
 } from '@app/definition/board-material.constant';
+import { DEFAULT_BOARD_SEED, DEFAULT_BOARD_SEED_MODE } from '@app/definition/board-seed.constant';
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { DEFAULT_PIECE_MATERIAL } from '@app/definition/piece-material.constant';
 import { Setting } from '@app/model/setting.model';
@@ -53,6 +54,8 @@ describe('BoardAppearanceService', () => {
 		expect(service.boardMaterial()).toBe(DEFAULT_BOARD_MATERIAL);
 		expect(service.boardColor()).toBe(DEFAULT_BOARD_COLOR);
 		expect(service.isPatternWhole()).toBe(DEFAULT_PATTERN_WHOLE);
+		expect(service.boardSeedMode()).toBe(DEFAULT_BOARD_SEED_MODE);
+		expect(service.boardSeed()).toBe(DEFAULT_BOARD_SEED);
 		expect(service.pieceMaterial()).toBe(DEFAULT_PIECE_MATERIAL);
 	});
 
@@ -99,6 +102,26 @@ describe('BoardAppearanceService', () => {
 		expect(rootAttribute('data-board-color')).toBe('green');
 	});
 
+	it.each([-1, 1.5, 0x8000_0000, '7', null])('falls back to the default on the seed %s', (seed) => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_SEED_MODE', 'dice'), stored('BOARD_SEED', seed)]);
+		TestBed.tick();
+
+		expect(service.boardSeedMode()).toBe(DEFAULT_BOARD_SEED_MODE);
+		expect(service.boardSeed()).toBe(DEFAULT_BOARD_SEED);
+	});
+
+	it('applies the stored seed and the way it is chosen', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_SEED_MODE', 'game'), stored('BOARD_SEED', 0)]);
+		TestBed.tick();
+
+		expect(service.boardSeedMode()).toBe('game');
+		expect(service.boardSeed()).toBe(0);
+	});
+
 	it('goes back to the defaults when the settings arrive empty', () => {
 		const { service, store } = configure();
 
@@ -109,6 +132,18 @@ describe('BoardAppearanceService', () => {
 
 		expect(service.boardMaterial()).toBe(DEFAULT_BOARD_MATERIAL);
 		expect(rootAttribute('data-board-material')).toBe(DEFAULT_BOARD_MATERIAL);
+	});
+
+	it('shuffles the board into a seed it saves', () => {
+		const { service, store } = configure();
+
+		service.shuffleBoard();
+
+		expect(store.save).toHaveBeenCalledTimes(1);
+		expect(store.save.mock.calls[0]?.[0]).toMatchObject({
+			type: 'BOARD_SEED',
+			payload: service.boardSeed(),
+		});
 	});
 
 	it('saves a choice over the row already stored instead of adding another', () => {

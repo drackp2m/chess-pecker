@@ -31,4 +31,5 @@ export interface MatchSnapshot {
 	readonly showAnalysis: boolean | undefined;
 	readonly orientation: PieceColor;
 	readonly status: MatchPhase;
+	readonly boardSeed?: number | undefined;
 }

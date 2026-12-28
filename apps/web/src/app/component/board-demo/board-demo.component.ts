@@ -23,6 +23,7 @@ import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
+import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { I18nService } from '@app/service/i18n.service';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
@@ -77,6 +78,7 @@ export class BoardDemoComponent {
 
 	readonly store = inject(PuzzleStore);
 
+	protected readonly appearance = inject(BoardAppearanceService);
 	private readonly preference = inject(BoardPreferenceService);
 	private readonly i18n = inject(I18nService);
 
@@ -97,6 +99,10 @@ export class BoardDemoComponent {
 	readonly isClickEnabled = computed(() => this.preference.moveInputMethods().includes('click'));
 	readonly isDragEnabled = computed(() => this.preference.moveInputMethods().includes('drag'));
 	readonly isLiftEnabled = computed(() => this.preference.moveLift());
+
+	readonly isShuffleShown = computed(
+		() => 'flat' !== this.appearance.boardMaterial() && 'fixed' === this.appearance.boardSeedMode(),
+	);
 
 	private readonly gesture = new BoardDragGesture({
 		squareAt: (point) => this.squareAt(point),

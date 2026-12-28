@@ -96,5 +96,10 @@
 	"01MAT6B5J8MZWJXDWKR8A22CP1": "Pizarra",
 	"01MAT6B6T6YCZPB9EYF1F5VDCV": "Lino",
 	"01MAT6B7MHG74B027WNM9FXE5P": "Pergamino",
-	"01MAT6B8EHV495Z9BRGSF9PCW6": "Marfil y ébano"
+	"01MAT6B8EHV495Z9BRGSF9PCW6": "Marfil y ébano",
+	"01MAWW9K04SF4EP1STBTJFZFXN": "Disposición",
+	"01MAWW9KKJ6R7F6016BP3D1HK9": "Qué trozo del material le toca a cada casilla. Puede ser la misma en todos los tableros, y entonces la cambias con «Barajar», debajo de la tira; distinta en cada partida y en cada ejercicio, o nueva cada vez que se abre un tablero.",
+	"01MAWW9M84FNDB8PCNRK9FFKHA": "Siempre la misma",
+	"01MAWW9MWN70S55EYVWMQ2SH1P": "Una por partida",
+	"01MAWW9NJ329S8QEK577AJFYNA": "Al azar"
 }

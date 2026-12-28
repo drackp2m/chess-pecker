@@ -48,7 +48,7 @@
 		</button>
 	}
 
-	<app-board-texture [firstRow]="STRIP_ROW" />
+	<app-board-texture [firstRow]="STRIP_ROW" [gameSeed]="store.boardSeed()" />
 
 	@if (ghost(); as dragged) {
 		<app-chess-piece
@@ -97,4 +97,10 @@
 		(click)="store.stepForward()"
 		class="px-2"
 	></button>
+
+	@if (isShuffleShown()) {
+		<button appThemed (click)="appearance.shuffleBoard()">
+			{{ I18n.common.BOARD_DEMO_SHUFFLE | i18n }}
+		</button>
+	}
 </div>

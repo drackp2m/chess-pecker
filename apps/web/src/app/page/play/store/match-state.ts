@@ -47,6 +47,7 @@ export interface MatchStoreProps {
 	drawOfferedPly: number | undefined;
 	isOpponentThinking: boolean;
 	notationError: TranslationRef | undefined;
+	boardSeed: number | undefined;
 }
 
 const ACTION_ENDINGS: readonly MatchPhase[] = ['resigned', 'agreed', 'timeout', 'abandoned'];
@@ -79,6 +80,7 @@ export function buildInitialState(
 		drawOfferedPly: undefined,
 		isOpponentThinking: false,
 		notationError: undefined,
+		boardSeed: undefined,
 	};
 }
 
@@ -135,6 +137,7 @@ export function restoredState(snapshot: MatchSnapshot): MatchStoreProps {
 		showAnalysis: snapshot.showAnalysis,
 		orientation: snapshot.orientation,
 		status: isEndedByAction(snapshot.status) ? snapshot.status : lineStatus(replay.positions),
+		boardSeed: snapshot.boardSeed,
 	};
 }
 

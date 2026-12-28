@@ -32,8 +32,6 @@ export const BOARD_MATERIALS: readonly BoardMaterialId[] = [
 
 export const DEFAULT_BOARD_MATERIAL: BoardMaterialId = 'flat';
 
-export const DEFAULT_BOARD_SEED = 1;
-
 export const DEFAULT_PATTERN_WHOLE = false;
 
 export const BOARD_MATERIAL_LABEL = {

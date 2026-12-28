@@ -11,11 +11,18 @@ import {
 } from '@app/definition/match.type';
 import { DEFAULT_ELO } from '@app/page/play/store/match-state';
 import { GameOutcome, GameRow } from '@app/repository/definition/game-schema.interface';
+import { boardSeedOf } from '@app/util/board-seed';
 
 type DetailContent = Pick<
 	GameDetail,
-	'uuid' | 'startFen' | 'record' | 'termination' | 'opponentModel' | 'stockfishElo'
->;
+	'uuid' | 'createdAt' | 'startFen' | 'record' | 'termination' | 'opponentModel' | 'stockfishElo'
+> &
+	Partial<Pick<GameDetail, 'kind'>>;
+
+type SeededGame = Pick<GameRow, 'record'> & {
+	readonly kind?: GameDetail['kind'];
+	readonly createdAt: Date | string;
+};
 
 type MatchEnding = Exclude<MatchPhase, 'playing'>;
 
@@ -79,6 +86,7 @@ export function snapshotOfGame(game: GameRow): MatchSnapshot {
 		showAnalysis: game.showAnalysis,
 		orientation: game.orientation,
 		status: endingOf(game),
+		boardSeed: seedOf(game),
 	};
 }
 
@@ -97,7 +105,12 @@ export function snapshotOfDetail(
 		showAnalysis: undefined,
 		orientation: playerColor,
 		status: endingOf(game),
+		boardSeed: seedOf(game),
 	};
+}
+
+function seedOf({ kind, createdAt, record }: SeededGame): number {
+	return boardSeedOf(new Date(createdAt).getTime(), ...('imported' === kind ? record : []));
 }
 
 function endingOf(game: Pick<GameRow, 'termination'>): MatchPhase {

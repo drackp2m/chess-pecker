@@ -30,6 +30,7 @@ import {
 } from '@app/page/puzzle/store/puzzle/session';
 import { projectTimeline } from '@app/page/puzzle/store/puzzle/timeline';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
+import { boardSeedOf } from '@app/util/board-seed';
 
 interface ScriptInput {
 	readonly positions: Signal<ChessPosition[]>;
@@ -309,6 +310,12 @@ function puzzleComputed(store: StateSignals<PuzzleStoreProps>) {
 		cursor,
 		freePlay,
 		timeline,
+
+		boardSeed: computed(() => {
+			const opened = puzzle();
+
+			return undefined === opened ? undefined : boardSeedOf(opened.id, opened.fen);
+		}),
 
 		isPlayerTurn: computed(
 			() => 'solving' === store.outcome() && position().turn === store.playerColor(),
