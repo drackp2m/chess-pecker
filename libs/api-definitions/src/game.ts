@@ -74,7 +74,6 @@ export interface GameFields {
 	readonly result: GameResult | null;
 	readonly termination: GameTermination | null;
 	readonly timeControl?: string;
-	readonly boardSeed?: number;
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly importKey?: string;
 	readonly opponentModel?: GameOpponentModel;
@@ -133,7 +132,6 @@ export const pushGameNodeSchema = z.object({
 	result: z.enum(GAME_RESULTS).nullable(),
 	termination: z.enum(GAME_TERMINATIONS).nullable(),
 	timeControl: timeControlSchema.optional(),
-	boardSeed: z.number().int().nonnegative().max(0x7fff_ffff).optional(),
 	headers: z.record(z.string().min(1).max(100), z.string().max(1_000)).optional(),
 	importKey: z.string().min(1).max(200).optional(),
 	opponentModel: z.enum(GAME_OPPONENT_MODELS).optional(),
@@ -177,7 +175,6 @@ export type GameContent = Pick<
 	| 'result'
 	| 'termination'
 	| 'timeControl'
-	| 'boardSeed'
 	| 'headers'
 	| 'opponentModel'
 	| 'stockfishElo'

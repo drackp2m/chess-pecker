@@ -129,9 +129,6 @@ export class Game extends SyncableBaseEntity<Game> {
 	@Property({ type: 'string', nullable: true })
 	pendingUndo?: string | null;
 
-	@Property({ type: 'number', nullable: true })
-	boardSeed?: number | null;
-
 	@Property({ type: 'json', nullable: true })
 	headers?: Record<string, string> | null;
 

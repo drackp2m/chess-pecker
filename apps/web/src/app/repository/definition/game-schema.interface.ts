@@ -38,7 +38,6 @@ export type GameRow = LocalRecord &
 		readonly whiteLabel?: string;
 		readonly blackLabel?: string;
 		readonly timeControl?: string;
-		readonly boardSeed?: number;
 		readonly headers?: Readonly<Record<string, string>>;
 		readonly importKey?: string;
 	};

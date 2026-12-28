@@ -261,23 +261,6 @@
           ],
           "mappedType": "enum"
         },
-        "board_seed": {
-          "name": "board_seed",
-          "type": "int",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "integer"
-        },
         "client_ref": {
           "name": "client_ref",
           "type": "varchar(255)",

@@ -12,7 +12,6 @@ export function presentGameContent(game: Game): GameContent {
 		result: game.result ?? null,
 		termination: game.termination ?? null,
 		...optionalField('timeControl', game.timeControl),
-		...optionalField('boardSeed', game.boardSeed),
 		...optionalField('headers', game.headers),
 		...optionalField('opponentModel', game.opponentModel),
 		...optionalField('stockfishElo', game.stockfishElo),

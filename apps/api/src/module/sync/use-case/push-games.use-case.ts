@@ -235,7 +235,6 @@ function buildGame(
 		result: node.result,
 		termination: node.termination,
 		timeControl: node.timeControl ?? null,
-		boardSeed: node.boardSeed ?? null,
 		headers: node.headers ?? null,
 		importKey: node.importKey ?? null,
 		opponentModel: node.opponentModel ?? null,

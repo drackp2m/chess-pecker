@@ -12,7 +12,6 @@ type GameExtras = Pick<
 	| 'whiteLabel'
 	| 'blackLabel'
 	| 'timeControl'
-	| 'boardSeed'
 	| 'headers'
 	| 'importKey'
 >;
@@ -77,7 +76,6 @@ function extrasOf(source: GameExtras): GameExtras {
 		...(undefined === source.whiteLabel ? {} : { whiteLabel: source.whiteLabel }),
 		...(undefined === source.blackLabel ? {} : { blackLabel: source.blackLabel }),
 		...(undefined === source.timeControl ? {} : { timeControl: source.timeControl }),
-		...(undefined === source.boardSeed ? {} : { boardSeed: source.boardSeed }),
 		...(undefined === source.headers ? {} : { headers: source.headers }),
 		...(undefined === source.importKey ? {} : { importKey: source.importKey }),
 	};
