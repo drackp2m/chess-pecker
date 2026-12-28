@@ -10,7 +10,7 @@ vec3 marbleAt(vec2 spot) {
 	float grain = noise(83u, spot * 26.0, 2);
 	float dark = 0.42 * strong + 0.32 * thin + 0.26 * cloud * cloud + 0.04 * grain;
 
-	return mix(vec3(1.0), rgb(178.0, 104.0, 112.0), unit(dark));
+	return mix(vec3(1.0), rgb(125.0, 125.0, 125.0), unit(dark));
 }
 `;
 
@@ -25,14 +25,14 @@ vec3 graniteAt(vec2 spot) {
 	float grain = 1.0 + 0.08 * noise(211u, spot * 44.0, 2);
 	float beige = smoothstep(-0.12, 0.26, noise(131u, bent * 4.5, 4));
 	float light = smoothstep(0.02, 0.42, noise(229u, bent * 11.0, 4));
-	vec3 color = mix(rgb(248.0, 247.0, 246.0), rgb(228.0, 221.0, 215.0), 0.7 * beige);
+	vec3 color = mix(rgb(247.0, 247.0, 247.0), rgb(222.0, 222.0, 222.0), 0.7 * beige);
 
-	color = mix(color, rgb(190.0, 190.0, 192.0), 0.72 * smoothstep(-0.14, 0.4, grey));
-	color = mix(color, rgb(140.0, 142.0, 147.0), 0.55 * smoothstep(0.1, 0.56, smoky));
+	color = mix(color, rgb(190.0, 190.0, 190.0), 0.72 * smoothstep(-0.14, 0.4, grey));
+	color = mix(color, rgb(142.0, 142.0, 142.0), 0.55 * smoothstep(0.1, 0.56, smoky));
 	color = mix(color, vec3(1.0), 0.45 * light) * grain;
-	color = mix(color, rgb(104.0, 108.0, 116.0), 0.55 * smoothstep(0.26, 0.56, mica));
+	color = mix(color, rgb(108.0, 108.0, 108.0), 0.55 * smoothstep(0.26, 0.56, mica));
 
-	return mix(color, rgb(34.0, 36.0, 42.0), 0.88 * smoothstep(0.46, 0.62, mica));
+	return mix(color, rgb(36.0, 36.0, 36.0), 0.88 * smoothstep(0.46, 0.62, mica));
 }
 `;
 
@@ -138,6 +138,6 @@ vec3 slateAt(vec2 spot) {
 
 	relief += ring.shade + ring.calm * ledgeAt(lie, height, rise, width, shine);
 
-	return mix(vec3(1.0), rgb(74.0, 74.0, 75.0), unit(0.42 + relief + 0.2 * mottle + 0.13 * dust));
+	return mix(vec3(1.0), rgb(74.0, 74.0, 74.0), unit(0.42 + relief + 0.2 * mottle + 0.13 * dust));
 }
 `;

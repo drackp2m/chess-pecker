@@ -39,7 +39,7 @@ vec3 linenAt(vec2 spot) {
 	float light = top * (0.6 + 0.4 * overTone) + (1.0 - top) * (0.36 + 0.3 * underTone);
 	float dark = 0.92 - light + 0.12 * noise(443u, spot * 50.0, 2);
 
-	return mix(vec3(1.0), rgb(132.0, 128.0, 120.0), unit(dark));
+	return mix(vec3(1.0), rgb(128.0, 128.0, 128.0), unit(dark));
 }
 `;
 

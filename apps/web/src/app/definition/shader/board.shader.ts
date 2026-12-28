@@ -16,6 +16,8 @@ const int SIDE = ${BOARD_SIZE.toString()};
 
 uniform vec4 uSquares[${SQUARE_COUNT.toString()}];
 uniform vec2 uStrength;
+uniform vec3 uLightTint;
+uniform vec3 uDarkTint;
 uniform vec2 uSize;
 uniform float uFirstRow;
 uniform int uSamples;
@@ -46,7 +48,11 @@ void main() {
 	}
 
 	float strength = isLight ? uStrength.x : uStrength.y;
+	vec3 tint = isLight ? uLightTint : uDarkTint;
+	vec3 dark = 1.0 - sum / float(uSamples * uSamples);
+	vec3 shade = min((1.0 - strength * dark) * pow(tint, dark), 1.0);
+	float base = min(min(shade.r, shade.g), shade.b);
 
-	outColor = vec4(sum / float(uSamples * uSamples) * strength, strength);
+	outColor = vec4(shade - base, 1.0 - base);
 }
 `;

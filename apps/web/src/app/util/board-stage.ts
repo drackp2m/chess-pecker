@@ -4,9 +4,11 @@ import { knotUniform, knotsOf } from '@app/util/board-knot';
 import { ringUniform, ringsOf } from '@app/util/board-ring';
 import { boardShaderOf } from '@app/util/board-shader';
 import { TextureWindow } from '@app/util/board-texture';
+import { tintUniform } from '@app/util/board-tint';
 
 export interface BoardScene {
 	readonly material: BoardMaterial;
+	readonly squareColor: string;
 	readonly windows: readonly TextureWindow[];
 	readonly seed: number;
 	readonly firstRow: number;
@@ -57,6 +59,8 @@ export class BoardStage {
 		gl.uniform1f(at('uFirstRow'), scene.firstRow);
 		gl.uniform2f(at('uSize'), scene.width, scene.height);
 		gl.uniform2f(at('uStrength'), light.strength, dark.strength);
+		gl.uniform3fv(at('uLightTint'), tintUniform(scene.squareColor, light.tint));
+		gl.uniform3fv(at('uDarkTint'), tintUniform(scene.squareColor, dark.tint));
 		gl.uniform4fv(at('uSquares'), squareUniform(scene.windows));
 		gl.uniform4fv(at('uKnots'), knotUniform(knotsOf(scene.seed, light.texture.size)));
 		gl.uniform4fv(at('uRings'), ringUniform(ringsOf(scene.seed, light.texture.size)));

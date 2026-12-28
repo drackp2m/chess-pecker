@@ -57,7 +57,7 @@ function createMaple() {
 
 		const plain = mix(WHITE, [112, 112, 112], clamp(dark));
 
-		return mix(plain, [138, 98, 70], 0.8 * clamp(knot.dark));
+		return mix(plain, [107, 107, 107], 0.8 * clamp(knot.dark));
 	};
 }
 
@@ -109,7 +109,7 @@ function createMarble() {
 		const grain = warpY(x * 26, y * 26, 2);
 		const dark = 0.42 * strong + 0.32 * thin + 0.26 * cloud * cloud + 0.04 * grain;
 
-		return mix(WHITE, [178, 104, 112], clamp(dark));
+		return mix(WHITE, [125, 125, 125], clamp(dark));
 	};
 }
 
@@ -133,14 +133,14 @@ function createGranite() {
 		const beige = smoothstep(-0.12, 0.26, warpX(u * 4.5, v * 4.5, 4));
 		const light = smoothstep(0.02, 0.42, crystal(u * 11, v * 11, 4));
 
-		let color = mix([248, 247, 246], [228, 221, 215], 0.7 * beige);
+		let color = mix([247, 247, 247], [222, 222, 222], 0.7 * beige);
 
-		color = mix(color, [190, 190, 192], 0.72 * smoothstep(-0.14, 0.4, grey));
-		color = mix(color, [140, 142, 147], 0.55 * smoothstep(0.1, 0.56, smoky));
+		color = mix(color, [190, 190, 190], 0.72 * smoothstep(-0.14, 0.4, grey));
+		color = mix(color, [142, 142, 142], 0.55 * smoothstep(0.1, 0.56, smoky));
 		color = mix(color, WHITE, 0.45 * light).map((channel) => channel * grain);
-		color = mix(color, [104, 108, 116], 0.55 * smoothstep(0.26, 0.56, mica));
+		color = mix(color, [108, 108, 108], 0.55 * smoothstep(0.26, 0.56, mica));
 
-		return mix(color, [34, 36, 42], 0.88 * smoothstep(0.46, 0.62, mica));
+		return mix(color, [36, 36, 36], 0.88 * smoothstep(0.46, 0.62, mica));
 	};
 }
 
@@ -259,7 +259,7 @@ function createSlate() {
 		const dust = 0.13 * grain(x * 40, y * 40, 2);
 		const dark = 0.42 + 1.1 * (rise - 0.0575) + edges + wrinkle + mottle + dust;
 
-		return mix(WHITE, [74, 74, 75], clamp(dark));
+		return mix(WHITE, [74, 74, 74], clamp(dark));
 	};
 }
 
@@ -305,7 +305,7 @@ function createLinen() {
 		const top = over.body * (0.62 + 0.38 * crown);
 		const light = top * (0.6 + 0.4 * over.tone) + (1 - top) * (0.36 + 0.3 * under.tone);
 
-		return mix(WHITE, [132, 128, 120], clamp(0.92 - light + 0.12 * fibre(x * 50, y * 50, 2)));
+		return mix(WHITE, [128, 128, 128], clamp(0.92 - light + 0.12 * fibre(x * 50, y * 50, 2)));
 	};
 }
 

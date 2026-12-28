@@ -3,15 +3,22 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardTextureComponent } from '@app/component/board-texture/board-texture.component';
+import { BoardColorId } from '@app/definition/board-color.constant';
 import { BoardSeedMode } from '@app/definition/board-seed.constant';
+import { Theme } from '@app/definition/service/theme.type';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPainterService } from '@app/service/board-painter.service';
+import { ThemeService } from '@app/service/theme.service';
 
 const SETTING_SEED = 5;
 
 const GAME_SEED = 9;
 
 const SIDE = 800;
+
+const boardColor = signal<BoardColorId>('material');
+
+const activeTheme = signal<Theme>('light');
 
 const paint = vi.fn<BoardPainterService['paint']>();
 
@@ -40,6 +47,7 @@ function mount(
 				provide: BoardAppearanceService,
 				useValue: {
 					boardMaterial: signal('wood'),
+					boardColor,
 					isPatternWhole: signal(false),
 					boardSeedMode: signal(mode),
 					boardSeed: signal(SETTING_SEED),
@@ -48,6 +56,10 @@ function mount(
 			{
 				provide: BoardPainterService,
 				useValue: { isAvailable: signal(isAvailable), paint },
+			},
+			{
+				provide: ThemeService,
+				useValue: { activeTheme },
 			},
 		],
 	});
@@ -63,6 +75,8 @@ function mount(
 describe('BoardTextureComponent', () => {
 	beforeEach(() => {
 		paint.mockClear();
+		boardColor.set('material');
+		activeTheme.set('light');
 		vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 	});
 
@@ -123,5 +137,22 @@ describe('BoardTextureComponent', () => {
 			expect.anything(),
 			expect.objectContaining({ seed: GAME_SEED + 1 }),
 		);
+	});
+
+	it('paints the board again when its colours or the theme change', () => {
+		const fixture = mount('fixed');
+
+		fixture.detectChanges();
+		paint.mockClear();
+
+		boardColor.set('green');
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenCalledOnce();
+
+		activeTheme.set('dark');
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenCalledTimes(2);
 	});
 });

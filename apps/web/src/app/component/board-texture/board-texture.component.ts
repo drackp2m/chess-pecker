@@ -1,6 +1,7 @@
 import {
 	Component,
 	ElementRef,
+	Injector,
 	afterRenderEffect,
 	computed,
 	inject,
@@ -13,6 +14,7 @@ import { BOARD_SIZE, ChessSquare, PieceColor } from '@chesspecker/chess';
 import { BOARD_MATERIAL, BoardMaterial } from '@app/definition/board-material.constant';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPainterService } from '@app/service/board-painter.service';
+import { ThemeService } from '@app/service/theme.service';
 import { randomBoardSeed } from '@app/util/board-seed';
 import { BoardScene } from '@app/util/board-stage';
 import { TextureWindow, finishOf, textureLayout } from '@app/util/board-texture';
@@ -51,6 +53,7 @@ export class BoardTextureComponent {
 
 	protected readonly painter = inject(BoardPainterService);
 	private readonly appearance = inject(BoardAppearanceService);
+	private readonly injector = inject(Injector);
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	private readonly width = elementWidth(() => this.host);
@@ -90,7 +93,7 @@ export class BoardTextureComponent {
 			: textureLayout(material, this.seed(), this.appearance.isPatternWhole());
 	});
 
-	readonly scene = computed<BoardScene | undefined>(() => {
+	readonly scene = computed<Omit<BoardScene, 'squareColor'> | undefined>(() => {
 		const material = this.material();
 
 		if (undefined === material || 0 === this.width() || 0 === this.height()) {
@@ -129,9 +132,16 @@ export class BoardTextureComponent {
 			const scene = this.scene();
 
 			if (undefined !== canvas && undefined !== scene) {
-				this.painter.paint(canvas, scene);
+				this.painter.paint(canvas, { ...scene, squareColor: this.squareColorOf(canvas) });
 			}
 		});
+	}
+
+	private squareColorOf(canvas: HTMLCanvasElement): string {
+		this.injector.get(ThemeService).activeTheme();
+		this.appearance.boardColor();
+
+		return getComputedStyle(canvas).color;
 	}
 }
 

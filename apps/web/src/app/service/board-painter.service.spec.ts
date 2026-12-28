@@ -7,6 +7,7 @@ import { BoardScene, BoardStage } from '@app/util/board-stage';
 
 const SCENE: BoardScene = {
 	material: {} as BoardMaterial,
+	squareColor: 'rgb(0, 0, 0)',
 	windows: [],
 	seed: 1,
 	firstRow: 0,

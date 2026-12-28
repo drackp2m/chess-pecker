@@ -55,7 +55,7 @@ vec3 mapleAt(vec2 spot) {
 	float dark = 0.01 + 0.22 * ring * depth + 0.2 * plank + 0.14 * fibres;
 	vec3 plain = mix(vec3(1.0), rgb(112.0, 112.0, 112.0), unit(dark));
 
-	return mix(plain, rgb(138.0, 98.0, 70.0), 0.8 * knot.dark);
+	return mix(plain, rgb(107.0, 107.0, 107.0), 0.8 * knot.dark);
 }
 `;
 

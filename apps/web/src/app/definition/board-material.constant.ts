@@ -16,10 +16,11 @@ export interface SquareFinish {
 	readonly texture: BoardTexture;
 	readonly angle: 0 | 90 | 'random';
 	readonly strength: number;
+	readonly tint: number;
 }
 
 export interface BoardMaterial {
-	readonly blend: 'multiply' | 'overlay';
+	readonly blend: 'multiply';
 	readonly light: SquareFinish;
 	readonly dark: SquareFinish;
 }
@@ -62,33 +63,33 @@ export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | un
 	flat: undefined,
 	wood: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.maple, angle: 90, strength: 0.75 },
-		dark: { texture: TEXTURE.sapele, angle: 90, strength: 1 },
+		light: { texture: TEXTURE.maple, angle: 90, strength: 0.75, tint: 0.7 },
+		dark: { texture: TEXTURE.sapele, angle: 90, strength: 1, tint: 0.7 },
 	},
 	marble: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.marble, angle: 'random', strength: 0.65 },
-		dark: { texture: TEXTURE.marble, angle: 'random', strength: 0.85 },
+		light: { texture: TEXTURE.marble, angle: 'random', strength: 0.65, tint: 2 },
+		dark: { texture: TEXTURE.marble, angle: 'random', strength: 0.85, tint: 2 },
 	},
 	granite: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.granite, angle: 'random', strength: 0.5 },
-		dark: { texture: TEXTURE.granite, angle: 'random', strength: 0.68 },
+		light: { texture: TEXTURE.granite, angle: 'random', strength: 0.5, tint: 0.5 },
+		dark: { texture: TEXTURE.granite, angle: 'random', strength: 0.68, tint: 1 },
 	},
 	slate: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.slate, angle: 0, strength: 0.5 },
-		dark: { texture: TEXTURE.slate, angle: 0, strength: 0.75 },
+		light: { texture: TEXTURE.slate, angle: 0, strength: 0.5, tint: 0.3 },
+		dark: { texture: TEXTURE.slate, angle: 0, strength: 0.75, tint: 1 },
 	},
 	linen: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.linen, angle: 0, strength: 0.78 },
-		dark: { texture: TEXTURE.linen, angle: 0, strength: 0.9 },
+		light: { texture: TEXTURE.linen, angle: 0, strength: 0.78, tint: 1 },
+		dark: { texture: TEXTURE.linen, angle: 0, strength: 0.9, tint: 1 },
 	},
 	parchment: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.parchment, angle: 'random', strength: 0.68 },
-		dark: { texture: TEXTURE.parchment, angle: 'random', strength: 1 },
+		light: { texture: TEXTURE.parchment, angle: 'random', strength: 0.68, tint: 1 },
+		dark: { texture: TEXTURE.parchment, angle: 'random', strength: 1, tint: 1 },
 	},
 };
 

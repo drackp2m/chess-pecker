@@ -5,8 +5,8 @@
 	}
 
 	[data-board-material='marble'] {
-		--board-square-light: rgb(254 250 249);
-		--board-square-dark: rgb(236 189 193);
+		--board-square-light: rgb(255 249 248);
+		--board-square-dark: rgb(242 187 192);
 	}
 
 	[data-board-material='granite'] {
@@ -35,8 +35,8 @@
 	}
 
 	[data-theme='dark'][data-board-material='marble'] {
-		--board-square-light: rgb(234 229 227);
-		--board-square-dark: rgb(212 166 170);
+		--board-square-light: rgb(237 228 226);
+		--board-square-dark: rgb(217 164 169);
 	}
 
 	[data-theme='dark'][data-board-material='granite'] {

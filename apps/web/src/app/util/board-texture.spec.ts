@@ -10,13 +10,13 @@ const TEXTURE: BoardTexture = { name: 'marble', src: '/texture/test.webp', size:
 
 const MATERIAL: BoardMaterial = {
 	blend: 'multiply',
-	light: { texture: TEXTURE, angle: 'random', strength: 1 },
-	dark: { texture: TEXTURE, angle: 90, strength: 0.5 },
+	light: { texture: TEXTURE, angle: 'random', strength: 1, tint: 1 },
+	dark: { texture: TEXTURE, angle: 90, strength: 0.5, tint: 1 },
 };
 
 const GRAINED: BoardMaterial = {
 	...MATERIAL,
-	light: { texture: TEXTURE, angle: 90, strength: 1 },
+	light: { texture: TEXTURE, angle: 90, strength: 1, tint: 1 },
 };
 
 const SEEDS = Array.from({ length: 40 }, (_unused, index) => index);
