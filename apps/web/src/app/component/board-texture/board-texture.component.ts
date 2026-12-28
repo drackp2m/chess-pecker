@@ -1,12 +1,27 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
+import {
+	Component,
+	ElementRef,
+	afterRenderEffect,
+	computed,
+	inject,
+	input,
+	linkedSignal,
+	viewChild,
+} from '@angular/core';
 import { BOARD_SIZE, ChessSquare, PieceColor } from '@chesspecker/chess';
 
 import { BOARD_MATERIAL, BoardMaterial } from '@app/definition/board-material.constant';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardPainterService } from '@app/service/board-painter.service';
 import { randomBoardSeed } from '@app/util/board-seed';
+import { BoardScene } from '@app/util/board-stage';
 import { TextureWindow, finishOf, textureLayout } from '@app/util/board-texture';
+import { elementHeight, elementWidth } from '@app/util/element-size';
 
 const UNIT = 100;
+const MAX_RATIO = 3;
+const MAX_SAMPLES = 4;
+const SHARP_SQUARE = 160;
 
 interface TextureCell {
 	readonly index: number;
@@ -34,7 +49,13 @@ export class BoardTextureComponent {
 	readonly firstRow = input(0);
 	readonly gameSeed = input<number>();
 
+	protected readonly painter = inject(BoardPainterService);
 	private readonly appearance = inject(BoardAppearanceService);
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+	private readonly width = elementWidth(() => this.host);
+	private readonly height = elementHeight(() => this.host);
+	private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
 	private readonly loadSeed = linkedSignal({
 		source: this.gameSeed,
@@ -61,6 +82,35 @@ export class BoardTextureComponent {
 		return [0, top, side, side - top].join(' ');
 	});
 
+	private readonly windows = computed<readonly TextureWindow[]>(() => {
+		const material = this.material();
+
+		return undefined === material
+			? []
+			: textureLayout(material, this.seed(), this.appearance.isPatternWhole());
+	});
+
+	readonly scene = computed<BoardScene | undefined>(() => {
+		const material = this.material();
+
+		if (undefined === material || 0 === this.width() || 0 === this.height()) {
+			return undefined;
+		}
+
+		const ratio = Math.min(window.devicePixelRatio, MAX_RATIO);
+		const width = Math.round(this.width() * ratio);
+
+		return {
+			material,
+			windows: this.windows(),
+			seed: this.seed(),
+			firstRow: this.firstRow(),
+			width,
+			height: Math.round(this.height() * ratio),
+			samples: samplesOf(width / BOARD_SIZE),
+		};
+	});
+
 	readonly cells = computed<readonly TextureCell[]>(() => {
 		const material = this.material();
 
@@ -68,10 +118,25 @@ export class BoardTextureComponent {
 			return [];
 		}
 
-		return textureLayout(material, this.seed(), this.appearance.isPatternWhole())
+		return this.windows()
 			.map((view, index) => describeCell(material, view, index))
 			.slice(this.firstRow() * BOARD_SIZE);
 	});
+
+	constructor() {
+		afterRenderEffect(() => {
+			const canvas = this.canvas()?.nativeElement;
+			const scene = this.scene();
+
+			if (undefined !== canvas && undefined !== scene) {
+				this.painter.paint(canvas, scene);
+			}
+		});
+	}
+}
+
+function samplesOf(squarePixels: number): number {
+	return Math.min(MAX_SAMPLES, Math.max(1, Math.ceil(SHARP_SQUARE / squarePixels)));
 }
 
 function describeCell(material: BoardMaterial, view: TextureWindow, index: number): TextureCell {

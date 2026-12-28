@@ -13,10 +13,15 @@
 
 	svg {
 		overflow: hidden;
+	}
+
+	svg,
+	canvas {
 		display: block;
 	}
 
-	> svg {
+	> svg,
+	canvas {
 		width: 100%;
 		height: 100%;
 	}

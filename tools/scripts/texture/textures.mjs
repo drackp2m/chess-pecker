@@ -144,23 +144,92 @@ function createGranite() {
 	};
 }
 
+function shadeOf({ away, facing, width, shine, isUpper }) {
+	const shaded = Math.max(facing, 0);
+	const lit = Math.max(-facing, 0);
+	const wide = 1 - smoothstep(0.01, width, away);
+	const thin = 1 - smoothstep(0, 0.07, away);
+	const glow = 0.46 * lit * wide * (0.5 + 0.5 * shine);
+
+	return isUpper ? -0.26 * shaded * thin * shine - glow : 0.34 * shaded * wide + 0.14 * lit * thin;
+}
+
+const RINGS = [
+	{ x: 4.4, y: 3.2, radius: 0.8, variant: 0.31, gap: 0.6, reach: 0.4, relief: 1, spiral: 0.15 },
+	{ x: 7.9, y: 6.4, radius: 0.4, variant: 0.74, gap: 2.4, reach: 0.2, relief: -1, spiral: -0.12 },
+	{ x: 2.3, y: 7.2, radius: 0.36, variant: 0.12, gap: 4.1, reach: 0.5, relief: 1, spiral: 0.2 },
+	{ x: 8.1, y: 1.9, radius: 0.32, variant: 0.55, gap: 5.3, reach: 0.3, relief: -1, spiral: 0.1 },
+];
+
+function createRing(ring) {
+	const layer = createNoise(331);
+	const { radius, relief, reach } = ring;
+
+	return (x, y, jagged, width, shine) => {
+		const across = (0.84 * (x - ring.x) - 0.54 * (y - ring.y)) / 1.45;
+		const down = 0.54 * (x - ring.x) + 0.84 * (y - ring.y);
+		const far = Math.hypot(across, down);
+		const lumps = layer((across / radius) * 0.9 + ring.variant * 31, (down / radius) * 0.9 + 5, 2);
+		const base = far - radius * (1 + 0.5 * lumps) + jagged;
+		const angle = (Math.atan2(down, across) - ring.gap + 4 * Math.PI) % (2 * Math.PI);
+		const turn = angle - Math.PI;
+		const border = base - (radius * ring.spiral * turn) / Math.PI;
+		const open = smoothstep(reach, reach + 0.6, Math.PI - Math.abs(turn));
+		const lean = down / Math.max(far, 0.001);
+		const facing = Math.max(-1, Math.min(1, -1.7 * lean * relief));
+		const isUpper = 0 > border === 0 < relief;
+		const away = Math.abs(border);
+		const edge = { away, facing, width: width * (0.45 + 0.55 * open), shine, isUpper };
+		const fissure = 0.16 * (1 - smoothstep(0, 0.03, away));
+		const pull = Math.exp(-30 * base * base) * smoothstep(0, 0.2, far);
+
+		return {
+			shade: open * (shadeOf(edge) + fissure),
+			calm: smoothstep(0.08, 0.4, base),
+			bend: -0.4 * lean * radius * pull,
+		};
+	};
+}
+
 function createLedges() {
 	const warp = createNoise(307);
 	const layer = createNoise(331);
 	const grain = createNoise(347);
-	const cloud = createNoise(367);
 
-	return (along, across, height) => {
+	return (along, across, height, rise, width, shine) => {
 		const chips = grain(along * 9, across * 9, 2);
 		const jagged = 0.16 * warp(along * 2.6 + 20, across * 2.6, 4) + 0.05 * chips;
-		const phase = height + jagged - Math.floor(height + jagged);
+		const steep = Math.abs(rise);
+		const level = height + jagged * smoothstep(0, 0.045, steep);
+		const border = Math.floor(level + 0.5);
+		const isEven = 0 === border % 2;
+		const isUpper = isEven === level >= border;
+		const facing = (isEven ? 1 : -1) * Math.max(-1, Math.min(1, rise / 0.03));
 		const presence = smoothstep(-0.12, 0.3, layer(along * 0.7 + 60, across * 1.2, 2));
-		const width = 0.05 + 0.1 * clamp(0.5 + cloud(along * 1.6, across * 1.6, 2));
-		const crack = smoothstep(1 - width, 0.99, phase);
-		const shine = clamp(0.5 + 1.6 * grain(along * 2, across * 2 + 9, 2));
-		const lip = (1 - smoothstep(0, 0.07, phase)) * shine;
+		const edge = { away: Math.abs(level - border), facing, width, shine, isUpper };
 
-		return presence * (0.34 * crack - 0.26 * lip);
+		return presence * smoothstep(0.012, 0.04, steep) * shadeOf(edge);
+	};
+}
+
+function createRelief() {
+	const warp = createNoise(307);
+	const grain = createNoise(347);
+	const cloud = createNoise(367);
+	const ledgeAt = createLedges();
+	const rings = RINGS.map(createRing);
+
+	return (x, y, { along, across, height, rise }) => {
+		const width = 0.05 + 0.1 * clamp(0.5 + cloud(along * 1.6, across * 1.6, 2));
+		const shine = clamp(0.5 + 1.6 * grain(along * 2, across * 2 + 9, 2));
+		const chips = grain(along * 9, across * 9, 2);
+		const jagged = 0.11 * warp(along * 2.8 + 70, across * 2.8, 4) + 0.04 * chips;
+		const found = rings.map((ringAt) => ringAt(x, y, jagged, width, shine));
+		const shade = found.reduce((sum, ring) => sum + ring.shade, 0);
+		const calm = found.reduce((product, ring) => product * ring.calm, 1);
+		const bend = found.reduce((sum, ring) => sum + ring.bend, 0);
+
+		return { bend, edges: shade + calm * ledgeAt(along, across, height, rise, width, shine) };
 	};
 }
 
@@ -169,7 +238,7 @@ function createSlate() {
 	const layer = createNoise(331);
 	const grain = createNoise(347);
 	const cloud = createNoise(367);
-	const ledgeAt = createLedges();
+	const reliefAt = createRelief();
 
 	const heightAt = (along, across) => {
 		const bent = across + 0.5 * warp(along * 0.5, across * 0.5, 2);
@@ -181,15 +250,16 @@ function createSlate() {
 		const along = 0.84 * x - 0.54 * y;
 		const across = 0.54 * x + 0.84 * y;
 		const height = heightAt(along, across);
-		const slope = heightAt(along, across + 0.05) - height - 0.0575;
+		const rise = heightAt(along, across + 0.05) - height;
+		const { bend, edges } = reliefAt(x, y, { along, across, height, rise });
 		const rough = smoothstep(-0.05, 0.35, cloud(along * 0.5 + 30, across * 1.1, 3));
-		const flake = across + 0.12 * warp(along * 1.5, across * 1.5, 3);
-		const wrinkle = grain(along * 2.2, flake * 13, 4);
-		const mottle = cloud(x * 0.8, y * 0.8, 3);
-		const dust = grain(x * 40, y * 40, 2);
-		const relief = 1.1 * slope + ledgeAt(along, across, height) + (0.08 + 0.26 * rough) * wrinkle;
+		const flake = across + bend + 0.12 * warp(along * 1.5, across * 1.5, 3);
+		const wrinkle = (0.08 + 0.26 * rough) * grain(along * 2.2, flake * 13, 4);
+		const mottle = 0.2 * cloud(x * 0.8, y * 0.8, 3);
+		const dust = 0.13 * grain(x * 40, y * 40, 2);
+		const dark = 0.42 + 1.1 * (rise - 0.0575) + edges + wrinkle + mottle + dust;
 
-		return mix(WHITE, [74, 74, 75], clamp(0.42 + relief + 0.2 * mottle + 0.13 * dust));
+		return mix(WHITE, [74, 74, 75], clamp(dark));
 	};
 }
 
@@ -263,9 +333,9 @@ function createParchment() {
 		const tooth = fibre(x * 58, y * 58, 2);
 		const strands = fibre(x * 9 + 4 * bend(x, y, 2), y * 46, 2);
 		const shade = 0.08 + 0.085 * slope + 0.11 * tooth + 0.09 * strands + 0.12 * veins;
-		const tinted = mix(mix(WHITE, [240, 216, 168], 0.8 * aged), [206, 160, 100], 0.3 * tide);
+		const stained = mix(mix(WHITE, [229, 229, 229], 0.8 * aged), [167, 167, 167], 0.3 * tide);
 
-		return mix(tinted, [118, 88, 56], clamp(shade));
+		return mix(stained, [93, 93, 93], clamp(shade));
 	};
 }
 

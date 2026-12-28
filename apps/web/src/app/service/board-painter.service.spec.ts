@@ -1,0 +1,75 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { BoardMaterial } from '@app/definition/board-material.constant';
+import { BoardPainterService } from '@app/service/board-painter.service';
+import { BoardScene, BoardStage } from '@app/util/board-stage';
+
+const SCENE: BoardScene = {
+	material: {} as BoardMaterial,
+	windows: [],
+	seed: 1,
+	firstRow: 0,
+	width: 80,
+	height: 40,
+	samples: 1,
+};
+
+const PICTURE = {} as HTMLCanvasElement;
+
+const drawImage = vi.fn();
+
+function canvasOf(): HTMLCanvasElement {
+	return { width: 0, height: 0, getContext: () => ({ drawImage }) } as unknown as HTMLCanvasElement;
+}
+
+function stageOf(picture: HTMLCanvasElement | undefined): BoardStage {
+	return { paint: () => picture } as unknown as BoardStage;
+}
+
+describe('BoardPainterService', () => {
+	let service: BoardPainterService;
+
+	beforeEach(() => {
+		drawImage.mockClear();
+		service = TestBed.inject(BoardPainterService);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('gives up when the browser has no WebGL 2', () => {
+		vi.spyOn(BoardStage, 'create').mockReturnValue(undefined);
+
+		service.paint(canvasOf(), SCENE);
+
+		expect(service.isAvailable()).toBe(false);
+		expect(drawImage).not.toHaveBeenCalled();
+	});
+
+	it('starts over once when the context was lost', () => {
+		const create = vi
+			.spyOn(BoardStage, 'create')
+			.mockReturnValueOnce(stageOf(undefined))
+			.mockReturnValueOnce(stageOf(PICTURE));
+
+		service.paint(canvasOf(), SCENE);
+
+		expect(create).toHaveBeenCalledTimes(2);
+		expect(service.isAvailable()).toBe(true);
+		expect(drawImage).toHaveBeenCalledOnce();
+	});
+
+	it('paints every board with the same context, each at its own size', () => {
+		const create = vi.spyOn(BoardStage, 'create').mockReturnValue(stageOf(PICTURE));
+		const canvas = canvasOf();
+
+		service.paint(canvasOf(), SCENE);
+		service.paint(canvas, SCENE);
+
+		expect(create).toHaveBeenCalledOnce();
+		expect(canvas.width).toBe(SCENE.width);
+		expect(canvas.height).toBe(SCENE.height);
+	});
+});

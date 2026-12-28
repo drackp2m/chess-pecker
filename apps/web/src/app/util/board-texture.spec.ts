@@ -6,7 +6,7 @@ import { TextureWindow, finishOf, seededRandom, textureLayout } from '@app/util/
 
 const SIZE = 10;
 
-const TEXTURE: BoardTexture = { src: '/texture/test.webp', size: SIZE };
+const TEXTURE: BoardTexture = { name: 'marble', src: '/texture/test.webp', size: SIZE };
 
 const MATERIAL: BoardMaterial = {
 	blend: 'multiply',

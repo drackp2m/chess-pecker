@@ -3,7 +3,11 @@ import { I18n } from '@app/i18n';
 export type BoardMaterialId =
 	'flat' | 'wood' | 'marble' | 'granite' | 'slate' | 'linen' | 'parchment';
 
+export type BoardTextureName =
+	'maple' | 'sapele' | 'marble' | 'granite' | 'slate' | 'linen' | 'parchment';
+
 export interface BoardTexture {
+	readonly name: BoardTextureName;
 	readonly src: string;
 	readonly size: number;
 }
@@ -45,14 +49,14 @@ export const BOARD_MATERIAL_LABEL = {
 } as const satisfies Record<BoardMaterialId, string>;
 
 const TEXTURE = {
-	maple: { src: '/texture/maple.webp', size: 10 },
-	sapele: { src: '/texture/sapele.webp', size: 10 },
-	marble: { src: '/texture/marble.webp', size: 10 },
-	granite: { src: '/texture/granite.webp', size: 10 },
-	slate: { src: '/texture/slate.webp', size: 10 },
-	linen: { src: '/texture/linen.webp', size: 10 },
-	parchment: { src: '/texture/parchment.webp', size: 10 },
-} as const satisfies Record<string, BoardTexture>;
+	maple: { name: 'maple', src: '/texture/maple.webp', size: 10 },
+	sapele: { name: 'sapele', src: '/texture/sapele.webp', size: 10 },
+	marble: { name: 'marble', src: '/texture/marble.webp', size: 10 },
+	granite: { name: 'granite', src: '/texture/granite.webp', size: 10 },
+	slate: { name: 'slate', src: '/texture/slate.webp', size: 10 },
+	linen: { name: 'linen', src: '/texture/linen.webp', size: 10 },
+	parchment: { name: 'parchment', src: '/texture/parchment.webp', size: 10 },
+} as const satisfies Record<BoardTextureName, BoardTexture>;
 
 export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | undefined>> = {
 	flat: undefined,
@@ -73,8 +77,8 @@ export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | un
 	},
 	slate: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.slate, angle: 0, strength: 0.36 },
-		dark: { texture: TEXTURE.slate, angle: 0, strength: 1 },
+		light: { texture: TEXTURE.slate, angle: 0, strength: 0.5 },
+		dark: { texture: TEXTURE.slate, angle: 0, strength: 0.75 },
 	},
 	linen: {
 		blend: 'multiply',

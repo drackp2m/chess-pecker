@@ -3,6 +3,10 @@
 Generates the board textures, `apps/web/public/texture/*.webp`, from seeded noise. The same code
 always gives the same picture.
 
+The app paints these same textures with WebGL 2, a new picture for every seed, and only shows the
+WebP where that fails. The shaders in `apps/web/src/app/definition/shader/` are a port of
+`textures.mjs`: change both, or the fallback will look like another material.
+
 The generated files are artifacts: change the definition and regenerate, never edit the WebP.
 
 ## Running it
@@ -34,5 +38,7 @@ Light and dark squares can use different textures, as wood does: maple and sapel
 
 1. Write its `create…()` in `textures.mjs` and register it in `TEXTURES`.
 2. `pnpm texture:generate <name>`.
-3. Add the material to `apps/web/src/app/definition/board-material.constant.ts` and its colours to
+3. Port it to `apps/web/src/app/definition/shader/` and register it in
+   `apps/web/src/app/util/board-shader.ts`.
+4. Add the material to `apps/web/src/app/definition/board-material.constant.ts` and its colours to
    `apps/web/src/scss/board-material.scss`.

@@ -57,6 +57,10 @@ function observeSize(
 
 		size.set(read(element, null));
 
+		if ('undefined' === typeof ResizeObserver) {
+			return;
+		}
+
 		const observer = new ResizeObserver(([entry]) => {
 			size.set(read(element, entry ?? null));
 		});

@@ -1,16 +1,39 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardTextureComponent } from '@app/component/board-texture/board-texture.component';
 import { BoardSeedMode } from '@app/definition/board-seed.constant';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardPainterService } from '@app/service/board-painter.service';
 
 const SETTING_SEED = 5;
 
 const GAME_SEED = 9;
 
-function mount(mode: BoardSeedMode, gameSeed?: number): ComponentFixture<BoardTextureComponent> {
+const SIDE = 800;
+
+const paint = vi.fn<BoardPainterService['paint']>();
+
+class ResizeObserverStub {
+	constructor(private readonly callback: ResizeObserverCallback) {}
+
+	observe(): void {
+		const entry = { contentRect: { width: SIDE, height: SIDE } } as ResizeObserverEntry;
+
+		this.callback([entry], this as unknown as ResizeObserver);
+	}
+
+	disconnect(): void {
+		return undefined;
+	}
+}
+
+function mount(
+	mode: BoardSeedMode,
+	gameSeed?: number,
+	isAvailable = true,
+): ComponentFixture<BoardTextureComponent> {
 	TestBed.configureTestingModule({
 		providers: [
 			{
@@ -21,6 +44,10 @@ function mount(mode: BoardSeedMode, gameSeed?: number): ComponentFixture<BoardTe
 					boardSeedMode: signal(mode),
 					boardSeed: signal(SETTING_SEED),
 				},
+			},
+			{
+				provide: BoardPainterService,
+				useValue: { isAvailable: signal(isAvailable), paint },
 			},
 		],
 	});
@@ -34,8 +61,14 @@ function mount(mode: BoardSeedMode, gameSeed?: number): ComponentFixture<BoardTe
 }
 
 describe('BoardTextureComponent', () => {
+	beforeEach(() => {
+		paint.mockClear();
+		vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+	});
+
 	afterEach(() => {
 		TestBed.resetTestingModule();
+		vi.unstubAllGlobals();
 	});
 
 	it('lays out every board alike when the seed is the one of the setting', () => {
@@ -62,5 +95,33 @@ describe('BoardTextureComponent', () => {
 		fixture.detectChanges();
 
 		expect(fixture.componentInstance.seed()).not.toBe(drawn);
+	});
+
+	it('falls back to the images when the browser cannot paint the texture', () => {
+		const fixture = mount('fixed', undefined, false);
+		const element = fixture.nativeElement as HTMLElement;
+
+		expect(element.querySelector('canvas')).toBeNull();
+		expect(element.querySelectorAll('image')).toHaveLength(64);
+		expect(paint).not.toHaveBeenCalled();
+	});
+
+	it('paints the board once its size is known, and again with every new seed', () => {
+		const fixture = mount('game', GAME_SEED);
+
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenLastCalledWith(
+			(fixture.nativeElement as HTMLElement).querySelector('canvas'),
+			expect.objectContaining({ seed: GAME_SEED, width: SIDE, height: SIDE }),
+		);
+
+		fixture.componentRef.setInput('gameSeed', GAME_SEED + 1);
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.objectContaining({ seed: GAME_SEED + 1 }),
+		);
 	});
 });
