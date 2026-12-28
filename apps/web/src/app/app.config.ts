@@ -14,6 +14,7 @@ import { provideI18n } from '@app/i18n';
 import { authInterceptor } from '@app/interceptor/auth.interceptor';
 import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardHighlightService } from '@app/service/board-highlight.service';
 import { DocumentScrollService } from '@app/service/document-scroll.service';
 import { LanguageService } from '@app/service/language.service';
 import { LiveGameNewsService } from '@app/service/live-game-news.service';
@@ -45,6 +46,7 @@ export const appConfig: ApplicationConfig = {
 
 			const _themeService = inject(ThemeService);
 			const _boardAppearanceService = inject(BoardAppearanceService);
+			const _boardHighlightService = inject(BoardHighlightService);
 			const _languageService = inject(LanguageService);
 			const _updateService = inject(UpdateService);
 			const _documentScrollService = inject(DocumentScrollService);

@@ -84,13 +84,15 @@ export class SelectStore extends signalStore({ protectedState: false }, withStat
 	}
 
 	setOptionsFromSelect(selectElement: HTMLSelectElement): void {
-		const options: SelectOptionViewModel[] = Array.from(selectElement.options).map((option) => ({
-			value: option.value,
-			label: option.text,
-			disabled: option.disabled,
-			selected: '' !== option.value && option.selected,
-			highlighted: false,
-		}));
+		const options: SelectOptionViewModel[] = Array.from(selectElement.options)
+			.filter((option) => !option.hasAttribute('hidden'))
+			.map((option) => ({
+				value: option.value,
+				label: option.text,
+				disabled: option.disabled,
+				selected: '' !== option.value && option.selected,
+				highlighted: false,
+			}));
 
 		patchState(this, { options });
 	}

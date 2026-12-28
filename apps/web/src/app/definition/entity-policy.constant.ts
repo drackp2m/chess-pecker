@@ -195,6 +195,9 @@ export const SETTING_ENTITY = {
 	BOARD_SEED_MODE: 'accountSetting',
 	BOARD_SEED: 'accountSetting',
 	PIECE_MATERIAL: 'accountSetting',
+	BOARD_HIGHLIGHT: 'accountSetting',
+	MOVE_HIGHLIGHT: 'accountSetting',
+	MISTAKE_HIGHLIGHT: 'accountSetting',
 } as const satisfies Readonly<Record<SettingTypeKey, Entity>>;
 
 export const SYNC_CURSOR_ENTITY = {

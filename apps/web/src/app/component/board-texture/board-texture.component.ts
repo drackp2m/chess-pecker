@@ -13,17 +13,30 @@ import { BOARD_SIZE, ChessSquare, PieceColor } from '@chesspecker/chess';
 
 import { BOARD_MATERIAL, BoardMaterial } from '@app/definition/board-material.constant';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardHighlightService } from '@app/service/board-highlight.service';
 import { BoardPainterService } from '@app/service/board-painter.service';
 import { ThemeService } from '@app/service/theme.service';
+import { BoardMarks, changedSquares } from '@app/util/board-mark';
 import { randomBoardSeed } from '@app/util/board-seed';
 import { BoardScene } from '@app/util/board-stage';
 import { TextureWindow, finishOf, textureLayout } from '@app/util/board-texture';
 import { elementHeight, elementWidth } from '@app/util/element-size';
 
+type BoardLayout = Omit<BoardScene, 'colors' | 'marks'>;
+
 const UNIT = 100;
 const MAX_RATIO = 3;
 const MAX_SAMPLES = 4;
 const SHARP_SQUARE = 160;
+
+const NO_MARKS: BoardMarks = new Map();
+
+interface PaintedBoard {
+	readonly canvas: HTMLCanvasElement;
+	readonly layout: BoardLayout;
+	readonly look: string;
+	readonly marks: BoardMarks;
+}
 
 interface TextureCell {
 	readonly index: number;
@@ -50,6 +63,7 @@ export class BoardTextureComponent {
 	readonly orientation = input<PieceColor>('white');
 	readonly firstRow = input(0);
 	readonly gameSeed = input<number>();
+	readonly marks = input<BoardMarks>(NO_MARKS);
 
 	protected readonly painter = inject(BoardPainterService);
 	private readonly appearance = inject(BoardAppearanceService);
@@ -93,7 +107,7 @@ export class BoardTextureComponent {
 			: textureLayout(material, this.seed(), this.appearance.isPatternWhole());
 	});
 
-	readonly scene = computed<Omit<BoardScene, 'squareColor'> | undefined>(() => {
+	readonly layout = computed<BoardLayout | undefined>(() => {
 		const material = this.material();
 
 		if (undefined === material || 0 === this.width() || 0 === this.height()) {
@@ -126,23 +140,50 @@ export class BoardTextureComponent {
 			.slice(this.firstRow() * BOARD_SIZE);
 	});
 
+	private painted: PaintedBoard | undefined;
+
 	constructor() {
 		afterRenderEffect(() => {
 			const canvas = this.canvas()?.nativeElement;
-			const scene = this.scene();
+			const layout = this.layout();
 
-			if (undefined !== canvas && undefined !== scene) {
-				this.painter.paint(canvas, { ...scene, squareColor: this.squareColorOf(canvas) });
+			if (undefined !== canvas && undefined !== layout) {
+				this.paint(canvas, layout);
 			}
 		});
 	}
 
-	private squareColorOf(canvas: HTMLCanvasElement): string {
+	private paint(canvas: HTMLCanvasElement, layout: BoardLayout): void {
+		const colors = this.colorsOf(canvas);
+		const marks = this.appearance.isHighlightShown() ? this.marks() : NO_MARKS;
+		const board = { canvas, layout, look: colors.join('|'), marks };
+		const stale = staleSquares(this.painted, board);
+
+		this.painted = board;
+
+		if (0 !== stale?.length) {
+			this.painter.paint(canvas, { ...layout, colors, marks }, stale);
+		}
+	}
+
+	private colorsOf(canvas: HTMLCanvasElement): BoardScene['colors'] {
 		this.injector.get(ThemeService).activeTheme();
 		this.appearance.boardColor();
 
-		return getComputedStyle(canvas).color;
+		const marks = this.injector.get(BoardHighlightService).colors();
+
+		return [getComputedStyle(canvas).color, ...marks];
 	}
+}
+
+function staleSquares(
+	before: PaintedBoard | undefined,
+	after: PaintedBoard,
+): readonly number[] | undefined {
+	const isKept =
+		before?.canvas === after.canvas && before.layout === after.layout && before.look === after.look;
+
+	return isKept ? changedSquares(before.marks, after.marks) : undefined;
 }
 
 function samplesOf(squarePixels: number): number {

@@ -26,6 +26,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { I18nService } from '@app/service/i18n.service';
+import { marksOf } from '@app/util/board-mark';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
 
 /** Board index of a1: the strip draws the first rank, which is the last row of all. */
@@ -127,6 +128,8 @@ export class BoardDemoComponent {
 	readonly squares = computed<DemoSquare[]>(() =>
 		Array.from({ length: BOARD_SIZE }, (_unused, file) => this.describeSquare(file)),
 	);
+
+	readonly marks = computed(() => marksOf(this.squares()));
 
 	readonly hint = computed(() => this.describe());
 
@@ -249,7 +252,7 @@ export class BoardDemoComponent {
 		const index = RANK_START + file;
 		const square = ChessSquare.fromIndex(index);
 		const target = this.store.movesFromSelection().find((move) => square === move.to);
-		const lastMove = this.store.lastMove();
+		const lastMove = undefined === this.store.selected() ? this.store.lastMove() : undefined;
 		const mistake = this.store.mistake();
 		const piece = this.position().board[index];
 		const travelling = this.slides().find((pending) => square === pending.to);

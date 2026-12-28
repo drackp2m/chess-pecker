@@ -95,6 +95,12 @@ export class SelectShellComponent {
 		return this.store.filled() ? this.store.selectedText() : '';
 	});
 
+	protected readonly templatedOption = computed<SelectOptionViewModel | undefined>(() =>
+		undefined === this.optionTemplate() || this.store.multiple()
+			? undefined
+			: this.store.selectedOptions()[0],
+	);
+
 	/**
 	 * The custom listbox is hidden from the accessibility tree, so highlight movements are
 	 * voiced through a polite live region instead.

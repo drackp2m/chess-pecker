@@ -101,5 +101,18 @@
 	"01MAWW9KKJ6R7F6016BP3D1HK9": "Qué trozo del material le toca a cada casilla. Puede ser la misma en todos los tableros, y entonces la cambias con «Barajar», debajo de la tira; distinta en cada partida y en cada ejercicio, o nueva cada vez que se abre un tablero.",
 	"01MAWW9M84FNDB8PCNRK9FFKHA": "Siempre la misma",
 	"01MAWW9MWN70S55EYVWMQ2SH1P": "Una por partida",
-	"01MAWW9NJ329S8QEK577AJFYNA": "Al azar"
+	"01MAWW9NJ329S8QEK577AJFYNA": "Al azar",
+	"01MAY5GVQ2R1BF12BPC2336ZZR": "Resaltes",
+	"01MAY5GWECQA5J1SE8RJYB63Z0": "Los colores que marcan las casillas de una jugada, de un fallo o de un jaque.",
+	"01MAY5GX3P8T0GQQVXRCEG178F": "Jugada",
+	"01MAY5GXQDMND76ZSSVBCWPT1R": "Fallo y jaque",
+	"01MAY5GYSE9FB731A0W8ZPA6AH": "{color}, ahora {replacement}",
+	"01MAY5GZJ1SVWYYMQ54F46S6N3": "Amarillo",
+	"01MAY5H0H4M56MBFRPBZREKV9T": "Verde",
+	"01MAY5H1915QJC15DXT57GZX0M": "Azul",
+	"01MAY5H20YW5132EYB7ZKJVD87": "Rojo",
+	"01MAY5H2T368AJAJMV5JWGHCDF": "Fucsia",
+	"01MAY5H3HEWXTT9KTKTYFKXCK2": "Violeta",
+	"01MAYVEQF0C34CSQWQV8NJBWV0": "Marcar las casillas con colores",
+	"01MAYVER3KHKR0RY95FRJ0CDAT": "Algunos colores están deshabilitados para mejorar la visibilidad de las indicaciones."
 }

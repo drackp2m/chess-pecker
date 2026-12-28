@@ -54,10 +54,16 @@
 	transition: background-color 120ms ease-in-out;
 
 	&.light {
+		--board-square-move: var(--board-move-light);
+		--board-square-mistake: var(--board-mistake-light);
+
 		background-color: var(--board-square-light);
 	}
 
 	&.dark {
+		--board-square-move: var(--board-move-dark);
+		--board-square-mistake: var(--board-mistake-dark);
+
 		background-color: var(--board-square-dark);
 	}
 
@@ -75,32 +81,26 @@
 		filter: var(--piece-lift-shadow);
 	}
 
-	// A translucent wash over the square's own background and not its contents, so the
-	// piece standing there stays readable and is never tinted along with it.
 	&.last-move,
-	&.mistake {
-		background-image: linear-gradient(var(--board-square-last-move), var(--board-square-last-move));
-	}
-
 	&.selected {
-		background-color: var(--board-square-selected);
+		background-color: var(--board-square-move);
 	}
 
 	&.checked {
-		background-color: var(--board-square-check);
+		background-color: var(--board-mistake-dark);
 	}
 
 	// The piece the opponent is about to move, pulsing on its own square before it
 	// travels, so the move can be followed instead of just appearing.
 	&.announced {
-		background-color: var(--board-square-announced);
+		background-color: var(--board-square-move);
 		animation: announce 600ms ease-in-out infinite alternate;
 	}
 
 	// Declared after the shared rule above so a refuted move outranks the last-move
-	// tint on the very squares it also occupies.
+	// colour on the very squares it also occupies.
 	&.mistake {
-		background-image: linear-gradient(var(--board-square-mistake), var(--board-square-mistake));
+		background-color: var(--board-square-mistake);
 	}
 
 	// A dot marks a quiet destination, a ring marks a capture.
@@ -162,7 +162,25 @@
 }
 
 .checked .coordinate {
-	color: color-mix(in oklab, var(--board-square-check) 12%, rgb(255 255 255));
+	color: color-mix(in oklab, var(--board-mistake-dark) 12%, rgb(255 255 255));
+}
+
+:host-context([data-board-highlight='off']) {
+	.square.light {
+		background-color: var(--board-square-light);
+	}
+
+	.square.dark {
+		background-color: var(--board-square-dark);
+	}
+
+	.checked.light .coordinate {
+		color: var(--board-square-dark);
+	}
+
+	.checked.dark .coordinate {
+		color: var(--board-square-light);
+	}
 }
 
 .coordinate {
@@ -220,20 +238,24 @@
 	aspect-ratio: 1;
 
 	&.light {
+		--board-square-move: var(--board-move-light);
+
 		background-color: var(--board-square-light);
 	}
 
 	&.dark {
+		--board-square-move: var(--board-move-dark);
+
 		background-color: var(--board-square-dark);
 	}
 
 	&:focus-visible {
-		background-color: var(--board-square-selected);
+		background-color: var(--board-square-move);
 	}
 
 	@media (hover: hover) {
 		&:hover {
-			background-color: var(--board-square-selected);
+			background-color: var(--board-square-move);
 		}
 	}
 }

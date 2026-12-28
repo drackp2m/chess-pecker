@@ -10,13 +10,20 @@ export interface BoardTexture {
 	readonly name: BoardTextureName;
 	readonly src: string;
 	readonly size: number;
+	readonly shadows: readonly [from: number, to: number];
+}
+
+export interface SquareTint {
+	readonly base: number;
+	readonly shade: number;
+	readonly accent: number;
 }
 
 export interface SquareFinish {
 	readonly texture: BoardTexture;
 	readonly angle: 0 | 90 | 'random';
 	readonly strength: number;
-	readonly tint: number;
+	readonly lift?: number;
 }
 
 export interface BoardMaterial {
@@ -49,47 +56,58 @@ export const BOARD_MATERIAL_LABEL = {
 	parchment: I18n.setting.MATERIAL_PARCHMENT,
 } as const satisfies Record<BoardMaterialId, string>;
 
+export const BOARD_TINT = {
+	light: { base: 0.07, shade: 0.14, accent: 0.07 },
+	dark: { base: 0.07, shade: 0.14, accent: 0.35 },
+} as const satisfies Record<'light' | 'dark', SquareTint>;
+
+export const CRACK_SHARE = {
+	light: 0.65,
+	black: { lightness: 0.43, share: 0.4 },
+	colored: { lightness: 0.59, share: 0.25 },
+} as const;
+
 const TEXTURE = {
-	maple: { name: 'maple', src: '/texture/maple.webp', size: 10 },
-	sapele: { name: 'sapele', src: '/texture/sapele.webp', size: 10 },
-	marble: { name: 'marble', src: '/texture/marble.webp', size: 10 },
-	granite: { name: 'granite', src: '/texture/granite.webp', size: 10 },
-	slate: { name: 'slate', src: '/texture/slate.webp', size: 10 },
-	linen: { name: 'linen', src: '/texture/linen.webp', size: 10 },
-	parchment: { name: 'parchment', src: '/texture/parchment.webp', size: 10 },
+	maple: { name: 'maple', src: '/texture/maple.webp', size: 10, shadows: [0.03, 0.14] },
+	sapele: { name: 'sapele', src: '/texture/sapele.webp', size: 10, shadows: [0.06, 0.37] },
+	marble: { name: 'marble', src: '/texture/marble.webp', size: 10, shadows: [0.015, 0.07] },
+	granite: { name: 'granite', src: '/texture/granite.webp', size: 10, shadows: [0.06, 0.22] },
+	slate: { name: 'slate', src: '/texture/slate.webp', size: 10, shadows: [0.22, 0.42] },
+	linen: { name: 'linen', src: '/texture/linen.webp', size: 10, shadows: [0.04, 0.19] },
+	parchment: { name: 'parchment', src: '/texture/parchment.webp', size: 10, shadows: [0.04, 0.17] },
 } as const satisfies Record<BoardTextureName, BoardTexture>;
 
 export const BOARD_MATERIAL: Readonly<Record<BoardMaterialId, BoardMaterial | undefined>> = {
 	flat: undefined,
 	wood: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.maple, angle: 90, strength: 0.75, tint: 0.7 },
-		dark: { texture: TEXTURE.sapele, angle: 90, strength: 1, tint: 0.7 },
+		light: { texture: TEXTURE.maple, angle: 90, strength: 0.75 },
+		dark: { texture: TEXTURE.sapele, angle: 90, strength: 1 },
 	},
 	marble: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.marble, angle: 'random', strength: 0.65, tint: 2 },
-		dark: { texture: TEXTURE.marble, angle: 'random', strength: 0.85, tint: 2 },
+		light: { texture: TEXTURE.marble, angle: 'random', strength: 0.65 },
+		dark: { texture: TEXTURE.marble, angle: 'random', strength: 0.85 },
 	},
 	granite: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.granite, angle: 'random', strength: 0.5, tint: 0.5 },
-		dark: { texture: TEXTURE.granite, angle: 'random', strength: 0.68, tint: 1 },
+		light: { texture: TEXTURE.granite, angle: 'random', strength: 0.5 },
+		dark: { texture: TEXTURE.granite, angle: 'random', strength: 0.68 },
 	},
 	slate: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.slate, angle: 0, strength: 0.5, tint: 0.3 },
-		dark: { texture: TEXTURE.slate, angle: 0, strength: 0.75, tint: 1 },
+		light: { texture: TEXTURE.slate, angle: 0, strength: 0.5, lift: 0.11 },
+		dark: { texture: TEXTURE.slate, angle: 0, strength: 0.75 },
 	},
 	linen: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.linen, angle: 0, strength: 0.78, tint: 1 },
-		dark: { texture: TEXTURE.linen, angle: 0, strength: 0.9, tint: 1 },
+		light: { texture: TEXTURE.linen, angle: 0, strength: 0.78 },
+		dark: { texture: TEXTURE.linen, angle: 0, strength: 0.9 },
 	},
 	parchment: {
 		blend: 'multiply',
-		light: { texture: TEXTURE.parchment, angle: 'random', strength: 0.68, tint: 1 },
-		dark: { texture: TEXTURE.parchment, angle: 'random', strength: 1, tint: 1 },
+		light: { texture: TEXTURE.parchment, angle: 'random', strength: 0.68 },
+		dark: { texture: TEXTURE.parchment, angle: 'random', strength: 1 },
 	},
 };
 

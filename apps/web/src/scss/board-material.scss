@@ -15,7 +15,7 @@
 	}
 
 	[data-board-material='slate'] {
-		--board-square-light: rgb(250 249 247);
+		--board-square-light: rgb(231 230 228);
 		--board-square-dark: rgb(78 78 79);
 	}
 
@@ -45,7 +45,7 @@
 	}
 
 	[data-theme='dark'][data-board-material='slate'] {
-		--board-square-light: rgb(230 229 227);
+		--board-square-light: rgb(212 211 209);
 		--board-square-dark: rgb(69 69 70);
 	}
 

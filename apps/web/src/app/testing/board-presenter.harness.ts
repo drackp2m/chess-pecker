@@ -155,6 +155,7 @@ export interface MountedBoard {
 	takenAt(square: Square): string | undefined;
 	isChecked(square: Square): boolean;
 	isAnnounced(square: Square): boolean;
+	isLastMove(square: Square): boolean;
 	/** Whether the square is drawn picked up, whoever picked it up. */
 	isSelected(square: Square): boolean;
 	/** Every square marked as somewhere the piece taken up may go, in square order. */
@@ -374,6 +375,7 @@ function readings(
 		takenAt: (square: Square): string | undefined => pieceOn(fixture, presenter, square, true),
 		isChecked: (square: Square): boolean => hasClass(fixture, presenter, square, 'checked'),
 		isAnnounced: (square: Square): boolean => hasClass(fixture, presenter, square, 'announced'),
+		isLastMove: (square: Square): boolean => hasClass(fixture, presenter, square, 'last-move'),
 		isSelected: (square: Square): boolean => hasClass(fixture, presenter, square, 'selected'),
 		targets: (): readonly Square[] => markedTargets(fixture, presenter),
 		isPromotionOpen: (): boolean => null !== root.querySelector('.promotion'),

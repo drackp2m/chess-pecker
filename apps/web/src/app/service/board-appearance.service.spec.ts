@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_BOARD_COLOR } from '@app/definition/board-color.constant';
 import {
+	DEFAULT_MISTAKE_HIGHLIGHT,
+	DEFAULT_MOVE_HIGHLIGHT,
+} from '@app/definition/board-highlight.constant';
+import {
 	DEFAULT_BOARD_MATERIAL,
 	DEFAULT_PATTERN_WHOLE,
 } from '@app/definition/board-material.constant';
@@ -46,6 +50,7 @@ describe('BoardAppearanceService', () => {
 		document.documentElement.removeAttribute('data-board-material');
 		document.documentElement.removeAttribute('data-board-color');
 		document.documentElement.removeAttribute('data-piece-material');
+		document.documentElement.removeAttribute('data-board-highlight');
 	});
 
 	it('stays on the defaults until the settings arrive', () => {
@@ -120,6 +125,45 @@ describe('BoardAppearanceService', () => {
 
 		expect(service.boardSeedMode()).toBe('game');
 		expect(service.boardSeed()).toBe(0);
+	});
+
+	it('falls back to the defaults on a highlight it does not know', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('MOVE_HIGHLIGHT', 'red'), stored('MISTAKE_HIGHLIGHT', 'yellow')]);
+		TestBed.tick();
+
+		expect(service.moveHighlight()).toBe(DEFAULT_MOVE_HIGHLIGHT);
+		expect(service.mistakeHighlight()).toBe(DEFAULT_MISTAKE_HIGHLIGHT);
+	});
+
+	it('shows the highlights unless they are turned off, and says so on the root element', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('BOARD_HIGHLIGHT', 'no')]);
+		TestBed.tick();
+
+		expect(service.isHighlightShown()).toBe(true);
+		expect(rootAttribute('data-board-highlight')).toBe('on');
+
+		service.updateHighlightShown(false);
+		TestBed.tick();
+
+		expect(service.isHighlightShown()).toBe(false);
+		expect(rootAttribute('data-board-highlight')).toBe('off');
+		expect(store.save).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ type: 'BOARD_HIGHLIGHT', payload: false }),
+		);
+	});
+
+	it('applies the stored highlights', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('MOVE_HIGHLIGHT', 'blue'), stored('MISTAKE_HIGHLIGHT', 'fuchsia')]);
+		TestBed.tick();
+
+		expect(service.moveHighlight()).toBe('blue');
+		expect(service.mistakeHighlight()).toBe('fuchsia');
 	});
 
 	it('goes back to the defaults when the settings arrive empty', () => {

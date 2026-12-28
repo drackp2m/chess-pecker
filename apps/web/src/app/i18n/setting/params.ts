@@ -23,4 +23,8 @@ export interface SettingI18nParams {
 	'setting.01KZJ895MAQ0KTEAN7PY8HNH76': {
 		version: string;
 	};
+	'setting.01MAY5GYSE9FB731A0W8ZPA6AH': {
+		color: string;
+		replacement: string;
+	};
 }

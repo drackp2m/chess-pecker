@@ -1,14 +1,17 @@
-import { BoardMaterial } from '@app/definition/board-material.constant';
+import { BOARD_TINT, BoardMaterial } from '@app/definition/board-material.constant';
 import { BOARD_VERTEX_SHADER } from '@app/definition/shader/board.shader';
+import { crackUniform } from '@app/util/board-crack';
 import { knotUniform, knotsOf } from '@app/util/board-knot';
+import { BoardMarks, PaintRect, markUniform } from '@app/util/board-mark';
 import { ringUniform, ringsOf } from '@app/util/board-ring';
 import { boardShaderOf } from '@app/util/board-shader';
 import { TextureWindow } from '@app/util/board-texture';
-import { tintUniform } from '@app/util/board-tint';
+import { SceneColors, hueUniforms, tintUniform } from '@app/util/board-tint';
 
 export interface BoardScene {
 	readonly material: BoardMaterial;
-	readonly squareColor: string;
+	readonly colors: SceneColors;
+	readonly marks: BoardMarks;
 	readonly windows: readonly TextureWindow[];
 	readonly seed: number;
 	readonly firstRow: number;
@@ -22,7 +25,10 @@ export class BoardStage {
 
 	private constructor(private readonly gl: WebGL2RenderingContext) {}
 
-	paint(scene: BoardScene): HTMLCanvasElement | OffscreenCanvas | undefined {
+	paint(
+		scene: BoardScene,
+		rects: readonly PaintRect[],
+	): HTMLCanvasElement | OffscreenCanvas | undefined {
 		const { gl } = this;
 		const program = this.programOf(scene.material);
 
@@ -30,12 +36,15 @@ export class BoardStage {
 			return undefined;
 		}
 
-		gl.canvas.width = scene.width;
-		gl.canvas.height = scene.height;
-		gl.viewport(0, 0, scene.width, scene.height);
+		this.resize(scene);
 		gl.useProgram(program);
 		this.describe(program, scene);
-		gl.drawArrays(gl.TRIANGLES, 0, 3);
+		gl.enable(gl.SCISSOR_TEST);
+
+		for (const { x, y, width, height } of rects) {
+			gl.scissor(x, scene.height - y - height, width, height);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+		}
 
 		return gl.isContextLost() ? undefined : gl.canvas;
 	}
@@ -49,6 +58,17 @@ export class BoardStage {
 		return null === gl ? undefined : new BoardStage(gl);
 	}
 
+	private resize({ width, height }: BoardScene): void {
+		const { gl } = this;
+
+		if (width !== gl.canvas.width || height !== gl.canvas.height) {
+			gl.canvas.width = width;
+			gl.canvas.height = height;
+		}
+
+		gl.viewport(0, 0, width, height);
+	}
+
 	private describe(program: WebGLProgram, scene: BoardScene): void {
 		const { gl } = this;
 		const { light, dark } = scene.material;
@@ -59,8 +79,14 @@ export class BoardStage {
 		gl.uniform1f(at('uFirstRow'), scene.firstRow);
 		gl.uniform2f(at('uSize'), scene.width, scene.height);
 		gl.uniform2f(at('uStrength'), light.strength, dark.strength);
-		gl.uniform3fv(at('uLightTint'), tintUniform(scene.squareColor, light.tint));
-		gl.uniform3fv(at('uDarkTint'), tintUniform(scene.squareColor, dark.tint));
+		gl.uniform2f(at('uLift'), light.lift ?? 0, dark.lift ?? 0);
+		gl.uniform2fv(at('uCracks'), crackUniform(scene.colors[0]));
+		gl.uniform3fv(at('uHues'), hueUniforms(scene.colors));
+		gl.uniform1iv(at('uMarks'), markUniform(scene.marks));
+		gl.uniform3fv(at('uLightTint'), tintUniform(BOARD_TINT.light));
+		gl.uniform3fv(at('uDarkTint'), tintUniform(BOARD_TINT.dark));
+		gl.uniform2f(at('uLightShadows'), ...light.texture.shadows);
+		gl.uniform2f(at('uDarkShadows'), ...dark.texture.shadows);
 		gl.uniform4fv(at('uSquares'), squareUniform(scene.windows));
 		gl.uniform4fv(at('uKnots'), knotUniform(knotsOf(scene.seed, light.texture.size)));
 		gl.uniform4fv(at('uRings'), ringUniform(ringsOf(scene.seed, light.texture.size)));

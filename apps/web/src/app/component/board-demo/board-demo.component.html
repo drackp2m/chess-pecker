@@ -48,7 +48,7 @@
 		</button>
 	}
 
-	<app-board-texture [firstRow]="STRIP_ROW" [gameSeed]="store.boardSeed()" />
+	<app-board-texture [firstRow]="STRIP_ROW" [gameSeed]="store.boardSeed()" [marks]="marks()" />
 
 	@if (ghost(); as dragged) {
 		<app-chess-piece

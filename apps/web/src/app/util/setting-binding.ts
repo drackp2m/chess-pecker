@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 interface SettingControl<T> {
 	readonly valueChanges: Observable<unknown>;
+	readonly invalid: boolean;
 	getRawValue(): T;
 	setValue(value: T, options: { emitEvent: boolean }): void;
 }
@@ -30,7 +31,9 @@ export function bindSetting<T>(
 
 		if (isFirstChangeIgnored) {
 			untracked(() => {
-				write(control.getRawValue());
+				if (!control.invalid) {
+					write(control.getRawValue());
+				}
 			});
 		} else {
 			isFirstChangeIgnored = true;

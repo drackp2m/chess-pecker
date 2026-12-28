@@ -53,6 +53,7 @@ export class SelectNativeAdapter {
 			0 < this.selectElement.selectedIndex || (options[0]?.defaultSelected ?? false);
 
 		this.placeholderOption = new Option(text, '');
+		this.placeholderOption.hidden = true;
 		this.selectElement.prepend(this.placeholderOption);
 
 		if (!hasPreselection) {

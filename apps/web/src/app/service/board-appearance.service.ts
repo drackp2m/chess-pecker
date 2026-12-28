@@ -6,6 +6,16 @@ import {
 	normalizeBoardColor,
 } from '@app/definition/board-color.constant';
 import {
+	DEFAULT_HIGHLIGHT_SHOWN,
+	DEFAULT_MISTAKE_HIGHLIGHT,
+	DEFAULT_MOVE_HIGHLIGHT,
+	MistakeHighlightId,
+	MoveHighlightId,
+	normalizeHighlightShown,
+	normalizeMistakeHighlight,
+	normalizeMoveHighlight,
+} from '@app/definition/board-highlight.constant';
+import {
 	BoardMaterialId,
 	DEFAULT_BOARD_MATERIAL,
 	DEFAULT_PATTERN_WHOLE,
@@ -42,6 +52,9 @@ export class BoardAppearanceService {
 	private readonly seedMode = signal<BoardSeedMode>(DEFAULT_BOARD_SEED_MODE);
 	private readonly seed = signal<number>(DEFAULT_BOARD_SEED);
 	private readonly piece = signal<PieceMaterialId>(DEFAULT_PIECE_MATERIAL);
+	private readonly highlightShown = signal<boolean>(DEFAULT_HIGHLIGHT_SHOWN);
+	private readonly move = signal<MoveHighlightId>(DEFAULT_MOVE_HIGHLIGHT);
+	private readonly mistake = signal<MistakeHighlightId>(DEFAULT_MISTAKE_HIGHLIGHT);
 
 	readonly boardMaterial = this.board.asReadonly();
 	readonly boardColor = this.color.asReadonly();
@@ -49,6 +62,9 @@ export class BoardAppearanceService {
 	readonly boardSeedMode = this.seedMode.asReadonly();
 	readonly boardSeed = this.seed.asReadonly();
 	readonly pieceMaterial = this.piece.asReadonly();
+	readonly isHighlightShown = this.highlightShown.asReadonly();
+	readonly moveHighlight = this.move.asReadonly();
+	readonly mistakeHighlight = this.mistake.asReadonly();
 
 	constructor() {
 		effect(() => {
@@ -64,6 +80,9 @@ export class BoardAppearanceService {
 			this.seedMode.set(normalizeBoardSeedMode(this.read('BOARD_SEED_MODE', settings)));
 			this.seed.set(normalizeBoardSeed(this.read('BOARD_SEED', settings)));
 			this.piece.set(normalizePieceMaterial(this.read('PIECE_MATERIAL', settings)));
+			this.highlightShown.set(normalizeHighlightShown(this.read('BOARD_HIGHLIGHT', settings)));
+			this.move.set(normalizeMoveHighlight(this.read('MOVE_HIGHLIGHT', settings)));
+			this.mistake.set(normalizeMistakeHighlight(this.read('MISTAKE_HIGHLIGHT', settings)));
 		});
 
 		effect(() => {
@@ -72,6 +91,7 @@ export class BoardAppearanceService {
 			root.setAttribute('data-board-material', this.board());
 			root.setAttribute('data-board-color', this.color());
 			root.setAttribute('data-piece-material', this.piece());
+			root.setAttribute('data-board-highlight', this.highlightShown() ? 'on' : 'off');
 		});
 	}
 
@@ -105,6 +125,21 @@ export class BoardAppearanceService {
 	updatePieceMaterial(material: PieceMaterialId): void {
 		this.piece.set(material);
 		this.store('PIECE_MATERIAL', material);
+	}
+
+	updateHighlightShown(isShown: boolean): void {
+		this.highlightShown.set(isShown);
+		this.store('BOARD_HIGHLIGHT', isShown);
+	}
+
+	updateMoveHighlight(highlight: MoveHighlightId): void {
+		this.move.set(highlight);
+		this.store('MOVE_HIGHLIGHT', highlight);
+	}
+
+	updateMistakeHighlight(highlight: MistakeHighlightId): void {
+		this.mistake.set(highlight);
+		this.store('MISTAKE_HIGHLIGHT', highlight);
 	}
 
 	private store<K extends SettingTypeKey>(type: K, payload: SettingPayload[K]): void {

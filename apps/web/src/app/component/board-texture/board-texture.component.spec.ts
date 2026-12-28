@@ -7,6 +7,7 @@ import { BoardColorId } from '@app/definition/board-color.constant';
 import { BoardSeedMode } from '@app/definition/board-seed.constant';
 import { Theme } from '@app/definition/service/theme.type';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardHighlightService } from '@app/service/board-highlight.service';
 import { BoardPainterService } from '@app/service/board-painter.service';
 import { ThemeService } from '@app/service/theme.service';
 
@@ -19,6 +20,12 @@ const SIDE = 800;
 const boardColor = signal<BoardColorId>('material');
 
 const activeTheme = signal<Theme>('light');
+
+const COLORS: readonly string[] = ['rgb(1 2 3)', 'rgb(4 5 6)'];
+
+const highlightColors = signal(COLORS);
+
+const isHighlightShown = signal(true);
 
 const paint = vi.fn<BoardPainterService['paint']>();
 
@@ -51,11 +58,16 @@ function mount(
 					isPatternWhole: signal(false),
 					boardSeedMode: signal(mode),
 					boardSeed: signal(SETTING_SEED),
+					isHighlightShown,
 				},
 			},
 			{
 				provide: BoardPainterService,
 				useValue: { isAvailable: signal(isAvailable), paint },
+			},
+			{
+				provide: BoardHighlightService,
+				useValue: { colors: highlightColors },
 			},
 			{
 				provide: ThemeService,
@@ -76,6 +88,8 @@ describe('BoardTextureComponent', () => {
 	beforeEach(() => {
 		paint.mockClear();
 		boardColor.set('material');
+		highlightColors.set(COLORS);
+		isHighlightShown.set(true);
 		activeTheme.set('light');
 		vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 	});
@@ -128,6 +142,7 @@ describe('BoardTextureComponent', () => {
 		expect(paint).toHaveBeenLastCalledWith(
 			(fixture.nativeElement as HTMLElement).querySelector('canvas'),
 			expect.objectContaining({ seed: GAME_SEED, width: SIDE, height: SIDE }),
+			undefined,
 		);
 
 		fixture.componentRef.setInput('gameSeed', GAME_SEED + 1);
@@ -136,23 +151,82 @@ describe('BoardTextureComponent', () => {
 		expect(paint).toHaveBeenLastCalledWith(
 			expect.anything(),
 			expect.objectContaining({ seed: GAME_SEED + 1 }),
+			undefined,
 		);
 	});
 
-	it('paints the board again when its colours or the theme change', () => {
+	it('paints the board again when its colours or the theme change them', () => {
+		let color = 'rgb(1, 1, 1)';
+
+		vi.stubGlobal('getComputedStyle', () => ({ color }));
+
 		const fixture = mount('fixed');
 
 		fixture.detectChanges();
 		paint.mockClear();
 
+		color = 'rgb(2, 2, 2)';
 		boardColor.set('green');
 		fixture.detectChanges();
 
 		expect(paint).toHaveBeenCalledOnce();
 
+		color = 'rgb(3, 3, 3)';
 		activeTheme.set('dark');
 		fixture.detectChanges();
 
 		expect(paint).toHaveBeenCalledTimes(2);
+	});
+
+	it('paints only the squares whose mark changes', () => {
+		const fixture = mount('fixed');
+
+		fixture.componentRef.setInput('marks', new Map([[3, 'move']]));
+		fixture.detectChanges();
+		paint.mockClear();
+
+		fixture.componentRef.setInput('marks', new Map([[3, 'move']]));
+		fixture.detectChanges();
+
+		expect(paint).not.toHaveBeenCalled();
+
+		fixture.componentRef.setInput(
+			'marks',
+			new Map([
+				[3, 'mistake'],
+				[4, 'move'],
+			]),
+		);
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenCalledOnce();
+		expect(paint.mock.calls[0]?.[2]).toEqual([3, 4]);
+	});
+
+	it('drops the marks while the highlights are turned off', () => {
+		const fixture = mount('fixed');
+
+		fixture.componentRef.setInput('marks', new Map([[3, 'move']]));
+		fixture.detectChanges();
+		paint.mockClear();
+
+		isHighlightShown.set(false);
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenCalledOnce();
+		expect(paint.mock.calls[0]?.[2]).toEqual([3]);
+	});
+
+	it('paints the whole board again when the colours of the highlights change', () => {
+		const fixture = mount('fixed');
+
+		fixture.detectChanges();
+		paint.mockClear();
+
+		highlightColors.set(['rgb(9 9 9)', 'rgb(4 5 6)']);
+		fixture.detectChanges();
+
+		expect(paint).toHaveBeenCalledOnce();
+		expect(paint.mock.calls[0]?.[2]).toBeUndefined();
 	});
 });

@@ -7,7 +7,8 @@ import { BoardScene, BoardStage } from '@app/util/board-stage';
 
 const SCENE: BoardScene = {
 	material: {} as BoardMaterial,
-	squareColor: 'rgb(0, 0, 0)',
+	colors: ['rgb(0, 0, 0)', '', '', ''],
+	marks: new Map(),
 	windows: [],
 	seed: 1,
 	firstRow: 0,
@@ -20,8 +21,12 @@ const PICTURE = {} as HTMLCanvasElement;
 
 const drawImage = vi.fn();
 
+const clearRect = vi.fn();
+
 function canvasOf(): HTMLCanvasElement {
-	return { width: 0, height: 0, getContext: () => ({ drawImage }) } as unknown as HTMLCanvasElement;
+	const getContext = () => ({ drawImage, clearRect });
+
+	return { width: 0, height: 0, getContext } as unknown as HTMLCanvasElement;
 }
 
 function stageOf(picture: HTMLCanvasElement | undefined): BoardStage {
@@ -33,6 +38,7 @@ describe('BoardPainterService', () => {
 
 	beforeEach(() => {
 		drawImage.mockClear();
+		clearRect.mockClear();
 		service = TestBed.inject(BoardPainterService);
 	});
 
@@ -72,5 +78,20 @@ describe('BoardPainterService', () => {
 		expect(create).toHaveBeenCalledOnce();
 		expect(canvas.width).toBe(SCENE.width);
 		expect(canvas.height).toBe(SCENE.height);
+	});
+
+	it('copies only the squares it is asked for and keeps the rest of the picture', () => {
+		vi.spyOn(BoardStage, 'create').mockReturnValue(stageOf(PICTURE));
+
+		const canvas = canvasOf();
+
+		service.paint(canvas, SCENE, [0, 9]);
+
+		expect(canvas.width).toBe(0);
+		expect(clearRect.mock.calls).toEqual([
+			[0, 0, 10, 5],
+			[10, 5, 10, 5],
+		]);
+		expect(drawImage).toHaveBeenLastCalledWith(PICTURE, 10, 5, 10, 5, 10, 5, 10, 5);
 	});
 });

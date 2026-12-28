@@ -13,6 +13,14 @@ import {
 	BOARD_COLOR_LABEL,
 	BoardColorId,
 } from '@app/definition/board-color.constant';
+import {
+	HIGHLIGHT_LABEL,
+	HighlightId,
+	MISTAKE_HIGHLIGHTS,
+	MOVE_HIGHLIGHTS,
+	MistakeHighlightId,
+	MoveHighlightId,
+} from '@app/definition/board-highlight.constant';
 import { MOVE_INPUT_LABEL, buildMoveInputMethods } from '@app/definition/board-input.type';
 import {
 	BOARD_MATERIALS,
@@ -36,6 +44,7 @@ import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { AnalysisPreferenceService } from '@app/service/analysis-preference.service';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { BoardHighlightService } from '@app/service/board-highlight.service';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
 import { bindSetting } from '@app/util/setting-binding';
@@ -61,6 +70,9 @@ export class SettingBoardPage {
 	readonly boardColorLabel = BOARD_COLOR_LABEL;
 	readonly boardSeedModes = BOARD_SEED_MODES;
 	readonly boardSeedModeLabel = BOARD_SEED_MODE_LABEL;
+	readonly moveHighlights = MOVE_HIGHLIGHTS;
+	readonly mistakeHighlights = MISTAKE_HIGHLIGHTS;
+	readonly highlightLabel = HIGHLIGHT_LABEL;
 	readonly pieceMaterials = PIECE_MATERIALS;
 	readonly pieceMaterialLabel = PIECE_MATERIAL_LABEL;
 	readonly moveSpeeds = MOVE_SPEEDS;
@@ -71,11 +83,15 @@ export class SettingBoardPage {
 	readonly analysisDepths = ANALYSIS_DEPTHS;
 
 	protected readonly boardAppearance = inject(BoardAppearanceService);
+	private readonly boardHighlight = inject(BoardHighlightService);
 	private readonly boardPreference = inject(BoardPreferenceService);
 	private readonly analysisPreference = inject(AnalysisPreferenceService);
 	private readonly sound = inject(SoundService);
 
 	private readonly analysisDepth = computed(() => String(this.analysisPreference.depth()));
+
+	readonly replacements = this.boardHighlight.replacements;
+	readonly hasReplacements = computed(() => 0 < Object.keys(this.replacements()).length);
 
 	readonly form = new FormGroup({
 		boardMaterial: new FormControl<BoardMaterialId>(this.boardAppearance.boardMaterial(), {
@@ -83,12 +99,24 @@ export class SettingBoardPage {
 		}),
 		boardColor: new FormControl<BoardColorId>(this.boardAppearance.boardColor(), {
 			nonNullable: true,
+			validators: [Validators.required],
 		}),
 		patternWhole: new FormControl<boolean>(this.boardAppearance.isPatternWhole(), {
 			nonNullable: true,
 		}),
 		seedMode: new FormControl<BoardSeedMode>(this.boardAppearance.boardSeedMode(), {
 			nonNullable: true,
+		}),
+		highlightShown: new FormControl<boolean>(this.boardAppearance.isHighlightShown(), {
+			nonNullable: true,
+		}),
+		moveHighlight: new FormControl<MoveHighlightId>(this.boardAppearance.moveHighlight(), {
+			nonNullable: true,
+			validators: [Validators.required],
+		}),
+		mistakeHighlight: new FormControl<MistakeHighlightId>(this.boardAppearance.mistakeHighlight(), {
+			nonNullable: true,
+			validators: [Validators.required],
 		}),
 		pieceMaterial: new FormControl<PieceMaterialId>(this.boardAppearance.pieceMaterial(), {
 			nonNullable: true,
@@ -110,7 +138,10 @@ export class SettingBoardPage {
 		analysisBar: new FormControl<boolean>(this.analysisPreference.isBarShown(), {
 			nonNullable: true,
 		}),
-		analysisDepth: new FormControl<string>(this.analysisDepth(), { nonNullable: true }),
+		analysisDepth: new FormControl<string>(this.analysisDepth(), {
+			nonNullable: true,
+			validators: [Validators.required],
+		}),
 	});
 
 	// Mirrors both the stored value and the correction made when a selection would
@@ -122,8 +153,17 @@ export class SettingBoardPage {
 
 	constructor() {
 		this.bindAppearance();
+		this.bindHighlights();
 		this.bindBoard();
 		this.bindAnalysis();
+	}
+
+	replacementOf(highlight: string): HighlightId | undefined {
+		return this.replacements()[highlight as HighlightId];
+	}
+
+	labelOf(highlight: string): string {
+		return HIGHLIGHT_LABEL[highlight as HighlightId];
 	}
 
 	private bindAppearance(): void {
@@ -147,6 +187,22 @@ export class SettingBoardPage {
 
 		bindSetting(pieceMaterial, this.boardAppearance.pieceMaterial, (material) => {
 			this.boardAppearance.updatePieceMaterial(material);
+		});
+	}
+
+	private bindHighlights(): void {
+		const { highlightShown, moveHighlight, mistakeHighlight } = this.form.controls;
+
+		bindSetting(highlightShown, this.boardAppearance.isHighlightShown, (isShown) => {
+			this.boardAppearance.updateHighlightShown(isShown);
+		});
+
+		bindSetting(moveHighlight, this.boardAppearance.moveHighlight, (highlight) => {
+			this.boardAppearance.updateMoveHighlight(highlight);
+		});
+
+		bindSetting(mistakeHighlight, this.boardAppearance.mistakeHighlight, (highlight) => {
+			this.boardAppearance.updateMistakeHighlight(highlight);
 		});
 	}
 

@@ -1,6 +1,7 @@
 import { AnalysisDepth } from '@app/definition/analysis-preference.type';
 import { MoveAnimation } from '@app/definition/board-animation.type';
 import { BoardColorId } from '@app/definition/board-color.constant';
+import { MistakeHighlightId, MoveHighlightId } from '@app/definition/board-highlight.constant';
 import { MoveInputMethod } from '@app/definition/board-input.type';
 import { BoardMaterialId } from '@app/definition/board-material.constant';
 import { BoardSeedMode } from '@app/definition/board-seed.constant';
@@ -36,6 +37,9 @@ export interface SettingType {
 	BOARD_SEED_MODE: 'BOARD_SEED_MODE';
 	BOARD_SEED: 'BOARD_SEED';
 	PIECE_MATERIAL: 'PIECE_MATERIAL';
+	BOARD_HIGHLIGHT: 'BOARD_HIGHLIGHT';
+	MOVE_HIGHLIGHT: 'MOVE_HIGHLIGHT';
+	MISTAKE_HIGHLIGHT: 'MISTAKE_HIGHLIGHT';
 }
 
 export interface SettingPayload {
@@ -62,4 +66,7 @@ export interface SettingPayload {
 	BOARD_SEED_MODE: BoardSeedMode;
 	BOARD_SEED: number;
 	PIECE_MATERIAL: PieceMaterialId;
+	BOARD_HIGHLIGHT: boolean;
+	MOVE_HIGHLIGHT: MoveHighlightId;
+	MISTAKE_HIGHLIGHT: MistakeHighlightId;
 }

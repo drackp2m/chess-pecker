@@ -76,6 +76,88 @@
 		</div>
 
 		<div class="flex-col gap-2">
+			<h5>{{ I18n.setting.HIGHLIGHT | i18n }}</h5>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.setting.HIGHLIGHT_INTRO | i18n }}</p>
+
+			<form [formGroup]="form" class="flex-col gap-3">
+				<input
+					appThemed
+					type="checkbox"
+					[label]="I18n.setting.HIGHLIGHT_TOGGLE | i18n"
+					formControlName="highlightShown"
+				/>
+
+				<div [hidden]="!boardAppearance.isHighlightShown()">
+					<div class="flex-col gap-3">
+						<select
+							appThemed
+							[label]="I18n.setting.HIGHLIGHT_MOVE"
+							[optionTemplate]="highlightOption"
+							formControlName="moveHighlight"
+						>
+							@for (highlight of moveHighlights; track highlight) {
+								<option [value]="highlight">
+									@if (replacementOf(highlight); as replacement) {
+										{{
+											I18n.setting.HIGHLIGHT_REPLACED
+												| i18n
+													: {
+															color: highlightLabel[highlight] | i18n,
+															replacement: highlightLabel[replacement] | i18n,
+													  }
+										}}
+									} @else {
+										{{ highlightLabel[highlight] | i18n }}
+									}
+								</option>
+							}
+						</select>
+
+						<select
+							appThemed
+							[label]="I18n.setting.HIGHLIGHT_MISTAKE"
+							[optionTemplate]="highlightOption"
+							formControlName="mistakeHighlight"
+						>
+							@for (highlight of mistakeHighlights; track highlight) {
+								<option [value]="highlight">
+									@if (replacementOf(highlight); as replacement) {
+										{{
+											I18n.setting.HIGHLIGHT_REPLACED
+												| i18n
+													: {
+															color: highlightLabel[highlight] | i18n,
+															replacement: highlightLabel[replacement] | i18n,
+													  }
+										}}
+									} @else {
+										{{ highlightLabel[highlight] | i18n }}
+									}
+								</option>
+							}
+						</select>
+
+						@if (hasReplacements()) {
+							<p class="fs-sm color-contrast-mid">
+								{{ I18n.setting.HIGHLIGHT_DISABLED | i18n }}
+							</p>
+						}
+					</div>
+				</div>
+			</form>
+
+			<ng-template #highlightOption let-option>
+				@if (replacementOf(option.value); as replacement) {
+					<s class="color-contrast-mid" aria-hidden="true">{{ labelOf(option.value) | i18n }}</s>
+					{{ highlightLabel[replacement] | i18n }}
+				} @else {
+					{{ option.label }}
+				}
+			</ng-template>
+		</div>
+
+		<div class="flex-col gap-2">
 			<h5>{{ I18n.setting.PIECE_MATERIAL | i18n }}</h5>
 
 			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_MATERIAL_INTRO | i18n }}</p>

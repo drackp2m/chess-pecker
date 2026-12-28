@@ -42,6 +42,7 @@ import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { I18nService } from '@app/service/i18n.service';
+import { marksOf } from '@app/util/board-mark';
 import { PIECE_LABEL_KEY } from '@app/util/chess/piece-label';
 
 interface HeldPick {
@@ -138,6 +139,8 @@ export class ChessBoardComponent {
 			this.describeSquare(indexAtOrder(order, orientation), order),
 		);
 	});
+
+	readonly marks = computed(() => marksOf(this.squares()));
 
 	/** Held back while a piece is still on its way, so a check lands with the move. */
 	readonly checkedSquare = computed(() =>
@@ -414,7 +417,7 @@ export class ChessBoardComponent {
 	private describeSquare(index: number, order: number): BoardSquare {
 		const square = ChessSquare.fromIndex(index);
 		const target = this.targets().find((move) => square === move.to);
-		const lastMove = this.store.lastMove();
+		const lastMove = undefined === this.pickedUp() ? this.store.lastMove() : undefined;
 		const mistake = this.store.mistake();
 		const announced = this.store.announcedMove();
 		const piece = this.position().board[index];

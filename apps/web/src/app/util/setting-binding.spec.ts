@@ -1,12 +1,12 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormControl } from '@angular/forms';
+import { FormControl, Validators } from '@angular/forms';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bindSetting } from '@app/util/setting-binding';
 
 function bind() {
-	const control = new FormControl('slow', { nonNullable: true });
+	const control = new FormControl('slow', { nonNullable: true, validators: [Validators.required] });
 	const source = signal('slow');
 	const rows = signal<readonly string[]>([]);
 	const write = vi.fn((value: string) => {
@@ -50,6 +50,16 @@ describe('bindSetting', () => {
 		TestBed.tick();
 
 		expect(write).toHaveBeenCalledExactlyOnceWith('fast');
+	});
+
+	it('never writes a value the control refuses, like the empty one of a select', () => {
+		const { control, source, write } = bind();
+
+		control.setValue('');
+		TestBed.tick();
+
+		expect(write).not.toHaveBeenCalled();
+		expect(source()).toBe('slow');
 	});
 
 	it('does not write again when saving changes what the write had read', () => {

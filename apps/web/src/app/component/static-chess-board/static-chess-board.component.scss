@@ -24,15 +24,29 @@
 	justify-content: center;
 
 	&.light {
+		--board-square-move: var(--board-move-light);
+
 		background-color: var(--board-square-light);
 	}
 
 	&.dark {
+		--board-square-move: var(--board-move-dark);
+
 		background-color: var(--board-square-dark);
 	}
 
 	&.from,
 	&.to {
-		background-image: linear-gradient(var(--board-square-last-move), var(--board-square-last-move));
+		background-color: var(--board-square-move);
+	}
+}
+
+:host-context([data-board-highlight='off']) {
+	.square.light {
+		background-color: var(--board-square-light);
+	}
+
+	.square.dark {
+		background-color: var(--board-square-dark);
 	}
 }

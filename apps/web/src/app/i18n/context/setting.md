@@ -32,6 +32,10 @@ Las opciones de material, una sola palabra cada una salvo `MATERIAL_IVORY`, que 
 
 Los dos colores de las casillas, claras y oscuras, que se combinan con cualquier material. `BOARD_COLOR_MATERIAL` («Los del material») deja los colores que trae el material elegido; las demás opciones son el nombre del color de las casillas oscuras.
 
+## HIGHLIGHT*
+
+Los colores con los que el tablero marca casillas. `HIGHLIGHT_MOVE` es el de la casilla elegida y el de la última jugada; `HIGHLIGHT_MISTAKE`, el de una jugada fallada y el del rey en jaque. `HIGHLIGHT_REPLACED` es una opción de esas listas cuando su color no se puede usar en este tablero: `{color}` es la opción y `{replacement}`, la que se usa en su lugar, las dos tal como salen en la lista. En pantalla la primera va tachada; este texto sólo lo leen los lectores de pantalla. `HIGHLIGHT_DISABLED` explica esos tachones, debajo de las dos listas. `HIGHLIGHT_TOGGLE` es la casilla que enciende o apaga todos los resaltes.
+
 ## BOARD_PATTERN*
 
 Si la veta o las manchas del material siguen de una casilla a la de al lado, o si cada casilla parece cortada de un trozo distinto. «Dibujo» es la veta del material, no una ilustración.

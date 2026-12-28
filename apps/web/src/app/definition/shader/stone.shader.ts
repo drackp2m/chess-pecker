@@ -136,7 +136,7 @@ vec3 slateAt(vec2 spot) {
 	float dust = noise(347u, spot * 40.0, 2);
 	float relief = 1.1 * (rise - 0.0575) + (0.08 + 0.26 * rough) * wrinkle;
 
-	relief += ring.shade + ring.calm * ledgeAt(lie, height, rise, width, shine);
+	relief += cracks * (ring.shade + ring.calm * ledgeAt(lie, height, rise, width, shine));
 
 	return mix(vec3(1.0), rgb(74.0, 74.0, 74.0), unit(0.42 + relief + 0.2 * mottle + 0.13 * dust));
 }

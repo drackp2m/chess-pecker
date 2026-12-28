@@ -76,8 +76,15 @@
 					(focus)="onSearchFocus()"
 					(blur)="onSearchBlur()"
 					(keydown)="onSearchKeydown($event)"
-					>{{ '' === displayText() ? (placeholder() | i18n) : displayText() }}</span
 				>
+					@if (templatedOption(); as option) {
+						<ng-container
+							*ngTemplateOutlet="optionTemplate() ?? null; context: { $implicit: option }"
+						/>
+					} @else {
+						{{ '' === displayText() ? (placeholder() | i18n) : displayText() }}
+					}
+				</span>
 			}
 		</div>
 		<ng-content></ng-content>
