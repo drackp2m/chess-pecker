@@ -11,6 +11,7 @@ import { IntroProgress } from '@app/definition/model/setting/intro-progress.type
 import { LocalOwner } from '@app/definition/model/setting/local-owner.type';
 import { MoveSpeed } from '@app/definition/move-speed.type';
 import { PieceMaterialId } from '@app/definition/piece-material.constant';
+import { PieceSetId } from '@app/definition/piece-set.constant';
 import { Theme } from '@app/definition/service/theme.type';
 
 export interface SettingType {
@@ -36,6 +37,7 @@ export interface SettingType {
 	BOARD_PATTERN_WHOLE: 'BOARD_PATTERN_WHOLE';
 	BOARD_SEED_MODE: 'BOARD_SEED_MODE';
 	BOARD_SEED: 'BOARD_SEED';
+	PIECE_SET: 'PIECE_SET';
 	PIECE_MATERIAL: 'PIECE_MATERIAL';
 	BOARD_HIGHLIGHT: 'BOARD_HIGHLIGHT';
 	MOVE_HIGHLIGHT: 'MOVE_HIGHLIGHT';
@@ -65,6 +67,7 @@ export interface SettingPayload {
 	BOARD_PATTERN_WHOLE: boolean;
 	BOARD_SEED_MODE: BoardSeedMode;
 	BOARD_SEED: number;
+	PIECE_SET: PieceSetId;
 	PIECE_MATERIAL: PieceMaterialId;
 	BOARD_HIGHLIGHT: boolean;
 	MOVE_HIGHLIGHT: MoveHighlightId;

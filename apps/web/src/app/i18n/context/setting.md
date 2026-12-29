@@ -24,6 +24,10 @@ Explica que la tira de abajo es un ejercicio de verdad y que se puede fallar a p
 
 De qué parecen hechos el tablero y las piezas: es sólo su aspecto, no un juego de piezas distinto.
 
+## PIECE_SET*
+
+La forma de las piezas, que se combina con cualquier material. Las opciones son adjetivos y concuerdan con «juego». `PIECE_SET_CLASSIC` es el de siempre; `PIECE_SET_TURNED` («Torneado») recuerda a las piezas de madera hechas en un torno, con el tallo curvo y los anillos redondeados: no tiene nada que ver con un torneo. `PIECE_SET_MEDIEVAL` son figuras de la época, inspiradas en el ajedrez de Lewis.
+
 ## MATERIAL_*
 
 Las opciones de material, una sola palabra cada una salvo `MATERIAL_IVORY`, que nombra el material de las piezas blancas y el de las negras. `MATERIAL_FLAT` y `MATERIAL_SATIN` son adjetivos y concuerdan con «material»; las demás son el nombre del material. `MATERIAL_FLAT` es la opción sin textura ni brillo, y sale tanto en el tablero como en las piezas.

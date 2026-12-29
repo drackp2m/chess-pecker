@@ -158,6 +158,24 @@
 		</div>
 
 		<div class="flex-col gap-2">
+			<h5>{{ I18n.setting.PIECE_SET | i18n }}</h5>
+
+			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_SET_INTRO | i18n }}</p>
+
+			<form [formGroup]="form" class="flex-col gap-1">
+				@for (set of pieceSets; track set) {
+					<input
+						appThemed
+						type="radio"
+						[label]="pieceSetLabel[set] | i18n"
+						[value]="set"
+						formControlName="pieceSet"
+					/>
+				}
+			</form>
+		</div>
+
+		<div class="flex-col gap-2">
 			<h5>{{ I18n.setting.PIECE_MATERIAL | i18n }}</h5>
 
 			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_MATERIAL_INTRO | i18n }}</p>

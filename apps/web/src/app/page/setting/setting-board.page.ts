@@ -38,6 +38,7 @@ import {
 	PIECE_MATERIAL_LABEL,
 	PieceMaterialId,
 } from '@app/definition/piece-material.constant';
+import { PIECE_SETS, PIECE_SET_LABEL, PieceSetId } from '@app/definition/piece-set.constant';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -73,6 +74,8 @@ export class SettingBoardPage {
 	readonly moveHighlights = MOVE_HIGHLIGHTS;
 	readonly mistakeHighlights = MISTAKE_HIGHLIGHTS;
 	readonly highlightLabel = HIGHLIGHT_LABEL;
+	readonly pieceSets = PIECE_SETS;
+	readonly pieceSetLabel = PIECE_SET_LABEL;
 	readonly pieceMaterials = PIECE_MATERIALS;
 	readonly pieceMaterialLabel = PIECE_MATERIAL_LABEL;
 	readonly moveSpeeds = MOVE_SPEEDS;
@@ -117,6 +120,9 @@ export class SettingBoardPage {
 		mistakeHighlight: new FormControl<MistakeHighlightId>(this.boardAppearance.mistakeHighlight(), {
 			nonNullable: true,
 			validators: [Validators.required],
+		}),
+		pieceSet: new FormControl<PieceSetId>(this.boardAppearance.pieceSet(), {
+			nonNullable: true,
 		}),
 		pieceMaterial: new FormControl<PieceMaterialId>(this.boardAppearance.pieceMaterial(), {
 			nonNullable: true,
@@ -167,7 +173,8 @@ export class SettingBoardPage {
 	}
 
 	private bindAppearance(): void {
-		const { boardMaterial, boardColor, patternWhole, seedMode, pieceMaterial } = this.form.controls;
+		const { boardMaterial, boardColor, patternWhole, seedMode, pieceSet, pieceMaterial } =
+			this.form.controls;
 
 		bindSetting(boardMaterial, this.boardAppearance.boardMaterial, (material) => {
 			this.boardAppearance.updateBoardMaterial(material);
@@ -183,6 +190,10 @@ export class SettingBoardPage {
 
 		bindSetting(seedMode, this.boardAppearance.boardSeedMode, (mode) => {
 			this.boardAppearance.updateBoardSeedMode(mode);
+		});
+
+		bindSetting(pieceSet, this.boardAppearance.pieceSet, (set) => {
+			this.boardAppearance.updatePieceSet(set);
 		});
 
 		bindSetting(pieceMaterial, this.boardAppearance.pieceMaterial, (material) => {

@@ -21,6 +21,7 @@ export enum SettingType {
 	BOARD_PATTERN_WHOLE = 'board-pattern-whole',
 	BOARD_SEED_MODE = 'board-seed-mode',
 	BOARD_SEED = 'board-seed',
+	PIECE_SET = 'piece-set',
 	PIECE_MATERIAL = 'piece-material',
 	BOARD_HIGHLIGHT = 'board-highlight',
 	MOVE_HIGHLIGHT = 'move-highlight',

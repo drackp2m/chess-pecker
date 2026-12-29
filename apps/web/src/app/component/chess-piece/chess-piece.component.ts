@@ -1,7 +1,6 @@
 import { Component, ElementRef, computed, effect, inject, input } from '@angular/core';
 import { PieceColor, PieceType } from '@chesspecker/chess';
 
-import { PIECE_SHAPE } from '@app/definition/chess-piece.constant';
 import { SLIDE_DURATION, scaleForSpeed } from '@app/definition/move-speed.type';
 import {
 	LIFT_DURATION,
@@ -11,6 +10,7 @@ import {
 	LIFT_SHARE,
 } from '@app/definition/piece-lift.constant';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
+import { PieceShapeService } from '@app/service/piece-shape.service';
 
 export type PieceFlight = 'flown' | 'lifted' | 'drop' | 'placed';
 
@@ -41,9 +41,11 @@ export class ChessPieceComponent {
 	readonly color = input.required<PieceColor>();
 	readonly slide = input<PieceSlide>();
 
-	readonly shapes = computed(() => PIECE_SHAPE[this.type()]);
-
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+	private readonly pieceShape = inject(PieceShapeService).shape;
+
+	readonly shapes = computed(() => this.pieceShape()[this.type()]);
 
 	private readonly speed = inject(BoardPreferenceService).moveSpeed;
 

@@ -1,6 +1,8 @@
 import { PieceType } from '@chesspecker/chess';
 
-export const PIECE_SHAPE: Record<PieceType, readonly string[]> = {
+export type PieceShape = Readonly<Record<PieceType, readonly string[]>>;
+
+export const PIECE_SHAPE: PieceShape = {
 	pawn: [
 		'm10.8 39.8q-.3-.1-.4-.4c-.1-.1-.1-.4-.1-1.1 0-1.2 0-1.2 .2-1.4q0.1-.1 .3-.2h0.1 10.2c9.1 0 10.3 0 10.4 0q0.2 .1 .4 .4v0.1 1c0.1 1.2 .1 1.2-.2 1.4-.2 .3 1 .2-10.6 .2-8.3 0-10.2 0-10.3 0z',
 		'm11 36c0-.1 0-.7 .1-.9 .1-1 .7-1.6 1.6-2 .4-.1-.2-.1 8.4-.1 5.5 0 7.9 0 8 0 .9 .1 1.7 .8 2 1.7 .1 .3 .2 .6 .2 .9 0 .2 0 .4 0 .4 0 .1-.6 .1-10.2 .1-9.5 0-10.1 0-10.1-.1z',

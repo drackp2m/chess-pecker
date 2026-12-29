@@ -14,8 +14,10 @@ import {
 import { DEFAULT_BOARD_SEED, DEFAULT_BOARD_SEED_MODE } from '@app/definition/board-seed.constant';
 import { SettingTypeKey } from '@app/definition/model/setting/setting-type.enum';
 import { DEFAULT_PIECE_MATERIAL } from '@app/definition/piece-material.constant';
+import { DEFAULT_PIECE_SET } from '@app/definition/piece-set.constant';
 import { Setting } from '@app/model/setting.model';
 import { BoardAppearanceService } from '@app/service/board-appearance.service';
+import { PieceShapeService } from '@app/service/piece-shape.service';
 import { SettingStore } from '@app/store/setting.store';
 
 function stored(type: SettingTypeKey, payload: unknown): Setting {
@@ -84,6 +86,26 @@ describe('BoardAppearanceService', () => {
 		expect(service.pieceMaterial()).toBe('satin');
 		expect(rootAttribute('data-board-material')).toBe('wood');
 		expect(rootAttribute('data-piece-material')).toBe('satin');
+	});
+
+	it('falls back to the default on a piece set it does not know', () => {
+		const { service, store } = configure();
+
+		store.arrived.set([stored('PIECE_SET', 'glass')]);
+		TestBed.tick();
+
+		expect(service.pieceSet()).toBe(DEFAULT_PIECE_SET);
+	});
+
+	it('applies the stored piece set and asks for its shapes', () => {
+		const { service, store } = configure();
+		const use = vi.spyOn(TestBed.inject(PieceShapeService), 'use').mockResolvedValue();
+
+		store.arrived.set([stored('PIECE_SET', 'turned')]);
+		TestBed.tick();
+
+		expect(service.pieceSet()).toBe('turned');
+		expect(use).toHaveBeenCalledExactlyOnceWith('turned');
 	});
 
 	it('falls back to the defaults on a colour or a pattern it does not know', () => {
