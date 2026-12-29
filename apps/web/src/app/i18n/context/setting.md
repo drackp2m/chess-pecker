@@ -26,7 +26,7 @@ De qué parecen hechos el tablero y las piezas: es sólo su aspecto, no un juego
 
 ## PIECE_SET*
 
-La forma de las piezas, que se combina con cualquier material. Las opciones son adjetivos y concuerdan con «juego». `PIECE_SET_CLASSIC` es el de siempre; `PIECE_SET_TURNED` («Torneado») recuerda a las piezas de madera hechas en un torno, con el tallo curvo y los anillos redondeados: no tiene nada que ver con un torneo. `PIECE_SET_MEDIEVAL` son figuras de la época, inspiradas en el ajedrez de Lewis.
+La forma de las piezas, que se combina con cualquier material. Las opciones son adjetivos y concuerdan con «juego». `PIECE_SET_CLASSIC` es el de siempre; `PIECE_SET_TURNED` («Torneado») recuerda a las piezas de madera hechas en un torno, con el tallo curvo y los anillos redondeados: no tiene nada que ver con un torneo. `PIECE_SET_MEDIEVAL` son figuras de la época, inspiradas en el ajedrez de Lewis. `PIECE_SET_BIRD` («Alado») es un juego de pájaros: el rey es un gallo, la dama un pavo real, el alfil un cardenal, el caballo un pájaro carpintero, la torre un tronco y el peón un huevo en su nido. Si «alado» no suena natural, vale cualquier adjetivo que haga pensar en pájaros o en plumas.
 
 ## MATERIAL_*
 
