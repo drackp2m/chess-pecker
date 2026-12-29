@@ -1,3 +1,9 @@
+@property --segment-offset {
+	inherits: true;
+	initial-value: 0;
+	syntax: '<length>';
+}
+
 :host {
 	--segment-start: calc(var(--marker-left) - var(--segment-offset, 0px));
 	--segment-end: calc(var(--segment-start) + var(--marker-width));

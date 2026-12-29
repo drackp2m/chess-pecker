@@ -105,7 +105,7 @@ $dark-color-hover: (
 	primary-mid: color-mix(in oklab, #{map.get($dark-color, primary-mid)} 98%, rgb(255 255 255)),
 	contrast: color-mix(in oklab, #{map.get($dark-color, contrast)} 95%, rgb(0 0 0)),
 	contrast-mid: color-mix(in oklab, #{map.get($dark-color, contrast-mid)} 80%, rgb(255 255 255)),
-	accent: color-mix(in oklab, #{map.get($dark-color, accent)} 90%, rgb(255 255 255)),
+	accent: color-mix(in oklab, #{map.get($dark-color, accent)} 95%, rgb(255 255 255)),
 	accent-ink: color-mix(in oklab, #{map.get($dark-color, accent-ink)} 88%, rgb(255 255 255)),
 	accent-contrast: map.get($dark-color, accent-contrast),
 ) !default;

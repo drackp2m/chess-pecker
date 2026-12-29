@@ -1,3 +1,15 @@
+@property --indicator-lead {
+	inherits: true;
+	initial-value: 0;
+	syntax: '<number>';
+}
+
+@property --indicator-lag {
+	inherits: true;
+	initial-value: 0;
+	syntax: '<number>';
+}
+
 $items: 5;
 
 .navbar {
@@ -35,6 +47,14 @@ $items: 5;
 	}
 
 	.indicator {
+		--indicator-lead: var(--index, 0);
+		--indicator-lag: var(--index, 0);
+		--indicator-gap: max(
+			var(--indicator-lead) - var(--indicator-lag),
+			var(--indicator-lag) - var(--indicator-lead)
+		);
+		--indicator-stretch: clamp(0, (var(--indicator-gap) - 0.56) * 3, 1);
+
 		left: var(--edge-inset);
 		transform: translateX(calc(var(--index, 0) * 100%));
 
@@ -47,15 +67,19 @@ $items: 5;
 		opacity: 1;
 
 		transition:
+			--indicator-lead var(--transition-duration) var(--transition-easing),
+			--indicator-lag var(--transition-duration) cubic-bezier(0.8, 0, 0.6, 1),
 			transform var(--transition-duration) var(--transition-easing),
 			opacity var(--transition-duration) var(--transition-easing);
 
 		&::before {
+			--indicator-room: max(0px, 100% - var(--indicator-size));
+
 			content: '';
 
-			aspect-ratio: 1;
-			width: var(--indicator-size);
-			border-radius: 50%;
+			width: calc(var(--indicator-size) + var(--indicator-stretch) * var(--indicator-room));
+			height: var(--indicator-size);
+			border-radius: var(--radius-pill);
 
 			background-color: var(--color-accent-ink-dark);
 		}

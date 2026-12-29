@@ -16,11 +16,13 @@
 
 @layer base {
 	:root {
-		--board-accent: var(--board-square-dark);
+		--board-accent: oklch(
+			from var(--board-square-dark) min(l, clamp(0.53, (l - 0.74) * 1000, 1)) c h
+		);
 		--board-accent-ink-light: oklch(from var(--board-square-dark) min(l, 0.52) c h);
 		--board-accent-ink-dark: oklch(from var(--board-square-dark) max(l, 0.72) c h);
 		--board-accent-contrast: oklch(
-			from var(--board-square-dark) clamp(0.16, (0.6 - l) * 1000, 0.985) min(c, 0.02) h
+			from var(--board-square-dark) clamp(0.16, (0.74 - l) * 1000, 0.985) min(c, 0.02) h
 		);
 		--color-slower: rgb(255 220 220);
 		--color-faster: rgb(220 255 220);
