@@ -1,0 +1,11 @@
+{
+	"username": "",
+	"password": "",
+	"rival": "",
+	"elo": 1500,
+	"time": "10+5",
+	"accept": 0.6,
+	"regret": 0.8,
+	"slip": 0.08,
+	"url": ""
+}
