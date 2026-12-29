@@ -1,7 +1,5 @@
 import { ChessFen, ChessMove, ChessNotation, ChessPosition } from '@chesspecker/chess';
 
-export const STOCKFISH_URL = '/stockfish/stockfish-18-lite-single.js';
-
 export type UciLineListener = (line: string) => void;
 
 export interface UciGame {

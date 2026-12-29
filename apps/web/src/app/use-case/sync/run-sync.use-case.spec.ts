@@ -36,6 +36,7 @@ interface Gate {
 
 interface Options {
 	readonly authenticated?: boolean;
+	readonly unreachable?: boolean;
 	readonly canPush?: boolean;
 	readonly pushed?: PushAllOutcome;
 	readonly summary?: () => Promise<unknown>;
@@ -129,7 +130,10 @@ function configure(options: Options = {}) {
 		providers: [
 			{
 				provide: SessionStore,
-				useValue: { isAuthenticated: () => options.authenticated ?? true },
+				useValue: {
+					isAuthenticated: () => options.authenticated ?? true,
+					isUnreachable: () => options.unreachable ?? false,
+				},
 			},
 			{ provide: GetSyncSummaryUseCase, useValue: { execute: summary } },
 			{ provide: PushAllUseCase, useValue: pushAll },
@@ -177,6 +181,14 @@ describe('RunSyncUseCase', () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 		TestBed.resetTestingModule();
+	});
+
+	it('ends offline without asking for anything when the session never answered', async () => {
+		const { runSync, catalog, pushAll } = configure({ authenticated: false, unreachable: true });
+
+		await expect(runSync.execute(() => undefined)).resolves.toBe('offline');
+		expect(pushAll.execute).not.toHaveBeenCalled();
+		expect(catalog.execute).not.toHaveBeenCalled();
 	});
 
 	it('ends offline without pushing when the summary never answers', async () => {

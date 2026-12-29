@@ -80,6 +80,10 @@ export class RunSyncUseCase {
 		await this.heal();
 		await this.countPending(report);
 
+		if (this.session.isUnreachable()) {
+			return { phase: 'offline' };
+		}
+
 		// `GET /sync` belongs to a user, so there is no summary without a session; the catalogue
 		// replicates anyway, being global.
 		if (!this.session.isAuthenticated()) {

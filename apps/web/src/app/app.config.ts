@@ -1,6 +1,6 @@
 import { LocationStrategy } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, inject, isDevMode, provideAppInitializer } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer } from '@angular/core';
 import {
 	RouteReuseStrategy,
 	TitleStrategy,
@@ -11,6 +11,7 @@ import {
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { APP_ROUTES } from '@app/app.routes';
+import { settledSessionStatus } from '@app/guard/settled-session-status';
 import { provideI18n } from '@app/i18n';
 import { authInterceptor } from '@app/interceptor/auth.interceptor';
 import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
@@ -36,6 +37,7 @@ import { NotifyLostConnectionUseCase } from '@app/use-case/notify-lost-connectio
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 import { NotifySyncClashUseCase } from '@app/use-case/notify-sync-clash.use-case';
 import { PreloadTranslationsUseCase } from '@app/use-case/preload-translations.use-case';
+import { PrepareSplashUseCase } from '@app/use-case/prepare-splash.use-case';
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -76,12 +78,11 @@ export const appConfig: ApplicationConfig = {
 
 			const notifyLostSessionUseCase = inject(NotifyLostSessionUseCase);
 
-			void sessionStore.restore().then(() => {
-				void notifyLostSessionUseCase.execute();
-
-				return syncStore.start();
-			});
+			void syncStore.whenReady();
+			void sessionStore.restore().then(() => notifyLostSessionUseCase.execute());
+			void settledSessionStatus().then(() => syncStore.start());
 		}),
+		provideAppInitializer(() => inject(PrepareSplashUseCase).execute()),
 		provideRouter(
 			APP_ROUTES,
 			withRouterConfig({
@@ -95,7 +96,7 @@ export const appConfig: ApplicationConfig = {
 		{ provide: RouteReuseStrategy, useClass: RemountRouteReuseStrategy },
 		{ provide: TitleStrategy, useClass: TemplatePageTitleStrategy },
 		provideServiceWorker('ngsw-worker.js', {
-			enabled: !isDevMode(),
+			enabled: !APP_DEBUG,
 			registrationStrategy: 'registerWhenStable:2000',
 		}),
 	],

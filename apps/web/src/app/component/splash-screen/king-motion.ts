@@ -1,6 +1,11 @@
 const SECOND_MS = 1000;
 const SPIN_MS = 8000;
 const WOBBLE = (10 * Math.PI) / 180;
+const FULL_TURN = 2 * Math.PI;
+const SHEEN_SPIN_S = 12;
+const SHEEN_SPREAD = 0.2;
+const TILT_START = FULL_TURN * Math.random();
+const CROSS_START = FULL_TURN * Math.random();
 
 export interface KingPose {
 	readonly turn: number;
@@ -17,12 +22,28 @@ export interface KingFrame {
 
 export type KingPainter = (frame: KingFrame) => void;
 
-export const KING_REST: KingPose = { turn: 0, lean: 0, pitch: 0 };
+export interface KingSheen {
+	readonly start: string;
+	readonly spin: string;
+}
+
+export const KING_REST: KingPose = { turn: Math.PI / 6, lean: 0, pitch: 0 };
 
 export function kingPose(now: number): KingPose {
-	const turn = ((2 * Math.PI * now) / SPIN_MS) % (2 * Math.PI);
+	const spun = (FULL_TURN * now) / SPIN_MS;
+	const tilt = (spun + TILT_START) % FULL_TURN;
 
-	return { turn, lean: WOBBLE * Math.cos(turn), pitch: WOBBLE * Math.sin(turn) };
+	return {
+		turn: (spun + CROSS_START) % FULL_TURN,
+		lean: WOBBLE * Math.cos(tilt),
+		pitch: WOBBLE * Math.sin(tilt),
+	};
+}
+
+export function kingSheen(): KingSheen {
+	const spin = SHEEN_SPIN_S * (1 + SHEEN_SPREAD * (2 * Math.random() - 1));
+
+	return { start: `${Math.random().toFixed(3)}turn`, spin: `${spin.toFixed(2)}s` };
 }
 
 export function animateKing(face: HTMLElement, painters: readonly KingPainter[]): void {

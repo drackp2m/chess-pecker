@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type { AuthUser } from '@chesspecker/api-definitions';
+import { Subject, firstValueFrom } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiPolicy } from '@app/definition/api-policy.constant';
 import { I18n } from '@app/i18n';
 import { SettingRepository } from '@app/repository/setting.repository';
 import { ApiSdkService } from '@app/service/api-sdk.service';
@@ -176,6 +178,26 @@ describe('SessionStore', () => {
 		);
 
 		expect(store.isUnreachable()).toBe(true);
+	});
+
+	it('stops waiting for a server that does not answer, and still takes a late answer', async () => {
+		vi.useFakeTimers();
+
+		const answer = new Subject<AuthUser>();
+		const getCurrentUser = vi.fn(() => firstValueFrom(answer));
+		const store = injectStore(createAuthApi({ getCurrentUser }));
+		const restored = store.restore();
+
+		await vi.advanceTimersByTimeAsync(ApiPolicy.sessionPatienceMs);
+
+		expect(store.isUnreachable()).toBe(true);
+
+		answer.next(authUser);
+		await restored;
+
+		expect(store.isAuthenticated()).toBe(true);
+
+		vi.useRealTimers();
 	});
 
 	it('picks the session up when a retry finds the server awake', async () => {

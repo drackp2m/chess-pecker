@@ -155,9 +155,16 @@ export class SyncStore
 	 * comes down. Coming back to the app or regaining the network is the moment to look for more.
 	 */
 	watch(): void {
+		let wasUnreachable = false;
+
 		effect(
 			() => {
-				if ('authenticated' === this.session.status()) {
+				const status = this.session.status();
+				const isBackWithoutSession = wasUnreachable && 'anonymous' === status;
+
+				wasUnreachable = 'unreachable' === status || (wasUnreachable && 'unknown' === status);
+
+				if ('authenticated' === status || isBackWithoutSession) {
 					void this.sync();
 				}
 			},

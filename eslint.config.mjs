@@ -58,6 +58,7 @@ export default defineConfig(
 		'**/coverage/**',
 		'**/.venv/**',
 		'ideas/**',
+		'tools/rival/**',
 		'apps/api/migrations/**',
 	]),
 	// ── Global ignores & settings ──────────────────────────────────────────────

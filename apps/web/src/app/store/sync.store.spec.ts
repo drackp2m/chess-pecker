@@ -2,6 +2,7 @@ import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SessionStatus } from '@app/definition/session-status.type';
 import { SyncPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { SyncReport } from '@app/definition/sync-progress.type';
@@ -21,6 +22,7 @@ function never<T>(): Promise<T> {
 function configure(
 	execute: CycleRun,
 	isOutdated: WritableSignal<boolean> = signal(false),
+	status: WritableSignal<SessionStatus> = signal('anonymous'),
 ): SyncStore {
 	TestBed.configureTestingModule({
 		providers: [
@@ -30,7 +32,7 @@ function configure(
 			{ provide: PushAllUseCase, useValue: { execute: vi.fn() } },
 			{
 				provide: SessionStore,
-				useValue: { isAuthenticated: () => false, status: () => 'anonymous' },
+				useValue: { isAuthenticated: () => false, status },
 			},
 		],
 	});
@@ -115,6 +117,35 @@ describe('SyncStore', () => {
 		await Promise.all([first, second]);
 
 		expect(store.isReady()).toBe(true);
+	});
+
+	it('leaves the first pass to the boot when there is no session', () => {
+		const store = configure(() => Promise.resolve('ready'));
+		const run = vi.spyOn(TestBed.inject(RunSyncUseCase), 'execute');
+
+		store.watch();
+		TestBed.tick();
+
+		expect(run).not.toHaveBeenCalled();
+	});
+
+	it('runs a pass when a server that did not answer comes back without a session', async () => {
+		const status = signal<SessionStatus>('unreachable');
+		const store = configure(() => Promise.resolve('ready'), signal(false), status);
+		const run = vi.spyOn(TestBed.inject(RunSyncUseCase), 'execute');
+
+		store.watch();
+		TestBed.tick();
+		status.set('unknown');
+		TestBed.tick();
+
+		expect(run).not.toHaveBeenCalled();
+
+		status.set('anonymous');
+		TestBed.tick();
+		await store.whenReady();
+
+		expect(run).toHaveBeenCalledTimes(1);
 	});
 
 	it('takes the counts of whoever leaves, but not the open gate', async () => {

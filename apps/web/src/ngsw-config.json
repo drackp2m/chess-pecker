@@ -16,32 +16,28 @@
 					"/favicon.svg",
 					"/manifest.webmanifest",
 					"/*.js",
-					"/*.css"
+					"/*.css",
+					"/font/helvetica-now-display/HelveticaNowDisplay-Bold.woff2",
+					"/font/helvetica-now-text/HelveticaNowText-(Regular|RegIta|Medium|Bold).woff2",
+					"/font/fira-code/FiraCode-Regular.woff2",
+					"/i18n/**"
 				]
 			}
 		},
 		{
 			"name": "assets",
 			"installMode": "prefetch",
-			"updateMode": "lazy",
+			"updateMode": "prefetch",
 			"resources": {
-				"files": [
-					"/font/**",
-					"/svg/**",
-					"/sound/**",
-					"/stockfish/**",
-					"/i18n/**",
-					"/icon-*.png",
-					"/apple-touch-icon.png"
-				]
+				"files": ["/svg/**", "/sound/**", "/icon-*.png", "/apple-touch-icon.png"]
 			}
 		},
 		{
-			"name": "textures",
+			"name": "on-demand",
 			"installMode": "lazy",
 			"updateMode": "prefetch",
 			"resources": {
-				"files": ["/texture/**"]
+				"files": ["/stockfish/**", "/texture/**", "/font/**"]
 			}
 		}
 	]

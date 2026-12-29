@@ -1,8 +1,9 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { ChessFen, ChessPosition } from '@chesspecker/chess';
 
+import { STOCKFISH_URL } from '@app/definition/stockfish.constant';
 import { EngineEvaluation, readEvaluation } from '@app/page/play/service/engine-evaluation';
-import { STOCKFISH_URL, UciEngine, UciGame, uciPosition } from '@app/page/play/service/uci-engine';
+import { UciEngine, UciGame, uciPosition } from '@app/page/play/service/uci-engine';
 
 interface AnalysisRequest {
 	readonly position: ChessPosition;

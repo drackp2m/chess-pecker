@@ -1,13 +1,14 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import type { ChessPosition } from '@chesspecker/chess';
 
+import { STOCKFISH_URL } from '@app/definition/stockfish.constant';
 import {
 	NATIVE_ELO_FLOOR,
 	humanizedProfile,
 	pickHumanizedMove,
 	readCandidates,
 } from '@app/page/play/service/stockfish-humanizer';
-import { STOCKFISH_URL, UciEngine, UciGame, uciPosition } from '@app/page/play/service/uci-engine';
+import { UciEngine, UciGame, uciPosition } from '@app/page/play/service/uci-engine';
 
 export const STOCKFISH_ELO_LEVELS = [
 	500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100,

@@ -6,9 +6,15 @@
 
 		<div class="king">
 			<div #face class="face">
-				<div class="sheen"></div>
+				<div
+					class="sheen"
+					[style.--sheen-start]="sheen.start"
+					[style.--sheen-spin]="sheen.spin"
+				></div>
 
-				<canvas #shading class="shading"></canvas>
+				<svg class="shading" viewBox="0 0 268 666" preserveAspectRatio="none">
+					<path #shading />
+				</svg>
 			</div>
 		</div>
 	</div>

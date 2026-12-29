@@ -6,6 +6,7 @@ import {
 	effect,
 	inject,
 	signal,
+	untracked,
 	viewChild,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -17,6 +18,7 @@ import { SplashScreenComponent } from '@app/component/splash-screen/splash-scree
 import { IndexedDbConnection } from '@app/repository/indexed-db.connection';
 import { PageLoadStore } from '@app/store/page-load.store';
 import { SyncStore } from '@app/store/sync.store';
+import { PrepareOfflineUseCase } from '@app/use-case/prepare-offline.use-case';
 
 @Component({
 	selector: 'app-root',
@@ -33,6 +35,8 @@ export class AppComponent {
 
 	private readonly database = inject(IndexedDbConnection);
 
+	private readonly prepareOfflineUseCase = inject(PrepareOfflineUseCase);
+
 	private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
 
 	private readonly isRevealed = signal(false);
@@ -43,8 +47,9 @@ export class AppComponent {
 		this.openPagesOnSync();
 
 		effect(() => {
-			if (this.pageLoad.isReady()) {
+			if (this.pageLoad.isReady() && !untracked(this.isRevealed)) {
 				this.isRevealed.set(true);
+				void this.prepareOfflineUseCase.execute();
 			}
 		});
 	}

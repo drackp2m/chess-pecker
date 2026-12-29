@@ -9,6 +9,7 @@ import type {
 } from '@chesspecker/api-definitions';
 import { patchState, signalStore, withState } from '@ngrx/signals';
 
+import { ApiPolicy } from '@app/definition/api-policy.constant';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ConnectionPhase, SessionStatus } from '@app/definition/session-status.type';
 import { I18n, i18nRef } from '@app/i18n';
@@ -61,6 +62,7 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 	private readonly settingRepository = inject(SettingRepository);
 	private refreshing: Promise<void> | null = null;
 	private probing: Promise<void> | null = null;
+	private patience: ReturnType<typeof setTimeout> | undefined;
 	private checkedAt = 0;
 
 	constructor() {
@@ -75,8 +77,11 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 		// Cleared here and not in `probe()`: a call that fails without suspending would settle
 		// before the assignment, leaving a promise every later restore would wait on.
 		this.probing ??= this.probe().finally(() => {
+			clearTimeout(this.patience);
 			this.probing = null;
 		});
+
+		this.limitWait();
 
 		return this.probing;
 	}
@@ -273,6 +278,16 @@ export class SessionStore extends signalStore({ protectedState: false }, withSta
 			patchState(this, { status: SessionStore.toFailedStatus(error), user: null });
 			this.checkedAt = Date.now();
 		}
+	}
+
+	private limitWait(): void {
+		clearTimeout(this.patience);
+
+		this.patience = setTimeout(() => {
+			if ('unknown' === this.status()) {
+				patchState(this, { status: 'unreachable' });
+			}
+		}, ApiPolicy.sessionPatienceMs);
 	}
 
 	private watchOwner(): void {

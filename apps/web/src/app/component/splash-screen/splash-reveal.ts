@@ -11,6 +11,8 @@ const FLIGHT_PEAK = 0.6;
 const KING_NECK = 0.13;
 const KING_WAIST = 0.125;
 const COVER_MARGIN = 1.3;
+const STAGE_COLOUR = 'var(--color-page)';
+const STAGE_PROPERTIES = ['background-color', 'box-shadow', 'transform', 'transform-origin'];
 
 interface SplashParts {
 	readonly backdrop: HTMLElement;
@@ -31,6 +33,17 @@ interface RevealPlan {
 }
 
 export async function revealApp(splash: Element, stage: HTMLElement): Promise<void> {
+	stage.style.backgroundColor = STAGE_COLOUR;
+	stage.style.boxShadow = `0 0 0 100vmax ${STAGE_COLOUR}`;
+
+	await playReveal(splash, stage);
+
+	for (const property of STAGE_PROPERTIES) {
+		stage.style.removeProperty(property);
+	}
+}
+
+async function playReveal(splash: Element, stage: HTMLElement): Promise<void> {
 	const parts = partsOf(splash);
 
 	if (undefined === parts || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -49,8 +62,6 @@ export async function revealApp(splash: Element, stage: HTMLElement): Promise<vo
 		]),
 		fly(parts, stage, plan),
 	]);
-	stage.style.removeProperty('transform');
-	stage.style.removeProperty('transform-origin');
 }
 
 function partsOf(splash: Element): SplashParts | undefined {

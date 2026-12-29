@@ -1,6 +1,6 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { Theme } from '@app/definition/service/theme.type';
+import { THEME_STORAGE_KEY, Theme } from '@app/definition/service/theme.type';
 import { Setting } from '@app/model/setting.model';
 import { SettingStore } from '@app/store/setting.store';
 
@@ -12,7 +12,7 @@ export class ThemeService implements OnDestroy {
 
 	private readonly mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 	private updateTheme?: (e: MediaQueryListEvent | MediaQueryList) => void;
-	private readonly theme = signal<Theme | 'system'>('system');
+	private readonly theme = signal<Theme | 'system'>(readStoredTheme());
 	private readonly prefersColorScheme = signal<Theme>(
 		window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
 	);
@@ -52,6 +52,7 @@ export class ThemeService implements OnDestroy {
 
 	updateSelectedTheme(theme: Theme | 'system', saveSetting = true): void {
 		this.theme.set(theme);
+		localStorage.setItem(THEME_STORAGE_KEY, theme);
 
 		this.applyActiveTheme();
 
@@ -85,4 +86,10 @@ export class ThemeService implements OnDestroy {
 
 		this.updateSelectedTheme((setting?.payload as Theme | 'system' | undefined) ?? 'system', false);
 	}
+}
+
+function readStoredTheme(): Theme | 'system' {
+	const stored = localStorage.getItem(THEME_STORAGE_KEY);
+
+	return 'dark' === stored || 'light' === stored ? stored : 'system';
 }

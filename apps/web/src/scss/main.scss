@@ -28,6 +28,10 @@
 			-webkit-tap-highlight-color: transparent;
 			-webkit-touch-callout: none;
 
+			&:has(> app-root:empty, app-root > app-splash-screen) {
+				background-color: var(--color-primary-dark);
+			}
+
 			input,
 			textarea,
 			[contenteditable]:not([contenteditable='false']) {

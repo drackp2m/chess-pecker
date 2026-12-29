@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 import { kingHalo } from '@app/component/splash-screen/king-halo';
-import { animateKing } from '@app/component/splash-screen/king-motion';
+import { animateKing, kingSheen } from '@app/component/splash-screen/king-motion';
 import { kingClip } from '@app/component/splash-screen/king-outline';
 import { kingShadow } from '@app/component/splash-screen/king-shadow';
 import { DATABASE_UPGRADING_LABEL } from '@app/definition/database-upgrade.type';
@@ -32,11 +32,16 @@ import { WatchedDelay } from '@app/util/watched-delay';
 	templateUrl: './splash-screen.component.html',
 	styleUrl: './splash-screen.component.scss',
 	imports: [ButtonDirective, I18nPipe],
+	host: {
+		class: 'force-dark',
+	},
 })
 export class SplashScreenComponent implements OnDestroy {
 	protected readonly I18n = I18n;
 
 	protected readonly sync = inject(SyncStore);
+
+	protected readonly sheen = kingSheen();
 
 	protected readonly isUpgradeFailed = computed(() => 'failed' === this.database.upgrade().status);
 
@@ -78,7 +83,7 @@ export class SplashScreenComponent implements OnDestroy {
 
 	private readonly halo = viewChild.required<ElementRef<HTMLCanvasElement>>('halo');
 
-	private readonly shading = viewChild.required<ElementRef<HTMLCanvasElement>>('shading');
+	private readonly shading = viewChild.required<ElementRef<SVGPathElement>>('shading');
 
 	// The delay counts only the time the tab is visible, which is the only time the user has
 	// spent waiting.

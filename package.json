@@ -7,6 +7,7 @@
 	"scripts": {
 		"dev:api": "pnpm --filter @chesspecker/api start:safari",
 		"dev:web": "pnpm --filter @chesspecker/web start:safari",
+		"preview:web": "pnpm --filter @chesspecker/web preview:pwa",
 		"lint": "node tools/scripts/lint/lint.mjs --max-warnings 0",
 		"lint:fix": "node tools/scripts/lint/lint.mjs --fix --max-warnings 0 --verbose",
 		"i18n:check": "transloco-ulid check",
