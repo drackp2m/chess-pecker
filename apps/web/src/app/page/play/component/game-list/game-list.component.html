@@ -1,12 +1,12 @@
-<ul class="flex-col gap-2">
+<ul class="app-list">
 	@for (game of games(); track game.uuid) {
 		@let outcomeRef = outcome(game);
 
 		<li>
-			<a class="game flex-row gap-3 align-center p-3 br-1" [appRouterLink]="link(game)">
+			<a class="app-row" [appRouterLink]="link(game)">
 				<app-chess-piece class="pawn" type="pawn" [color]="game.playerColor" />
 
-				<span class="summary flex-col gap-1">
+				<span class="content">
 					<span class="fw-lg">
 						@if ('local' === game.kind) {
 							{{ I18n.match.LOCAL_GAME | i18n }}
@@ -24,7 +24,7 @@
 						}
 					</span>
 
-					<span class="fs-sm color-contrast-mid">
+					<span class="app-text-hint">
 						{{ I18n.match.MOVE_COUNT | i18n: { moves: moveCount(game) } }} · {{ date(game) }}
 						@if ('friend' === game.kind) {
 							· <app-time-control [value]="game.timeControl" />
@@ -32,9 +32,9 @@
 					</span>
 				</span>
 
-				<span class="outcome fs-sm" [class.ongoing]="'playing' === game.status">
+				<app-badge [tone]="'playing' === game.status ? 'accent' : 'neutral'">
 					{{ outcomeRef.key | i18n: outcomeRef.params }}
-				</span>
+				</app-badge>
 			</a>
 		</li>
 	}

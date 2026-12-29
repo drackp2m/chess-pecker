@@ -60,6 +60,12 @@ export class SplashScreenComponent implements OnDestroy {
 		() => 0 < this.sync.catalogTotal() && this.sync.catalogDone() < this.sync.catalogTotal(),
 	);
 
+	protected readonly fillScale = computed(() =>
+		this.isSweeping()
+			? `${(this.sync.catalogDone() / this.sync.catalogTotal()).toString()} 1`
+			: undefined,
+	);
+
 	protected readonly showDetail = computed(
 		() => this.waited() && (this.sync.hasPending() || this.isDownloading() || this.isSweeping()),
 	);

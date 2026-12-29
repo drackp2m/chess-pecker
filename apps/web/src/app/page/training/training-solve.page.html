@@ -1,33 +1,15 @@
-<section class="flex-col gap-4">
-	<header class="flex-col gap-1">
-		<h4 class="color-contrast-mid">{{ label().key | i18n: label().params }}</h4>
+@if (null === run.current()) {
+	<section class="app-page">
+		<app-stage-status
+			[context]="label().key | i18n: label().params"
+			[headline]="headline() | i18n"
+			[tone]="tone()"
+		/>
 
-		<div class="flex-row justify-between align-center gap-2">
-			<p
-				class="headline"
-				[class.failed]="'failed' === board.result()"
-				[class.solved]="'solved' === board.result()"
-			>
-				{{ headline() | i18n }}
-			</p>
-
-			<app-puzzle-difficulty />
-		</div>
-	</header>
-
-	<!-- @if (practiceNotice(); as message) {
-		<p class="fs-sm color-contrast-mid" role="status">{{ message | i18n }}</p>
-	} -->
-
-	@if (run.error(); as message) {
-		<p class="error fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
-	}
-
-	@if (run.notice(); as message) {
-		<p class="fs-sm" role="status">{{ message.key | i18n: message.params }}</p>
-	}
-
-	@if (null !== run.current()) {
+		<ng-container [ngTemplateOutlet]="messages" />
+	</section>
+} @else {
+	<section class="app-fit">
 		<app-puzzle-solver
 			[previousLabel]="I18n.training.PREVIOUS_EXERCISE"
 			[nextLabel]="nextLabel()"
@@ -36,6 +18,31 @@
 			[isNextDisabled]="isNextDisabled()"
 			(previous)="previous()"
 			(next)="next()"
-		/>
+		>
+			<app-stage-status
+				solverStatus
+				[context]="label().key | i18n: label().params"
+				[headline]="headline() | i18n"
+				[tone]="tone()"
+			>
+				<app-puzzle-difficulty />
+			</app-stage-status>
+
+			<ng-container ngProjectAs="[solverNotice]" [ngTemplateOutlet]="messages" />
+		</app-puzzle-solver>
+	</section>
+}
+
+<ng-template #messages>
+	<!-- @if (practiceNotice(); as message) {
+		<p class="fs-sm color-contrast-mid" role="status">{{ message | i18n }}</p>
+	} -->
+
+	@if (run.error(); as message) {
+		<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 	}
-</section>
+
+	@if (run.notice(); as message) {
+		<app-notice role="status">{{ message.key | i18n: message.params }}</app-notice>
+	}
+</ng-template>

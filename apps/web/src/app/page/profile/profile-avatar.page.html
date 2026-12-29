@@ -1,18 +1,20 @@
-<section class="flex-col gap-6">
+<section class="app-page">
 	<div class="flex-col gap-3 align-center">
 		<app-avatar class="preview" [uuid]="uuid()" [preview]="draft()" />
 
-		<p class="fs-sm color-contrast-mid text-center">{{ I18n.profile.AVATAR_INTRO | i18n }}</p>
+		<p class="app-text-hint text-center">{{ I18n.profile.AVATAR_INTRO | i18n }}</p>
 
 		@if (isDerived()) {
-			<p class="fs-sm color-contrast-mid text-center">{{ I18n.profile.AVATAR_DERIVED | i18n }}</p>
+			<p class="app-text-hint text-center">{{ I18n.profile.AVATAR_DERIVED | i18n }}</p>
 		}
 	</div>
 
-	<div class="flex-col gap-2">
-		<h4 id="avatar-piece">{{ I18n.profile.AVATAR_PIECE | i18n }}</h4>
-
-		<div class="options flex-row flex-wrap gap-2" role="group" aria-labelledby="avatar-piece">
+	<app-panel [heading]="I18n.profile.AVATAR_PIECE | i18n">
+		<div
+			class="options flex-row flex-wrap gap-2"
+			role="group"
+			[attr.aria-label]="I18n.profile.AVATAR_PIECE | i18n"
+		>
 			@for (option of pieces; track option) {
 				<button
 					type="button"
@@ -26,12 +28,14 @@
 				</button>
 			}
 		</div>
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4 id="avatar-color">{{ I18n.profile.AVATAR_COLOR | i18n }}</h4>
-
-		<div class="options flex-row flex-wrap gap-2" role="group" aria-labelledby="avatar-color">
+	<app-panel [heading]="I18n.profile.AVATAR_COLOR | i18n">
+		<div
+			class="options flex-row flex-wrap gap-2"
+			role="group"
+			[attr.aria-label]="I18n.profile.AVATAR_COLOR | i18n"
+		>
 			@for (option of colors; track option) {
 				<button
 					type="button"
@@ -45,12 +49,14 @@
 				></button>
 			}
 		</div>
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4 id="avatar-background">{{ I18n.profile.AVATAR_BACKGROUND | i18n }}</h4>
-
-		<div class="options flex-row flex-wrap gap-2" role="group" aria-labelledby="avatar-background">
+	<app-panel [heading]="I18n.profile.AVATAR_BACKGROUND | i18n">
+		<div
+			class="options flex-row flex-wrap gap-2"
+			role="group"
+			[attr.aria-label]="I18n.profile.AVATAR_BACKGROUND | i18n"
+		>
 			@for (option of colors; track option) {
 				<button
 					type="button"
@@ -65,8 +71,8 @@
 			}
 		</div>
 
-		<p class="fs-sm color-contrast-mid">{{ I18n.profile.AVATAR_SAME_COLOR | i18n }}</p>
-	</div>
+		<p class="app-text-hint">{{ I18n.profile.AVATAR_SAME_COLOR | i18n }}</p>
+	</app-panel>
 
 	<div class="flex-col gap-2">
 		<button
@@ -79,11 +85,11 @@
 		</button>
 
 		@if (store.error(); as message) {
-			<p class="error fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+			<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 		}
 
 		@if (store.notice(); as message) {
-			<p class="fs-sm" role="status">{{ message.key | i18n: message.params }}</p>
+			<app-notice role="status">{{ message.key | i18n: message.params }}</app-notice>
 		}
 	</div>
 </section>

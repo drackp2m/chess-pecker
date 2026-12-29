@@ -1,0 +1,40 @@
+:host {
+	--stat-min-width: 6.5rem;
+
+	display: block;
+	min-width: 0;
+}
+
+.stats {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(var(--stat-min-width), 1fr));
+	gap: var(--spacing-4);
+	margin: 0;
+}
+
+.stat {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.label,
+.detail {
+	font-size: var(--font-size-sm);
+	color: var(--color-contrast-mid);
+}
+
+.value {
+	margin: 0;
+
+	font-size: var(--font-size-xl);
+	font-weight: var(--font-weight-xl);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.detail {
+	margin: 0;
+	line-height: 1.3;
+}

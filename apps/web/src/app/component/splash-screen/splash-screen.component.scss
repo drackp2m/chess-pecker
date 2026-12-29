@@ -1,14 +1,18 @@
 @use 'sass:list';
 @use 'sass:math';
 
-$king-red: rgb(238 8 48);
-$king-purple: rgb(137 21 223);
+$king-lit: oklch(from var(--color-accent-ink) calc(l + 0.14) calc(c * 1.1 + 0.02) calc(h - 14));
+$king-deep: oklch(from var(--color-accent-ink) calc(l - 0.16) calc(c * 1.15 + 0.02) calc(h + 18));
 $king-aspect: math.div(268, 666);
 $king-wobble-room: 0.12;
 
 $light-amber: rgb(214 130 0);
 $light-gold: rgb(255 190 60);
 $light-pale: rgb(255 234 160);
+$halo-warm: color-mix(in oklab, #{$light-amber} 55%, var(--color-accent-ink));
+$halo-cool: color-mix(in oklab, #{$light-gold} 45%, var(--color-accent-ink));
+$halo-warm-dark: color-mix(in oklab, #{$light-gold} 45%, var(--color-accent-ink));
+$halo-cool-dark: color-mix(in oklab, #{$light-pale} 55%, var(--color-accent-ink));
 
 $sheen-spin: 12s;
 $sheen-from: 5%;
@@ -16,11 +20,11 @@ $sheen-to: 95%;
 $sheen-origin: 45deg;
 $sheen-size: 3;
 
-$shade-color: rgb(40 0 60);
-$shade-opacity: 0.15;
-$shade-room: 0.15;
+$board-square: 56px;
 
-$status-notes: 4;
+$shade-color: oklch(from var(--color-accent-ink) 18% calc(c * 0.6) h);
+$shade-opacity: 0.24;
+$shade-room: 0.15;
 
 $halo-settings: (
 	rays: '<integer>' 96,
@@ -55,8 +59,8 @@ $halo-dark-settings: (
 		0.035 0.25,
 		0.08 0.1,
 	),
-	warm: $light-gold,
-	cool: $light-pale,
+	warm: $halo-warm-dark,
+	cool: $halo-cool-dark,
 );
 
 $king-reach: math.hypot(0.5, math.div(0.5, $king-aspect));
@@ -100,15 +104,51 @@ $sheen-centre-y: 50% - math.percentage($sheen-distance * math.cos($sheen-origin)
 .backdrop {
 	position: absolute;
 	inset: 0;
-	background-color: var(--color-primary);
+	background-color: var(--color-page);
+	background-image: radial-gradient(
+		circle at 50% 42%,
+		color-mix(in oklab, var(--color-accent) 26%, transparent),
+		transparent 70vmax
+	);
+
+	&::before {
+		content: '';
+
+		position: absolute;
+		inset: 0;
+
+		background-image: conic-gradient(
+			var(--color-accent-soft) 25%,
+			transparent 0 50%,
+			var(--color-accent-soft) 0 75%,
+			transparent 0
+		);
+		background-position: center;
+		background-size: #{$board-square * 2} #{$board-square * 2};
+
+		mask-image: radial-gradient(circle at 50% 42%, transparent 15vmin, rgb(0 0 0) 110vmax);
+	}
 }
 
 .splash-screen {
 	position: relative;
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-10);
+	align-items: center;
+	justify-content: center;
+
+	padding: var(--spacing-4);
+
+	@media (orientation: landscape) and (height < 30rem) {
+		flex-direction: row;
+		gap: 5rem;
+	}
 }
 
 .piece {
-	--king-height: min(50dvh, 340px);
+	--king-height: min(42dvh, 300px);
 
 	position: relative;
 }
@@ -118,6 +158,8 @@ $sheen-centre-y: 50% - math.percentage($sheen-distance * math.cos($sheen-origin)
 		--halo-#{$name}: #{list.nth($setting, 2)};
 	}
 
+	--halo-warm: #{$halo-warm};
+	--halo-cool: #{$halo-cool};
 	--halo-room: calc((var(--halo-reach-max) + #{$king-wobble-room}) * var(--king-height));
 
 	position: absolute;
@@ -157,8 +199,8 @@ $sheen-centre-y: 50% - math.percentage($sheen-distance * math.cos($sheen-origin)
 
 	background-image: radial-gradient(
 		$sheen-radius $sheen-radius at $sheen-centre-x $sheen-centre-y,
-		$king-red,
-		$king-purple
+		$king-lit,
+		$king-deep
 	);
 
 	animation: king-sheen $sheen-spin linear infinite;
@@ -180,11 +222,79 @@ $sheen-centre-y: 50% - math.percentage($sheen-distance * math.cos($sheen-origin)
 
 .status {
 	position: relative;
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+	align-items: center;
+
+	width: min(18rem, 80vw);
+
+	text-align: center;
+}
+
+.name {
+	font-size: var(--font-size-xxl);
+	line-height: 1.1;
+}
+
+.message {
+	font-size: var(--font-size-sm);
+	color: var(--color-contrast-mid);
+}
+
+.track {
+	overflow: hidden;
+
+	width: 10rem;
+	height: 4px;
+	margin-top: var(--spacing-1);
+	border-radius: var(--radius-pill);
+
+	background-color: var(--color-line);
+}
+
+.fill {
+	transform-origin: left;
+
+	display: block;
+
+	height: 100%;
+	border-radius: inherit;
+
+	background-color: var(--color-accent-ink);
+
+	.running & {
+		width: 40%;
+		animation: splash-run 1.4s ease-in-out infinite;
+	}
 }
 
 .notes {
-	min-height: calc(#{$status-notes} * 1lh + #{$status-notes - 1} * var(--spacing-1));
+	position: absolute;
+	inset-inline: 0;
+	top: calc(100% + var(--spacing-3));
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+
+	margin: 0;
+	padding: 0;
+
+	font-size: var(--font-size-sm);
+	color: var(--color-contrast-mid);
 	list-style: none;
+}
+
+@keyframes splash-run {
+	from {
+		transform: translateX(-100%);
+	}
+
+	to {
+		transform: translateX(250%);
+	}
 }
 
 @keyframes king-sheen {
@@ -199,6 +309,12 @@ $sheen-centre-y: 50% - math.percentage($sheen-distance * math.cos($sheen-origin)
 
 @media (prefers-reduced-motion: reduce) {
 	.sheen {
+		animation: none;
+	}
+
+	.running .fill {
+		width: 100%;
+		opacity: 0.5;
 		animation: none;
 	}
 }

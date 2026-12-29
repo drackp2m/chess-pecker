@@ -2,14 +2,18 @@ import { Component, OnInit, computed, effect, inject, signal, untracked } from '
 import { ActivatedRoute } from '@angular/router';
 import type { PuzzleShareResultRequest } from '@chesspecker/api-definitions';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import { StageStatusComponent } from '@app/component/stage-status/stage-status.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
-import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
+import { puzzleHeadline, puzzleTone } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { puzzleShareResult } from '@app/page/puzzle/store/puzzle/share-result';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
@@ -28,8 +32,12 @@ import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 	templateUrl: './challenge-solve.page.html',
 	styleUrl: './challenge-solve.page.scss',
 	imports: [
+		SkeletonComponent,
+		NoticeComponent,
+		PanelComponent,
 		PuzzleDifficultyComponent,
 		PuzzleSolverComponent,
+		StageStatusComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,
@@ -50,6 +58,7 @@ export class ChallengeSolvePage implements OnInit {
 	readonly isSubmitting = signal(false);
 	readonly failedLichessId = signal<string | null>(null);
 	readonly headline = computed(() => puzzleHeadline(this.store));
+	readonly tone = computed(() => puzzleTone(this.store.outcome()));
 	readonly counter = computed(() => {
 		const total = this.store.library.puzzles().length;
 

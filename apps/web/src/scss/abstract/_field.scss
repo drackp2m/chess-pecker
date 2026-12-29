@@ -9,19 +9,19 @@ $clip-gap: 3px;
 	$shadow: 0 0 var(--glow-size)
 		color-mix(
 			in oklab,
-			color-mix(in oklab, var(--color-accent) 30%, transparent) 80%,
-			rgb(255 210 75)
+			color-mix(in oklab, var(--color-accent-ink) 30%, transparent) 80%,
+			var(--color-accent)
 		);
 
 	.border-container {
-		border-color: var(--color-accent);
+		border-color: var(--color-accent-ink);
 		box-shadow:
 			$shadow,
 			inset $shadow;
 	}
 }
 
-@mixin shell($control, $slider: $control, $slide: calc(var(--input-height) / 2)) {
+@mixin shell($control, $slider: $control, $slide: calc(var(--input-height, 2.5rem) / 2)) {
 	$glow: var(--glow-size);
 	$glow-neg: calc(-1 * var(--glow-size));
 
@@ -33,12 +33,13 @@ $clip-gap: 3px;
 	--slide: #{$slide};
 	--notch-start: calc(#{$horizontal-padding} - #{$clip-gap});
 	--notch-end: min(
-		calc(#{$horizontal-padding} + var(--label-width) + #{$clip-gap}),
+		calc(#{$horizontal-padding} + var(--label-width, 0px) + #{$clip-gap}),
 		calc(100% - #{$horizontal-padding})
 	);
 	--notch-mid: calc((var(--notch-start) + var(--notch-end)) / 2);
 
 	position: relative;
+	margin-top: var(--spacing-2);
 	border-radius: $border-radius;
 
 	#{$control},
@@ -109,7 +110,7 @@ $clip-gap: 3px;
 		display: flex;
 		align-items: center;
 
-		border: solid $border-width var(--color-contrast-mid);
+		border: solid $border-width var(--color-line-strong);
 		border-radius: $border-radius;
 
 		clip-path: polygon(

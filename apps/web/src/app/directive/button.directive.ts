@@ -13,7 +13,8 @@ import { SvgComponent } from '@app/component/svg/svg.component';
 import { Check } from '@app/util/check';
 
 type ButtonDirectiveType = 'button' | 'menu' | 'reset' | 'submit';
-type ButtonDirectiveColor = 'primary' | 'primary-mid' | 'contrast' | 'contrast-mid' | 'accent';
+type ButtonDirectiveColor =
+	'neutral' | 'primary' | 'primary-mid' | 'contrast' | 'contrast-mid' | 'accent';
 
 @Directive({
 	selector: 'button[appThemed]',
@@ -23,7 +24,7 @@ type ButtonDirectiveColor = 'primary' | 'primary-mid' | 'contrast' | 'contrast-m
 })
 export class ButtonDirective implements OnInit {
 	readonly type = input<ButtonDirectiveType>('button');
-	readonly color = input<ButtonDirectiveColor>('contrast-mid');
+	readonly color = input<ButtonDirectiveColor>('neutral');
 	readonly icon = input<string>();
 	readonly iconSize = input<number>(24);
 	readonly iconSquared = input(false, { transform: Check.isFalseAsStringOrTrue });
@@ -54,6 +55,12 @@ export class ButtonDirective implements OnInit {
 	private addClassForTextButton(buttonElement: HTMLButtonElement): void {
 		const color = this.color();
 
+		if ('neutral' === color) {
+			this.renderer2.addClass(buttonElement, color);
+
+			return;
+		}
+
 		this.renderer2.addClass(buttonElement, `surface-${color}`);
 		this.renderer2.addClass(buttonElement, this.getContrastColor(color));
 	}
@@ -68,7 +75,7 @@ export class ButtonDirective implements OnInit {
 				return `color-primary`;
 			case 'accent':
 			default:
-				return 'color-primary-light';
+				return 'color-accent-contrast';
 		}
 	}
 

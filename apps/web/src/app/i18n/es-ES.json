@@ -251,5 +251,11 @@
 	"01MAM92HFX3KB1P6YJA1ME40S0": "Jugar, te toca en una partida por días",
 	"01MAQRH837VDVK35ECNXXXRG09": "El servidor ya ha recibido tu jugada contra {username}.",
 	"01MAQRH8VKNAVS0K7DPT4BCQ5H": "El servidor no ha aceptado tu jugada contra {username}, que estaba sin confirmar.",
-	"01MAWW9J8Z8HC41DY0EC1A327Q": "Barajar"
+	"01MAWW9J8Z8HC41DY0EC1A327Q": "Barajar",
+	"01MAZTAS0CXMKGCJ9JFB3HQCF5": "Más opciones",
+	"01MAZTAST211SF6M8YND2ZNJ1T": "Cerrar",
+	"01MAZTATFE4DKP334GAHJTPK05": "Temas",
+	"01MAZTAV64V184W1B3Z5HVNSGF": "Ejercicio",
+	"01MAZTAVYJ0696JHS7R4YPZ7HC": "Progreso",
+	"01MAZTAWW8XSA88ZJNME4CZPA3": "{count, plural, one {# día} other {# días}}"
 }

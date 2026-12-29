@@ -1,0 +1,17 @@
+<a class="app-row" [appRouterLink]="link()">
+	@if ('' !== icon()) {
+		<span class="icon" aria-hidden="true"><app-svg [icon]="icon()" [size]="20" /></span>
+	}
+
+	<span class="content">
+		<span class="fw-lg">{{ label() }}</span>
+
+		@if ('' !== detail()) {
+			<span class="app-text-hint">{{ detail() }}</span>
+		}
+	</span>
+
+	<ng-content />
+
+	<app-svg class="chevron" icon="chevron-right" aria-hidden="true" [size]="14" />
+</a>

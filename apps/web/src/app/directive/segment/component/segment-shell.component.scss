@@ -6,6 +6,7 @@
 	cursor: pointer;
 	position: relative;
 	display: block;
+	flex: 1 0 auto;
 }
 
 :host(:not(:first-of-type))::before {
@@ -28,34 +29,35 @@
 }
 
 :host(.is-focused) {
-	outline: 2px solid var(--color-accent);
+	outline: 2px solid var(--color-accent-ink);
 	outline-offset: -2px;
 }
 
 .segment-label {
 	display: block;
 
-	padding: var(--spacing-1) var(--spacing-2);
+	padding: var(--spacing-2) var(--spacing-3);
 
 	line-height: var(--spacing-4);
 	color: transparent;
+	text-align: center;
 	white-space: nowrap;
 
 	background-image: linear-gradient(
 		to right,
 		var(--segment-off) 0 var(--segment-start),
-		var(--color-primary) var(--segment-start) var(--segment-end),
+		var(--color-accent-contrast) var(--segment-start) var(--segment-end),
 		var(--segment-off) var(--segment-end) 100%
 	);
 	background-clip: text;
 }
 
 :host(:first-of-type) .segment-label {
-	padding-inline-start: calc(var(--spacing-2) + 1px);
+	padding-inline-start: calc(var(--spacing-3) + 1px);
 }
 
 :host(:last-of-type) .segment-label {
-	padding-inline-end: calc(var(--spacing-2) + 1px);
+	padding-inline-end: calc(var(--spacing-3) + 1px);
 }
 
 @supports not (background-clip: text) {
@@ -65,7 +67,7 @@
 	}
 
 	:host(.is-selected) .segment-label {
-		color: var(--color-primary);
+		color: var(--color-accent-contrast);
 	}
 }
 

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import type { ProfileVisibility, Visibility } from '@chesspecker/api-definitions';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { VisibilityPickerComponent } from '@app/component/visibility-picker/visibility-picker.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
@@ -33,7 +34,7 @@ interface PrivacyFeedback {
 @Component({
 	selector: 'app-profile-privacy',
 	templateUrl: './profile-privacy.component.html',
-	imports: [VisibilityPickerComponent, RouterLinkDirective, I18nPipe],
+	imports: [PanelComponent, VisibilityPickerComponent, RouterLinkDirective, I18nPipe],
 })
 export class ProfilePrivacyComponent implements OnInit {
 	protected readonly I18n = I18n;

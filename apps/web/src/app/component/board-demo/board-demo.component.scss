@@ -10,9 +10,7 @@
 	--piece-lift-flat: drop-shadow(0 0 0 rgb(0 0 0 / 0%));
 	--piece-lift-duration: 140ms;
 
-	display: flex;
-	flex-direction: column;
-	gap: 0.75rem;
+	display: contents;
 }
 
 // Only the strip runs edge to edge, the way the full board does on the pages that
@@ -21,14 +19,15 @@
 	// Settled inside the strip, exactly as the full board settles it.
 	isolation: isolate;
 	position: relative;
+	z-index: 1;
 
 	display: grid;
 	grid-template-columns: repeat(8, 1fr);
+	flex: none;
 
 	width: calc(100% + var(--page-padding) * 2);
+	margin-top: calc(var(--page-padding) * -1);
 	margin-inline: calc(var(--page-padding) * -1);
-
-	box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
 
 	&.waiting {
 		cursor: progress;
@@ -41,6 +40,11 @@
 
 	&.dragging .square {
 		cursor: grabbing;
+	}
+
+	@media (height >= 30rem) {
+		position: sticky;
+		top: 0;
 	}
 }
 

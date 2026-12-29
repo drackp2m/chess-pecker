@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import type { LineageEntity } from '@chesspecker/api-definitions';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { GameView, LineagePath, LineageStep } from '@app/definition/lineage.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
@@ -16,8 +17,7 @@ const NO_PATH: LineagePath = { steps: [], isCut: false, hasMore: false };
 @Component({
 	selector: 'app-lineage-path',
 	templateUrl: './lineage-path.component.html',
-	styleUrl: './lineage-path.component.scss',
-	imports: [RouterLinkDirective, I18nPipe],
+	imports: [PanelComponent, RouterLinkDirective, I18nPipe],
 })
 export class LineagePathComponent implements OnInit {
 	protected readonly I18n = I18n;

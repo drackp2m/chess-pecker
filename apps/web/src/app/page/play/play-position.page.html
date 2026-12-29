@@ -1,10 +1,4 @@
-<section class="flex-col gap-4">
-	<header class="flex-col gap-1">
-		<h4 class="title">{{ position.title ?? (I18n.match.POSITION_UNTITLED | i18n) }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ names.person(position.owner) }} · {{ date() }}</p>
-	</header>
-
+<section class="app-page wide">
 	<div class="layout">
 		<app-static-chess-board
 			side="turn"
@@ -12,11 +6,17 @@
 			[label]="I18n.common.POSITION_TITLE | i18n"
 		/>
 
-		<aside class="panel flex-col gap-4">
+		<aside class="panel">
+			<header>
+				<h4 class="title">{{ position.title ?? (I18n.match.POSITION_UNTITLED | i18n) }}</h4>
+
+				<p class="app-text-hint">{{ names.person(position.owner) }} · {{ date() }}</p>
+			</header>
+
 			@if (canPlay) {
 				<button
 					appThemed
-					color="contrast"
+					color="accent"
 					appRouterLink="/play/new"
 					[queryParams]="{ position: position.uuid }"
 				>
@@ -24,10 +24,24 @@
 				</button>
 			}
 
-			@if (visibility) {
-				<div class="flex-col gap-2">
-					<h5>{{ I18n.match.VISIBILITY | i18n }}</h5>
+			<app-panel [heading]="I18n.common.POSITION_TITLE | i18n">
+				<p class="fen mono fs-sm color-contrast-mid">{{ position.fen }}</p>
 
+				<div class="flex-row flex-wrap gap-2">
+					<button appThemed (click)="copyFen()">{{ I18n.match.COPY_FEN | i18n }}</button>
+
+					<button appThemed (click)="exportPgn()">{{ I18n.match.EXPORT_PGN | i18n }}</button>
+
+					@if (hasGame()) {
+						<button appThemed [disabled]="isExporting()" (click)="exportWithGame()">
+							{{ I18n.match.EXPORT_WITH_GAME | i18n }}
+						</button>
+					}
+				</div>
+			</app-panel>
+
+			@if (visibility) {
+				<app-panel [heading]="I18n.match.VISIBILITY | i18n">
 					<app-visibility-picker
 						entity="position"
 						canInherit
@@ -38,24 +52,12 @@
 					/>
 
 					@if (visibilityError(); as message) {
-						<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+						<p class="app-text-danger fs-sm" role="alert">
+							{{ message.key | i18n: message.params }}
+						</p>
 					}
-				</div>
+				</app-panel>
 			}
-
-			<p class="fen mono fs-sm color-contrast-mid">{{ position.fen }}</p>
-
-			<div class="flex-row flex-wrap gap-2">
-				<button appThemed (click)="copyFen()">{{ I18n.match.COPY_FEN | i18n }}</button>
-
-				<button appThemed (click)="exportPgn()">{{ I18n.match.EXPORT_PGN | i18n }}</button>
-
-				@if (hasGame()) {
-					<button appThemed [disabled]="isExporting()" (click)="exportWithGame()">
-						{{ I18n.match.EXPORT_WITH_GAME | i18n }}
-					</button>
-				}
-			</div>
 
 			<app-lineage-path
 				entity="position"

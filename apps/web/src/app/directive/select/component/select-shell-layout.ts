@@ -24,16 +24,13 @@ export class SelectShellLayout {
 	applySizeVariables(labelWidth: number, wrapperHeight: number): void {
 		const wrapperElement = this.elements.wrapper();
 
-		if (undefined === wrapperElement) {
+		if (undefined === wrapperElement || 0 === wrapperHeight) {
 			return;
 		}
 
 		wrapperElement.style.setProperty('--label-width', `${labelWidth.toString()}px`);
 		wrapperElement.style.setProperty('--input-height', `${wrapperHeight.toString()}px`);
-
-		if (0 < wrapperHeight) {
-			settleTransitions(wrapperElement);
-		}
+		settleTransitions(wrapperElement);
 	}
 
 	/**

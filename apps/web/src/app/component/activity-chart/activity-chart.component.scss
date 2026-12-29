@@ -20,8 +20,17 @@
 .chart-loading {
 	position: absolute;
 	inset: 0;
+
 	display: grid;
 	place-items: center;
+
+	animation: chart-loading 200ms 200ms ease-out both;
+}
+
+@keyframes chart-loading {
+	from {
+		opacity: 0;
+	}
 }
 
 .chart-frame {
@@ -101,7 +110,7 @@
 
 .chart-issue {
 	padding-block: var(--spacing-2);
-	color: var(--color-accent);
+	color: var(--color-danger);
 }
 
 .chart-canvas {

@@ -1,9 +1,5 @@
 @use '../../../scss/abstract/mixin' as mix;
 
-section {
-	min-height: 100%;
-}
-
 .title,
 .fen {
 	overflow-wrap: anywhere;
@@ -12,21 +8,23 @@ section {
 .layout {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	gap: var(--spacing-6);
+	gap: var(--spacing-4);
 	align-items: start;
 
 	@include mix.media($from: lg) {
-		grid-template-columns: minmax(0, 1fr) 20rem;
+		grid-template-columns: minmax(0, 1fr) 22rem;
 	}
 }
 
 app-static-chess-board {
-	@include mix.media($until: lg) {
-		width: calc(100% + var(--page-padding) * 2);
-		margin-inline: calc(var(--page-padding) * -1);
-	}
+	width: 100%;
+	max-width: 65dvh;
+	margin-inline: auto;
 }
 
 .panel {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
 	min-width: 0;
 }

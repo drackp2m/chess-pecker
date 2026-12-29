@@ -3,6 +3,8 @@ import { AVATAR_COLORS, AVATAR_PIECES } from '@chesspecker/api-definitions';
 import type { Avatar, AvatarColor, AvatarPiece } from '@chesspecker/api-definitions';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { AVATAR_COLOR_LABEL, AVATAR_PIECE_LABEL } from '@app/definition/avatar.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -14,7 +16,7 @@ import { resolveAvatar } from '@app/util/avatar';
 @Component({
 	templateUrl: './profile-avatar.page.html',
 	styleUrl: './profile-avatar.page.scss',
-	imports: [AvatarComponent, ButtonDirective, I18nPipe],
+	imports: [NoticeComponent, PanelComponent, AvatarComponent, ButtonDirective, I18nPipe],
 	providers: [provideI18nScope('profile')],
 })
 export class ProfileAvatarPage implements OnInit {

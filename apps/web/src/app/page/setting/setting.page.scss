@@ -1,15 +1,16 @@
-section {
-	min-height: 100%;
+.language {
+	display: flex;
+	flex-direction: row;
+	gap: var(--spacing-2);
+	align-items: center;
+}
 
-	.language {
-		display: flex;
-		flex-direction: row;
-		gap: var(--spacing-2);
-		align-items: center;
+.flag {
+	height: 1em;
+	border-radius: var(--border-radius-1);
+}
 
-		.flag {
-			height: 1em;
-			border-radius: var(--border-radius-1);
-		}
-	}
+.version {
+	margin-top: auto;
+	text-align: center;
 }

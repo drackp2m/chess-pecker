@@ -1,5 +1,8 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 
+import { BadgeComponent } from '@app/component/badge/badge.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { SYNC_ENTITY_LABEL } from '@app/definition/sync-entity.constant';
 import { SYNC_PHASE_LABEL, isSettledPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
@@ -18,7 +21,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 	selector: 'app-sync-status',
 	templateUrl: './sync-status.component.html',
 	styleUrl: './sync-status.component.scss',
-	imports: [ButtonDirective, I18nPipe],
+	imports: [PanelComponent, NoticeComponent, BadgeComponent, ButtonDirective, I18nPipe],
 })
 export class SyncStatusComponent {
 	protected readonly I18n = I18n;

@@ -33,4 +33,7 @@ export interface DashboardI18nParams {
 	'dashboard.01KZKC6AF6R3M9T0XVQD5HYBNE': {
 		months: number;
 	};
+	'dashboard.01MAZTB0YPXJPMNE82A87XYC2N': {
+		days: number;
+	};
 }

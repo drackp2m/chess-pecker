@@ -1,20 +1,23 @@
-<section class="flex-col gap-4">
+<section class="app-page wide">
 	<h4>{{ categoryLabel | i18n }}</h4>
 
 	@if (isLoading()) {
-		<p>{{ I18n.common.LOADING | i18n }}</p>
+		<app-skeleton shape="tiles" />
 	} @else if (loadError()) {
-		<p role="alert">{{ I18n.common.BOOKMARK_LOAD_ERROR | i18n }}</p>
+		<app-notice tone="danger" role="alert">{{ I18n.common.BOOKMARK_LOAD_ERROR | i18n }}</app-notice>
 	} @else {
 		@if (0 === puzzles().length) {
-			<p class="empty">{{ I18n.common.CATALOG_EMPTY | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.common.CATALOG_EMPTY | i18n }}</p>
 		} @else {
-			<div class="exercise-grid">
+			<div class="app-card-grid">
 				@for (puzzle of puzzles(); track puzzle.id) {
-					<a class="exercise-card" [appRouterLink]="solveLink(puzzle.id)">
-						<app-static-chess-board [fen]="puzzle.fen" [firstMove]="puzzle.moves[0]" />
-						<span class="exercise-name">{{ puzzle.id }}</span>
-					</a>
+					<app-board-tile
+						[link]="solveLink(puzzle.id)"
+						[heading]="puzzle.id"
+						[boardLabel]="I18n.common.POSITION_TITLE | i18n"
+						[fen]="puzzle.fen"
+						[firstMove]="puzzle.moves[0]"
+					/>
 				}
 			</div>
 		}

@@ -61,12 +61,16 @@ export abstract class ThemedFieldDirective<TControl extends ThemedFieldControl>
 	constructor() {
 		afterRenderEffect({
 			write: () => {
-				this.setCSSVariable('--label-width', `${this.labelWidth().toString()}px`);
-				this.setCSSVariable('--input-height', `${this.wrapperHeight().toString()}px`);
+				const labelWidth = this.labelWidth();
+				const wrapperHeight = this.wrapperHeight();
 
-				if (0 < this.wrapperHeight()) {
-					settleTransitions(this.wrapperElement);
+				if (0 === wrapperHeight) {
+					return;
 				}
+
+				this.setCSSVariable('--label-width', `${labelWidth.toString()}px`);
+				this.setCSSVariable('--input-height', `${wrapperHeight.toString()}px`);
+				settleTransitions(this.wrapperElement);
 			},
 		});
 

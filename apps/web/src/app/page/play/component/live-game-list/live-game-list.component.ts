@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, i18nRef } from '@app/i18n';
@@ -26,7 +27,7 @@ interface LiveGameItem {
 	selector: 'app-live-game-list',
 	templateUrl: './live-game-list.component.html',
 	styleUrl: './live-game-list.component.scss',
-	imports: [AvatarComponent, RouterLinkDirective, TimeControlComponent, I18nPipe],
+	imports: [AvatarComponent, PanelComponent, RouterLinkDirective, TimeControlComponent, I18nPipe],
 })
 export class LiveGameListComponent {
 	protected readonly I18n = I18n;

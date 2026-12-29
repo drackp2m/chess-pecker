@@ -19,7 +19,7 @@
 			/>
 
 			@if (isExplored() && isLinked()) {
-				<p class="fs-sm color-contrast-mid">{{ I18n.match.SAVE_POSITION_EXPLORED | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.match.SAVE_POSITION_EXPLORED | i18n }}</p>
 			}
 		</div>
 	}
@@ -37,12 +37,12 @@
 		/>
 	</div>
 
-	<p class="fs-sm color-contrast-mid">{{ I18n.match.SAVE_POSITION_PERMANENT | i18n }}</p>
+	<p class="app-text-hint">{{ I18n.match.SAVE_POSITION_PERMANENT | i18n }}</p>
 
-	<div class="flex-row gap-2">
-		<button appThemed class="flex-grow" (click)="dismiss()">{{ I18n.common.CANCEL | i18n }}</button>
+	<div class="app-actions">
+		<button appThemed (click)="dismiss()">{{ I18n.common.CANCEL | i18n }}</button>
 
-		<button appThemed class="flex-grow" color="accent" (click)="confirm()">
+		<button appThemed color="accent" (click)="confirm()">
 			{{ I18n.match.SAVE_POSITION_CONFIRM | i18n }}
 		</button>
 	</div>

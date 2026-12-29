@@ -52,6 +52,17 @@ type ScopeOf<T> = T extends `${infer Scope}.${string}` ? Scope : never;
 
 export type I18nScope = ScopeOf<KeyValues<typeof I18n>>;
 
+export const I18N_SCOPES = [
+	'dashboard',
+	'training',
+	'match',
+	'profile',
+	'setting',
+	'puzzle',
+	'auth',
+	'intro',
+] as const satisfies readonly I18nScope[];
+
 export type I18nParamsArg<Key> = string extends Key
 	? [params?: Record<string, unknown>]
 	: Key extends keyof I18nParams

@@ -1,6 +1,6 @@
 <main class="intro flex-col">
 	<app-header>
-		<button class="leave fs-md color-primary" (click)="leave()">
+		<button type="button" class="leave fs-sm color-primary" (click)="leave()">
 			{{ leaveLabel() | i18n }}
 		</button>
 	</app-header>
@@ -13,36 +13,24 @@
 		/>
 
 		<section
-			class="step flex-col gap-4"
+			class="step flex-col gap-3"
 			[attr.data-phase]="phase()"
 			[style.--step-direction]="direction()"
 		>
 			<h3>{{ visibleStep().title | i18n }}</h3>
 
 			@for (paragraph of visibleStep().body; track $index) {
-				<p class="color-contrast-mid">{{ paragraph | i18n }}</p>
+				<p>{{ paragraph | i18n }}</p>
 			}
 		</section>
 	</div>
 
-	<footer class="actions px-4 flex-row gap-2">
-		<button
-			appThemed
-			class="flex-grow"
-			color="primary-mid"
-			[disabled]="intro.isFirst()"
-			(click)="intro.previous()"
-		>
+	<footer class="actions app-actions">
+		<button appThemed [disabled]="intro.isFirst()" (click)="intro.previous()">
 			{{ I18n.intro.BACK | i18n }}
 		</button>
 
-		<button
-			appThemed
-			class="flex-grow"
-			color="accent"
-			[disabled]="training.isSubmitting()"
-			(click)="forward()"
-		>
+		<button appThemed color="accent" [disabled]="training.isSubmitting()" (click)="forward()">
 			{{ forwardLabel() | i18n }}
 		</button>
 	</footer>

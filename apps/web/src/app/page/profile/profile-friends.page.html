@@ -1,19 +1,17 @@
-<section class="flex-col gap-6">
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.FRIENDS | i18n }}</h4>
-
+<section class="app-page">
+	<app-panel [heading]="I18n.profile.FRIENDS | i18n">
 		@if (store.isLoading()) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.common.LOADING | i18n }}</p>
+			<app-skeleton shape="rows" />
 		} @else if (0 === store.friends().length) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.profile.NO_FRIENDS | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.NO_FRIENDS | i18n }}</p>
 		} @else {
-			<ul class="flex-col gap-2">
+			<ul class="app-list">
 				@for (friend of store.friends(); track friend.uuid) {
-					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<a class="who flex-row gap-2 align-center" [appRouterLink]="profileOf(friend.username)">
+					<li class="app-row wrap">
+						<a class="app-person" [appRouterLink]="profileOf(friend.username)">
 							<app-avatar [uuid]="friend.uuid" />
 
-							<span class="name fw-lg">{{ friend.username }}</span>
+							<span class="name">{{ friend.username }}</span>
 						</a>
 
 						<span class="flex-row flex-wrap gap-2">
@@ -38,13 +36,12 @@
 				}
 			</ul>
 		}
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.ADD_FRIEND | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.profile.ADD_FRIEND_INTRO | i18n }}</p>
-
+	<app-panel
+		[heading]="I18n.profile.ADD_FRIEND | i18n"
+		[hint]="I18n.profile.ADD_FRIEND_INTRO | i18n"
+	>
 		<form [formGroup]="form" class="flex-col gap-3" (ngSubmit)="submit()">
 			<input
 				appThemed
@@ -61,20 +58,17 @@
 
 		@if (store.searchTerm(); as term) {
 			@if (0 === store.matches().length) {
-				<p class="empty fs-sm color-contrast-mid">
+				<p class="app-text-hint">
 					{{ I18n.profile.NO_MATCH_FOR | i18n: { term } }}
 				</p>
 			} @else {
-				<ul class="flex-col gap-2">
+				<ul class="app-list">
 					@for (match of store.matches(); track match.uuid) {
-						<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-							<a
-								class="who flex-row gap-2 align-center"
-								[appRouterLink]="profileOf(match.username)"
-							>
+						<li class="app-row wrap">
+							<a class="app-person" [appRouterLink]="profileOf(match.username)">
 								<app-avatar [uuid]="match.uuid" />
 
-								<span class="name fw-lg">{{ match.username }}</span>
+								<span class="name">{{ match.username }}</span>
 							</a>
 
 							<span class="flex-row gap-2">
@@ -98,30 +92,25 @@
 		}
 
 		@if (store.error(); as message) {
-			<p class="error fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+			<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 		}
 
 		@if (store.notice(); as message) {
-			<p class="fs-sm" role="status">{{ message.key | i18n: message.params }}</p>
+			<app-notice role="status">{{ message.key | i18n: message.params }}</app-notice>
 		}
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.REQUESTS_RECEIVED | i18n }}</h4>
-
+	<app-panel [heading]="I18n.profile.REQUESTS_RECEIVED | i18n">
 		@if (0 === store.received().length) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.profile.NOTHING_WAITING | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.NOTHING_WAITING | i18n }}</p>
 		} @else {
-			<ul class="flex-col gap-2">
+			<ul class="app-list">
 				@for (request of store.received(); track request.uuid) {
-					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<a
-							class="who flex-row gap-2 align-center"
-							[appRouterLink]="profileOf(request.requester.username)"
-						>
+					<li class="app-row wrap">
+						<a class="app-person" [appRouterLink]="profileOf(request.requester.username)">
 							<app-avatar [uuid]="request.requester.uuid" />
 
-							<span class="name fw-lg">{{ request.requester.username }}</span>
+							<span class="name">{{ request.requester.username }}</span>
 						</a>
 
 						<span class="flex-row gap-2">
@@ -141,24 +130,19 @@
 				}
 			</ul>
 		}
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.REQUESTS_SENT | i18n }}</h4>
-
+	<app-panel [heading]="I18n.profile.REQUESTS_SENT | i18n">
 		@if (0 === store.sent().length) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.profile.NONE_SENT | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.NONE_SENT | i18n }}</p>
 		} @else {
-			<ul class="flex-col gap-2">
+			<ul class="app-list">
 				@for (request of store.sent(); track request.uuid) {
-					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<a
-							class="who flex-row gap-2 align-center"
-							[appRouterLink]="profileOf(request.addressee.username)"
-						>
+					<li class="app-row wrap">
+						<a class="app-person" [appRouterLink]="profileOf(request.addressee.username)">
 							<app-avatar [uuid]="request.addressee.uuid" />
 
-							<span class="name fw-lg">{{ request.addressee.username }}</span>
+							<span class="name">{{ request.addressee.username }}</span>
 						</a>
 
 						<button appThemed (click)="remove(request.uuid)">
@@ -168,21 +152,19 @@
 				}
 			</ul>
 		}
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.BLOCKED | i18n }}</h4>
-
+	<app-panel [heading]="I18n.profile.BLOCKED | i18n">
 		@if (0 === store.blocked().length) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.profile.NOBODY_BLOCKED | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.NOBODY_BLOCKED | i18n }}</p>
 		} @else {
-			<ul class="flex-col gap-2">
+			<ul class="app-list">
 				@for (entry of store.blocked(); track entry.uuid) {
-					<li class="row flex-row flex-wrap gap-2 align-center justify-between p-2 br-1">
-						<span class="who flex-row gap-2 align-center">
+					<li class="app-row wrap">
+						<span class="app-person">
 							<app-avatar [uuid]="entry.blocked.uuid" />
 
-							<span class="name fw-lg">{{ entry.blocked.username }}</span>
+							<span class="name">{{ entry.blocked.username }}</span>
 						</span>
 
 						<button appThemed (click)="unblock(entry.uuid)">
@@ -192,5 +174,5 @@
 				}
 			</ul>
 		}
-	</div>
+	</app-panel>
 </section>

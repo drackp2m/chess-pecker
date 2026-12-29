@@ -78,4 +78,13 @@ export interface TrainingI18nParams {
 		total: number;
 		percent: number;
 	};
+	'training.01MAZTB4B1MBA5P96MY2K87QHC': {
+		pace: number;
+	};
+	'training.01MAZTW02Q67R5F83TJVP4ZXNR': {
+		days: number;
+	};
+	'training.01MAZTW1HB5E598271E6Q7ZP3D': {
+		count: number;
+	};
 }

@@ -1,0 +1,33 @@
+<ng-template #body>
+	<div class="body">
+		@if ('' !== hint()) {
+			<p class="app-text-hint">{{ hint() }}</p>
+		}
+
+		<ng-content />
+	</div>
+</ng-template>
+
+@if (collapsible()) {
+	<details class="card" [open]="open()">
+		<summary class="head">
+			<h4 class="heading">{{ heading() }}</h4>
+
+			<app-svg class="chevron" icon="chevron-down" [size]="16" />
+		</summary>
+
+		<ng-container [ngTemplateOutlet]="body" />
+	</details>
+} @else {
+	<div class="card">
+		@if ('' !== heading()) {
+			<div class="head">
+				<h4 class="heading">{{ heading() }}</h4>
+
+				<ng-content select="[panelAction]" />
+			</div>
+		}
+
+		<ng-container [ngTemplateOutlet]="body" />
+	</div>
+}

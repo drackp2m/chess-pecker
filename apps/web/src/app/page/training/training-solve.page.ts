@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
 	Component,
 	HostListener,
@@ -9,10 +10,13 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
 import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
+import { StageStatusComponent } from '@app/component/stage-status/stage-status.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
+import { puzzleTone } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { TrainingReviewStore } from '@app/page/training/store/training-review.store';
 import { TrainingRunStore } from '@app/page/training/store/training-run.store';
@@ -23,8 +27,14 @@ import { SolvedAttempt } from '@app/use-case/list-training-history.use-case';
 
 @Component({
 	templateUrl: './training-solve.page.html',
-	styleUrl: './training-solve.page.scss',
-	imports: [PuzzleDifficultyComponent, PuzzleSolverComponent, I18nPipe],
+	imports: [
+		NgTemplateOutlet,
+		NoticeComponent,
+		PuzzleDifficultyComponent,
+		PuzzleSolverComponent,
+		StageStatusComponent,
+		I18nPipe,
+	],
 })
 export class TrainingSolvePage implements OnInit, OnDestroy {
 	protected readonly I18n = I18n;
@@ -35,6 +45,8 @@ export class TrainingSolvePage implements OnInit, OnDestroy {
 	readonly session = inject(TrainingSolveSession);
 
 	readonly headline = computed(() => this.describe());
+
+	readonly tone = computed(() => puzzleTone(this.board.result()));
 
 	readonly nextLabel = computed(() => {
 		if (this.run.isSolvedElsewhere()) {

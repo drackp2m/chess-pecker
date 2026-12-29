@@ -2,14 +2,16 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import type { PuzzleShareResult } from '@chesspecker/api-definitions';
 
-import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
+import { BadgeComponent } from '@app/component/badge/badge.component';
+import { BoardTileComponent } from '@app/component/board-tile/board-tile.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import {
 	CHALLENGE_DIRECTION_LABEL,
 	CHALLENGE_VERDICT_LABEL,
 	toChallengeDirection,
 } from '@app/definition/challenge.type';
 import { Puzzle } from '@app/definition/puzzle.type';
-import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
@@ -23,7 +25,7 @@ import { answeredCount, participantOf, verdictOf } from '@app/util/challenge-sta
 @Component({
 	templateUrl: './challenge-category.page.html',
 	styleUrl: './challenge-category.page.scss',
-	imports: [StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
+	imports: [SkeletonComponent, BoardTileComponent, NoticeComponent, BadgeComponent, I18nPipe],
 	providers: [provideI18nScope('puzzle')],
 })
 export class ChallengeCategoryPage implements OnInit {

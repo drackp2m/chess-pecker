@@ -1,15 +1,25 @@
 import { Component, computed, input } from '@angular/core';
-import { ChessFen, ChessNotation, ChessSquare, SQUARE_COUNT } from '@chesspecker/chess';
-import type { ChessMove, ChessPosition, Piece, PieceColor } from '@chesspecker/chess';
+import { BOARD_SIZE, ChessFen, ChessNotation, ChessSquare, SQUARE_COUNT } from '@chesspecker/chess';
+import type { ChessMove, ChessPosition, PieceColor, PieceType } from '@chesspecker/chess';
 
 import { indexAtOrder } from '@app/component/chess-board/board-geometry';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 
-interface StaticSquare {
-	readonly piece: Piece | undefined;
+interface StaticPiece {
+	readonly area: string;
+	readonly type: PieceType;
+	readonly color: PieceColor;
+}
+
+interface StaticMark {
+	readonly area: string;
 	readonly isLight: boolean;
-	readonly isFrom: boolean;
-	readonly isTo: boolean;
+}
+
+interface StaticSquare {
+	readonly area: string;
+	readonly index: number;
+	readonly isMoved: boolean;
 }
 
 @Component({
@@ -22,7 +32,7 @@ export class StaticChessBoardComponent {
 	readonly fen = input.required<string>();
 	readonly firstMove = input<string>();
 	readonly side = input<'turn' | 'rival'>('rival');
-	readonly label = input('Posición del ejercicio');
+	readonly label = input.required<string>();
 
 	readonly position = computed<ChessPosition | undefined>(() => {
 		try {
@@ -51,21 +61,41 @@ export class StaticChessBoardComponent {
 		return 'white' === turn ? 'black' : 'white';
 	});
 
-	readonly squares = computed<StaticSquare[]>(() => {
-		const position = this.position();
+	readonly pieces = computed<StaticPiece[]>(() => {
+		const board = this.position()?.board;
+
+		return this.squares().flatMap(({ area, index }) => {
+			const piece = board?.[index];
+
+			return undefined === piece ? [] : [{ area, type: piece.type, color: piece.color }];
+		});
+	});
+
+	readonly marks = computed<StaticMark[]>(() =>
+		this.squares()
+			.filter(({ isMoved }) => isMoved)
+			.map(({ area, index }) => ({ area, isLight: ChessSquare.isLight(index) })),
+	);
+
+	private readonly squares = computed<StaticSquare[]>(() => {
 		const move = this.move();
 		const orientation = this.orientation();
 
-		return Array.from({ length: SQUARE_COUNT }, (_unused, index) => {
-			const square = ChessSquare.fromIndex(indexAtOrder(index, orientation));
-			const squareIndex = ChessSquare.toIndex(square);
+		return Array.from({ length: SQUARE_COUNT }, (_unused, order) => {
+			const square = ChessSquare.fromIndex(indexAtOrder(order, orientation));
 
 			return {
-				piece: position?.board[squareIndex],
-				isLight: ChessSquare.isLight(squareIndex),
-				isFrom: square === move?.from,
-				isTo: square === move?.to,
+				area: areaAtOrder(order),
+				index: ChessSquare.toIndex(square),
+				isMoved: square === move?.from || square === move?.to,
 			};
 		});
 	});
+}
+
+function areaAtOrder(order: number): string {
+	const row = Math.floor(order / BOARD_SIZE) + 1;
+	const column = (order % BOARD_SIZE) + 1;
+
+	return `${row.toString()} / ${column.toString()}`;
 }

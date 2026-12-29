@@ -19,8 +19,17 @@
 .heatmap-loading {
 	position: absolute;
 	inset: 0;
+
 	display: grid;
 	place-items: center;
+
+	animation: heatmap-loading 200ms 200ms ease-out both;
+}
+
+@keyframes heatmap-loading {
+	from {
+		opacity: 0;
+	}
 }
 
 .heatmap-layout {

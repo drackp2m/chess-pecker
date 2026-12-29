@@ -1,8 +1,6 @@
-<section class="flex-col gap-6">
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.profile.YOUR_ACCOUNT | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">
+<section class="app-page">
+	<app-panel [heading]="I18n.profile.YOUR_ACCOUNT | i18n">
+		<p class="app-text-hint">
 			@if (session.username(); as username) {
 				{{ I18n.profile.LOGGED_IN_AS | i18n: { username } }}
 			} @else {
@@ -15,9 +13,9 @@
 		</button>
 
 		@if (session.error(); as message) {
-			<p class="error fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+			<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 		}
-	</div>
+	</app-panel>
 
 	<app-profile-privacy />
 </section>

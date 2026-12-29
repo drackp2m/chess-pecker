@@ -26,3 +26,8 @@
 @use './scss/directive/input';
 @use './scss/directive/select';
 @use './scss/directive/textarea';
+
+@use './scss/component/file-input';
+@use './scss/component/page';
+@use './scss/component/row';
+@use './scss/component/toolbar';

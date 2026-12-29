@@ -1,15 +1,9 @@
 <div class="board" role="img" [attr.aria-label]="label()">
-	@for (square of squares(); track $index) {
-		<div
-			class="square"
-			[class.light]="square.isLight"
-			[class.dark]="!square.isLight"
-			[class.from]="square.isFrom"
-			[class.to]="square.isTo"
-		>
-			@if (square.piece; as piece) {
-				<app-chess-piece [type]="piece.type" [color]="piece.color" />
-			}
-		</div>
+	@for (mark of marks(); track mark.area) {
+		<span class="mark" [class.light]="mark.isLight" [style.grid-area]="mark.area"></span>
+	}
+
+	@for (piece of pieces(); track piece.area) {
+		<app-chess-piece [type]="piece.type" [color]="piece.color" [style.grid-area]="piece.area" />
 	}
 </div>

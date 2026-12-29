@@ -1,5 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
+import { NavRowComponent } from '@app/component/nav-row/nav-row.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -16,11 +19,13 @@ import { PageLoadStore } from '@app/store/page-load.store';
 
 @Component({
 	templateUrl: './play.page.html',
-	styleUrl: './play.page.scss',
 	imports: [
+		SkeletonComponent,
 		GameListComponent,
 		InvitationListComponent,
 		LiveGameListComponent,
+		NavRowComponent,
+		PanelComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,

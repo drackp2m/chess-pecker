@@ -1,0 +1,35 @@
+:host {
+	--piece-size: 1.4rem;
+	--piece-overlap: calc(var(--piece-size) * -0.6);
+	--group-overlap: calc(var(--piece-size) * -0.2);
+
+	overflow: hidden;
+	display: block;
+	min-width: 0;
+}
+
+.captured {
+	display: flex;
+	align-items: center;
+	min-height: var(--piece-size);
+}
+
+.group + .group {
+	margin-inline-start: var(--group-overlap);
+}
+
+.advantage {
+	flex: none;
+	margin-inline: var(--spacing-1);
+	font-variant-numeric: tabular-nums;
+}
+
+.piece {
+	flex-shrink: 0;
+	width: var(--piece-size);
+	height: var(--piece-size);
+
+	& + & {
+		margin-inline-start: var(--piece-overlap);
+	}
+}

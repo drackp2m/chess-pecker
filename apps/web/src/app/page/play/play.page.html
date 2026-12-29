@@ -1,5 +1,5 @@
-<section class="flex-col gap-6">
-	<button appThemed color="contrast" appRouterLink="/play/new">
+<section class="app-page">
+	<button appThemed color="accent" class="large" appRouterLink="/play/new">
 		{{ I18n.match.NEW_MATCH | i18n }}
 	</button>
 
@@ -7,21 +7,27 @@
 
 	<app-invitation-list [hidden]="invitations.isEmpty()" />
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.match.UNFINISHED_GAMES | i18n }}</h4>
-
+	<app-panel [heading]="I18n.match.UNFINISHED_GAMES | i18n">
 		@if (isLoaded()) {
 			@if (0 === unfinished().length) {
-				<p class="fs-sm color-contrast-mid">{{ I18n.match.UNFINISHED_NONE | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.match.UNFINISHED_NONE | i18n }}</p>
 			} @else {
 				<app-game-list [games]="unfinished()" />
 			}
+		} @else {
+			<app-skeleton shape="rows" />
 		}
-	</div>
+	</app-panel>
 
-	<button appThemed appRouterLink="/play/games">{{ I18n.match.ALL_GAMES | i18n }}</button>
+	<app-panel>
+		<div class="app-list">
+			<app-nav-row icon="match" link="/play/games" [label]="I18n.match.ALL_GAMES | i18n" />
 
-	<button appThemed appRouterLink="/play/positions">
-		{{ I18n.common.POSITIONS_TITLE | i18n }}
-	</button>
+			<app-nav-row
+				icon="bookmark"
+				link="/play/positions"
+				[label]="I18n.common.POSITIONS_TITLE | i18n"
+			/>
+		</div>
+	</app-panel>
 </section>

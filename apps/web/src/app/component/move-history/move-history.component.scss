@@ -1,6 +1,4 @@
 :host {
-	--move-history-inset: 0;
-
 	display: flex;
 	gap: var(--spacing-2);
 	align-items: baseline;
@@ -12,18 +10,18 @@ h5 {
 }
 
 .empty {
-	padding-inline: var(--move-history-inset);
+	line-height: var(--spacing-6);
 }
 
 .line {
 	scrollbar-width: none;
-	scroll-padding-inline: var(--move-history-inset);
 
-	overflow-x: auto;
+	overflow: auto;
 	flex: 1;
+	flex-wrap: var(--move-history-wrap, nowrap);
 
 	min-width: 0;
-	padding-inline: var(--move-history-inset);
+	max-height: var(--move-history-height, none);
 
 	line-height: var(--spacing-3);
 	list-style: none;

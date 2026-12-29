@@ -8,7 +8,7 @@
 		>
 			<div class="slot flex-col">
 				<div
-					class="notification flex-col gap-3 mt-2 p-4 br-2 surface-contrast shadow-md"
+					class="notification flex-col gap-3 mt-2 p-4 surface-contrast shadow-md"
 					[class.paused]="isPaused(notification)"
 					(pointerdown)="onNotificationPointerDown(notification, $event)"
 				>
@@ -42,6 +42,7 @@
 								class="color-primary"
 								icon="close"
 								[iconSize]="18"
+								[attr.aria-label]="I18n.common.CLOSE | i18n"
 								(click)="dismiss(notification)"
 							></button>
 						</div>

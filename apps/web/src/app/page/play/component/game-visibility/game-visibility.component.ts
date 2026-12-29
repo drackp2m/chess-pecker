@@ -1,6 +1,7 @@
 import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import type { Visibility } from '@chesspecker/api-definitions';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { VisibilityPickerComponent } from '@app/component/visibility-picker/visibility-picker.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
@@ -15,7 +16,7 @@ import { QueuedChoice } from '@app/util/queued-choice';
 @Component({
 	selector: 'app-game-visibility',
 	templateUrl: './game-visibility.component.html',
-	imports: [VisibilityPickerComponent, I18nPipe],
+	imports: [PanelComponent, VisibilityPickerComponent, I18nPipe],
 })
 export class GameVisibilityComponent {
 	protected readonly I18n = I18n;

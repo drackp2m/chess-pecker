@@ -1,151 +1,141 @@
-<section class="flex-col gap-6">
-	<div class="flex-col gap-4">
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.setting.BOARD | i18n }}</h4>
+<section class="app-page">
+	<app-board-demo />
 
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_INTRO | i18n }}</p>
-		</div>
+	<p class="app-text-hint">{{ I18n.setting.BOARD_INTRO | i18n }}</p>
 
-		<app-board-demo />
+	<form [formGroup]="form" class="flex-col gap-4">
+		<app-panel [heading]="I18n.setting.BOARD | i18n" collapsible [open]="true">
+			<app-field
+				[heading]="I18n.setting.BOARD_COLOR | i18n"
+				[hint]="I18n.setting.BOARD_COLOR_INTRO | i18n"
+			>
+				<select appThemed [label]="I18n.setting.BOARD_COLOR" formControlName="boardColor">
+					@for (color of boardColors; track color) {
+						<option [value]="color">{{ boardColorLabel[color] | i18n }}</option>
+					}
+				</select>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.BOARD_MATERIAL | i18n }}</h5>
+				<p class="app-text-hint">{{ I18n.setting.BOARD_ACCENT_HINT | i18n }}</p>
+			</app-field>
 
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_MATERIAL_INTRO | i18n }}</p>
+			<app-field
+				[heading]="I18n.setting.BOARD_MATERIAL | i18n"
+				[hint]="I18n.setting.BOARD_MATERIAL_INTRO | i18n"
+			>
+				<div class="app-choice-grid">
+					@for (material of boardMaterials; track material) {
+						<input
+							appThemed
+							type="radio"
+							[label]="boardMaterialLabel[material] | i18n"
+							[value]="material"
+							formControlName="boardMaterial"
+						/>
+					}
+				</div>
+			</app-field>
 
-			<form [formGroup]="form" class="flex-col gap-1">
-				@for (material of boardMaterials; track material) {
-					<input
-						appThemed
-						type="radio"
-						[label]="boardMaterialLabel[material] | i18n"
-						[value]="material"
-						formControlName="boardMaterial"
-					/>
-				}
-			</form>
-		</div>
-
-		@if ('flat' !== boardAppearance.boardMaterial()) {
-			<div class="flex-col gap-2">
-				<h5>{{ I18n.setting.BOARD_PATTERN | i18n }}</h5>
-
-				<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_PATTERN_INTRO | i18n }}</p>
-
-				<form [formGroup]="form" class="flex-col gap-1">
+			@if ('flat' !== boardAppearance.boardMaterial()) {
+				<app-field
+					[heading]="I18n.setting.BOARD_PATTERN | i18n"
+					[hint]="I18n.setting.BOARD_PATTERN_INTRO | i18n"
+				>
 					<input
 						appThemed
 						type="checkbox"
 						[label]="I18n.setting.BOARD_PATTERN_TOGGLE | i18n"
 						formControlName="patternWhole"
 					/>
-				</form>
-			</div>
+				</app-field>
 
-			<div class="flex-col gap-2">
-				<h5>{{ I18n.setting.BOARD_SEED | i18n }}</h5>
-
-				<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_SEED_INTRO | i18n }}</p>
-
-				<form [formGroup]="form" class="flex-col gap-1">
-					@for (mode of boardSeedModes; track mode) {
-						<input
-							appThemed
-							type="radio"
-							[label]="boardSeedModeLabel[mode] | i18n"
-							[value]="mode"
-							formControlName="seedMode"
-						/>
-					}
-				</form>
-			</div>
-		}
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.BOARD_COLOR | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_COLOR_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
-				<select appThemed [label]="I18n.setting.BOARD_COLOR" formControlName="boardColor">
-					@for (color of boardColors; track color) {
-						<option [value]="color">{{ boardColorLabel[color] | i18n }}</option>
-					}
-				</select>
-			</form>
-		</div>
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.HIGHLIGHT | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.HIGHLIGHT_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-3">
-				<input
-					appThemed
-					type="checkbox"
-					[label]="I18n.setting.HIGHLIGHT_TOGGLE | i18n"
-					formControlName="highlightShown"
-				/>
-
-				<div [hidden]="!boardAppearance.isHighlightShown()">
-					<div class="flex-col gap-3">
-						<select
-							appThemed
-							[label]="I18n.setting.HIGHLIGHT_MOVE"
-							[optionTemplate]="highlightOption"
-							formControlName="moveHighlight"
-						>
-							@for (highlight of moveHighlights; track highlight) {
-								<option [value]="highlight">
-									@if (replacementOf(highlight); as replacement) {
-										{{
-											I18n.setting.HIGHLIGHT_REPLACED
-												| i18n
-													: {
-															color: highlightLabel[highlight] | i18n,
-															replacement: highlightLabel[replacement] | i18n,
-													  }
-										}}
-									} @else {
-										{{ highlightLabel[highlight] | i18n }}
-									}
-								</option>
-							}
-						</select>
-
-						<select
-							appThemed
-							[label]="I18n.setting.HIGHLIGHT_MISTAKE"
-							[optionTemplate]="highlightOption"
-							formControlName="mistakeHighlight"
-						>
-							@for (highlight of mistakeHighlights; track highlight) {
-								<option [value]="highlight">
-									@if (replacementOf(highlight); as replacement) {
-										{{
-											I18n.setting.HIGHLIGHT_REPLACED
-												| i18n
-													: {
-															color: highlightLabel[highlight] | i18n,
-															replacement: highlightLabel[replacement] | i18n,
-													  }
-										}}
-									} @else {
-										{{ highlightLabel[highlight] | i18n }}
-									}
-								</option>
-							}
-						</select>
-
-						@if (hasReplacements()) {
-							<p class="fs-sm color-contrast-mid">
-								{{ I18n.setting.HIGHLIGHT_DISABLED | i18n }}
-							</p>
+				<app-field
+					[heading]="I18n.setting.BOARD_SEED | i18n"
+					[hint]="I18n.setting.BOARD_SEED_INTRO | i18n"
+				>
+					<div class="app-choice-grid">
+						@for (mode of boardSeedModes; track mode) {
+							<input
+								appThemed
+								type="radio"
+								[label]="boardSeedModeLabel[mode] | i18n"
+								[value]="mode"
+								formControlName="seedMode"
+							/>
 						}
 					</div>
+				</app-field>
+			}
+		</app-panel>
+
+		<app-panel
+			[heading]="I18n.setting.HIGHLIGHT | i18n"
+			[hint]="I18n.setting.HIGHLIGHT_INTRO | i18n"
+			collapsible
+		>
+			<input
+				appThemed
+				type="checkbox"
+				[label]="I18n.setting.HIGHLIGHT_TOGGLE | i18n"
+				formControlName="highlightShown"
+			/>
+
+			<div [hidden]="!boardAppearance.isHighlightShown()">
+				<div class="flex-col gap-6">
+					<select
+						appThemed
+						[label]="I18n.setting.HIGHLIGHT_MOVE"
+						[optionTemplate]="highlightOption"
+						formControlName="moveHighlight"
+					>
+						@for (highlight of moveHighlights; track highlight) {
+							<option [value]="highlight">
+								@if (replacementOf(highlight); as replacement) {
+									{{
+										I18n.setting.HIGHLIGHT_REPLACED
+											| i18n
+												: {
+														color: highlightLabel[highlight] | i18n,
+														replacement: highlightLabel[replacement] | i18n,
+												  }
+									}}
+								} @else {
+									{{ highlightLabel[highlight] | i18n }}
+								}
+							</option>
+						}
+					</select>
+
+					<select
+						appThemed
+						[label]="I18n.setting.HIGHLIGHT_MISTAKE"
+						[optionTemplate]="highlightOption"
+						formControlName="mistakeHighlight"
+					>
+						@for (highlight of mistakeHighlights; track highlight) {
+							<option [value]="highlight">
+								@if (replacementOf(highlight); as replacement) {
+									{{
+										I18n.setting.HIGHLIGHT_REPLACED
+											| i18n
+												: {
+														color: highlightLabel[highlight] | i18n,
+														replacement: highlightLabel[replacement] | i18n,
+												  }
+									}}
+								} @else {
+									{{ highlightLabel[highlight] | i18n }}
+								}
+							</option>
+						}
+					</select>
+
+					@if (hasReplacements()) {
+						<p class="app-text-hint">
+							{{ I18n.setting.HIGHLIGHT_DISABLED | i18n }}
+						</p>
+					}
 				</div>
-			</form>
+			</div>
 
 			<ng-template #highlightOption let-option>
 				@if (replacementOf(option.value); as replacement) {
@@ -155,162 +145,154 @@
 					{{ option.label }}
 				}
 			</ng-template>
-		</div>
+		</app-panel>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.PIECE_SET | i18n }}</h5>
+		<app-panel [heading]="I18n.setting.PIECES | i18n" collapsible>
+			<app-field
+				[heading]="I18n.setting.PIECE_SET | i18n"
+				[hint]="I18n.setting.PIECE_SET_INTRO | i18n"
+			>
+				<div class="app-choice-grid">
+					@for (set of pieceSets; track set) {
+						<input
+							appThemed
+							type="radio"
+							[label]="pieceSetLabel[set] | i18n"
+							[value]="set"
+							formControlName="pieceSet"
+						/>
+					}
+				</div>
+			</app-field>
 
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_SET_INTRO | i18n }}</p>
+			<app-field
+				[heading]="I18n.setting.PIECE_MATERIAL | i18n"
+				[hint]="I18n.setting.PIECE_MATERIAL_INTRO | i18n"
+			>
+				<div class="app-choice-grid">
+					@for (material of pieceMaterials; track material) {
+						<input
+							appThemed
+							type="radio"
+							[label]="pieceMaterialLabel[material] | i18n"
+							[value]="material"
+							formControlName="pieceMaterial"
+						/>
+					}
+				</div>
+			</app-field>
+		</app-panel>
 
-			<form [formGroup]="form" class="flex-col gap-1">
-				@for (set of pieceSets; track set) {
+		<app-panel [heading]="I18n.setting.MOVEMENT | i18n" collapsible>
+			<app-field
+				[heading]="I18n.setting.MOVE_SPEED | i18n"
+				[hint]="I18n.setting.MOVE_SPEED_INTRO | i18n"
+			>
+				<app-segmented-control [ariaLabel]="I18n.setting.MOVE_SPEED | i18n">
+					@for (speed of moveSpeeds; track speed) {
+						<input
+							appSegment
+							type="radio"
+							name="moveSpeed"
+							[label]="speedLabel[speed] | i18n"
+							[value]="speed"
+							formControlName="moveSpeed"
+						/>
+					}
+				</app-segmented-control>
+			</app-field>
+
+			<app-field
+				[heading]="I18n.setting.MOVE_ANIMATION | i18n"
+				[hint]="I18n.setting.MOVE_ANIMATION_INTRO | i18n"
+			>
+				<div class="app-choice-grid">
+					@for (animation of moveAnimations; track animation) {
+						<input
+							appThemed
+							type="radio"
+							[label]="animationLabel[animation] | i18n"
+							[value]="animation"
+							formControlName="moveAnimation"
+						/>
+					}
+				</div>
+			</app-field>
+
+			<app-field
+				[heading]="I18n.setting.MOVE_INPUT | i18n"
+				[hint]="I18n.setting.MOVE_INPUT_INTRO | i18n"
+			>
+				<div formGroupName="moveInput" class="flex-col gap-2">
 					<input
 						appThemed
-						type="radio"
-						[label]="pieceSetLabel[set] | i18n"
-						[value]="set"
-						formControlName="pieceSet"
+						type="checkbox"
+						[label]="inputLabel.click | i18n"
+						formControlName="click"
 					/>
-				}
-			</form>
-		</div>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.PIECE_MATERIAL | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.PIECE_MATERIAL_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
-				@for (material of pieceMaterials; track material) {
 					<input
 						appThemed
-						type="radio"
-						[label]="pieceMaterialLabel[material] | i18n"
-						[value]="material"
-						formControlName="pieceMaterial"
+						type="checkbox"
+						[label]="inputLabel.drag | i18n"
+						formControlName="drag"
 					/>
-				}
-			</form>
-		</div>
+				</div>
+			</app-field>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.MOVE_SPEED | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.MOVE_SPEED_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
-				@for (speed of moveSpeeds; track speed) {
-					<input
-						appThemed
-						type="radio"
-						[label]="speedLabel[speed] | i18n"
-						[value]="speed"
-						formControlName="moveSpeed"
-					/>
-				}
-			</form>
-		</div>
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.MOVE_ANIMATION | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.MOVE_ANIMATION_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
-				@for (animation of moveAnimations; track animation) {
-					<input
-						appThemed
-						type="radio"
-						[label]="animationLabel[animation] | i18n"
-						[value]="animation"
-						formControlName="moveAnimation"
-					/>
-				}
-			</form>
-		</div>
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.MOVE_INPUT | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.MOVE_INPUT_INTRO | i18n }}</p>
-
-			<form [formGroup]="form.controls.moveInput" class="flex-col gap-1">
-				<input
-					appThemed
-					type="checkbox"
-					[label]="inputLabel.click | i18n"
-					formControlName="click"
-				/>
-
-				<input appThemed type="checkbox" [label]="inputLabel.drag | i18n" formControlName="drag" />
-			</form>
-		</div>
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.MOVE_LIFT | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.MOVE_LIFT_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
+			<app-field
+				[heading]="I18n.setting.MOVE_LIFT | i18n"
+				[hint]="I18n.setting.MOVE_LIFT_INTRO | i18n"
+			>
 				<input
 					appThemed
 					type="checkbox"
 					[label]="I18n.setting.MOVE_LIFT_TOGGLE | i18n"
 					formControlName="moveLift"
 				/>
-			</form>
-		</div>
+			</app-field>
+		</app-panel>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.SOUND | i18n }}</h5>
+		<app-panel
+			[heading]="I18n.setting.SOUND | i18n"
+			[hint]="I18n.setting.SOUND_INTRO | i18n"
+			collapsible
+		>
+			<input
+				appThemed
+				type="checkbox"
+				[label]="I18n.setting.SOUND_TOGGLE | i18n"
+				formControlName="sound"
+			/>
+		</app-panel>
 
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.SOUND_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
-				<input
-					appThemed
-					type="checkbox"
-					[label]="I18n.setting.SOUND_TOGGLE | i18n"
-					formControlName="sound"
-				/>
-			</form>
-		</div>
-	</div>
-
-	<div class="flex-col gap-4">
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.setting.ANALYSIS | i18n }}</h4>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.ANALYSIS_INTRO | i18n }}</p>
-		</div>
-
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.ANALYSIS_BAR | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.ANALYSIS_BAR_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
+		<app-panel
+			[heading]="I18n.setting.ANALYSIS | i18n"
+			[hint]="I18n.setting.ANALYSIS_INTRO | i18n"
+			collapsible
+		>
+			<app-field
+				[heading]="I18n.setting.ANALYSIS_BAR | i18n"
+				[hint]="I18n.setting.ANALYSIS_BAR_INTRO | i18n"
+			>
 				<input
 					appThemed
 					type="checkbox"
 					[label]="I18n.setting.ANALYSIS_BAR_TOGGLE | i18n"
 					formControlName="analysisBar"
 				/>
-			</form>
-		</div>
+			</app-field>
 
-		<div class="flex-col gap-2">
-			<h5>{{ I18n.setting.ANALYSIS_DEPTH | i18n }}</h5>
-
-			<p class="fs-sm color-contrast-mid">{{ I18n.setting.ANALYSIS_DEPTH_INTRO | i18n }}</p>
-
-			<form [formGroup]="form" class="flex-col gap-1">
+			<app-field
+				[heading]="I18n.setting.ANALYSIS_DEPTH | i18n"
+				[hint]="I18n.setting.ANALYSIS_DEPTH_INTRO | i18n"
+			>
 				<select appThemed [label]="I18n.setting.ANALYSIS_DEPTH" formControlName="analysisDepth">
 					@for (depth of analysisDepths; track depth) {
 						<option [value]="depth">{{ depth }}</option>
 					}
 				</select>
-			</form>
-		</div>
-	</div>
+			</app-field>
+		</app-panel>
+	</form>
 </section>

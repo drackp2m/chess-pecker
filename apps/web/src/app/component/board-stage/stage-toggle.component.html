@@ -1,0 +1,9 @@
+<button
+	appThemed
+	icon="more"
+	iconSquared
+	[attr.aria-label]="I18n.common.BOARD_MORE | i18n"
+	[attr.aria-expanded]="panel.isOpen()"
+	[class.active]="panel.isOpen()"
+	(click)="panel.toggle()"
+></button>

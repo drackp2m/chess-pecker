@@ -1,0 +1,13 @@
+<dl class="stats">
+	@for (stat of stats(); track stat.label) {
+		<div class="stat">
+			<dt class="label">{{ stat.label }}</dt>
+
+			<dd class="value">{{ stat.value }}</dd>
+
+			@if (stat.detail; as detail) {
+				<dd class="detail">{{ detail }}</dd>
+			}
+		</div>
+	}
+</dl>

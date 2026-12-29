@@ -1,21 +1,19 @@
 @if (0 < rows().length) {
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.match.LIVE_GAMES | i18n }}</h4>
-
-		<ul class="flex-col gap-2">
+	<app-panel [heading]="I18n.match.LIVE_GAMES | i18n">
+		<ul class="app-list">
 			@for (row of rows(); track row.uuid) {
 				<li>
 					<a
-						class="game flex-row gap-2 align-center p-3 br-1"
-						[class.mine]="row.isMyTurn && !isUnanswered(row)"
+						class="app-row"
+						[class.highlighted]="row.isMyTurn && !isUnanswered(row)"
 						[appRouterLink]="link(row.uuid)"
 					>
 						<app-avatar [uuid]="row.rivalUuid" />
 
-						<span class="flex-col gap-1">
+						<span class="content">
 							<span class="fw-lg">{{ row.username }}</span>
 
-							<span class="fs-sm color-contrast-mid">
+							<span class="app-text-hint">
 								@if (isUnanswered(row)) {
 									{{ I18n.match.LIVE_MOVE_WAITING | i18n }} ·
 								} @else {
@@ -25,7 +23,7 @@
 							</span>
 
 							@if (copyDate(row); as date) {
-								<span class="fs-sm color-contrast-mid">
+								<span class="app-text-hint">
 									{{ I18n.match.LIVE_COPY_DATE | i18n: { date } }}
 								</span>
 							}
@@ -34,5 +32,5 @@
 				</li>
 			}
 		</ul>
-	</div>
+	</app-panel>
 }

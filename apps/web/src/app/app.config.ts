@@ -5,6 +5,7 @@ import {
 	RouteReuseStrategy,
 	TitleStrategy,
 	provideRouter,
+	withPreloading,
 	withRouterConfig,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -26,6 +27,7 @@ import { NotificationStore } from '@app/store/notification.store';
 import { SessionStore } from '@app/store/session.store';
 import { SyncStore } from '@app/store/sync.store';
 import { UnansweredPlayStore } from '@app/store/unanswered-play.store';
+import { IdlePreloadingStrategy } from '@app/strategy/idle-preloading.strategy';
 import { RemountRouteReuseStrategy } from '@app/strategy/remount-route-reuse.strategy';
 import { SingleEntryLocationStrategy } from '@app/strategy/single-entry-location.strategy';
 import { TemplatePageTitleStrategy } from '@app/strategy/template-file-title.strategy';
@@ -33,6 +35,7 @@ import { NotifyDatabaseUpgradeUseCase } from '@app/use-case/notify-database-upgr
 import { NotifyLostConnectionUseCase } from '@app/use-case/notify-lost-connection.use-case';
 import { NotifyLostSessionUseCase } from '@app/use-case/notify-lost-session.use-case';
 import { NotifySyncClashUseCase } from '@app/use-case/notify-sync-clash.use-case';
+import { PreloadTranslationsUseCase } from '@app/use-case/preload-translations.use-case';
 
 export const appConfig: ApplicationConfig = {
 	providers: [
@@ -61,6 +64,8 @@ export const appConfig: ApplicationConfig = {
 			const _notifySyncClashUseCase = inject(NotifySyncClashUseCase);
 			const _notifyDatabaseUpgradeUseCase = inject(NotifyDatabaseUpgradeUseCase);
 
+			void inject(PreloadTranslationsUseCase).execute();
+
 			// The session restore is a background refresh and not a boot gate, so it is fired
 			// without awaiting; the sync cycle behind it is the gate.
 			const sessionStore = inject(SessionStore);
@@ -83,6 +88,7 @@ export const appConfig: ApplicationConfig = {
 				paramsInheritanceStrategy: 'always',
 				onSameUrlNavigation: 'reload',
 			}),
+			withPreloading(IdlePreloadingStrategy),
 		),
 		provideI18n(),
 		{ provide: LocationStrategy, useClass: SingleEntryLocationStrategy },

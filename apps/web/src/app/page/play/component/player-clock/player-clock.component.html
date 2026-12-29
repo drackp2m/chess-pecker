@@ -10,13 +10,15 @@
 	}
 </span>
 
+<div class="extra"><ng-content /></div>
+
 @if ('took' === reading()) {
 	@if (took(); as time) {
 		<span class="took fs-sm color-contrast-mid">{{ I18n.match.MOVE_TOOK | i18n: { time } }}</span>
 	}
 } @else {
 	<span
-		class="clock px-3 py-1 br-1 fs-lg fw-lg"
+		class="clock px-3 fs-lg fw-xl"
 		[attr.role]="'live' === reading() ? 'timer' : null"
 		[class.running]="isRunning()"
 		[class.low]="isLow()"

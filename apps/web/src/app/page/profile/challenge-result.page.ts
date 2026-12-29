@@ -3,6 +3,11 @@ import { ActivatedRoute } from '@angular/router';
 import type { PuzzleShareResult } from '@chesspecker/api-definitions';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
+import { BadgeComponent, BadgeTone } from '@app/component/badge/badge.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { ProgressBarComponent } from '@app/component/progress-bar/progress-bar.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
 import {
 	CHALLENGE_VERDICT_LABEL,
@@ -32,10 +37,21 @@ import {
 } from '@app/util/challenge-standing';
 import { PuzzleShareMapper } from '@app/util/puzzle-share-mapper';
 
+const VERDICT_TONE = {
+	solved: 'success',
+	recovered: 'neutral',
+	revealed: 'danger',
+} as const satisfies Record<ChallengeVerdict, BadgeTone>;
+
 @Component({
 	templateUrl: './challenge-result.page.html',
 	styleUrl: './challenge-result.page.scss',
 	imports: [
+		SkeletonComponent,
+		ProgressBarComponent,
+		PanelComponent,
+		NoticeComponent,
+		BadgeComponent,
 		AvatarComponent,
 		StaticChessBoardComponent,
 		ButtonDirective,
@@ -106,8 +122,8 @@ export class ChallengeResultPage implements OnInit {
 		return standing.participant.user.uuid === this.userUuid();
 	}
 
-	verdict(result: PuzzleShareResult): ChallengeVerdict {
-		return verdictOf(result);
+	verdictTone(result: PuzzleShareResult): BadgeTone {
+		return VERDICT_TONE[verdictOf(result)];
 	}
 
 	verdictLabel(result: PuzzleShareResult): string {

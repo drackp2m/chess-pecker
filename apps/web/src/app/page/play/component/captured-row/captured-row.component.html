@@ -1,0 +1,19 @@
+<ul class="captured" [attr.aria-label]="I18n.match.CAPTURED_PIECES | i18n">
+	@for (group of captured(); track group.type) {
+		<li class="group flex-row">
+			@for (type of group.pieces; track $index) {
+				<app-chess-piece
+					class="piece"
+					role="img"
+					[type]="type"
+					[color]="rival()"
+					[attr.aria-label]="PIECE_LABEL_KEY[rival()][type] | i18n"
+				/>
+			}
+		</li>
+	}
+
+	@if (advantage(); as points) {
+		<li class="advantage fs-sm fw-lg color-contrast-mid">+{{ points }}</li>
+	}
+</ul>

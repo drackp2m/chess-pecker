@@ -9,7 +9,7 @@ main {
 
 		isolation: isolate;
 
-		overflow: hidden scroll;
+		overflow: hidden var(--page-overflow, scroll);
 		flex: 1;
 
 		min-height: 0;

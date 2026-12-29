@@ -4,6 +4,7 @@ import type { GameInvitation } from '@chesspecker/api-definitions';
 import { ChessFen, PieceColor } from '@chesspecker/chess';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
@@ -18,7 +19,14 @@ const USUAL_START = ChessFen.serialize(ChessFen.initial());
 	selector: 'app-invitation-list',
 	templateUrl: './invitation-list.component.html',
 	styleUrl: './invitation-list.component.scss',
-	imports: [AvatarComponent, ButtonDirective, NgTemplateOutlet, TimeControlComponent, I18nPipe],
+	imports: [
+		AvatarComponent,
+		PanelComponent,
+		ButtonDirective,
+		NgTemplateOutlet,
+		TimeControlComponent,
+		I18nPipe,
+	],
 })
 export class InvitationListComponent implements OnInit {
 	protected readonly I18n = I18n;

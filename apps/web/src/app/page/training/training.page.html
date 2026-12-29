@@ -1,58 +1,54 @@
-<section class="flex-col gap-6">
+<section class="app-page">
 	@if (store.error(); as message) {
-		<p class="error fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+		<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 	}
 
-	@if (store.isLoading()) {
-		<p class="empty fs-sm color-contrast-mid">{{ I18n.common.LOADING | i18n }}</p>
+	@if (store.isFirstLoad()) {
+		<app-panel><app-skeleton /></app-panel>
 	} @else if (store.active(); as active) {
-		<div class="flex-col gap-2">
-			<h5>{{ phaseLabel() | i18n }}</h5>
+		<app-panel [heading]="phaseLabel() | i18n">
+			<app-stat-list [stats]="stats()" />
 
-			@if (store.progress(); as progress) {
-				<p class="fs-sm color-contrast-mid">
-					{{
-						I18n.training.CALIBRATION_SUMMARY
-							| i18n
-								: {
-										rounds: progress.calibration.rounds.length,
-										rating: progress.calibration.rating ?? '—',
-										average: progress.calibration.averageDurationMs | duration,
-								  }
-					}}
-				</p>
+			@if ('calibrating' === active.status) {
+				<p class="app-text-hint">{{ I18n.training.CALIBRATION_INTRO | i18n }}</p>
 
-				<p class="fs-sm color-contrast-mid">
-					{{
-						I18n.training.SET_SUMMARY
-							| i18n
-								: {
-										size: progress.setSize,
-										pace: progress.goal?.puzzlesPerDay ?? '—',
-								  }
-					}}
-					@if (progress.estimatedFirstCycleDays; as days) {
-						{{ I18n.training.FIRST_CYCLE_ESTIMATE | i18n: { days } }}
-					}
-				</p>
-			}
-		</div>
-
-		@if ('calibrating' === active.status) {
-			<div class="flex-col gap-2">
-				<p class="fs-sm color-contrast-mid">{{ I18n.training.CALIBRATION_INTRO | i18n }}</p>
-
-				<button appThemed color="accent" appRouterLink="/training/solve">
+				<button appThemed color="accent" class="large" appRouterLink="/training/solve">
 					{{ I18n.training.OPEN_NEXT_ROUND | i18n }}
 				</button>
-			</div>
-		}
+			}
+
+			@if (store.runningCycle()) {
+				<button appThemed color="accent" class="large" appRouterLink="/training/solve">
+					{{ I18n.common.CONTINUE | i18n }}
+				</button>
+			}
+
+			@if (store.progress(); as progress) {
+				@if (progress.suggestFinish) {
+					<p class="app-text-hint">{{ I18n.training.SUGGEST_FINISH | i18n }}</p>
+
+					<button appThemed [disabled]="store.isSubmitting()" (click)="finish()">
+						{{ I18n.training.CLOSE_TRAINING | i18n }}
+					</button>
+				}
+
+				@if (store.canStartCycle()) {
+					<button
+						appThemed
+						color="accent"
+						class="large"
+						[disabled]="store.isSubmitting()"
+						(click)="startCycle()"
+					>
+						{{ I18n.training.START_CYCLE | i18n: { index: progress.cycles.length + 1 } }}
+					</button>
+				}
+			}
+		</app-panel>
 
 		@if ('planning' === active.status) {
-			<div class="flex-col gap-3">
-				<h5>{{ I18n.training.PICK_THE_SET | i18n }}</h5>
-
-				@if (store.progress(); as progress) {
+			@if (store.progress(); as progress) {
+				<app-panel [heading]="I18n.training.PICK_THE_SET | i18n">
 					@if (0 === progress.setSize) {
 						<form [formGroup]="setForm" class="flex-col gap-3" (ngSubmit)="selectSet()">
 							<input
@@ -67,14 +63,14 @@
 							</button>
 						</form>
 					} @else {
-						<p class="fs-sm color-contrast-mid">
+						<p class="app-text-hint">
 							{{ I18n.training.SET_ALREADY_FIXED | i18n: { size: progress.setSize } }}
 						</p>
 					}
-				}
+				</app-panel>
+			}
 
-				<h5>{{ I18n.training.COMMIT_TO_A_PACE | i18n }}</h5>
-
+			<app-panel [heading]="I18n.training.COMMIT_TO_A_PACE | i18n">
 				<form [formGroup]="paceForm" class="flex-col gap-3" (ngSubmit)="savePace()">
 					<div class="flex-col gap-1">
 						<input
@@ -86,7 +82,7 @@
 							formControlName="puzzlesPerDay"
 						/>
 
-						<p class="error field-error fs-sm" role="alert">
+						<p class="app-text-danger field-error fs-sm" role="alert">
 							@switch (fieldError(paceForm.controls.puzzlesPerDay)) {
 								@case ('required') {
 									{{ I18n.training.PACE_REQUIRED | i18n }}
@@ -111,7 +107,7 @@
 							formControlName="endDate"
 						/>
 
-						<p class="error field-error fs-sm" role="alert">
+						<p class="app-text-danger field-error fs-sm" role="alert">
 							@switch (fieldError(paceForm.controls.endDate)) {
 								@case ('required') {
 									{{ I18n.training.END_DATE_REQUIRED | i18n }}
@@ -126,134 +122,93 @@
 						</p>
 					</div>
 
-					<button appThemed type="submit" [disabled]="store.isSubmitting()">
+					<button appThemed color="accent" type="submit" [disabled]="store.isSubmitting()">
 						{{ I18n.training.SAVE_THE_PACE | i18n }}
 					</button>
 				</form>
-			</div>
+			</app-panel>
 		}
 
-		@if (store.progress(); as progress) {
-			@if (0 < progress.cycles.length) {
-				<div class="flex-col gap-2">
-					<h5>{{ I18n.training.CYCLES | i18n }}</h5>
+		@if (0 < store.cycles().length) {
+			<app-panel [heading]="I18n.training.CYCLES | i18n">
+				<ul class="app-list">
+					@for (cycle of store.cycles(); track cycle.uuid) {
+						<li class="cycle">
+							<div class="flex-row justify-between align-center gap-2">
+								<h5>{{ I18n.common.CYCLE | i18n: { index: cycle.index } }}</h5>
 
-					<ul class="flex-col gap-2">
-						@for (cycle of progress.cycles; track cycle.uuid) {
-							<li class="row flex-col gap-4 p-2 br-3">
-								<div class="flex-col gap-1">
-									<h5>
-										{{
-											I18n.training.CYCLE_HEADING
-												| i18n: { index: cycle.index, status: cycleStatus(cycle) }
-										}}
-									</h5>
+								<app-badge [tone]="'running' === cycle.status ? 'accent' : 'neutral'">
+									{{ cycleStatus(cycle) }}
+								</app-badge>
+							</div>
 
-									<span class="fs-sm color-contrast-mid">{{ describeCycle(cycle) }}</span>
+							<app-progress-bar
+								[value]="cycle.attempted"
+								[total]="cycle.total"
+								[label]="I18n.common.PROGRESS | i18n"
+							/>
 
-									<span class="fs-sm color-contrast-mid">
-										{{
-											I18n.training.CYCLE_TIMES
-												| i18n
-													: {
-															total: cycle.totalDurationMs | duration,
-															average: cycle.averageDurationMs | duration,
-													  }
-										}}
-										@if (cycle.targetDurationMs; as target) {
-											{{ I18n.training.CYCLE_TARGET | i18n: { target: target | duration } }}
-										}
-									</span>
-								</div>
+							<p class="fs-sm">{{ describeCycle(cycle) }}</p>
 
-								@if ('running' === cycle.status) {
-									<div class="flex-col gap-1">
-										@if (0 < cyclePaceChart().points.length) {
-											<app-activity-chart
-												[data]="cyclePaceChart()"
-												[config]="cyclePaceConfig"
-												(pointFocus)="onPaceFocus($event)"
-											/>
-
-											<span class="fs-sm color-contrast-mid">
-												@if (hoveredPaceDay(); as day) {
-													{{ day.description }}
-												} @else {
-													{{ I18n.training.CYCLE_PACE_SUMMARY | i18n: { pace: cyclePace() } }} ·
-
-													{{
-														cyclePaceDrift() < 0
-															? (I18n.training.CYCLE_PACE_SUMMARY_NEGATIVE
-																| i18n: { exercises: cyclePaceDrift() * -1 })
-															: (I18n.training.CYCLE_PACE_SUMMARY_POSITIVE
-																| i18n: { exercises: cyclePaceDrift() })
-													}}
-												}
-											</span>
-										}
-
-										<div class="flex-row gap-2 mt-3">
-											<button
-												appThemed
-												class="flex-grow fs-sm p-1"
-												color="accent"
-												[disabled]="store.isSubmitting()"
-												(click)="cancel()"
-											>
-												{{ I18n.common.CANCEL | i18n }}
-											</button>
-
-											<button appThemed class="flex-grow fs-sm p-1" appRouterLink="/training/solve">
-												{{ I18n.common.CONTINUE | i18n }}
-											</button>
-										</div>
-									</div>
+							<p class="app-text-hint">
+								{{
+									I18n.training.CYCLE_TIMES
+										| i18n
+											: {
+													total: cycle.totalDurationMs | duration,
+													average: cycle.averageDurationMs | duration,
+											  }
+								}}
+								@if (cycle.targetDurationMs; as target) {
+									{{ I18n.training.CYCLE_TARGET | i18n: { target: target | duration } }}
 								}
-							</li>
-						}
-					</ul>
-				</div>
-			}
+							</p>
 
-			@if (store.canStartCycle()) {
-				<button appThemed color="accent" [disabled]="store.isSubmitting()" (click)="startCycle()">
-					{{ I18n.training.START_CYCLE | i18n: { index: progress.cycles.length + 1 } }}
-				</button>
-			}
+							@if ('running' === cycle.status && 0 < cyclePaceChart().points.length) {
+								<app-activity-chart
+									[data]="cyclePaceChart()"
+									[config]="cyclePaceConfig"
+									(pointFocus)="onPaceFocus($event)"
+								/>
 
-			@if (progress.suggestFinish) {
-				<p class="fs-sm color-contrast-mid">{{ I18n.training.SUGGEST_FINISH | i18n }}</p>
+								<p class="app-text-hint">
+									@if (hoveredPaceDay(); as day) {
+										{{ day.description }}
+									} @else {
+										{{ I18n.training.CYCLE_PACE_SUMMARY | i18n: { pace: cyclePace() } }} ·
 
-				<button appThemed [disabled]="store.isSubmitting()" (click)="finish()">
-					{{ I18n.training.CLOSE_TRAINING | i18n }}
-				</button>
-			}
-
-			@if (!store.runningCycle()) {
-				<button appThemed [disabled]="store.isSubmitting()" (click)="cancel()">
-					{{ I18n.common.CANCEL | i18n }}
-				</button>
-			}
+										{{
+											cyclePaceDrift() < 0
+												? (I18n.training.CYCLE_PACE_SUMMARY_NEGATIVE
+													| i18n: { exercises: cyclePaceDrift() * -1 })
+												: (I18n.training.CYCLE_PACE_SUMMARY_POSITIVE
+													| i18n: { exercises: cyclePaceDrift() })
+										}}
+									}
+								</p>
+							}
+						</li>
+					}
+				</ul>
+			</app-panel>
 		}
 	} @else {
-		<div class="flex-col gap-2">
-			<p class="fs-sm color-contrast-mid">{{ I18n.training.NOTHING_IN_PROGRESS | i18n }}</p>
-
-			<button appThemed color="accent" [disabled]="store.isSubmitting()" (click)="start()">
+		<app-panel [hint]="I18n.training.NOTHING_IN_PROGRESS | i18n">
+			<button
+				appThemed
+				color="accent"
+				class="large"
+				[disabled]="store.isSubmitting()"
+				(click)="start()"
+			>
 				{{ I18n.training.START_TRAINING | i18n }}
 			</button>
-		</div>
+		</app-panel>
 	}
 
-	<div class="flex-col gap-1">
-		<p class="fs-sm color-contrast-mid">{{ I18n.training.INTRO | i18n }}</p>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.dashboard.YOUR_TRAINING | i18n }}</h4>
-
-		@if (summary(); as training) {
-			<p class="fs-sm color-contrast-mid">
+	@if (summary(); as training) {
+		<app-panel [heading]="I18n.dashboard.YOUR_TRAINING | i18n">
+			<p class="app-text-hint">
 				{{
 					I18n.dashboard.TRAINING_TOTALS
 						| i18n
@@ -269,7 +224,7 @@
 			</p>
 
 			@if (training.current; as current) {
-				<p class="fs-sm color-contrast-mid">{{ current.key | i18n: current.params }}</p>
+				<p class="app-text-hint">{{ current.key | i18n: current.params }}</p>
 			}
 
 			<table class="summary fs-sm">
@@ -292,6 +247,14 @@
 					}
 				</tbody>
 			</table>
-		}
-	</div>
+		</app-panel>
+	}
+
+	<p class="app-text-hint">{{ I18n.training.INTRO | i18n }}</p>
+
+	@if (store.active()) {
+		<button appThemed [disabled]="store.isSubmitting()" (click)="cancel()">
+			{{ I18n.training.CANCEL_TRAINING | i18n }}
+		</button>
+	}
 </section>

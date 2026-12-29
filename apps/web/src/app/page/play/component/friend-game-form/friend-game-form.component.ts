@@ -1,7 +1,8 @@
 import { Component, OnInit, computed, inject, model } from '@angular/core';
 import { PieceColor } from '@chesspecker/chess';
 
-import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
+import { SegmentedControlComponent } from '@app/component/segmented-control/segmented-control.component';
+import { SegmentDirective } from '@app/directive/segment/segment.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n } from '@app/i18n';
 import { FriendChoice } from '@app/page/play/store/friend-choice';
@@ -18,8 +19,7 @@ interface SideOption {
 @Component({
 	selector: 'app-friend-game-form',
 	templateUrl: './friend-game-form.component.html',
-	styleUrl: './friend-game-form.component.scss',
-	imports: [RadioCheckboxDirective, SelectDirective, I18nPipe],
+	imports: [SegmentedControlComponent, SegmentDirective, SelectDirective, I18nPipe],
 })
 export class FriendGameFormComponent implements OnInit {
 	protected readonly I18n = I18n;

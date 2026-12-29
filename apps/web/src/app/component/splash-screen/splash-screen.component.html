@@ -1,6 +1,6 @@
 <div class="backdrop"></div>
 
-<section class="splash-screen flex-col gap-10 align-center justify-center p-4" role="status">
+<section class="splash-screen" role="status">
 	<div class="piece" aria-hidden="true">
 		<canvas #halo class="halo"></canvas>
 
@@ -13,13 +13,19 @@
 		</div>
 	</div>
 
-	<div class="status flex-col gap-3 align-center">
-		<p class="fs-lg text-center">{{ message() | i18n }}</p>
+	<div class="status">
+		<h1 class="name">Chess Pecker</h1>
+
+		<p class="message">{{ message() | i18n }}</p>
 
 		@if (isUpgradeFailed()) {
 			<button appThemed color="accent" (click)="retry()">{{ I18n.common.RETRY | i18n }}</button>
 		} @else {
-			<ul class="notes flex-col gap-1 fs-sm text-center color-contrast-mid">
+			<span class="track" [class.running]="!isSweeping()" aria-hidden="true">
+				<span class="fill" [style.scale]="fillScale()"></span>
+			</span>
+
+			<ul class="notes">
 				@if (sync.error(); as failure) {
 					<li>{{ failure.key | i18n: failure.params }}</li>
 				}

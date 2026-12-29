@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -11,8 +13,14 @@ import { PageLoadStore } from '@app/store/page-load.store';
 
 @Component({
 	templateUrl: './play-positions.page.html',
-	styleUrl: './play-positions.page.scss',
-	imports: [PositionGridComponent, ButtonDirective, RouterLinkDirective, I18nPipe],
+	imports: [
+		SkeletonComponent,
+		PanelComponent,
+		PositionGridComponent,
+		ButtonDirective,
+		RouterLinkDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('match')],
 })
 export class PlayPositionsPage implements OnInit {

@@ -1,10 +1,10 @@
 <div class="flex-col gap-4">
-	<p class="fs-sm color-contrast-mid">{{ I18n.common.SHARE_INTRO | i18n }}</p>
+	<p class="app-text-hint">{{ I18n.common.SHARE_INTRO | i18n }}</p>
 
 	@if (hasFailed()) {
-		<p class="error fs-sm" role="alert">{{ I18n.common.SHARE_FRIENDS_ERROR | i18n }}</p>
+		<app-notice tone="danger" role="alert">{{ I18n.common.SHARE_FRIENDS_ERROR | i18n }}</app-notice>
 	} @else if (isEmpty()) {
-		<p class="fs-sm color-contrast-mid">{{ I18n.common.SHARE_NO_FRIENDS | i18n }}</p>
+		<p class="app-text-hint">{{ I18n.common.SHARE_NO_FRIENDS | i18n }}</p>
 	} @else {
 		<select
 			appThemed
@@ -33,16 +33,10 @@
 		(input)="updateMessage($event)"
 	></textarea>
 
-	<div class="flex-row gap-2">
-		<button appThemed class="flex-grow" (click)="dismiss()">{{ I18n.common.CANCEL | i18n }}</button>
+	<div class="app-actions">
+		<button appThemed (click)="dismiss()">{{ I18n.common.CANCEL | i18n }}</button>
 
-		<button
-			appThemed
-			class="flex-grow"
-			color="accent"
-			[disabled]="!canConfirm()"
-			(click)="confirm()"
-		>
+		<button appThemed color="accent" [disabled]="!canConfirm()" (click)="confirm()">
 			{{ I18n.common.SHARE_CONFIRM | i18n }}
 		</button>
 	</div>

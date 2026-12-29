@@ -1,0 +1,198 @@
+:host {
+	--stage-inset: var(--spacing-3);
+	--stage-side: clamp(17rem, 34%, 25rem);
+	--sheet-duration: 240ms;
+
+	position: relative;
+
+	overflow: hidden;
+	display: grid;
+	grid-template:
+		'status' auto
+		'field' minmax(0, 1fr)
+		'line' auto
+		'notice' auto
+		'controls' auto / minmax(0, 1fr);
+	flex: 1 1 0;
+
+	min-width: 0;
+	min-height: 0;
+}
+
+.status {
+	grid-area: status;
+	padding: var(--spacing-2) var(--stage-inset);
+}
+
+.field {
+	isolation: isolate;
+
+	overflow: hidden;
+	display: flex;
+	grid-area: field;
+	flex-direction: column;
+	align-items: center;
+
+	min-height: 0;
+}
+
+.above,
+.board,
+.below {
+	flex: none;
+	width: var(--board-size, 100%);
+}
+
+.line {
+	grid-area: line;
+	min-width: 0;
+	padding: var(--spacing-1) var(--stage-inset);
+}
+
+.notice {
+	overflow-y: auto;
+	display: flex;
+	grid-area: notice;
+	flex-direction: column;
+	gap: var(--spacing-2);
+
+	min-width: 0;
+	max-height: 9rem;
+	padding-inline: var(--stage-inset);
+}
+
+.controls {
+	display: grid;
+	grid-area: controls;
+	grid-auto-columns: minmax(0, 1fr);
+	gap: var(--spacing-2);
+
+	padding: var(--spacing-1) var(--stage-inset) var(--spacing-3);
+
+	&.inline {
+		grid-auto-flow: column;
+	}
+}
+
+.scrim {
+	cursor: pointer;
+
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+
+	background-color: rgb(0 0 0 / 45%);
+
+	animation: scrim-in var(--sheet-duration) ease-out;
+}
+
+.panel {
+	--panel-inset: 0;
+	--panel-border: 0;
+	--panel-shadow: none;
+	--panel-surface: transparent;
+
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: 0;
+	transform: translateY(105%);
+
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+
+	width: 100%;
+	max-height: 85%;
+	padding: var(--spacing-3) var(--spacing-4) var(--spacing-4);
+	border-radius: var(--radius-card) var(--radius-card) 0 0;
+
+	visibility: hidden;
+	background-color: var(--color-surface);
+	box-shadow: var(--shadow-sheet);
+
+	transition:
+		transform var(--sheet-duration) var(--transition-easing),
+		visibility 0s linear var(--sheet-duration);
+}
+
+.sheet-head {
+	display: flex;
+	gap: var(--spacing-3);
+	align-items: center;
+	justify-content: space-between;
+}
+
+.panel .app-toolbar {
+	flex: none;
+}
+
+:host(.open) .panel {
+	transform: none;
+	visibility: visible;
+	transition:
+		transform var(--sheet-duration) var(--transition-easing),
+		visibility 0s;
+}
+
+:host(.split) {
+	--stage-inset: 0;
+	--stage-field: calc(var(--stage-fit, 100%) - var(--spacing-3) * 2);
+
+	grid-template:
+		'field status' auto
+		'field line' auto
+		'field notice' auto
+		'field controls' auto
+		'field panel' minmax(0, 1fr) / minmax(0, var(--stage-field)) var(--stage-side);
+	column-gap: var(--spacing-6);
+	justify-content: center;
+	padding: var(--spacing-3);
+
+	.board {
+		overflow: hidden;
+		border-radius: var(--border-radius-1);
+	}
+
+	.panel {
+		max-width: 26rem;
+		max-height: 100%;
+	}
+}
+
+:host(.docked) {
+	--stage-toggle-display: none;
+	--move-history-wrap: wrap;
+	--move-history-height: 7rem;
+
+	.panel {
+		position: static;
+		transform: none;
+
+		grid-area: panel;
+
+		max-width: none;
+		margin-top: var(--spacing-2);
+		padding: 0;
+		border-radius: 0;
+
+		visibility: visible;
+		background-color: transparent;
+		box-shadow: none;
+
+		transition: none;
+	}
+}
+
+@keyframes scrim-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:host {
+		--sheet-duration: 0s;
+	}
+}

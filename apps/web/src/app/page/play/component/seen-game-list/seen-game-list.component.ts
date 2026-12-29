@@ -23,7 +23,6 @@ interface SeenGameRow {
 @Component({
 	selector: 'app-seen-game-list',
 	templateUrl: './seen-game-list.component.html',
-	styleUrl: './seen-game-list.component.scss',
 	imports: [NgTemplateOutlet, RouterLinkDirective, TimeControlComponent, I18nPipe],
 })
 export class SeenGameListComponent {

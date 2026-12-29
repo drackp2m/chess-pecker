@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import type { Visibility } from '@chesspecker/api-definitions';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
 import { VisibilityPickerComponent } from '@app/component/visibility-picker/visibility-picker.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
@@ -23,6 +24,7 @@ import { QueuedChoice } from '@app/util/queued-choice';
 	templateUrl: './play-position.page.html',
 	styleUrl: './play-position.page.scss',
 	imports: [
+		PanelComponent,
 		StaticChessBoardComponent,
 		VisibilityPickerComponent,
 		LineagePathComponent,

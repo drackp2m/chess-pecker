@@ -1,9 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, TemplateRef, computed, inject, input } from '@angular/core';
 
-import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
+import { BoardTileComponent } from '@app/component/board-tile/board-tile.component';
 import type { PositionView } from '@app/definition/lineage.type';
-import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LanguageService } from '@app/service/language.service';
@@ -13,8 +12,7 @@ export type PositionCard = Pick<PositionView, 'uuid' | 'fen' | 'title' | 'create
 @Component({
 	selector: 'app-position-grid',
 	templateUrl: './position-grid.component.html',
-	styleUrl: './position-grid.component.scss',
-	imports: [NgTemplateOutlet, StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
+	imports: [BoardTileComponent, NgTemplateOutlet, I18nPipe],
 })
 export class PositionGridComponent<T extends PositionCard = PositionCard> {
 	protected readonly I18n = I18n;

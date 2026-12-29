@@ -2,6 +2,9 @@ import { Component, computed, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { BoardDemoComponent } from '@app/component/board-demo/board-demo.component';
+import { FieldComponent } from '@app/component/field/field.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SegmentedControlComponent } from '@app/component/segmented-control/segmented-control.component';
 import { ANALYSIS_DEPTHS, normalizeAnalysisDepth } from '@app/definition/analysis-preference.type';
 import {
 	MOVE_ANIMATIONS,
@@ -40,6 +43,7 @@ import {
 } from '@app/definition/piece-material.constant';
 import { PIECE_SETS, PIECE_SET_LABEL, PieceSetId } from '@app/definition/piece-set.constant';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
+import { SegmentDirective } from '@app/directive/segment/segment.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -52,12 +56,15 @@ import { bindSetting } from '@app/util/setting-binding';
 
 @Component({
 	templateUrl: './setting-board.page.html',
-	styleUrl: './setting-board.page.scss',
 	imports: [
+		SegmentedControlComponent,
+		FieldComponent,
+		PanelComponent,
 		ReactiveFormsModule,
 		RadioCheckboxDirective,
 		SelectDirective,
 		BoardDemoComponent,
+		SegmentDirective,
 		I18nPipe,
 	],
 	providers: [provideI18nScope('setting')],

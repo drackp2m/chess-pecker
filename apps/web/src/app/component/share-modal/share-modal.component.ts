@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import type { FriendUser } from '@chesspecker/api-definitions';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { TextareaDirective } from '@app/directive/textarea.directive';
@@ -29,8 +30,7 @@ export interface ShareChoice {
 @Component({
 	selector: 'app-share-modal',
 	templateUrl: './share-modal.component.html',
-	styleUrl: './share-modal.component.scss',
-	imports: [ButtonDirective, SelectDirective, TextareaDirective, I18nPipe],
+	imports: [NoticeComponent, ButtonDirective, SelectDirective, TextareaDirective, I18nPipe],
 })
 export class ShareModalComponent extends Modal<ShareChoice | null> implements OnInit {
 	protected readonly I18n = I18n;

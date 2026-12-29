@@ -1,25 +1,30 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { ChessNotation, ChessRecord, PieceColor } from '@chesspecker/chess';
+import { ChessNotation, ChessRecord } from '@chesspecker/chess';
 import { firstValueFrom } from 'rxjs';
 
+import { BoardStageComponent } from '@app/component/board-stage/board-stage.component';
+import { StageToggleComponent } from '@app/component/board-stage/stage-toggle.component';
 import { ChessBoardComponent } from '@app/component/chess-board/chess-board.component';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
+import { MoveHistoryComponent } from '@app/component/move-history/move-history.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
-import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
-import type { TranslationRef } from '@app/definition/i18n.type';
 import type { GameView } from '@app/definition/lineage.type';
 import { GameResult } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
-import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
+import { StageExtraDirective } from '@app/directive/stage-extra.directive';
+import { I18n, provideI18nScope } from '@app/i18n';
+import { CapturedRowComponent } from '@app/page/play/component/captured-row/captured-row.component';
 import { GameVisibilityComponent } from '@app/page/play/component/game-visibility/game-visibility.component';
 import { LineagePathComponent } from '@app/page/play/component/lineage-path/lineage-path.component';
 import { LiveNoticeComponent } from '@app/page/play/component/live-notice/live-notice.component';
 import { MatchAnalysisComponent } from '@app/page/play/component/match-analysis/match-analysis.component';
+import { MatchStatusComponent } from '@app/page/play/component/match-status/match-status.component';
 import { PlayerClockComponent } from '@app/page/play/component/player-clock/player-clock.component';
 import { RematchComponent } from '@app/page/play/component/rematch/rematch.component';
 import { ResignMatchModalComponent } from '@app/page/play/component/resign-match-modal/resign-match-modal.component';
-import { TimeControlComponent } from '@app/page/play/component/time-control/time-control.component';
 import { UndoNoticeComponent } from '@app/page/play/component/undo-notice/undo-notice.component';
 import { EngineOpponent } from '@app/page/play/service/engine-opponent';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
@@ -39,13 +44,11 @@ import { LostConnectionNoticeService } from '@app/page/play/service/lost-connect
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
 import { MatchPersistenceService } from '@app/page/play/service/match-persistence.service';
 import { PgnExporterService } from '@app/page/play/service/pgn-exporter.service';
-import { PlayerNameService } from '@app/page/play/service/player-name.service';
 import { PositionAnalysisService } from '@app/page/play/service/position-analysis.service';
 import { PositionSaverService } from '@app/page/play/service/position-saver.service';
 import { RecordedClockService } from '@app/page/play/service/recorded-clock.service';
 import { SpectatorOpponent } from '@app/page/play/service/spectator-opponent';
-import { neutralOutcome } from '@app/page/play/store/game-summary';
-import { endingHeadline, friendSeatOf } from '@app/page/play/store/live-match';
+import { friendSeatOf } from '@app/page/play/store/live-match';
 import {
 	gameOf,
 	outcomeOf,
@@ -61,9 +64,8 @@ import { OpenedGame } from '@app/use-case/open-game.use-case';
 import { LineageMapper } from '@app/util/lineage-mapper';
 import { PgnClock } from '@app/util/pgn-clock';
 
-function opposite(color: PieceColor): PieceColor {
-	return 'white' === color ? 'black' : 'white';
-}
+const RESERVE = 260;
+const RESERVE_WITH_CLOCKS = 310;
 
 function injectOpponent(): MatchOpponent {
 	const opened = injectResolvedGame();
@@ -97,18 +99,25 @@ function hasPlayed(opened: OpenedGame): boolean {
 	templateUrl: './play-game.page.html',
 	styleUrl: './play-game.page.scss',
 	imports: [
+		BoardStageComponent,
+		CapturedRowComponent,
 		ChessBoardComponent,
 		ChessPieceComponent,
 		GameVisibilityComponent,
 		LineagePathComponent,
 		LiveNoticeComponent,
 		MatchAnalysisComponent,
+		MatchStatusComponent,
+		MoveHistoryComponent,
+		NoticeComponent,
+		PanelComponent,
 		PlayerClockComponent,
 		RematchComponent,
-		TimeControlComponent,
+		StageToggleComponent,
 		UndoNoticeComponent,
 		ButtonDirective,
 		RouterLinkDirective,
+		StageExtraDirective,
 		I18nPipe,
 	],
 	providers: [
@@ -139,7 +148,9 @@ export class PlayGamePage implements OnInit {
 
 	readonly clocks = this.live ?? inject(RecordedClockService);
 
-	readonly names = inject(PlayerNameService);
+	readonly reserve = computed(() =>
+		undefined === this.clocks.top() ? RESERVE : RESERVE_WITH_CLOCKS,
+	);
 
 	readonly dates = inject(GameDateService);
 
@@ -170,20 +181,6 @@ export class PlayGamePage implements OnInit {
 	readonly canAskRematch = computed(
 		() => this.session.isAuthenticated() && this.store.isFinished(),
 	);
-
-	readonly headline = computed<TranslationRef>(() => {
-		if (this.store.isExploring()) {
-			return i18nRef(I18n.common.FREE_PLAY_HEADLINE);
-		}
-
-		if (!this.store.isLive() && !this.store.isPaused()) {
-			return i18nRef(I18n.match.REVIEWING);
-		}
-
-		return this.describeStatus();
-	});
-
-	readonly isCheck = computed(() => undefined !== this.store.checkedSquare());
 
 	readonly canOfferDraw = computed(() => this.live?.canOfferDraw() ?? this.store.canOfferDraw());
 
@@ -279,70 +276,5 @@ export class PlayGamePage implements OnInit {
 				...gameOf(this.store.snapshot(), { uuid, kind, createdAt, updatedAt }),
 			},
 		};
-	}
-
-	private describeStatus(): TranslationRef {
-		if (undefined !== this.live) {
-			return this.live.headline();
-		}
-
-		if (undefined !== this.seen) {
-			return endingHeadline(this.opened, this.store.status()) ?? neutralOutcome(this.seen);
-		}
-
-		const status = this.store.status();
-		const side = this.store.livePosition().turn;
-
-		switch (status) {
-			case 'playing':
-				return this.describePlaying();
-			case 'checkmate':
-				return this.describeCheckmate(side);
-			case 'resigned':
-				return this.describeResigned(side);
-			case 'stalemate':
-				return i18nRef(I18n.common.STALEMATE);
-			case 'agreed':
-				return i18nRef(I18n.match.DRAW_AGREED);
-			case 'timeout':
-			case 'abandoned':
-				return i18nRef(I18n.match.LOCAL_WINNER, { side: opposite(side) });
-			case 'insufficient-material':
-			case 'fifty-move':
-			case 'threefold-repetition':
-				return i18nRef(DRAW_HEADLINE[status]);
-		}
-	}
-
-	private describeResigned(side: PieceColor): TranslationRef {
-		return this.store.isFaceToFace
-			? i18nRef(I18n.match.LOCAL_RESIGNED, { side })
-			: i18nRef(I18n.match.RESIGNED);
-	}
-
-	private describeCheckmate(mated: PieceColor): TranslationRef {
-		if (this.store.isFaceToFace) {
-			return i18nRef(I18n.match.LOCAL_CHECKMATE, { side: opposite(mated) });
-		}
-
-		return i18nRef(
-			mated === this.store.playerColor() ? I18n.match.CHECKMATE_LOST : I18n.match.CHECKMATE_WON,
-		);
-	}
-
-	private describePlaying(): TranslationRef {
-		const side = this.store.livePosition().turn;
-
-		if (this.store.isFaceToFace) {
-			return this.store.isDrawDeclined()
-				? i18nRef(I18n.match.LOCAL_DRAW_DECLINED, { side: opposite(side) })
-				: i18nRef(I18n.match.LOCAL_TURN, { side });
-		}
-
-		if (this.store.isDrawDeclined()) {
-			return i18nRef(I18n.match.DRAW_DECLINED);
-		}
-
-		return i18nRef(this.store.isPlayerTurn() ? I18n.match.YOUR_MOVE : I18n.match.MACHINE_THINKING);
 	}
 }

@@ -1,5 +1,5 @@
 @if (0 < items().length) {
-	<ul class="flex-col gap-1 fs-sm color-contrast-mid">
+	<ul class="flex-col gap-1 app-text-hint">
 		@for (item of items(); track item.key) {
 			<li>{{ item.key | i18n: item.params }}</li>
 		}

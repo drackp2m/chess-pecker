@@ -1,15 +1,17 @@
-<section class="flex-col gap-4">
+<section class="app-page wide">
 	<h4 class="color-contrast-mid">
 		{{ I18n.common.CHALLENGE_TITLE | i18n }} ·
 		<span class="color-contrast">{{ directionLabel | i18n }}</span>
 	</h4>
 
 	@if (isLoading() && 0 === shares().length) {
-		<p>{{ I18n.common.LOADING | i18n }}</p>
+		<app-skeleton shape="tiles" />
 	} @else if (loadError()) {
-		<p role="alert">{{ I18n.common.CHALLENGE_LOAD_ERROR | i18n }}</p>
+		<app-notice tone="danger" role="alert">{{
+			I18n.common.CHALLENGE_LOAD_ERROR | i18n
+		}}</app-notice>
 	} @else if (0 === shares().length) {
-		<p class="empty">
+		<p class="app-text-hint">
 			@if ('sent' === direction) {
 				{{ I18n.common.CHALLENGE_EMPTY_SENT | i18n }}
 			} @else {
@@ -17,18 +19,16 @@
 			}
 		</p>
 	} @else {
-		<div class="challenge-grid">
+		<div class="app-card-grid">
 			@for (share of shares(); track share.uuid) {
-				<a class="challenge-card" [appRouterLink]="link(share)">
-					@if (puzzles().get(share.lichessId); as puzzle) {
-						<app-static-chess-board [fen]="puzzle.fen" [firstMove]="puzzle.moves[0]" />
-					} @else {
-						<span class="board-placeholder"></span>
-					}
-
-					<span class="exercise-name">{{ share.lichessId }}</span>
-
-					<span class="people fs-sm color-contrast-mid">
+				<app-board-tile
+					[link]="link(share)"
+					[heading]="share.lichessId"
+					[boardLabel]="I18n.common.POSITION_TITLE | i18n"
+					[fen]="puzzles().get(share.lichessId)?.fen"
+					[firstMove]="puzzles().get(share.lichessId)?.moves?.[0]"
+				>
+					<span class="people app-text-hint">
 						@if ('sent' === direction) {
 							{{ I18n.common.CHALLENGE_TO | i18n: { usernames: recipientNames(share) } }}
 						} @else {
@@ -37,7 +37,7 @@
 					</span>
 
 					@if ('sent' === direction) {
-						<span class="status fs-sm" [class.complete]="isComplete(share)">
+						<app-badge class="status" [tone]="isComplete(share) ? 'success' : 'neutral'">
 							{{
 								I18n.common.CHALLENGE_ANSWERS
 									| i18n
@@ -46,13 +46,13 @@
 												total: share.recipients.length.toString(),
 										  }
 							}}
-						</span>
+						</app-badge>
 					} @else if (myResult(share); as result) {
-						<span class="status fs-sm complete">{{ verdictLabel(result) | i18n }}</span>
+						<app-badge class="status" tone="success">{{ verdictLabel(result) | i18n }}</app-badge>
 					} @else {
-						<span class="status fs-sm pending">{{ I18n.common.CHALLENGE_PENDING | i18n }}</span>
+						<app-badge class="status">{{ I18n.common.CHALLENGE_PENDING | i18n }}</app-badge>
 					}
-				</a>
+				</app-board-tile>
 			}
 		</div>
 	}

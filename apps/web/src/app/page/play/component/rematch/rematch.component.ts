@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, input } from '@angular/core';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, i18nRef } from '@app/i18n';
 import { InvitationAnswerService } from '@app/page/play/service/invitation-answer.service';
@@ -12,7 +13,7 @@ import { API_FAILURE, HttpError } from '@app/util/http-error';
 	selector: 'app-rematch',
 	templateUrl: './rematch.component.html',
 	styleUrl: './rematch.component.scss',
-	imports: [ButtonDirective, I18nPipe],
+	imports: [NoticeComponent, ButtonDirective, I18nPipe],
 })
 export class RematchComponent implements OnInit {
 	protected readonly I18n = I18n;

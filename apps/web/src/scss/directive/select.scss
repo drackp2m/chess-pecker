@@ -62,7 +62,7 @@
 			}
 
 			.option.selected {
-				box-shadow: inset 3px 0 0 var(--color-accent);
+				box-shadow: inset 3px 0 0 var(--color-accent-ink);
 			}
 		}
 
@@ -100,7 +100,7 @@
 
 			@media (hover: hover) {
 				&:hover {
-					color: var(--color-accent);
+					color: var(--color-accent-ink);
 				}
 			}
 		}
@@ -115,10 +115,11 @@
 			top: calc(100% - field.$border-width);
 
 			width: 100%;
-			border: solid field.$border-width var(--color-contrast-mid);
+			border: solid field.$border-width var(--color-line-strong);
 			border-radius: field.$border-radius;
 
-			background: var(--color-primary);
+			background: var(--color-surface-raised);
+			box-shadow: var(--shadow-card);
 
 			.options-scroller {
 				--option-height: calc(1lh + var(--spacing-1) * 2);

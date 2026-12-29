@@ -1,15 +1,19 @@
 :host {
-	--avatar-size: 2rem;
+	--avatar-size: 1.75rem;
 
 	display: flex;
 	gap: var(--spacing-3);
 	align-items: center;
-	justify-content: space-between;
-
-	padding: var(--spacing-2) var(--spacing-3);
+	padding: var(--spacing-1) var(--spacing-3);
 }
 
 .who {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.extra {
+	flex: 1 1 0;
 	min-width: 0;
 }
 
@@ -27,19 +31,27 @@
 }
 
 .clock {
-	border: 1px solid var(--color-contrast-mid);
+	border: 1px solid var(--color-line);
+	border-radius: var(--border-radius-2);
+
+	line-height: 2rem;
 	color: var(--color-contrast-mid);
+
+	background-color: var(--color-sunken);
 
 	&.still {
 		border-style: dashed;
 	}
 
 	&.running {
-		border-color: var(--color-contrast);
-		color: var(--color-contrast);
+		border-color: var(--color-accent-ink);
+		color: var(--color-accent-contrast);
+		background-color: var(--color-accent);
 	}
 
 	&.running.low {
-		border-color: var(--color-accent);
+		border-color: var(--color-danger);
+		color: var(--color-danger);
+		background-color: var(--color-danger-soft);
 	}
 }

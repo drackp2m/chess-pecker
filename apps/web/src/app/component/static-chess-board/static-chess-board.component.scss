@@ -4,49 +4,29 @@
 }
 
 .board {
-	position: relative;
-
 	overflow: hidden;
 	display: grid;
-	grid-template-columns: repeat(8, 1fr);
-	grid-template-rows: repeat(8, 1fr);
+	grid-template-columns: repeat(8, minmax(0, 1fr));
+	grid-template-rows: repeat(8, minmax(0, 1fr));
 
 	aspect-ratio: 1;
 	width: 100%;
 
-	box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
+	background-image: repeating-conic-gradient(
+		var(--board-square-dark) 0 25%,
+		var(--board-square-light) 0 50%
+	);
+	background-size: 25% 25%;
 }
 
-.square {
-	position: relative;
-	display: flex;
-	align-items: center;
-	justify-content: center;
+.mark {
+	background-color: var(--board-move-dark);
 
 	&.light {
-		--board-square-move: var(--board-move-light);
-
-		background-color: var(--board-square-light);
-	}
-
-	&.dark {
-		--board-square-move: var(--board-move-dark);
-
-		background-color: var(--board-square-dark);
-	}
-
-	&.from,
-	&.to {
-		background-color: var(--board-square-move);
+		background-color: var(--board-move-light);
 	}
 }
 
-:host-context([data-board-highlight='off']) {
-	.square.light {
-		background-color: var(--board-square-light);
-	}
-
-	.square.dark {
-		background-color: var(--board-square-dark);
-	}
+:host-context([data-board-highlight='off']) .mark {
+	display: none;
 }

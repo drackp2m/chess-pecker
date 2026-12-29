@@ -1,0 +1,33 @@
+:host {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+
+	max-width: 100%;
+	padding: 0 var(--spacing-2);
+	border-radius: var(--radius-pill);
+
+	font-size: var(--font-size-sm);
+	font-weight: var(--font-weight-lg);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.375rem;
+	color: var(--color-contrast);
+
+	background-color: var(--color-sunken);
+	box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+:host([data-tone='accent']) {
+	color: var(--color-accent-contrast);
+	background-color: var(--color-accent);
+}
+
+:host([data-tone='success']) {
+	color: var(--color-success);
+	background-color: var(--color-success-soft);
+}
+
+:host([data-tone='danger']) {
+	color: var(--color-danger);
+	background-color: var(--color-danger-soft);
+}

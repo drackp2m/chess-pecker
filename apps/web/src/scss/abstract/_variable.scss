@@ -75,7 +75,9 @@ $color: (
 	primary-mid: rgb(204 197 185),
 	contrast: rgb(37 36 34),
 	contrast-mid: rgb(85 81 76),
-	accent: rgb(235 94 40),
+	accent: var(--board-accent),
+	accent-ink: var(--board-accent-ink-light),
+	accent-contrast: var(--board-accent-contrast),
 ) !default;
 
 $dark-color: (
@@ -83,7 +85,9 @@ $dark-color: (
 	primary-mid: rgb(64 61 57),
 	contrast: rgb(255 252 242),
 	contrast-mid: rgb(204 197 185),
-	accent: rgb(235 94 40),
+	accent: var(--board-accent),
+	accent-ink: var(--board-accent-ink-dark),
+	accent-contrast: var(--board-accent-contrast),
 ) !default;
 
 $color-hover: (
@@ -91,7 +95,9 @@ $color-hover: (
 	primary-mid: color-mix(in oklab, #{map.get($color, primary-mid)} 90%, rgb(255 255 255)),
 	contrast: color-mix(in oklab, #{map.get($color, contrast)} 95%, rgb(255 255 255)),
 	contrast-mid: color-mix(in oklab, #{map.get($color, contrast-mid)} 95%, rgb(0 0 0)),
-	accent: color-mix(in oklab, #{map.get($color, accent)} 96%, rgb(0 0 0)),
+	accent: color-mix(in oklab, #{map.get($color, accent)} 92%, rgb(0 0 0)),
+	accent-ink: color-mix(in oklab, #{map.get($color, accent-ink)} 88%, rgb(0 0 0)),
+	accent-contrast: map.get($color, accent-contrast),
 ) !default;
 
 $dark-color-hover: (
@@ -99,7 +105,9 @@ $dark-color-hover: (
 	primary-mid: color-mix(in oklab, #{map.get($dark-color, primary-mid)} 98%, rgb(255 255 255)),
 	contrast: color-mix(in oklab, #{map.get($dark-color, contrast)} 95%, rgb(0 0 0)),
 	contrast-mid: color-mix(in oklab, #{map.get($dark-color, contrast-mid)} 80%, rgb(255 255 255)),
-	accent: color-mix(in oklab, #{map.get($dark-color, accent)} 94%, rgb(255 255 255)),
+	accent: color-mix(in oklab, #{map.get($dark-color, accent)} 90%, rgb(255 255 255)),
+	accent-ink: color-mix(in oklab, #{map.get($dark-color, accent-ink)} 88%, rgb(255 255 255)),
+	accent-contrast: map.get($dark-color, accent-contrast),
 ) !default;
 
 $spacing: (
@@ -127,6 +135,7 @@ $borders-radius: (
 	2: $base-spacing * 2,
 	3: $base-spacing * 3,
 	4: $base-spacing * 4,
+	pill: 999px,
 	0: 0,
 ) !default;
 

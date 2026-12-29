@@ -3,10 +3,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import type { CreateGameInvitationRequest } from '@chesspecker/api-definitions';
 import { PieceColor } from '@chesspecker/chess';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SegmentedControlComponent } from '@app/component/segmented-control/segmented-control.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { GameKind, MatchOpponentModel } from '@app/definition/match.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
+import { SegmentDirective } from '@app/directive/segment/segment.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
 import { FriendGameFormComponent } from '@app/page/play/component/friend-game-form/friend-game-form.component';
@@ -36,9 +41,13 @@ type RivalKind = GameKind | 'friend';
 
 @Component({
 	templateUrl: './play-new.page.html',
-	styleUrl: './play-new.page.scss',
 	imports: [
+		SkeletonComponent,
 		FriendGameFormComponent,
+		NoticeComponent,
+		PanelComponent,
+		SegmentedControlComponent,
+		SegmentDirective,
 		SelectDirective,
 		InputDirective,
 		RadioCheckboxDirective,

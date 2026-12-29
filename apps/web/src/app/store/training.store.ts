@@ -20,12 +20,14 @@ import { API_FAILURE, HttpError } from '@app/util/http-error';
 import { isActiveTraining } from '@app/util/training/training-status';
 
 interface TrainingStoreProps {
+	isLoaded: boolean;
 	trainings: readonly TrainingRow[];
 	active: TrainingRow | null;
 	progress: TrainingProgress | null;
 }
 
 const initialState: TrainingStoreProps = {
+	isLoaded: false,
 	trainings: [],
 	active: null,
 	progress: null,
@@ -38,6 +40,8 @@ export class TrainingStore
 	extends signalStore({ protectedState: false }, withState(initialState), withSyncState())
 	implements Syncable
 {
+	readonly isFirstLoad = computed(() => this.isLoading() && !this.isLoaded());
+
 	readonly cycles = computed(() => this.progress()?.cycles ?? []);
 
 	readonly runningCycle = computed(() => this.cycles().find((cycle) => 'running' === cycle.status));
@@ -83,13 +87,16 @@ export class TrainingStore
 			const progress =
 				null === active ? null : await this.getTrainingProgressUseCase.execute(active.uuid);
 
-			patchState(this, { trainings, active, progress, isLoading: false });
+			patchState(this, { trainings, active, progress, isLoaded: true, isLoading: false });
 		} catch (error) {
 			patchState(this, {
 				isLoading: false,
 				...(ApiCancelledError.is(error)
 					? {}
-					: { error: HttpError.toRef(error, i18nRef(I18n.training.LOAD_ERROR)) }),
+					: {
+							isLoaded: true,
+							error: HttpError.toRef(error, i18nRef(I18n.training.LOAD_ERROR)),
+						}),
 			});
 		}
 	}

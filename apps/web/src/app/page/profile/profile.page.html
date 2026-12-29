@@ -1,93 +1,90 @@
-<section class="flex-col gap-6">
-	<div class="flex-col gap-2">
-		@if (session.user(); as user) {
-			<div class="card flex-row gap-3 align-center p-3 br-1">
+<section class="app-page">
+	@if (session.user(); as user) {
+		<app-panel>
+			<div class="flex-row gap-4 align-center">
 				<app-avatar class="card-avatar" [uuid]="user.uuid" />
 
-				<div class="flex-col gap-2 align-start">
-					<span class="username fs-lg fw-lg">{{ user.username }}</span>
+				<div class="identity">
+					<span class="username">{{ user.username }}</span>
 
 					<button appThemed appRouterLink="/profile/avatar">
 						{{ I18n.profile.AVATAR_EDIT | i18n }}
 					</button>
 				</div>
 			</div>
-		} @else if (session.isUnreachable()) {
-			<h4>{{ I18n.profile.YOUR_ACCOUNT | i18n }}</h4>
-
-			<p class="fs-sm color-contrast-mid">
-				{{ I18n.profile.UNREACHABLE_EXPLANATION | i18n }}
-			</p>
-
+		</app-panel>
+	} @else if (session.isUnreachable()) {
+		<app-panel
+			[heading]="I18n.profile.YOUR_ACCOUNT | i18n"
+			[hint]="I18n.profile.UNREACHABLE_EXPLANATION | i18n"
+		>
 			<!-- No disabled state: the retry sets the status back to `unknown`, which takes
 			this whole branch off the screen until the server answers one way or the other. -->
 			<button appThemed (click)="retryConnection()">{{ I18n.profile.TRY_AGAIN | i18n }}</button>
-		} @else if (session.isAnonymous()) {
-			<h4>{{ I18n.profile.YOUR_ACCOUNT | i18n }}</h4>
+		</app-panel>
+	} @else if (session.isAnonymous()) {
+		<app-panel
+			[heading]="I18n.profile.YOUR_ACCOUNT | i18n"
+			[hint]="I18n.profile.ANONYMOUS_EXPLANATION | i18n"
+		>
+			<button appThemed color="accent" appRouterLink="/login">
+				{{ I18n.common.LOG_IN | i18n }}
+			</button>
 
-			<p class="fs-sm color-contrast-mid">
-				{{ I18n.profile.ANONYMOUS_EXPLANATION | i18n }}
-			</p>
-
-			<div class="flex-col gap-2">
-				<button appThemed color="primary-mid" appRouterLink="/login">
-					{{ I18n.common.LOG_IN | i18n }}
-				</button>
-
-				<button appThemed appRouterLink="/register">
-					{{ I18n.common.CREATE_ACCOUNT | i18n }}
-				</button>
-			</div>
-		}
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.common.BOOKMARK_TITLE | i18n }}</h4>
-
-		@if (hasNoBookmarks()) {
-			<p class="empty fs-sm color-contrast-mid">{{ I18n.common.BOOKMARK_NONE | i18n }}</p>
-		} @else {
-			<div class="flex-row flex-wrap gap-2">
-				@for (type of bookmarkTypes(); track type) {
-					<button appThemed [appRouterLink]="bookmarkLink(type)">
-						{{ bookmarkLabels[type] | i18n }} ({{ bookmarkCount(type) }})
-					</button>
-				}
-			</div>
-		}
-	</div>
+			<button appThemed appRouterLink="/register">
+				{{ I18n.common.CREATE_ACCOUNT | i18n }}
+			</button>
+		</app-panel>
+	}
 
 	@if (session.isAuthenticated()) {
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.common.CHALLENGE_TITLE | i18n }}</h4>
-
+		<app-panel [heading]="I18n.common.CHALLENGE_TITLE | i18n">
 			@if (hasNoChallenges()) {
-				<p class="empty fs-sm color-contrast-mid">{{ I18n.common.CHALLENGE_NONE | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.common.CHALLENGE_NONE | i18n }}</p>
 			} @else {
-				<div class="flex-row flex-wrap gap-2">
+				<div class="app-list">
 					@for (direction of challengeDirections(); track direction) {
-						<button appThemed [appRouterLink]="challengeLink(direction)">
-							{{ challengeLabels[direction] | i18n }} ({{ challengeCount(direction) }})
-						</button>
+						<app-nav-row
+							[link]="challengeLink(direction)"
+							[label]="challengeLabels[direction] | i18n"
+						>
+							<app-badge>{{ challengeCount(direction) }}</app-badge>
+						</app-nav-row>
 					}
 				</div>
 			}
-		</div>
+		</app-panel>
+	}
 
-		<nav class="flex-col gap-2">
-			<h4>{{ I18n.profile.SECTIONS | i18n }}</h4>
+	<app-panel [heading]="I18n.common.BOOKMARK_TITLE | i18n">
+		@if (hasNoBookmarks()) {
+			<p class="app-text-hint">{{ I18n.common.BOOKMARK_NONE | i18n }}</p>
+		} @else {
+			<div class="app-list">
+				@for (type of bookmarkTypes(); track type) {
+					<app-nav-row [link]="bookmarkLink(type)" [label]="bookmarkLabels[type] | i18n">
+						<app-badge>{{ bookmarkCount(type) }}</app-badge>
+					</app-nav-row>
+				}
+			</div>
+		}
+	</app-panel>
 
-			<button appThemed appRouterLink="/profile/friends">
-				{{ I18n.common.FRIENDS_TITLE | i18n }}
-			</button>
+	@if (session.isAuthenticated()) {
+		<app-panel [heading]="I18n.profile.SECTIONS | i18n">
+			<div class="app-list">
+				<app-nav-row
+					icon="profile"
+					link="/profile/friends"
+					[label]="I18n.common.FRIENDS_TITLE | i18n"
+				/>
 
-			<button appThemed appRouterLink="/profile/avatar">
-				{{ I18n.common.AVATAR_TITLE | i18n }}
-			</button>
-
-			<button appThemed appRouterLink="/profile/account">
-				{{ I18n.common.ACCOUNT_TITLE | i18n }}
-			</button>
-		</nav>
+				<app-nav-row
+					icon="settings"
+					link="/profile/account"
+					[label]="I18n.common.ACCOUNT_TITLE | i18n"
+				/>
+			</div>
+		</app-panel>
 	}
 </section>

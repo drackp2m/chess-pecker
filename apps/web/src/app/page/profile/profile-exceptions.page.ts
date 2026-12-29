@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import type { GameDetail, Visibility } from '@chesspecker/api-definitions';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { VISIBILITY_LABEL } from '@app/definition/visibility.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
@@ -21,8 +23,9 @@ import { PageFeed } from '@app/util/page-feed';
 
 @Component({
 	templateUrl: './profile-exceptions.page.html',
-	styleUrl: './profile-exceptions.page.scss',
 	imports: [
+		NoticeComponent,
+		PanelComponent,
 		NgTemplateOutlet,
 		SeenGameListComponent,
 		PositionGridComponent,

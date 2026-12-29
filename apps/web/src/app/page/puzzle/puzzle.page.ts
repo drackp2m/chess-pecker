@@ -1,12 +1,15 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
+import { StageStatusComponent } from '@app/component/stage-status/stage-status.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, i18nRef, provideI18nScope } from '@app/i18n';
-import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
+import { puzzleHeadline, puzzleTone } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -19,7 +22,15 @@ const SAMPLE_CSV =
 @Component({
 	templateUrl: './puzzle.page.html',
 	styleUrl: './puzzle.page.scss',
-	imports: [PuzzleDifficultyComponent, PuzzleSolverComponent, ButtonDirective, I18nPipe],
+	imports: [
+		NgTemplateOutlet,
+		PanelComponent,
+		PuzzleDifficultyComponent,
+		PuzzleSolverComponent,
+		StageStatusComponent,
+		ButtonDirective,
+		I18nPipe,
+	],
 	providers: [
 		provideI18nScope('puzzle'),
 		PuzzleLibraryStore,
@@ -35,6 +46,8 @@ export class PuzzlePage implements OnInit {
 	readonly csvDraft = signal('');
 
 	readonly headline = computed(() => puzzleHeadline(this.store));
+
+	readonly tone = computed(() => puzzleTone(this.store.outcome()));
 
 	readonly counter = computed(() => {
 		const total = this.store.library.puzzles().length;

@@ -60,7 +60,7 @@ export class MoveHistoryComponent {
 			const element = this.line()?.nativeElement;
 
 			if ('function' === typeof element?.scrollTo) {
-				element.scrollTo({ left: element.scrollWidth });
+				element.scrollTo({ left: element.scrollWidth, top: element.scrollHeight });
 			}
 		});
 	}

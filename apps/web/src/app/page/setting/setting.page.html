@@ -1,135 +1,114 @@
-<section class="flex-col gap-6">
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.LANGUAGE | i18n }}</h4>
+<section class="app-page wide">
+	<form [formGroup]="form" class="app-page-grid">
+		<div class="flex-col gap-4">
+			<app-panel
+				[heading]="I18n.setting.APPEARANCE | i18n"
+				[hint]="I18n.setting.APPEARANCE_INTRO | i18n"
+			>
+				<app-segmented-control [ariaLabel]="I18n.setting.APPEARANCE | i18n">
+					@for (theme of themes; track theme) {
+						<input
+							appSegment
+							type="radio"
+							name="appearance"
+							[label]="themeLabel[theme] | i18n"
+							[value]="theme"
+							formControlName="appearance"
+						/>
+					}
+				</app-segmented-control>
 
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.LANGUAGE_INTRO | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.setting.BOARD_ACCENT_HINT | i18n }}</p>
 
-		<form [formGroup]="form" class="flex-col gap-1">
-			@for (language of languages; track language) {
-				<ng-template #languageLabel>
-					<span class="language">
-						<img class="flag" [src]="languageFlag[language]" alt="" />
+				<app-nav-row
+					link="/settings/board"
+					[label]="I18n.common.BOARD_TITLE | i18n"
+					[detail]="I18n.setting.BOARD_LINK_INTRO | i18n"
+				/>
+			</app-panel>
 
-						<span class="label">{{ languageName[language] }}</span>
-					</span>
-				</ng-template>
+			<app-panel
+				[heading]="I18n.setting.LANGUAGE | i18n"
+				[hint]="I18n.setting.LANGUAGE_INTRO | i18n"
+			>
+				<div class="app-choice-grid">
+					@for (language of languages; track language) {
+						<ng-template #languageLabel>
+							<span class="language">
+								<img class="flag" [src]="languageFlag[language]" alt="" />
 
+								<span class="label">{{ languageName[language] }}</span>
+							</span>
+						</ng-template>
+
+						<input
+							appThemed
+							type="radio"
+							[label]="languageLabel"
+							[value]="language"
+							formControlName="language"
+						/>
+					}
+				</div>
+			</app-panel>
+		</div>
+
+		<div class="flex-col gap-4">
+			<app-panel [heading]="I18n.setting.GENDER | i18n" [hint]="I18n.setting.GENDER_INTRO | i18n">
+				<app-segmented-control [ariaLabel]="I18n.setting.GENDER | i18n">
+					@for (gender of genders; track gender) {
+						<input
+							appSegment
+							type="radio"
+							name="gender"
+							[label]="genderLabel[gender] | i18n"
+							[value]="gender"
+							formControlName="gender"
+						/>
+					}
+				</app-segmented-control>
+			</app-panel>
+
+			<app-panel
+				[heading]="I18n.setting.TIMEZONE | i18n"
+				[hint]="I18n.setting.TIMEZONE_INTRO | i18n"
+			>
+				<select appThemed searchable [label]="I18n.setting.TIMEZONE" formControlName="timezone">
+					@for (timezone of timezones; track timezone) {
+						<option [value]="timezone">{{ timezone }}</option>
+					}
+				</select>
+			</app-panel>
+
+			<app-panel
+				[heading]="I18n.setting.BOOKMARK | i18n"
+				[hint]="I18n.setting.BOOKMARK_INTRO | i18n"
+			>
 				<input
 					appThemed
-					type="radio"
-					[label]="languageLabel"
-					[value]="language"
-					formControlName="language"
+					type="checkbox"
+					[label]="I18n.setting.BOOKMARK_PROMPT_TOGGLE | i18n"
+					formControlName="bookmarkAlwaysFavorite"
 				/>
-			}
-		</form>
-	</div>
+			</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.TIMEZONE | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.TIMEZONE_INTRO | i18n }}</p>
-
-		<form [formGroup]="form" class="flex-col gap-1">
-			<select appThemed searchable [label]="I18n.setting.TIMEZONE" formControlName="timezone">
-				@for (timezone of timezones; track timezone) {
-					<option [value]="timezone">{{ timezone }}</option>
-				}
-			</select>
-		</form>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.GENDER | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.GENDER_INTRO | i18n }}</p>
-
-		<form [formGroup]="form" class="flex-col gap-1">
-			@for (gender of genders; track gender) {
+			<app-panel
+				[heading]="I18n.setting.NOTIFICATIONS | i18n"
+				[hint]="I18n.setting.NOTIFICATIONS_INTRO | i18n"
+			>
 				<input
 					appThemed
-					type="radio"
-					[label]="genderLabel[gender] | i18n"
-					[value]="gender"
-					formControlName="gender"
+					type="checkbox"
+					[label]="I18n.setting.AVOID_DISTRACTIONS | i18n"
+					formControlName="avoidDistractions"
 				/>
-			}
-		</form>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.APPEARANCE | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.APPEARANCE_INTRO | i18n }}</p>
-
-		<form [formGroup]="form" class="flex-col gap-1">
-			<input
-				appThemed
-				type="radio"
-				[label]="I18n.setting.APPEARANCE_SYSTEM | i18n"
-				value="system"
-				formControlName="appearance"
-			/>
-			<input
-				appThemed
-				type="radio"
-				[label]="I18n.setting.APPEARANCE_LIGHT | i18n"
-				value="light"
-				formControlName="appearance"
-			/>
-			<input
-				appThemed
-				type="radio"
-				[label]="I18n.setting.APPEARANCE_DARK | i18n"
-				value="dark"
-				formControlName="appearance"
-			/>
-		</form>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.BOARD | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOARD_LINK_INTRO | i18n }}</p>
-
-		<button appThemed appRouterLink="/settings/board">
-			{{ I18n.common.BOARD_TITLE | i18n }}
-		</button>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.BOOKMARK | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.BOOKMARK_INTRO | i18n }}</p>
-
-		<form [formGroup]="form" class="flex-col gap-1">
-			<input
-				appThemed
-				type="checkbox"
-				[label]="I18n.setting.BOOKMARK_PROMPT_TOGGLE | i18n"
-				formControlName="bookmarkAlwaysFavorite"
-			/>
-		</form>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.setting.NOTIFICATIONS | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.setting.NOTIFICATIONS_INTRO | i18n }}</p>
-
-		<form [formGroup]="form" class="flex-col gap-1">
-			<input
-				appThemed
-				type="checkbox"
-				[label]="I18n.setting.AVOID_DISTRACTIONS | i18n"
-				formControlName="avoidDistractions"
-			/>
-		</form>
-	</div>
+			</app-panel>
+		</div>
+	</form>
 
 	<app-sync-status />
 
-	<p class="flex-row flex-grow justify-center align-end mono fs-sm">
+	<p class="version mono fs-sm color-contrast-mid">
 		{{ I18n.setting.VERSION | i18n: { version: VERSION } }}
 	</p>
 </section>

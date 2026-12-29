@@ -1,0 +1,24 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+
+.icon {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 50%;
+
+	color: var(--color-accent-ink);
+
+	background-color: var(--color-accent-soft);
+}
+
+.chevron {
+	flex: none;
+	color: var(--color-contrast-mid);
+}

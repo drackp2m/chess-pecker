@@ -5,7 +5,7 @@
 	--step-shift: var(--spacing-3);
 
 	height: 100dvh;
-	background-color: var(--color-primary);
+	background-color: var(--color-page);
 
 	.leave {
 		flex-shrink: 0;
@@ -16,14 +16,28 @@
 	.body {
 		overflow: hidden;
 		flex: 1;
+
+		width: 100%;
+		max-width: var(--page-width);
 		min-height: 0;
+		margin-inline: auto;
 		padding: var(--page-padding);
 	}
 
 	.step {
 		overflow: hidden auto;
-		flex: 1;
+		flex: 0 1 auto;
+
 		min-height: 0;
+		margin-block: auto;
+		padding: var(--spacing-6);
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-card);
+
+		line-height: 1.55;
+
+		background-color: var(--color-surface);
+		box-shadow: var(--shadow-card);
 
 		&[data-phase='leaving'] {
 			animation: step-leave var(--leave-duration) var(--transition-easing) forwards;
@@ -36,7 +50,11 @@
 
 	.actions {
 		flex-shrink: 0;
-		padding-bottom: var(--safe-padding-bottom);
+
+		width: 100%;
+		max-width: var(--page-width);
+		margin-inline: auto;
+		padding: 0 var(--page-padding) var(--safe-padding-bottom);
 	}
 }
 

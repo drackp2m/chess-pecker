@@ -1,5 +1,8 @@
 import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 
+import { BadgeComponent } from '@app/component/badge/badge.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -16,10 +19,12 @@ const PAGE_SIZE = 50;
 
 @Component({
 	templateUrl: './play-games.page.html',
-	styleUrl: './play-games.page.scss',
 	imports: [
+		SkeletonComponent,
+		BadgeComponent,
 		GameListComponent,
 		LiveGameListComponent,
+		PanelComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,

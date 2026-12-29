@@ -1,7 +1,5 @@
 @if (choice(); as current) {
-	<div class="flex-col gap-2">
-		<h5>{{ I18n.match.GAME_VISIBILITY | i18n }}</h5>
-
+	<app-panel [heading]="I18n.match.GAME_VISIBILITY | i18n">
 		<app-visibility-picker
 			entity="game"
 			canInherit
@@ -12,13 +10,12 @@
 		/>
 
 		@if (error(); as message) {
-			<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+			<p class="app-text-danger fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
 		}
-	</div>
+	</app-panel>
 } @else if (isWaiting()) {
-	<div class="flex-col gap-1">
-		<h5>{{ I18n.match.GAME_VISIBILITY | i18n }}</h5>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.match.GAME_VISIBILITY_WAITING | i18n }}</p>
-	</div>
+	<app-panel
+		[heading]="I18n.match.GAME_VISIBILITY | i18n"
+		[hint]="I18n.match.GAME_VISIBILITY_WAITING | i18n"
+	/>
 }

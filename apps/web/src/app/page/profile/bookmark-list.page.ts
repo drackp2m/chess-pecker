@@ -1,11 +1,14 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
 import { PuzzleDifficultyComponent } from '@app/component/puzzle-difficulty/puzzle-difficulty.component';
 import { PuzzleSolverComponent } from '@app/component/puzzle-solver/puzzle-solver.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import { StageStatusComponent } from '@app/component/stage-status/stage-status.component';
 import { BOARD_PRESENTER } from '@app/definition/board-presenter.interface';
 import { I18n, provideI18nScope } from '@app/i18n';
-import { puzzleHeadline } from '@app/page/puzzle/store/puzzle/headline';
+import { puzzleHeadline, puzzleTone } from '@app/page/puzzle/store/puzzle/headline';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 import { PuzzleLibraryStore } from '@app/page/puzzle/store/puzzle-library/puzzle-library.store';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
@@ -15,8 +18,14 @@ import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 
 @Component({
 	templateUrl: './bookmark-list.page.html',
-	styleUrl: './bookmark-list.page.scss',
-	imports: [PuzzleDifficultyComponent, PuzzleSolverComponent, I18nPipe],
+	imports: [
+		SkeletonComponent,
+		NoticeComponent,
+		PuzzleDifficultyComponent,
+		PuzzleSolverComponent,
+		StageStatusComponent,
+		I18nPipe,
+	],
 	providers: [
 		provideI18nScope('puzzle'),
 		PuzzleLibraryStore,
@@ -31,6 +40,7 @@ export class BookmarkListPage implements OnInit {
 	readonly isLoading = signal(true);
 	readonly loadError = signal(false);
 	readonly headline = computed(() => puzzleHeadline(this.store));
+	readonly tone = computed(() => puzzleTone(this.store.outcome()));
 	readonly counter = computed(() => {
 		const total = this.store.library.puzzles().length;
 

@@ -1,6 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ChessFen } from '@chesspecker/chess';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { ProgressBarComponent } from '@app/component/progress-bar/progress-bar.component';
 import { IMPORT_SCOPES, ImportScope, KeyHeader } from '@app/definition/game-import.type';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
@@ -18,8 +21,10 @@ const MAX_SHOWN_FAILURES = 50;
 
 @Component({
 	templateUrl: './play-import.page.html',
-	styleUrl: './play-import.page.scss',
 	imports: [
+		NoticeComponent,
+		PanelComponent,
+		ProgressBarComponent,
 		ButtonDirective,
 		InputDirective,
 		RadioCheckboxDirective,

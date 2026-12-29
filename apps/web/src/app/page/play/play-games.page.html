@@ -1,4 +1,4 @@
-<section class="flex-col gap-6">
+<section class="app-page">
 	<button appThemed appRouterLink="/play/positions/import">
 		{{ I18n.common.IMPORT_TITLE | i18n }}
 	</button>
@@ -7,27 +7,27 @@
 
 	@if (isLoaded()) {
 		@if (0 === games().length && liveGames.isEmpty()) {
-			<p class="fs-sm color-contrast-mid">{{ I18n.match.GAMES_NONE | i18n }}</p>
+			<app-panel [hint]="I18n.match.GAMES_NONE | i18n" />
 		}
 
 		@if (0 < ongoing().length) {
-			<div class="flex-col gap-2">
-				<h4>{{ I18n.match.ONGOING | i18n }}</h4>
-
+			<app-panel [heading]="I18n.match.ONGOING | i18n">
 				<app-game-list [games]="ongoing()" />
-			</div>
+			</app-panel>
 		}
 
 		@if (0 < finished().length) {
-			<div class="flex-col gap-2">
-				<h4>{{ I18n.match.FINISHED | i18n }}</h4>
+			<app-panel [heading]="I18n.match.FINISHED | i18n">
+				<app-badge panelAction>{{ finished().length }}</app-badge>
 
 				<app-game-list [games]="shown()" />
 
 				@if (shown().length < finished().length) {
 					<button appThemed (click)="showMore()">{{ I18n.match.GAMES_MORE | i18n }}</button>
 				}
-			</div>
+			</app-panel>
 		}
+	} @else {
+		<app-panel><app-skeleton shape="rows" /></app-panel>
 	}
 </section>

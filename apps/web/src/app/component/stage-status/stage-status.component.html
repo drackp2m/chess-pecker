@@ -1,0 +1,9 @@
+<div class="text">
+	@if ('' !== context()) {
+		<p class="context">{{ context() }}</p>
+	}
+
+	<p class="headline" [attr.data-tone]="tone()">{{ headline() }}</p>
+</div>
+
+<div class="aside"><ng-content /></div>

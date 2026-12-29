@@ -1,0 +1,59 @@
+<div class="status"><ng-content select="[stageStatus]" /></div>
+
+<div #field class="field">
+	<div #above class="above"><ng-content select="[stageAbove]" /></div>
+
+	<div class="board"><ng-content select="[stageBoard]" /></div>
+
+	<div #below class="below"><ng-content select="[stageBelow]" /></div>
+</div>
+
+<div class="line"><ng-content select="[stageLine]" /></div>
+
+<div class="notice"><ng-content select="[stageNotice]" /></div>
+
+<div class="controls" [class.inline]="'inline' === layout().extraPlace">
+	<ng-content select="[stageControls]" />
+
+	@if ('panel' !== layout().extraPlace) {
+		<div class="app-toolbar">
+			<ng-container [ngTemplateOutlet]="extra()?.template ?? null" />
+		</div>
+	}
+</div>
+
+@if (isSheetOpen()) {
+	<button
+		type="button"
+		class="scrim"
+		tabindex="-1"
+		[attr.aria-label]="I18n.common.CLOSE | i18n"
+		(click)="panel.close()"
+	></button>
+}
+
+<aside class="panel" [attr.inert]="layout().isDocked || isSheetOpen() ? null : ''">
+	@if (!layout().isDocked) {
+		<div class="sheet-head">
+			<h4>{{ I18n.common.BOARD_MORE | i18n }}</h4>
+
+			<button
+				#closeButton
+				appThemed
+				icon="close"
+				iconSquared
+				[iconSize]="20"
+				[attr.aria-label]="I18n.common.CLOSE | i18n"
+				(click)="panel.close()"
+			></button>
+		</div>
+	}
+
+	@if ('panel' === layout().extraPlace) {
+		<div class="app-toolbar labelled" appStageDismiss>
+			<ng-container [ngTemplateOutlet]="extra()?.template ?? null" />
+		</div>
+	}
+
+	<ng-content select="[stagePanel]" />
+</aside>

@@ -57,7 +57,7 @@ $items: 5;
 			width: var(--indicator-size);
 			border-radius: 50%;
 
-			background-color: var(--color-accent);
+			background-color: var(--color-accent-ink-dark);
 		}
 	}
 
@@ -130,7 +130,7 @@ $items: 5;
 		box-shadow: 0 0 0 2px var(--color-contrast);
 
 		&.clock {
-			background-color: var(--color-accent);
+			background-color: var(--color-accent-ink-dark);
 			animation: alert-beat 3.2s ease-in-out infinite;
 
 			&::after {
@@ -142,19 +142,20 @@ $items: 5;
 				border-radius: 50%;
 
 				opacity: 0;
-				background-color: var(--color-accent);
+				background-color: var(--color-accent-ink-dark);
 
 				animation: alert-wave 3.2s ease-out infinite;
 			}
 		}
 	}
 
-	&:not(:has(.item.active)) .indicator {
+	&:not([data-heading], :has(.item.active)) .indicator {
 		opacity: 0;
 	}
 
 	@for $index from 1 through $items {
-		&:has(.item:nth-of-type(#{$index}).active) {
+		&[data-heading='#{$index}'],
+		&:not([data-heading]):has(.item:nth-of-type(#{$index}).active) {
 			.indicator {
 				--index: #{$index - 1};
 			}
@@ -176,7 +177,7 @@ $items: 5;
 
 	8%,
 	34% {
-		background-color: var(--color-accent);
+		background-color: var(--color-accent-ink-dark);
 	}
 }
 

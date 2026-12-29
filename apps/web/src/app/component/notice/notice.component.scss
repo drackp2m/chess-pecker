@@ -1,0 +1,43 @@
+:host {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-2) var(--spacing-3);
+	align-items: center;
+	justify-content: space-between;
+
+	padding: var(--spacing-2) var(--spacing-3);
+	border-radius: var(--radius-control);
+
+	font-size: var(--font-size-sm);
+
+	background-color: color-mix(in oklab, var(--color-contrast) 8%, var(--color-surface));
+}
+
+:host([data-tone='accent']) {
+	background-color: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
+}
+
+:host([data-tone='danger']) {
+	background-color: color-mix(in oklab, var(--color-danger) 14%, var(--color-surface));
+}
+
+.text {
+	display: flex;
+	flex: 1 1 12rem;
+	flex-direction: column;
+	gap: var(--spacing-1);
+
+	min-width: 0;
+
+	overflow-wrap: anywhere;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-2);
+
+	&:empty {
+		display: none;
+	}
+}

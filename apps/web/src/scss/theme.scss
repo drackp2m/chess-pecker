@@ -1,44 +1,72 @@
+@mixin dark-tokens {
+	--color-slower: rgb(60 25 25);
+	--color-faster: rgb(25 50 25);
+	--color-danger: rgb(240 128 114);
+	--color-success: rgb(126 200 150);
+	--color-overlay: rgb(255 255 255);
+	--color-shadow: rgb(255 255 255 / 15%);
+	--color-page: rgb(30 29 27);
+	--color-surface: rgb(42 40 38);
+	--color-surface-raised: rgb(50 48 45);
+	--opacity-overlay: 10%;
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 18%);
+	--shadow-sheet: 0 -8px 32px rgb(0 0 0 / 50%);
+	--chart-level-4: color-mix(in oklab, var(--color-accent-ink) 70%, rgb(255 255 255) 30%);
+}
+
 @layer base {
 	:root {
+		--board-accent: var(--board-square-dark);
+		--board-accent-ink-light: oklch(from var(--board-square-dark) min(l, 0.52) c h);
+		--board-accent-ink-dark: oklch(from var(--board-square-dark) max(l, 0.72) c h);
+		--board-accent-contrast: oklch(
+			from var(--board-square-dark) clamp(0.16, (0.6 - l) * 1000, 0.985) min(c, 0.02) h
+		);
 		--color-slower: rgb(255 220 220);
 		--color-faster: rgb(220 255 220);
+		--color-danger: rgb(196 48 38);
+		--color-success: rgb(38 116 72);
 		--color-overlay: rgb(0 0 0);
 		--color-shadow: rgb(0 0 0 / 35%);
+		--color-page: rgb(246 241 229);
+		--color-surface: rgb(255 253 247);
+		--color-surface-raised: rgb(255 255 253);
+		--color-sunken: color-mix(in oklab, var(--color-contrast) 6%, transparent);
+		--color-line: color-mix(in oklab, var(--color-contrast) 12%, transparent);
+		--color-line-strong: color-mix(in oklab, var(--color-contrast) 26%, transparent);
+		--color-accent-soft: color-mix(in oklab, var(--color-accent) 16%, transparent);
+		--color-danger-soft: color-mix(in oklab, var(--color-danger) 14%, transparent);
+		--color-success-soft: color-mix(in oklab, var(--color-success) 14%, transparent);
 		--opacity-overlay: 30%;
+		--radius-card: var(--border-radius-4);
+		--radius-control: var(--border-radius-3);
+		--radius-pill: var(--border-radius-pill);
+		--shadow-card: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 20px rgb(0 0 0 / 5%);
+		--shadow-sheet: 0 -8px 32px rgb(0 0 0 / 22%);
+		--page-width: 44rem;
+		--page-width-wide: 72rem;
 		--chart-level-0: color-mix(in oklab, var(--color-contrast) 10%, transparent);
-		--chart-level-1: color-mix(in oklab, var(--color-accent) 25%, transparent);
-		--chart-level-2: color-mix(in oklab, var(--color-accent) 50%, transparent);
-		--chart-level-3: var(--color-accent);
-		--chart-level-4: color-mix(in oklab, var(--color-accent) 75%, rgb(0 0 0) 25%);
+		--chart-level-1: color-mix(in oklab, var(--color-accent-ink) 25%, transparent);
+		--chart-level-2: color-mix(in oklab, var(--color-accent-ink) 50%, transparent);
+		--chart-level-3: var(--color-accent-ink);
+		--chart-level-4: color-mix(in oklab, var(--color-accent-ink) 70%, rgb(0 0 0) 30%);
 		--chart-cell-border: color-mix(in oklab, var(--color-contrast) 6%, transparent);
 		--chart-cell-focus: var(--color-contrast);
-		--chart-bar-1: var(--color-primary-mid);
-		--chart-bar-2: var(--color-contrast-mid);
-		--chart-bar-3: var(--color-accent);
-		--chart-line-1: var(--color-accent);
+		--chart-bar-1: var(--color-accent-ink);
+		--chart-bar-2: color-mix(in oklab, var(--color-accent-ink) 45%, var(--color-surface));
+		--chart-bar-3: color-mix(in oklab, var(--color-contrast) 22%, var(--color-surface));
+		--chart-line-1: var(--color-contrast);
 		--chart-line-2: var(--color-contrast-mid);
 		--chart-grid: color-mix(in oklab, var(--color-contrast) 10%, transparent);
 	}
 
 	[data-theme='dark'] {
-		--color-slower: rgb(60 25 25);
-		--color-faster: rgb(25 50 25);
-		--color-overlay: rgb(255 255 255);
-		--color-shadow: rgb(255 255 255 / 15%);
-		--opacity-overlay: 10%;
-		--chart-level-4: color-mix(in oklab, var(--color-accent) 75%, rgb(255 255 255) 25%);
-		--chart-bar-1: var(--color-contrast);
-		--chart-bar-2: var(--color-contrast-mid);
+		@include dark-tokens;
 	}
 
 	@media (prefers-color-scheme: dark) {
 		:root:not([data-theme]) {
-			--color-slower: rgb(60 25 25);
-			--color-faster: rgb(25 50 25);
-			--color-overlay: rgb(255 255 255);
-			--color-shadow: rgb(255 255 255 / 15%);
-			--opacity-overlay: 10%;
-			--chart-level-4: color-mix(in oklab, var(--color-accent) 75%, rgb(255 255 255) 25%);
+			@include dark-tokens;
 		}
 	}
 }

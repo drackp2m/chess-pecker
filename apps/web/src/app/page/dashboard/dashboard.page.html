@@ -6,83 +6,128 @@
 	per-attempt durations kept per cycle, which is what the local draft attempt row is
 	for; the third needs friendships replicated locally.
 -->
-<section class="flex-col gap-6">
-	@if (session.isAuthenticated()) {
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.dashboard.ACTIVITY_TITLE | i18n }}</h4>
+<section class="app-page wide">
+	<div class="app-page-grid">
+		<app-panel class="hero full" [heading]="I18n.dashboard.YOUR_TRAINING | i18n">
+			@if (training.active(); as active) {
+				<p>{{ phaseLabel[active.status] | i18n }}</p>
 
-			<app-segmented-control class="fs-sm" [ariaLabel]="I18n.dashboard.ACTIVITY_TITLE | i18n">
-				@for (months of activityRanges; track months) {
-					<input
-						appSegment
-						type="radio"
-						name="activity-range"
-						[label]="I18n.dashboard.ACTIVITY_RANGE_MONTHS | i18n: { months }"
-						[checked]="months === activityMonths()"
-						(change)="selectActivityRange(months)"
+				@if (training.runningCycle(); as cycle) {
+					<app-progress-bar
+						[value]="cycle.attempted"
+						[total]="cycle.total"
+						[label]="I18n.common.PROGRESS | i18n"
 					/>
-				}
-			</app-segmented-control>
 
-			<app-activity-heatmap
-				[days]="visibleActivity()"
-				[totalDays]="activityDays()"
-				[timeZone]="timezoneService.selectedTimezone()"
-				(dayFocus)="onDayFocus($event)"
+					<p class="app-text-hint">
+						{{ I18n.common.CYCLE | i18n: { index: cycle.index } }} ·
+						{{
+							I18n.training.CYCLE_SUMMARY
+								| i18n
+									: {
+											done: cycle.attempted,
+											total: cycle.total,
+											percent: percent(cycle.accuracy),
+									  }
+						}}
+					</p>
+				}
+
+				<button
+					appThemed
+					color="accent"
+					class="large"
+					[appRouterLink]="training.canSolve() ? '/training/solve' : '/training'"
+				>
+					{{ I18n.common.CONTINUE | i18n }}
+				</button>
+			} @else if (!training.isFirstLoad()) {
+				<p class="app-text-hint">{{ I18n.training.NOTHING_IN_PROGRESS | i18n }}</p>
+
+				<button appThemed color="accent" class="large" appRouterLink="/training">
+					{{ I18n.training.START_TRAINING | i18n }}
+				</button>
+			} @else {
+				<app-skeleton />
+			}
+		</app-panel>
+
+		<app-panel class="full">
+			<app-stat-list [stats]="stats()" />
+		</app-panel>
+
+		@if (session.isAuthenticated()) {
+			<app-panel [heading]="I18n.dashboard.ACTIVITY_TITLE | i18n">
+				<app-segmented-control class="fs-sm" [ariaLabel]="I18n.dashboard.ACTIVITY_TITLE | i18n">
+					@for (months of activityRanges; track months) {
+						<input
+							appSegment
+							type="radio"
+							name="activity-range"
+							[label]="I18n.dashboard.ACTIVITY_RANGE_MONTHS | i18n: { months }"
+							[checked]="months === activityMonths()"
+							(change)="selectActivityRange(months)"
+						/>
+					}
+				</app-segmented-control>
+
+				<app-activity-heatmap
+					[days]="visibleActivity()"
+					[totalDays]="activityDays()"
+					[timeZone]="timezoneService.selectedTimezone()"
+					(dayFocus)="onDayFocus($event)"
+				/>
+
+				<p class="app-text-hint">
+					@if (hoveredDay(); as day) {
+						{{ I18n.dashboard.ACTIVITY_DAY_DETAIL | i18n: { done: day.done, date: day.date } }}
+					} @else {
+						{{ I18n.dashboard.ACTIVITY_TOTAL | i18n: { done: totalActivity() } }}
+					}
+				</p>
+			</app-panel>
+		}
+
+		<app-panel [heading]="I18n.training.DAILY_TITLE | i18n">
+			<app-activity-chart
+				[data]="dailyChart()"
+				[config]="dailyConfig"
+				(pointFocus)="onDailyFocus($event)"
 			/>
 
-			<p class="fs-sm color-contrast-mid">
-				@if (hoveredDay(); as day) {
-					{{ I18n.dashboard.ACTIVITY_DAY_DETAIL | i18n: { done: day.done, date: day.date } }}
+			<p class="app-text-hint">
+				@if (hoveredDailyDay(); as day) {
+					{{ day.description }}
 				} @else {
-					{{ I18n.dashboard.ACTIVITY_TOTAL | i18n: { done: totalActivity() } }}
+					{{
+						I18n.training.DAILY_SUMMARY
+							| i18n: { days: dailyChart().points.length, firstTry: dailyFirstTry() }
+					}}
 				}
 			</p>
-		</div>
-	}
+		</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.training.DAILY_TITLE | i18n }}</h4>
+		<app-panel [heading]="I18n.dashboard.PRACTICE | i18n">
+			<div class="app-list">
+				<app-nav-row
+					icon="hint"
+					link="/puzzles/sample"
+					[label]="I18n.dashboard.TRY_SAMPLE | i18n"
+				/>
 
-		<app-activity-chart
-			[data]="dailyChart()"
-			[config]="dailyConfig"
-			(pointFocus)="onDailyFocus($event)"
-		/>
+				<app-nav-row
+					icon="new-match"
+					link="/puzzles"
+					[label]="I18n.dashboard.LOAD_EXERCISES | i18n"
+				/>
+			</div>
+		</app-panel>
 
-		<p class="fs-sm color-contrast-mid">
-			@if (hoveredDailyDay(); as day) {
-				{{ day.description }}
-			} @else {
-				{{
-					I18n.training.DAILY_SUMMARY
-						| i18n: { days: dailyChart().points.length, firstTry: dailyFirstTry() }
-				}}
-			}
-		</p>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.dashboard.PRACTICE | i18n }}</h4>
-
-		<div class="flex-col gap-2">
-			<button appThemed color="accent" appRouterLink="/puzzles">
-				{{ I18n.dashboard.LOAD_EXERCISES | i18n }}
-			</button>
-
-			<button appThemed color="primary-mid" appRouterLink="/puzzles/sample">
-				{{ I18n.dashboard.TRY_SAMPLE | i18n }}
-			</button>
-		</div>
-	</div>
-
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.dashboard.METHOD_TITLE | i18n }}</h4>
-
-		<p class="fs-sm color-contrast-mid">{{ I18n.dashboard.METHOD_SUMMARY | i18n }}</p>
-
-		<button appThemed color="primary-mid" appRouterLink="/intro">
-			{{ I18n.dashboard.METHOD_OPEN | i18n }}
-		</button>
+		<app-panel
+			[heading]="I18n.dashboard.METHOD_TITLE | i18n"
+			[hint]="I18n.dashboard.METHOD_SUMMARY | i18n"
+		>
+			<app-nav-row icon="training" link="/intro" [label]="I18n.dashboard.METHOD_OPEN | i18n" />
+		</app-panel>
 	</div>
 </section>

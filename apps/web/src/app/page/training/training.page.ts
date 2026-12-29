@@ -15,13 +15,20 @@ import {
 	ReactiveFormsModule,
 	Validators,
 } from '@angular/forms';
-import type { CycleProgress, TrainingStatus } from '@chesspecker/api-definitions';
+import type { CycleProgress, TrainingProgress, TrainingStatus } from '@chesspecker/api-definitions';
 import { firstValueFrom } from 'rxjs';
 
 import { ActivityChartComponent } from '@app/component/activity-chart/activity-chart.component';
 import type { ChartConfig } from '@app/component/activity-chart/chart-config';
 import type { ChartData, ChartPoint } from '@app/component/activity-chart/chart-data';
+import { BadgeComponent } from '@app/component/badge/badge.component';
 import { CancelTrainingModalComponent } from '@app/component/cancel-training-modal/cancel-training-modal.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { ProgressBarComponent } from '@app/component/progress-bar/progress-bar.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import { Stat, StatListComponent } from '@app/component/stat-list/stat-list.component';
+import { TRAINING_PHASE_LABEL } from '@app/definition/training-phase.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { InputDirective } from '@app/directive/input.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
@@ -50,14 +57,6 @@ const DEFAULT_SET_SIZE = 1000;
 const DEFAULT_PUZZLES_PER_DAY = 20;
 const MAX_SET_SIZE = 5000;
 
-const PHASE_LABEL = {
-	calibrating: I18n.training.PHASE_CALIBRATING,
-	planning: I18n.training.PHASE_PLANNING,
-	running: I18n.training.PHASE_RUNNING,
-	finished: I18n.training.PHASE_FINISHED,
-	cancelled: I18n.training.PHASE_CANCELLED,
-} as const satisfies Record<TrainingStatus, string>;
-
 const STATUS_LABEL = {
 	calibrating: I18n.training.STATUS_CALIBRATING,
 	planning: I18n.training.STATUS_PLANNING,
@@ -76,6 +75,7 @@ const CYCLE_STATUS_LABEL = {
 	templateUrl: './training.page.html',
 	styleUrl: './training.page.scss',
 	imports: [
+		SkeletonComponent,
 		ReactiveFormsModule,
 		InputDirective,
 		ButtonDirective,
@@ -83,6 +83,11 @@ const CYCLE_STATUS_LABEL = {
 		I18nPipe,
 		DurationPipe,
 		ActivityChartComponent,
+		BadgeComponent,
+		NoticeComponent,
+		PanelComponent,
+		ProgressBarComponent,
+		StatListComponent,
 	],
 	providers: [provideI18nScope('training', 'dashboard')],
 })
@@ -96,11 +101,40 @@ export class TrainingPage implements OnInit {
 	private readonly modalStore = inject(ModalStore);
 	private readonly pageLoad = inject(PageLoadStore);
 	private readonly timezoneService = inject(TimezoneService);
+	private readonly duration = new DurationPipe();
 
 	readonly phaseLabel = computed(() => {
 		const status = this.store.active()?.status;
 
-		return undefined === status ? '' : PHASE_LABEL[status];
+		return undefined === status ? '' : TRAINING_PHASE_LABEL[status];
+	});
+
+	readonly stats = computed<readonly Stat[]>(() => {
+		const progress = this.store.progress();
+
+		if (null === progress) {
+			return [];
+		}
+
+		const { rating, averageDurationMs, rounds } = progress.calibration;
+
+		return [
+			{
+				label: this.i18n.translate(I18n.training.STAT_LEVEL),
+				value: rating?.toString() ?? '—',
+				detail: this.i18n.translate(I18n.training.STAT_ROUNDS, { count: rounds.length }),
+			},
+			{
+				label: this.i18n.translate(I18n.training.STAT_AVERAGE),
+				value: this.duration.transform(averageDurationMs),
+			},
+			{
+				label: this.i18n.translate(I18n.training.STAT_SET),
+				value: 0 === progress.setSize ? '—' : progress.setSize.toString(),
+				detail: this.i18n.translate(I18n.common.EXERCISES),
+			},
+			this.toPaceStat(progress),
+		];
 	});
 
 	readonly summary = computed(() => toTrainingSummary(this.store.progress()));
@@ -279,6 +313,19 @@ export class TrainingPage implements OnInit {
 		const today = zoneDayLabel(new Date(), timeZone);
 
 		return Math.max(DAILY_RANGE_DAYS, diffLabelDays(started, today) + 1);
+	}
+
+	private toPaceStat(progress: TrainingProgress): Stat {
+		const pace = progress.goal?.puzzlesPerDay ?? null;
+		const days = progress.estimatedFirstCycleDays;
+
+		return {
+			label: this.i18n.translate(I18n.training.STAT_PACE),
+			value: null === pace ? '—' : this.i18n.translate(I18n.training.STAT_PACE_VALUE, { pace }),
+			...(null === days
+				? {}
+				: { detail: this.i18n.translate(I18n.training.STAT_FIRST_CYCLE, { days }) }),
+		};
 	}
 
 	private toPacePoint(day: CyclePaceDay): ChartPoint {

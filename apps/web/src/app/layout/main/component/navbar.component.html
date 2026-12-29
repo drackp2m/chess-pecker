@@ -1,4 +1,8 @@
-<nav class="navbar force-light" [attr.aria-label]="I18n.common.NAV_MAIN | i18n">
+<nav
+	class="navbar force-light"
+	[attr.aria-label]="I18n.common.NAV_MAIN | i18n"
+	[attr.data-heading]="heading()"
+>
 	<span class="indicator" aria-hidden="true"></span>
 
 	<span class="track" aria-hidden="true">

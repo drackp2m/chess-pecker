@@ -31,6 +31,12 @@
 		--countdown-play-state: running;
 
 		pointer-events: auto;
+
+		width: 100%;
+		max-width: 34rem;
+		margin-inline: auto;
+		border-radius: var(--radius-card);
+
 		animation: notification-enter var(--transition-duration) var(--transition-easing);
 
 		&:active,

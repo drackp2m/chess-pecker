@@ -12,7 +12,9 @@ import {
 } from '@angular/core';
 
 import { ButtonDirective } from '@app/directive/button.directive';
+import { I18n } from '@app/i18n';
 import { Modal } from '@app/model/modal.model';
+import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ModalOptions, ModalStore } from '@app/store/modal.store';
 import { Async } from '@app/util/async';
 
@@ -20,9 +22,11 @@ import { Async } from '@app/util/async';
 	selector: 'app-modal-outlet',
 	templateUrl: './modal-outlet.component.html',
 	styleUrl: './modal-outlet.component.scss',
-	imports: [ButtonDirective],
+	imports: [ButtonDirective, I18nPipe],
 })
 export class ModalOutletComponent implements AfterViewInit {
+	protected readonly I18n = I18n;
+
 	private readonly modalContent = viewChild.required('modalContent', {
 		read: ViewContainerRef,
 	});

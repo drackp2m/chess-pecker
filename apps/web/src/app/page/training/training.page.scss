@@ -1,22 +1,5 @@
-section {
-	width: 100%;
-	max-width: 34rem;
-}
-
-.error {
-	color: rgb(196 48 38);
-}
-
 .field-error {
 	min-height: 1lh;
-}
-
-.row {
-	border: 1px solid var(--color-contrast-mid);
-}
-
-.empty {
-	opacity: 0.7;
 }
 
 .summary {
@@ -26,8 +9,8 @@ section {
 
 	th,
 	td {
-		padding: var(--spacing-1) var(--spacing-2);
-		border-bottom: 1px solid var(--color-primary-mid);
+		padding: var(--spacing-2);
+		border-bottom: 1px solid var(--color-line);
 	}
 
 	th[scope='col'] {
@@ -45,4 +28,13 @@ section {
 			border-bottom: 0;
 		}
 	}
+}
+
+.cycle {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+
+	min-width: 0;
+	padding-block: var(--spacing-4);
 }

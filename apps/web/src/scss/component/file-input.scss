@@ -1,0 +1,17 @@
+@layer component {
+	.app-file-input {
+		position: absolute;
+
+		overflow: hidden;
+
+		width: 1px;
+		height: 1px;
+
+		clip-path: inset(50%);
+
+		&:focus-visible + .app-button {
+			outline: 2px solid var(--color-accent-ink);
+			outline-offset: 2px;
+		}
+	}
+}

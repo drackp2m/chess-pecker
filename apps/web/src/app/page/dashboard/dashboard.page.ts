@@ -5,11 +5,18 @@ import { ActivityChartComponent } from '@app/component/activity-chart/activity-c
 import type { ChartConfig } from '@app/component/activity-chart/chart-config';
 import type { ChartData, ChartPoint, ChartSeries } from '@app/component/activity-chart/chart-data';
 import { ActivityHeatmapComponent } from '@app/component/activity-heatmap/activity-heatmap.component';
+import { NavRowComponent } from '@app/component/nav-row/nav-row.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { ProgressBarComponent } from '@app/component/progress-bar/progress-bar.component';
 import { SegmentedControlComponent } from '@app/component/segmented-control/segmented-control.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import { Stat, StatListComponent } from '@app/component/stat-list/stat-list.component';
+import { TRAINING_PHASE_LABEL } from '@app/definition/training-phase.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { SegmentDirective } from '@app/directive/segment/segment.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
+import { DurationPipe } from '@app/pipe/duration.pipe';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { I18nService } from '@app/service/i18n.service';
 import { TimezoneService } from '@app/service/timezone.service';
@@ -23,17 +30,25 @@ import {
 	activityRangeDays,
 	filterActivityDays,
 } from '@app/util/activity-grid';
+import { activityStats } from '@app/util/activity-stats';
 
 const ACTIVITY_RANGES = [1, 2, 3, 6, 9, 12] as const;
 const DEFAULT_ACTIVITY_MONTHS = 6;
 const MAX_ACTIVITY_MONTHS = Math.max(...ACTIVITY_RANGES);
 const DAILY_RANGE_DAYS = 14;
 const MS_PER_MINUTE = 60_000;
+const FULL_SHARE = 100;
 
 @Component({
 	templateUrl: './dashboard.page.html',
+	styleUrl: './dashboard.page.scss',
 	imports: [
+		SkeletonComponent,
 		ActivityChartComponent,
+		NavRowComponent,
+		PanelComponent,
+		ProgressBarComponent,
+		StatListComponent,
 		ButtonDirective,
 		RouterLinkDirective,
 		I18nPipe,
@@ -53,6 +68,8 @@ export class DashboardPage {
 
 	readonly hoveredDay = signal<ActivityCell | null>(null);
 	readonly hoveredDailyDay = signal<ChartPoint | null>(null);
+
+	readonly phaseLabel = TRAINING_PHASE_LABEL;
 
 	readonly activityRanges = ACTIVITY_RANGES;
 	readonly activityMonths = signal<number>(DEFAULT_ACTIVITY_MONTHS);
@@ -75,6 +92,39 @@ export class DashboardPage {
 
 	private readonly i18n = inject(I18nService);
 	private readonly pageLoad = inject(PageLoadStore);
+	private readonly duration = new DurationPipe();
+
+	readonly stats = computed<readonly Stat[]>(() => {
+		const { today, streak, firstTryShare, durationMs } = activityStats(
+			this.activity.days(),
+			DAILY_RANGE_DAYS,
+			this.timezoneService.selectedTimezone(),
+		);
+		const range = this.i18n.translate(I18n.dashboard.STAT_RANGE, { days: DAILY_RANGE_DAYS });
+		const minutes = Math.round(durationMs / MS_PER_MINUTE);
+
+		return [
+			{
+				label: this.i18n.translate(I18n.dashboard.STAT_TODAY),
+				value: today.toString(),
+				detail: this.i18n.translate(I18n.common.EXERCISES),
+			},
+			{
+				label: this.i18n.translate(I18n.dashboard.STAT_STREAK),
+				value: this.i18n.translate(I18n.common.DAYS_COUNT, { count: streak }),
+			},
+			{
+				label: this.i18n.translate(I18n.common.FIRST_TRY),
+				value: null === firstTryShare ? '—' : `${firstTryShare.toString()}%`,
+				detail: range,
+			},
+			{
+				label: this.i18n.translate(I18n.dashboard.STAT_TIME),
+				value: this.duration.transform(minutes * MS_PER_MINUTE),
+				detail: range,
+			},
+		];
+	});
 
 	private readonly dailyBreakdown = computed(() =>
 		activityDaySeries(
@@ -132,6 +182,10 @@ export class DashboardPage {
 				this.activity.load(activityRangeDays(MAX_ACTIVITY_MONTHS, timeZone)),
 			);
 		});
+	}
+
+	percent(share: number): number {
+		return Math.round(share * FULL_SHARE);
 	}
 
 	onDayFocus(day: ActivityCell | null): void {

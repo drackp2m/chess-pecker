@@ -30,21 +30,30 @@
 			align-items: center;
 
 			input {
-				aspect-ratio: 1;
+				flex: none;
+
 				width: 16px;
+				height: 16px;
 				border: solid 1.5px;
 				border-color: var(--color-contrast-mid);
 
 				&:checked {
-					border-color: var(--color-contrast);
-					background-color: var(--color-contrast-mid);
+					border-color: var(--color-accent-ink);
+					background-color: var(--color-accent-ink);
+					box-shadow: inset 0 0 0 2px var(--color-surface);
 				}
 
 				@media (hover: hover) {
 					&:not(:disabled):hover {
-						border-color: var(--color-accent);
+						border-color: var(--color-accent-ink);
 					}
 				}
+			}
+
+			.label {
+				min-width: 0;
+				line-height: 1.35;
+				overflow-wrap: anywhere;
 			}
 
 			// A choice that is off the table still has to read, so it dims rather than
@@ -57,7 +66,7 @@
 		&.focused {
 			label {
 				input {
-					border-color: var(--color-accent);
+					border-color: var(--color-accent-ink);
 				}
 			}
 		}

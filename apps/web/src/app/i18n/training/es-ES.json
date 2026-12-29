@@ -91,5 +91,13 @@
 	"01M3Q0R8PQZRWMKVYGJJ5DTPHG": "¿Cancelar el entrenamiento?",
 	"01M3Q0R8PQKC4YMVG92S56C0F5": "Se conserva el progreso hecho hasta ahora, pero el entrenamiento termina aquí y tendrás que empezar uno nuevo.",
 	"01KZQ04WTYZVJCVY0BGR68T4MZ": "{done} de {total} ejercicios hechos · {percent}% a la primera",
-	"01M8QDYT9ESGNP185SKPCPJ8KQ": "Este ejercicio ya se resolvió en otro dispositivo."
+	"01M8QDYT9ESGNP185SKPCPJ8KQ": "Este ejercicio ya se resolvió en otro dispositivo.",
+	"01MAZTB1TKTGP6RPM00Y6V8YK1": "Nivel",
+	"01MAZTB2MN4V4ZXBJRYZGFHWJ8": "Conjunto",
+	"01MAZTB3GFBMQRTMPJAB0N2XZT": "Ritmo",
+	"01MAZTB4B1MBA5P96MY2K87QHC": "{pace}/día",
+	"01MAZTB53WDRT94WJE8SERFJBE": "Media por ejercicio",
+	"01MAZTW02Q67R5F83TJVP4ZXNR": "Primer ciclo: unos {days} días",
+	"01MAZTW1HB5E598271E6Q7ZP3D": "{count, plural, one {# ronda de calibración} other {# rondas de calibración}}",
+	"01MAZY1D88TMQ76NJ5D3BTKYEX": "Cancelar entrenamiento"
 }

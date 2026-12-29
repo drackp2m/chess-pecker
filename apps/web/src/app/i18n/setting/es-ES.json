@@ -14,7 +14,7 @@
 	"01M1AGM7HWX6G3WSCZV1DBTAHY": "Femenino",
 	"01M1AGM7HWJVPJ03SM0RPNE5CW": "Otro",
 	"01KZJ895MAWZR1RN38AC7D2ZSY": "Tablero",
-	"01KZJ895MAQEQH4B51X4ZKFA7A": "Cómo se comporta el tablero. La tira de abajo es un ejercicio de verdad — cómete la torre negra — así que cada ajuste se puede probar donde se elige: falla a propósito y te deshace la jugada, falla lo suficiente y te enseña la respuesta.",
+	"01KZJ895MAQEQH4B51X4ZKFA7A": "Cómo se comporta el tablero. La tira de arriba es un ejercicio de verdad — cómete la torre negra — así que cada ajuste se puede probar donde se elige: falla a propósito y te deshace la jugada, falla lo suficiente y te enseña la respuesta.",
 	"01KZJ895MAXPWE62525N5VXXMX": "Velocidad de las jugadas",
 	"01KZJ895MA41M1T4B770ED3YPC": "El ritmo de todo lo que el tablero juega por su cuenta: la pausa antes de que una pieza se ilumine, cuánto se queda iluminada y con qué rapidez se desplaza después.",
 	"01KZJ895MABZHQY5931S1WWHXS": "Lenta",
@@ -120,5 +120,8 @@
 	"01MAZ5Y73J3WG6P38J5C0EQYQ9": "Clásico",
 	"01MAZ5Y8BSP82R49XMRVT1KTW8": "Torneado",
 	"01MAZEBKS3SGJ08BFRQ6MAKCBS": "Medieval",
-	"01MAZPMHVQ5N8TKV05SCX58BS9": "Alado"
+	"01MAZPMHVQ5N8TKV05SCX58BS9": "Alado",
+	"01MAZTB5YQMR2TM5N053KKA2K5": "El color de resalte de toda la aplicación es el de las casillas oscuras de tu tablero.",
+	"01MAZV1SWS3NE8R3WBT0CK2ZYF": "Piezas",
+	"01MAZV1TTBJC6AKMR9MF45V6F8": "Movimiento"
 }

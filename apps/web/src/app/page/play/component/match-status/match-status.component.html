@@ -1,0 +1,11 @@
+@let status = headline();
+
+<app-stage-status [context]="context()" [headline]="status.key | i18n: status.params">
+	@if (isCheck()) {
+		<app-badge tone="danger">{{ I18n.match.CHECK | i18n }}</app-badge>
+	}
+
+	@if (timeControl(); as control) {
+		<app-badge><app-time-control [value]="control" /></app-badge>
+	}
+</app-stage-status>

@@ -1,5 +1,5 @@
-<section class="flex-col gap-6">
-	<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTIONS_INTRO | i18n }}</p>
+<section class="app-page">
+	<p class="app-text-hint">{{ I18n.profile.EXCEPTIONS_INTRO | i18n }}</p>
 
 	<ng-template #gameFooter let-game>
 		<ng-container
@@ -24,7 +24,7 @@
 	</ng-template>
 
 	<ng-template #footer let-uuid="uuid" let-visibility="visibility" let-inherit="inherit">
-		<div class="flex-row flex-wrap gap-2 align-center">
+		<div class="flex-row flex-wrap gap-2 align-center pb-3">
 			<span class="fs-sm flex-grow">{{ labelOf(visibility) | i18n }}</span>
 
 			<button appThemed [disabled]="leaving().has(uuid)" (click)="inherit(uuid)">
@@ -34,20 +34,18 @@
 	</ng-template>
 
 	@if (error(); as message) {
-		<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+		<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 	}
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.common.GAMES_TITLE | i18n }}</h4>
-
+	<app-panel [heading]="I18n.common.GAMES_TITLE | i18n">
 		@if (gamesError(); as message) {
-			<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+			<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 		}
 
 		@if (0 < games.items().length) {
 			<app-seen-game-list [games]="games.items()" [footer]="gameFooter" />
 		} @else if (isLoaded() && !games.hasMore() && null === gamesError()) {
-			<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTION_GAMES_NONE | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.EXCEPTION_GAMES_NONE | i18n }}</p>
 		}
 
 		@if (games.hasMore()) {
@@ -55,15 +53,13 @@
 				{{ I18n.match.GAMES_MORE | i18n }}
 			</button>
 		}
-	</div>
+	</app-panel>
 
-	<div class="flex-col gap-2">
-		<h4>{{ I18n.common.POSITIONS_TITLE | i18n }}</h4>
-
+	<app-panel [heading]="I18n.common.POSITIONS_TITLE | i18n">
 		@if (0 < positions().length) {
 			<app-position-grid [positions]="positions()" [footer]="positionFooter" />
 		} @else if (isLoaded()) {
-			<p class="fs-sm color-contrast-mid">{{ I18n.profile.EXCEPTION_POSITIONS_NONE | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.profile.EXCEPTION_POSITIONS_NONE | i18n }}</p>
 		}
-	</div>
+	</app-panel>
 </section>

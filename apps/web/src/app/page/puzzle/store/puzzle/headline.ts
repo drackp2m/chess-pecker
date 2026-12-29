@@ -1,4 +1,6 @@
 import { DRAW_HEADLINE } from '@app/definition/draw-reason.constant';
+import { PuzzleOutcome } from '@app/definition/puzzle.type';
+import type { StageTone } from '@app/definition/stage-tone.type';
 import { I18n } from '@app/i18n';
 import { PuzzleStore } from '@app/page/puzzle/store/puzzle/puzzle.store';
 
@@ -25,6 +27,17 @@ export function puzzleHeadline(store: PuzzleStore): string {
 			return 'white' === store.playerColor()
 				? I18n.common.FIND_MOVE_WHITE
 				: I18n.common.FIND_MOVE_BLACK;
+	}
+}
+
+export function puzzleTone(outcome: PuzzleOutcome | undefined): StageTone {
+	switch (outcome) {
+		case 'solved':
+			return 'success';
+		case 'failed':
+			return 'danger';
+		default:
+			return 'neutral';
 	}
 }
 

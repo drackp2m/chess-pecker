@@ -1,6 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { NavRowComponent } from '@app/component/nav-row/nav-row.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
+import { SegmentedControlComponent } from '@app/component/segmented-control/segmented-control.component';
 import { SyncStatusComponent } from '@app/component/sync-status/sync-status.component';
 import {
 	LANGUAGE_FLAG,
@@ -9,10 +12,9 @@ import {
 	SELECTABLE_LANGUAGES,
 } from '@app/definition/language.type';
 import { GENDERS, GENDER_LABEL, Gender } from '@app/definition/model/setting/gender.type';
-import { Theme } from '@app/definition/service/theme.type';
-import { ButtonDirective } from '@app/directive/button.directive';
+import { THEME_CHOICES, THEME_CHOICE_LABEL, ThemeChoice } from '@app/definition/service/theme.type';
 import { RadioCheckboxDirective } from '@app/directive/radio-checkbox/radio-checkbox.directive';
-import { RouterLinkDirective } from '@app/directive/router-link.directive';
+import { SegmentDirective } from '@app/directive/segment/segment.directive';
 import { SelectDirective } from '@app/directive/select/select.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { version } from '@app/package';
@@ -29,12 +31,14 @@ import { bindSetting } from '@app/util/setting-binding';
 	templateUrl: './setting.page.html',
 	styleUrl: './setting.page.scss',
 	imports: [
+		SegmentedControlComponent,
+		NavRowComponent,
+		PanelComponent,
 		ReactiveFormsModule,
 		RadioCheckboxDirective,
 		SelectDirective,
-		ButtonDirective,
-		RouterLinkDirective,
 		SyncStatusComponent,
+		SegmentDirective,
 		I18nPipe,
 	],
 	providers: [provideI18nScope('setting')],
@@ -48,6 +52,8 @@ export class SettingPage {
 	readonly timezones = TIMEZONES;
 	readonly languageName = LANGUAGE_NAME;
 	readonly languageFlag = LANGUAGE_FLAG;
+	readonly themes = THEME_CHOICES;
+	readonly themeLabel = THEME_CHOICE_LABEL;
 	readonly genders = GENDERS;
 	readonly genderLabel = GENDER_LABEL;
 
@@ -75,7 +81,7 @@ export class SettingPage {
 			nonNullable: true,
 			validators: [Validators.required],
 		}),
-		appearance: new FormControl<Theme | 'system'>(this.themeService.selectedTheme(), {
+		appearance: new FormControl<ThemeChoice>(this.themeService.selectedTheme(), {
 			nonNullable: true,
 			validators: [Validators.required],
 		}),

@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { ProfilePrivacyComponent } from '@app/page/profile/component/profile-privacy/profile-privacy.component';
@@ -10,8 +12,7 @@ import { LogoutUseCase } from '@app/use-case/logout.use-case';
 
 @Component({
 	templateUrl: './profile-account.page.html',
-	styleUrl: './profile-account.page.scss',
-	imports: [ProfilePrivacyComponent, ButtonDirective, I18nPipe],
+	imports: [NoticeComponent, PanelComponent, ProfilePrivacyComponent, ButtonDirective, I18nPipe],
 	providers: [provideI18nScope('profile', 'match')],
 })
 export class ProfileAccountPage {

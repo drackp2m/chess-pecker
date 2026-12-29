@@ -2,6 +2,9 @@ import { Component, OnInit, computed, effect, inject, untracked } from '@angular
 import type { PuzzleBookmarkType } from '@chesspecker/api-definitions';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
+import { BadgeComponent } from '@app/component/badge/badge.component';
+import { NavRowComponent } from '@app/component/nav-row/nav-row.component';
+import { PanelComponent } from '@app/component/panel/panel.component';
 import {
 	CHALLENGE_DIRECTIONS,
 	CHALLENGE_DIRECTION_LABEL,
@@ -21,7 +24,15 @@ import { ShareStore } from '@app/store/share.store';
 @Component({
 	templateUrl: './profile.page.html',
 	styleUrl: './profile.page.scss',
-	imports: [AvatarComponent, RouterLinkDirective, ButtonDirective, I18nPipe],
+	imports: [
+		PanelComponent,
+		NavRowComponent,
+		BadgeComponent,
+		AvatarComponent,
+		RouterLinkDirective,
+		ButtonDirective,
+		I18nPipe,
+	],
 	providers: [provideI18nScope('profile')],
 })
 export class ProfilePage implements OnInit {

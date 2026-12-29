@@ -1,8 +1,8 @@
-<div class="flex-col gap-6">
+<div class="flex-col gap-4">
 	@if (hasFailed()) {
-		<p class="error fs-sm" role="alert">{{ I18n.match.FRIENDS_ERROR | i18n }}</p>
+		<p class="app-text-danger fs-sm" role="alert">{{ I18n.match.FRIENDS_ERROR | i18n }}</p>
 	} @else if (isEmpty()) {
-		<p class="fs-sm color-contrast-mid">{{ I18n.match.FRIENDS_NONE | i18n }}</p>
+		<p class="app-text-hint">{{ I18n.match.FRIENDS_NONE | i18n }}</p>
 	} @else {
 		<select
 			appThemed
@@ -21,12 +21,12 @@
 	}
 
 	<div class="flex-col gap-2">
-		<h4>{{ I18n.match.SIDE | i18n }}</h4>
+		<h5>{{ I18n.match.SIDE | i18n }}</h5>
 
-		<div class="flex-col gap-1" role="radiogroup" [attr.aria-label]="I18n.match.SIDE | i18n">
+		<app-segmented-control [ariaLabel]="I18n.match.SIDE | i18n">
 			@for (side of sides; track side.color) {
 				<input
-					appThemed
+					appSegment
 					type="radio"
 					name="friend-side"
 					[label]="side.label | i18n"
@@ -34,7 +34,7 @@
 					(change)="selectSide(side.color)"
 				/>
 			}
-		</div>
+		</app-segmented-control>
 	</div>
 
 	<div class="flex-col gap-4">
@@ -63,7 +63,7 @@
 				}
 			</select>
 
-			<p class="fs-sm color-contrast-mid">{{ I18n.match.CLOCK_BONUS_HINT | i18n }}</p>
+			<p class="app-text-hint">{{ I18n.match.CLOCK_BONUS_HINT | i18n }}</p>
 		}
 	</div>
 </div>

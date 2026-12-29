@@ -1,0 +1,61 @@
+@layer utility {
+	.app-toolbar {
+		--toolbar-size: 2.75rem;
+
+		display: flex;
+		flex: 1;
+		flex-direction: row;
+		gap: var(--spacing-1);
+		align-items: center;
+		justify-content: center;
+
+		min-width: 0;
+
+		.app-button.icon {
+			flex: 1 1 0;
+			align-items: center;
+
+			min-width: 0;
+			max-width: 4.5rem;
+			height: var(--toolbar-size);
+			padding: 0;
+			border-radius: var(--radius-control);
+
+			background-color: var(--color-sunken);
+		}
+
+		.app-button.icon.active {
+			color: var(--color-accent-ink);
+			background-color: var(--color-accent-soft);
+		}
+
+		.app-button.icon.leading:not(:disabled) {
+			color: var(--color-accent-contrast);
+			background-color: var(--color-accent);
+		}
+
+		&.labelled {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+			gap: var(--spacing-2);
+			align-items: stretch;
+
+			.app-button.icon {
+				flex-direction: column;
+				gap: var(--spacing-1);
+				justify-content: flex-start;
+
+				max-width: none;
+				height: auto;
+				padding: var(--spacing-3) var(--spacing-1);
+
+				&::after {
+					content: attr(aria-label);
+					font-size: 0.7rem;
+					line-height: 1.25;
+					text-wrap: balance;
+				}
+			}
+		}
+	}
+}

@@ -1,21 +1,25 @@
 @if (received(); as invitation) {
-	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1" role="status">
+	<app-notice tone="accent" role="status">
 		@if (answers.isWaiting(invitation)) {
 			<span>{{ I18n.match.INVITATION_WAITING | i18n: { username: username() } }}</span>
-
-			<button appThemed [disabled]="store.isSubmitting()" (click)="answers.stopWaiting(invitation)">
-				{{ I18n.common.CANCEL | i18n }}
-			</button>
 		} @else {
-			<span class="flex-col gap-1">
-				<span>{{ I18n.match.REMATCH_RECEIVED | i18n: { username: username() } }}</span>
+			<span>{{ I18n.match.REMATCH_RECEIVED | i18n: { username: username() } }}</span>
 
-				@if (answers.isBusyFor(invitation)) {
-					<span class="fs-sm">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
-				}
-			</span>
+			@if (answers.isBusyFor(invitation)) {
+				<span class="app-text-hint">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
+			}
+		}
 
-			<span class="flex-row gap-2">
+		<span noticeActions class="flex-row gap-2">
+			@if (answers.isWaiting(invitation)) {
+				<button
+					appThemed
+					[disabled]="store.isSubmitting()"
+					(click)="answers.stopWaiting(invitation)"
+				>
+					{{ I18n.common.CANCEL | i18n }}
+				</button>
+			} @else {
 				<button
 					appThemed
 					[disabled]="store.isSubmitting()"
@@ -32,19 +36,24 @@
 				>
 					{{ I18n.match.INVITATION_ACCEPT | i18n }}
 				</button>
-			</span>
-		}
-	</div>
+			}
+		</span>
+	</app-notice>
 } @else if (sent(); as invitation) {
-	<div class="notice flex-row flex-wrap gap-3 align-center justify-between p-3 br-1" role="status">
-		<span>{{ I18n.match.REMATCH_SENT | i18n: { username: username() } }}</span>
+	<app-notice role="status">
+		{{ I18n.match.REMATCH_SENT | i18n: { username: username() } }}
 
-		<button appThemed [disabled]="store.isSubmitting()" (click)="answers.cancel(invitation.uuid)">
+		<button
+			appThemed
+			noticeActions
+			[disabled]="store.isSubmitting()"
+			(click)="answers.cancel(invitation.uuid)"
+		>
 			{{ I18n.common.CANCEL | i18n }}
 		</button>
-	</div>
+	</app-notice>
 } @else {
-	<button appThemed color="accent" [disabled]="store.isSubmitting()" (click)="ask()">
+	<button appThemed class="ask" color="accent" [disabled]="store.isSubmitting()" (click)="ask()">
 		{{ I18n.match.REMATCH | i18n }}
 	</button>
 }

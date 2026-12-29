@@ -1,30 +1,65 @@
 @layer component {
 	.app-button {
+		cursor: pointer;
+
 		display: flex;
 		flex-direction: row;
+		gap: var(--spacing-2);
+		align-items: center;
 		justify-content: center;
 
-		padding: var(--spacing-2) var(--spacing-3);
-		border-radius: var(--border-radius-2);
+		padding: var(--spacing-2) var(--spacing-4);
+		border-radius: var(--radius-control);
+
+		font-weight: var(--font-weight-lg);
+
+		transition:
+			color 160ms var(--transition-easing),
+			background-color 160ms var(--transition-easing),
+			scale 120ms var(--transition-easing);
+
+		&.neutral {
+			--surface: var(--color-sunken);
+			--surface-hover: var(--color-line);
+
+			color: var(--color-contrast);
+			background-color: var(--surface);
+			box-shadow: inset 0 0 0 1px var(--color-line);
+		}
+
+		&.large {
+			padding-block: var(--spacing-3);
+			font-size: var(--font-size-lg);
+		}
 
 		&.icon {
 			padding: var(--spacing-1);
 			color: var(--foreground);
 
 			&.active {
-				color: var(--color-accent);
+				color: var(--color-accent-ink);
 			}
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-accent-ink);
+			outline-offset: 2px;
 		}
 	}
 
 	button {
 		&:disabled {
-			opacity: 0.5;
+			cursor: default;
+			opacity: 0.4;
 		}
 	}
 }
 
 @layer utility {
+	.app-button:not(:disabled):active {
+		scale: 0.97;
+	}
+
 	.app-button:not(:disabled, .icon) {
 		&:focus-visible {
 			background-color: var(--surface-hover);
@@ -46,7 +81,7 @@
 		}
 
 		&.active:focus-visible {
-			color: var(--color-accent-hover);
+			color: var(--color-accent-ink-hover);
 		}
 
 		@media (hover: hover) {
@@ -56,8 +91,14 @@
 			}
 
 			&.active:hover {
-				color: var(--color-accent-hover);
+				color: var(--color-accent-ink-hover);
 			}
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.app-button:not(:disabled):active {
+			scale: 1;
 		}
 	}
 }

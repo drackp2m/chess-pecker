@@ -1,122 +1,127 @@
 @if (store.puzzle(); as puzzle) {
-	<div class="layout">
-		<div class="flex-col gap-3">
-			<app-chess-board />
+	<app-board-stage>
+		<div stageStatus><ng-content select="[solverStatus]" /></div>
 
-			<!-- Two rows, closer to each other than to the board: the line is driven from the
-			first one, and the second is what is done with the exercise once it is over. -->
-			<div class="flex-col gap-2">
-				<div class="controls align-center px-3">
-					<button
-						appThemed
-						icon="chevron-left"
-						iconSquared
-						[attr.aria-label]="previousLabel() | i18n"
-						[disabled]="isPreviousDisabled()"
-						(click)="previous.emit()"
-					></button>
+		<app-chess-board stageBoard />
 
-					<div class="actions flex-row gap-3 justify-center">
-						<button
-							appThemed
-							icon="resign"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_GIVE_UP | i18n"
-							[class.active]="'revealed' === store.closure()"
-							[disabled]="!store.canRevealSolution()"
-							(click)="store.revealSolution()"
-						></button>
+		<app-move-history stageLine [title]="I18n.common.LINE" />
 
-						<button
-							appThemed
-							icon="flip-board"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_FLIP | i18n"
-							[class.active]="store.isBoardFlipped()"
-							(click)="store.flipBoard()"
-						></button>
+		<div stageNotice class="notices">
+			@if (0 < puzzle.themes.length && store.areThemesShown()) {
+				<ul class="themes" [attr.aria-label]="I18n.common.THEMES | i18n">
+					@for (theme of puzzle.themes; track $index) {
+						<li class="theme">
+							<app-badge>{{ theme }}</app-badge>
+						</li>
+					}
+				</ul>
+			}
 
-						<button
-							appThemed
-							icon="restart"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_RESTART | i18n"
-							[disabled]="0 === store.cursor() && !store.canStepBackward()"
-							(click)="store.restart()"
-						></button>
-
-						<button
-							appThemed
-							icon="step-back"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_STEP_BACKWARD | i18n"
-							[disabled]="store.isBusy() || !store.canStepBackward()"
-							(click)="store.stepBackward()"
-						></button>
-
-						<button
-							appThemed
-							icon="step-forward"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_STEP_FORWARD | i18n"
-							[disabled]="store.isBusy() || !store.canStepForward()"
-							(click)="store.stepForward()"
-						></button>
-
-						<button
-							appThemed
-							icon="free-play"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_FREE_PLAY | i18n"
-							[class.active]="store.isFreePlay()"
-							(click)="store.toggleFreePlay()"
-						></button>
-
-						<button
-							appThemed
-							icon="hint"
-							iconSquared
-							[attr.aria-label]="I18n.common.BOARD_HINT | i18n"
-							[class.active]="store.hintUsed()"
-							[disabled]="!store.canUseHint()"
-							(click)="store.useHint()"
-						></button>
-					</div>
-
-					<button
-						appThemed
-						icon="chevron-right"
-						iconSquared
-						[attr.aria-label]="nextLabel() | i18n"
-						[disabled]="isNextDisabled()"
-						(click)="next.emit()"
-					></button>
-				</div>
-
-				<div class="actions flex-row gap-3 justify-center px-3">
-					<app-share-button [allowWhileOpen]="allowShareWhileOpen()" />
-
-					<app-bookmark-button
-						[lichessId]="puzzle.id"
-						[attemptUuid]="attemptUuid()"
-						[isDisabled]="store.isOpen() && !allowBookmarkWhileOpen()"
-					/>
-				</div>
-			</div>
+			<ng-content select="[solverNotice]" />
 		</div>
 
-		<aside class="panel flex-col gap-4">
-			<div class="flex-col gap-2">
-				@if (0 < puzzle.themes.length && store.areThemesShown()) {
-					<ul class="themes flex-row flex-wrap gap-1">
-						@for (theme of puzzle.themes; track $index) {
-							<li class="theme px-2 br-1 fs-sm">{{ theme }}</li>
-						}
-					</ul>
-				}
-			</div>
+		<div stageControls class="app-toolbar">
+			<button
+				appThemed
+				icon="chevron-left"
+				iconSquared
+				[attr.aria-label]="previousLabel() | i18n"
+				[disabled]="isPreviousDisabled()"
+				(click)="previous.emit()"
+			></button>
 
-			<app-move-history [title]="I18n.common.LINE" />
-		</aside>
-	</div>
+			<button
+				appThemed
+				icon="step-back"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_STEP_BACKWARD | i18n"
+				[disabled]="store.isBusy() || !store.canStepBackward()"
+				(click)="store.stepBackward()"
+			></button>
+
+			<button
+				appThemed
+				icon="step-forward"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_STEP_FORWARD | i18n"
+				[disabled]="store.isBusy() || !store.canStepForward()"
+				(click)="store.stepForward()"
+			></button>
+
+			<button
+				appThemed
+				icon="hint"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_HINT | i18n"
+				[class.active]="store.hintUsed()"
+				[disabled]="!store.canUseHint()"
+				(click)="store.useHint()"
+			></button>
+
+			<button
+				appThemed
+				icon="resign"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_GIVE_UP | i18n"
+				[class.active]="'revealed' === store.closure()"
+				[disabled]="!store.canRevealSolution()"
+				(click)="store.revealSolution()"
+			></button>
+
+			<app-stage-toggle />
+
+			<button
+				appThemed
+				class="leading"
+				icon="chevron-right"
+				iconSquared
+				[attr.aria-label]="nextLabel() | i18n"
+				[disabled]="isNextDisabled()"
+				(click)="next.emit()"
+			></button>
+		</div>
+
+		<ng-template appStageExtra>
+			<button
+				appThemed
+				icon="flip-board"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_FLIP | i18n"
+				[class.active]="store.isBoardFlipped()"
+				(click)="store.flipBoard()"
+			></button>
+
+			<button
+				appThemed
+				icon="restart"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_RESTART | i18n"
+				[disabled]="0 === store.cursor() && !store.canStepBackward()"
+				(click)="store.restart()"
+			></button>
+
+			<button
+				appThemed
+				icon="free-play"
+				iconSquared
+				[attr.aria-label]="I18n.common.BOARD_FREE_PLAY | i18n"
+				[class.active]="store.isFreePlay()"
+				(click)="store.toggleFreePlay()"
+			></button>
+
+			<app-share-button [allowWhileOpen]="allowShareWhileOpen()" />
+
+			<app-bookmark-button
+				[lichessId]="puzzle.id"
+				[attemptUuid]="attemptUuid()"
+				[isDisabled]="store.isOpen() && !allowBookmarkWhileOpen()"
+			/>
+		</ng-template>
+
+		<div stagePanel class="app-sections">
+			<app-stat-list [stats]="stats()" />
+
+			<ng-content select="[solverPanel]" />
+		</div>
+	</app-board-stage>
 }

@@ -1,4 +1,4 @@
-<section class="flex-col gap-6">
+<section class="app-page">
 	@if (user(); as shown) {
 		<header class="flex-col gap-2 align-center">
 			<app-avatar class="avatar" [uuid]="shown.uuid" />
@@ -17,11 +17,9 @@
 			}
 		</header>
 
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.common.GAMES_TITLE | i18n }}</h4>
-
+		<app-panel [heading]="I18n.common.GAMES_TITLE | i18n">
 			@if (0 === games.items().length) {
-				<p class="fs-sm color-contrast-mid">{{ I18n.profile.USER_GAMES_NONE | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.profile.USER_GAMES_NONE | i18n }}</p>
 			} @else {
 				<app-seen-game-list [games]="games.items()" />
 
@@ -31,13 +29,11 @@
 					</button>
 				}
 			}
-		</div>
+		</app-panel>
 
-		<div class="flex-col gap-2">
-			<h4>{{ I18n.common.POSITIONS_TITLE | i18n }}</h4>
-
+		<app-panel [heading]="I18n.common.POSITIONS_TITLE | i18n">
 			@if (0 === positionCards().length) {
-				<p class="fs-sm color-contrast-mid">{{ I18n.profile.USER_POSITIONS_NONE | i18n }}</p>
+				<p class="app-text-hint">{{ I18n.profile.USER_POSITIONS_NONE | i18n }}</p>
 			} @else {
 				<app-position-grid [positions]="positionCards()" />
 
@@ -47,12 +43,12 @@
 					</button>
 				}
 			}
-		</div>
+		</app-panel>
 	} @else if (null === error()) {
-		<p class="fs-sm color-contrast-mid">{{ I18n.common.LOADING | i18n }}</p>
+		<app-skeleton shape="rows" />
 	}
 
 	@if (error(); as message) {
-		<p class="fs-sm" role="alert">{{ message.key | i18n: message.params }}</p>
+		<app-notice tone="danger" role="alert">{{ message.key | i18n: message.params }}</app-notice>
 	}
 </section>

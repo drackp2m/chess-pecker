@@ -1,20 +1,20 @@
 <div class="flex-col gap-4">
-	<p class="fs-sm color-contrast-mid">{{ I18n.common.PENDING_LOCAL_MESSAGE | i18n }}</p>
+	<p class="app-text-hint">{{ I18n.common.PENDING_LOCAL_MESSAGE | i18n }}</p>
 
 	<app-unsaved-work-list />
 
 	@if (0 < rejected()) {
-		<p class="fs-sm color-contrast-mid">
+		<p class="app-text-hint">
 			{{ I18n.common.PENDING_LOCAL_REJECTED | i18n: { rejected: rejected() } }}
 		</p>
 	}
 
-	<div class="flex-row gap-2">
-		<button appThemed class="flex-grow" color="accent" (click)="confirm()">
+	<div class="app-actions">
+		<button appThemed color="accent" (click)="confirm()">
 			{{ I18n.common.LOG_OUT_ANYWAY | i18n }}
 		</button>
 
-		<button appThemed class="flex-grow" (click)="dismiss()">
+		<button appThemed (click)="dismiss()">
 			{{ I18n.common.STAY | i18n }}
 		</button>
 	</div>

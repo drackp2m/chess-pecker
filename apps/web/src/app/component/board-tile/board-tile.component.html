@@ -1,0 +1,20 @@
+<a class="tile" [appRouterLink]="link()">
+	<span class="thumb">
+		@if (isNear()) {
+			@if (fen(); as position) {
+				<app-static-chess-board
+					[fen]="position"
+					[firstMove]="firstMove()"
+					[side]="side()"
+					[label]="boardLabel()"
+				/>
+			}
+		}
+	</span>
+
+	<span class="caption">
+		<span class="heading">{{ heading() }}</span>
+
+		<ng-content />
+	</span>
+</a>

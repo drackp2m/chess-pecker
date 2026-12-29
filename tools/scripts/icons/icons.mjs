@@ -233,6 +233,8 @@ const resign = () => {
 
 const bookmark = () => intersect(round(polygon(BOOKMARK), RADIUS, 24), rect(0, 0, 384, 1024, 48));
 
+const more = () => union(...[96, 256, 416].map((x) => circle(x, 256, 56)));
+
 const icon = (width, height, draw) => ({ width, height, draw });
 
 export const ICONS = {
@@ -247,6 +249,7 @@ export const ICONS = {
 	hint: icon(512, 512, hint),
 	home: icon(512, 512, home),
 	match: icon(448, 512, match),
+	more: icon(512, 512, more),
 	'new-match': icon(512, 512, newMatch),
 	offline: icon(640, 512, offline),
 	profile: icon(512, 512, profile),

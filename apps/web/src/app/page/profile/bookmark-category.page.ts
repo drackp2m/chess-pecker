@@ -2,10 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import type { PuzzleBookmarkType } from '@chesspecker/api-definitions';
 
-import { StaticChessBoardComponent } from '@app/component/static-chess-board/static-chess-board.component';
+import { BoardTileComponent } from '@app/component/board-tile/board-tile.component';
+import { NoticeComponent } from '@app/component/notice/notice.component';
+import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
 import { PUZZLE_BOOKMARK_LABEL } from '@app/definition/puzzle-bookmark.type';
 import { Puzzle } from '@app/definition/puzzle.type';
-import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BookmarkStore } from '@app/store/bookmark.store';
@@ -14,8 +15,7 @@ import { GetPuzzleUseCase } from '@app/use-case/get-puzzle.use-case';
 
 @Component({
 	templateUrl: './bookmark-category.page.html',
-	styleUrl: './bookmark-category.page.scss',
-	imports: [StaticChessBoardComponent, RouterLinkDirective, I18nPipe],
+	imports: [SkeletonComponent, BoardTileComponent, NoticeComponent, I18nPipe],
 	providers: [provideI18nScope('puzzle')],
 })
 export class BookmarkCategoryPage implements OnInit {

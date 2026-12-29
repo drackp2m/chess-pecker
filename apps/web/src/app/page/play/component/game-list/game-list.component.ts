@@ -1,6 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { ChessRecord } from '@chesspecker/chess';
 
+import { BadgeComponent } from '@app/component/badge/badge.component';
 import { ChessPieceComponent } from '@app/component/chess-piece/chess-piece.component';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
@@ -18,7 +19,13 @@ import { LineageMapper } from '@app/util/lineage-mapper';
 	selector: 'app-game-list',
 	templateUrl: './game-list.component.html',
 	styleUrl: './game-list.component.scss',
-	imports: [ChessPieceComponent, RouterLinkDirective, TimeControlComponent, I18nPipe],
+	imports: [
+		BadgeComponent,
+		ChessPieceComponent,
+		RouterLinkDirective,
+		TimeControlComponent,
+		I18nPipe,
+	],
 })
 export class GameListComponent {
 	protected readonly I18n = I18n;
