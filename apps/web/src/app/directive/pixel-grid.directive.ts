@@ -17,7 +17,9 @@ export class PixelGridDirective {
 			}
 
 			const observer = new ResizeObserver(([entry]) => {
-				this.lay(entry?.contentRect.width ?? 0);
+				if (this.host.nativeElement.isConnected) {
+					this.lay(entry?.contentRect.width ?? 0);
+				}
 			});
 
 			observer.observe(this.host.nativeElement);

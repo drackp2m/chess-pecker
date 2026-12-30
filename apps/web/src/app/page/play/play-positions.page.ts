@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 
 import { PanelComponent } from '@app/component/panel/panel.component';
 import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import type { ReturningPage } from '@app/definition/returning-page.interface';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -23,7 +24,7 @@ import { PageLoadStore } from '@app/store/page-load.store';
 	],
 	providers: [provideI18nScope('match')],
 })
-export class PlayPositionsPage implements OnInit {
+export class PlayPositionsPage implements OnInit, ReturningPage {
 	protected readonly I18n = I18n;
 
 	private readonly repository = inject(PositionRepository);
@@ -34,6 +35,10 @@ export class PlayPositionsPage implements OnInit {
 	readonly isLoaded = signal(false);
 
 	ngOnInit(): void {
+		void this.pageLoad.track(this.load());
+	}
+
+	onReturn(): void {
 		void this.pageLoad.track(this.load());
 	}
 

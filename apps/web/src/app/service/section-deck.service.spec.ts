@@ -91,4 +91,33 @@ describe('SectionDeckService', () => {
 
 		expect(deck.isSliding()).toBe(false);
 	});
+
+	it('turns the page inside a section, forward and back', async () => {
+		const { deck, harness } = await setup();
+
+		await harness.navigateByUrl('/play');
+		await harness.navigateByUrl('/play/new');
+
+		expect(deck.turn()?.direction).toBe('forward');
+		expect(deck.coveredColumns()).toEqual([]);
+
+		deck.finishTurn();
+
+		expect(deck.coveredColumns()).toEqual([1]);
+
+		await harness.navigateByUrl('/play');
+
+		expect(deck.turn()?.direction).toBe('back');
+		expect(deck.coveredColumns()).toEqual([]);
+	});
+
+	it('does not turn the page with reduced motion', async () => {
+		const { deck, harness } = await setup(true);
+
+		await harness.navigateByUrl('/play');
+		await harness.navigateByUrl('/play/new');
+
+		expect(deck.turn()).toBeNull();
+		expect(deck.coveredColumns()).toEqual([1]);
+	});
 });

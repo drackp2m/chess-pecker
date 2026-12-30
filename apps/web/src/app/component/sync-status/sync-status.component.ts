@@ -4,7 +4,7 @@ import { BadgeComponent } from '@app/component/badge/badge.component';
 import { NoticeComponent } from '@app/component/notice/notice.component';
 import { PanelComponent } from '@app/component/panel/panel.component';
 import { SYNC_ENTITY_LABEL } from '@app/definition/sync-entity.constant';
-import { SYNC_PHASE_LABEL, isSettledPhase } from '@app/definition/sync-phase.type';
+import { isSettledPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
@@ -32,8 +32,6 @@ export class SyncStatusComponent {
 	protected readonly sync = inject(SyncStore);
 
 	protected readonly report = signal<SyncAuditReport | null>(null);
-
-	protected readonly phase = computed(() => SYNC_PHASE_LABEL[this.sync.phase()]);
 
 	protected readonly hidden = computed(() => {
 		const report = this.report();

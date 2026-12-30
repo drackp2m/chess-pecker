@@ -62,7 +62,9 @@ function observeSize(
 		}
 
 		const observer = new ResizeObserver(([entry]) => {
-			size.set(read(element, entry ?? null));
+			if (element.isConnected) {
+				size.set(read(element, entry ?? null));
+			}
 		});
 
 		observer.observe(element, options);

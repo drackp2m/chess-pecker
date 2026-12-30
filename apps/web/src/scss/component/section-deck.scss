@@ -18,34 +18,22 @@
 			display: block;
 			height: var(--nav-height);
 		}
-	}
 
-	.section-column {
 		&.covered {
 			visibility: hidden;
-		}
-
-		&:not(.covered) {
-			animation: page-in 160ms ease-out;
 		}
 	}
 
 	.section-track > ng-component {
-		animation: page-in 160ms ease-out;
+		background-color: var(--color-page);
 
 		&:has(.app-fit) {
 			overflow: hidden;
 		}
 
-		&.leaving {
-			animation: none;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.section-column:not(.covered),
-		.section-track > ng-component {
-			animation: none;
+		&.turning {
+			z-index: 1;
+			box-shadow: var(--shadow-page);
 		}
 	}
 }

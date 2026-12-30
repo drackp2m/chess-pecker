@@ -16,7 +16,7 @@
 	<button
 		class="item"
 		style="--icon: url('/svg/icon/home.svg')"
-		appRouterLink="/"
+		[appRouterLink]="links()[0]"
 		[attr.aria-label]="I18n.common.HOME | i18n"
 	>
 		<span class="hit" aria-hidden="true"></span>
@@ -25,7 +25,7 @@
 	<button
 		class="item"
 		style="--icon: url('/svg/icon/match.svg')"
-		appRouterLink="/play"
+		[appRouterLink]="links()[1]"
 		[attr.aria-label]="playLabel() | i18n"
 		[routerLinkActiveOptions]="{ exact: false }"
 	>
@@ -35,7 +35,7 @@
 	<button
 		class="item"
 		style="--icon: url('/svg/icon/training.svg')"
-		appRouterLink="/training"
+		[appRouterLink]="links()[2]"
 		[attr.aria-label]="I18n.common.TRAINING | i18n"
 		[routerLinkActiveOptions]="{ exact: false }"
 	>
@@ -45,7 +45,7 @@
 	<button
 		class="item"
 		style="--icon: url('/svg/icon/profile.svg')"
-		appRouterLink="/profile"
+		[appRouterLink]="links()[3]"
 		[attr.aria-label]="I18n.common.PROFILE | i18n"
 		[routerLinkActiveOptions]="{ exact: false }"
 	>
@@ -55,7 +55,7 @@
 	<button
 		class="item"
 		style="--icon: url('/svg/icon/settings.svg')"
-		appRouterLink="/settings"
+		[appRouterLink]="links()[4]"
 		[attr.aria-label]="I18n.common.SETTINGS | i18n"
 		[routerLinkActiveOptions]="{ exact: false }"
 	>

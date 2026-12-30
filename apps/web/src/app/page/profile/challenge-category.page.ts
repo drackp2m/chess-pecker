@@ -12,6 +12,7 @@ import {
 	toChallengeDirection,
 } from '@app/definition/challenge.type';
 import { Puzzle } from '@app/definition/puzzle.type';
+import type { ReturningPage } from '@app/definition/returning-page.interface';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ShareRow } from '@app/repository/definition/share-schema.interface';
@@ -28,7 +29,7 @@ import { answeredCount, participantOf, verdictOf } from '@app/util/challenge-sta
 	imports: [SkeletonComponent, BoardTileComponent, NoticeComponent, BadgeComponent, I18nPipe],
 	providers: [provideI18nScope('puzzle')],
 })
-export class ChallengeCategoryPage implements OnInit {
+export class ChallengeCategoryPage implements OnInit, ReturningPage {
 	protected readonly I18n = I18n;
 
 	private readonly route = inject(ActivatedRoute);
@@ -57,6 +58,10 @@ export class ChallengeCategoryPage implements OnInit {
 	});
 
 	ngOnInit(): void {
+		void this.pageLoad.track(this.load());
+	}
+
+	onReturn(): void {
 		void this.pageLoad.track(this.load());
 	}
 
@@ -92,6 +97,7 @@ export class ChallengeCategoryPage implements OnInit {
 		try {
 			await this.loadShares();
 			this.puzzles.set(await this.loadPuzzles(this.shares()));
+			this.loadError.set(false);
 		} catch {
 			this.loadError.set(true);
 		} finally {

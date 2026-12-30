@@ -4,11 +4,11 @@
 			#column
 			class="section-column"
 			[style.--column]="index"
-			[class.covered]="covered().includes(index)"
+			[class.covered]="deck.coveredColumns().includes(index)"
 			[inert]="section.id !== deck.active()"
 		>
 			@if (deck.pages()[section.id]; as page) {
-				<ng-container *ngComponentOutlet="page" />
+				<ng-container [appSectionPage]="page" [isPaused]="deck.coveredColumns().includes(index)" />
 			}
 		</div>
 	}

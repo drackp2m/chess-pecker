@@ -37,14 +37,6 @@
 				}
 
 				@if (showDetail()) {
-					@if (sync.hasPending()) {
-						<li>{{ I18n.common.SYNC_UPLOADING | i18n: { pending: sync.pending() } }}</li>
-					}
-
-					@if (isDownloading()) {
-						<li>{{ I18n.common.SYNC_DOWNLOADING | i18n: { rows: sync.downloaded() } }}</li>
-					}
-
 					@if (isSweeping()) {
 						<li>
 							{{
@@ -52,6 +44,14 @@
 									| i18n: { done: sync.catalogDone(), total: sync.catalogTotal() }
 							}}
 						</li>
+					} @else {
+						@if (sync.hasPending()) {
+							<li>{{ I18n.common.SYNC_UPLOADING | i18n: { pending: sync.pending() } }}</li>
+						}
+
+						@if (isDownloading()) {
+							<li>{{ I18n.common.SYNC_DOWNLOADING | i18n: { rows: sync.downloaded() } }}</li>
+						}
 					}
 				}
 			</ul>

@@ -95,6 +95,35 @@ describe('SyncStore', () => {
 		expect(store.isSyncing()).toBe(true);
 	});
 
+	it('says it is downloading exercises only while the catalogue comes down', async () => {
+		let finish: ((phase: SyncPhase) => void) | undefined;
+		let progress: SyncReport | undefined;
+
+		const store = configure((report) => {
+			progress = report;
+			report({ phase: 'checking' });
+
+			return new Promise<SyncPhase>((resolve) => {
+				finish = resolve;
+			});
+		});
+
+		const pass = store.sync();
+
+		expect(store.phaseLabel()).toBe(I18n.common.SYNC_CHECKING);
+
+		progress?.({ catalogDone: 500, catalogTotal: 20000 });
+
+		expect(store.isDownloadingCatalog()).toBe(true);
+		expect(store.phaseLabel()).toBe(I18n.common.SYNC_CATALOG_PULLING);
+
+		finish?.('ready');
+		await pass;
+
+		expect(store.isDownloadingCatalog()).toBe(false);
+		expect(store.phaseLabel()).toBe(I18n.common.LOADING);
+	});
+
 	it('opens the gate when the pass breaks instead of ending in a phase', async () => {
 		const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const store = configure(() => Promise.reject(new Error('the local database is closed')));

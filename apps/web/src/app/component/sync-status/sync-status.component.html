@@ -5,7 +5,7 @@
 		<div class="flex-row flex-wrap gap-2 align-center justify-between">
 			<p class="fs-sm fw-lg" role="status">
 				@if (isBusy()) {
-					{{ phase() | i18n }}
+					{{ sync.phaseLabel() | i18n }}
 				} @else if (sync.lastSyncedAt(); as at) {
 					{{ I18n.setting.SYNC_LAST | i18n: { at: format(at) } }}
 				} @else {

@@ -5,7 +5,7 @@ import { patchState, signalStore, withState } from '@ngrx/signals';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { Resettable } from '@app/definition/resettable.interface';
 import { TREE_SYNC_ENTITIES } from '@app/definition/sync-entity.constant';
-import { SyncPhase, isSettledPhase } from '@app/definition/sync-phase.type';
+import { SYNC_PHASE_LABEL, SyncPhase, isSettledPhase } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { I18n, i18nRef } from '@app/i18n';
 import { NO_PENDING, PendingCount } from '@app/repository/local-data.repository';
@@ -63,6 +63,14 @@ export class SyncStore
 	implements Resettable
 {
 	readonly isSyncing = computed(() => 'idle' !== this.phase() && !isSettledPhase(this.phase()));
+
+	readonly isDownloadingCatalog = computed(
+		() => this.isSyncing() && this.catalogDone() < this.catalogTotal(),
+	);
+
+	readonly phaseLabel = computed(() =>
+		this.isDownloadingCatalog() ? I18n.common.SYNC_CATALOG_PULLING : SYNC_PHASE_LABEL[this.phase()],
+	);
 
 	readonly hasPending = computed(() => 0 < this.pending());
 
@@ -234,7 +242,14 @@ export class SyncStore
 	private async runCycle(): Promise<void> {
 		this.lastRunAt = Date.now();
 		this.cancelRetry();
-		patchState(this, { uploaded: 0, rejected: 0, downloaded: 0, error: null });
+		patchState(this, {
+			uploaded: 0,
+			rejected: 0,
+			downloaded: 0,
+			catalogDone: 0,
+			catalogTotal: 0,
+			error: null,
+		});
 
 		try {
 			const phase = await this.runSyncUseCase.execute((progress) => {

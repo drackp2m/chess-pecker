@@ -119,9 +119,9 @@
 	"01M08S2E7YD0QHYKHGFRKC95KQ": "Bajando tu entrenamiento…",
 	"01M08S2E7Y8DJ8ATJ9EZN9YE5J": "No se ha podido sincronizar",
 	"01M08S2E7YX29H2P0CGSW32QMH": "Sin conexión: se sigue con lo que hay en este dispositivo",
-	"01M08S2E7YMKHXMG6TBMMFGPP0": "{pending} filas por subir",
-	"01M08S2E7Y945FNNZAKHAVR927": "{rows} filas recibidas",
-	"01M08S2E7YFS94VPQJW770AFBX": "Ejercicios: {done} de {total}",
+	"01M08S2E7YMKHXMG6TBMMFGPP0": "{pending, number} filas por subir",
+	"01M08S2E7Y945FNNZAKHAVR927": "{rows, number} filas recibidas",
+	"01M08S2E7YFS94VPQJW770AFBX": "{done, number} de {total, number}",
 	"01M10G3BA1RCDG1R68CWTRRSMN": "Marcadores",
 	"01M10G3BA19C5S1C5Y08QPGAQQ": "Elige la lista en la que quieres guardarlo.",
 	"01M10G3BA1GM5BNJ7MTAXTGCM4": "Favoritos",
@@ -257,5 +257,6 @@
 	"01MAZTATFE4DKP334GAHJTPK05": "Temas",
 	"01MAZTAV64V184W1B3Z5HVNSGF": "Ejercicio",
 	"01MAZTAVYJ0696JHS7R4YPZ7HC": "Progreso",
-	"01MAZTAWW8XSA88ZJNME4CZPA3": "{count, plural, one {# día} other {# días}}"
+	"01MAZTAWW8XSA88ZJNME4CZPA3": "{count, plural, one {# día} other {# días}}",
+	"01MB29KQFN6K010MBFCZVYPC23": "Descargando ejercicios…"
 }

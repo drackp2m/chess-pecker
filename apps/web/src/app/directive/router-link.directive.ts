@@ -1,5 +1,5 @@
-import { Directive, OnInit, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterLinkWithHref } from '@angular/router';
+import { Directive, OnChanges, inject, input } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterLinkWithHref, UrlTree } from '@angular/router';
 
 @Directive({
 	selector: '[appRouterLink]',
@@ -10,8 +10,8 @@ import { RouterLink, RouterLinkActive, RouterLinkWithHref } from '@angular/route
 		},
 	],
 })
-export class RouterLinkDirective implements OnInit {
-	appRouterLink = input<string | readonly string[]>();
+export class RouterLinkDirective implements OnChanges {
+	appRouterLink = input<string | readonly string[] | UrlTree>();
 	routerLinkActive = input('active');
 	routerLinkActiveOptions = input({ exact: true });
 
@@ -19,7 +19,7 @@ export class RouterLinkDirective implements OnInit {
 	private routerLinkWithHref = inject(RouterLinkWithHref, { optional: true });
 	private routerLinkActiveDirective = inject(RouterLinkActive);
 
-	ngOnInit(): void {
+	ngOnChanges(): void {
 		const link = this.appRouterLink();
 
 		if (null !== this.routerLink) {

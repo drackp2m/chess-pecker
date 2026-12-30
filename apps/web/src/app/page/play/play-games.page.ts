@@ -3,6 +3,7 @@ import { Component, OnInit, computed, effect, inject, signal, untracked } from '
 import { BadgeComponent } from '@app/component/badge/badge.component';
 import { PanelComponent } from '@app/component/panel/panel.component';
 import { SkeletonComponent } from '@app/component/skeleton/skeleton.component';
+import type { ReturningPage } from '@app/definition/returning-page.interface';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
@@ -31,7 +32,7 @@ const PAGE_SIZE = 50;
 	],
 	providers: [provideI18nScope('match')],
 })
-export class PlayGamesPage implements OnInit {
+export class PlayGamesPage implements OnInit, ReturningPage {
 	protected readonly I18n = I18n;
 
 	private readonly repository = inject(GameRepository);
@@ -61,6 +62,10 @@ export class PlayGamesPage implements OnInit {
 	}
 
 	ngOnInit(): void {
+		void this.pageLoad.track(this.load());
+	}
+
+	onReturn(): void {
 		void this.pageLoad.track(this.load());
 	}
 

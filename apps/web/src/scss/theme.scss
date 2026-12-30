@@ -11,6 +11,7 @@
 	--opacity-overlay: 10%;
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 6px 20px rgb(0 0 0 / 18%);
 	--shadow-sheet: 0 -8px 32px rgb(0 0 0 / 50%);
+	--shadow-page: 0 0 32px rgb(0 0 0 / 60%);
 	--chart-level-4: color-mix(in oklab, var(--color-accent-ink) 70%, rgb(255 255 255) 30%);
 }
 
@@ -45,6 +46,7 @@
 		--radius-pill: var(--border-radius-pill);
 		--shadow-card: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 20px rgb(0 0 0 / 5%);
 		--shadow-sheet: 0 -8px 32px rgb(0 0 0 / 22%);
+		--shadow-page: 0 0 32px rgb(0 0 0 / 28%);
 		--page-width: 44rem;
 		--page-width-wide: 72rem;
 		--chart-level-0: color-mix(in oklab, var(--color-contrast) 10%, transparent);

@@ -5,7 +5,7 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveGameAlertService } from '@app/service/live-game-alert.service';
-import { sectionPlace } from '@app/util/section-place';
+import { SectionDeckService } from '@app/service/section-deck.service';
 
 const PLAY_LABEL = {
 	none: I18n.common.PLAY,
@@ -23,6 +23,9 @@ export class NavbarComponent {
 	protected readonly I18n = I18n;
 
 	private readonly router = inject(Router);
+	private readonly deck = inject(SectionDeckService);
+
+	protected readonly links = this.deck.links;
 
 	readonly alert = inject(LiveGameAlertService).alert;
 
@@ -35,7 +38,7 @@ export class NavbarComponent {
 			return null;
 		}
 
-		const { index } = sectionPlace(navigation.finalUrl ?? navigation.extractedUrl);
+		const index = this.deck.columnOf(navigation.finalUrl ?? navigation.extractedUrl);
 
 		return -1 === index ? null : 1 + index;
 	});

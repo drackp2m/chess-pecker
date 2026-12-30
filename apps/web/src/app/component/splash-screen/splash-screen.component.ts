@@ -14,7 +14,6 @@ import { animateKing, kingSheen } from '@app/component/splash-screen/king-motion
 import { kingClip } from '@app/component/splash-screen/king-outline';
 import { kingShadow } from '@app/component/splash-screen/king-shadow';
 import { DATABASE_UPGRADING_LABEL } from '@app/definition/database-upgrade.type';
-import { SYNC_PHASE_LABEL } from '@app/definition/sync-phase.type';
 import { SyncPolicy } from '@app/definition/sync-policy.constant';
 import { ButtonDirective } from '@app/directive/button.directive';
 import { I18n } from '@app/i18n';
@@ -52,18 +51,14 @@ export class SplashScreenComponent implements OnDestroy {
 			return DATABASE_UPGRADING_LABEL[upgrade.kind];
 		}
 
-		return this.isUpgradeFailed()
-			? I18n.common.DATABASE_UPGRADE_FAILED
-			: SYNC_PHASE_LABEL[this.sync.phase()];
+		return this.isUpgradeFailed() ? I18n.common.DATABASE_UPGRADE_FAILED : this.sync.phaseLabel();
 	});
 
 	protected readonly isDownloading = computed(
 		() => 'pulling' === this.sync.phase() && 0 < this.sync.behind().length,
 	);
 
-	protected readonly isSweeping = computed(
-		() => 0 < this.sync.catalogTotal() && this.sync.catalogDone() < this.sync.catalogTotal(),
-	);
+	protected readonly isSweeping = this.sync.isDownloadingCatalog;
 
 	protected readonly fillScale = computed(() =>
 		this.isSweeping()
