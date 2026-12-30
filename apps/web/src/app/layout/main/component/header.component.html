@@ -22,10 +22,6 @@
 	<span class="side end flex-row gap-2 align-center">
 		<app-sync-indicator />
 
-		<ng-content>
-			@if (hasNotice()) {
-				<app-connection-indicator />
-			}
-		</ng-content>
+		<ng-content />
 	</span>
 </section>

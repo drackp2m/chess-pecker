@@ -61,6 +61,14 @@
 	padding-inline: var(--stage-inset);
 }
 
+:host(.asking) .notice {
+	padding-block: var(--spacing-1);
+}
+
+:host(.asking:not(.split)) .line {
+	display: none;
+}
+
 .controls {
 	display: grid;
 	grid-area: controls;

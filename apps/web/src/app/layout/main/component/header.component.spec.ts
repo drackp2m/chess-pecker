@@ -1,38 +1,28 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ConnectionIndicatorComponent } from '@app/component/connection-indicator/connection-indicator.component';
 import { SyncIndicatorComponent } from '@app/component/sync-indicator/sync-indicator.component';
-import type { ConnectionPhase } from '@app/definition/session-status.type';
 import { I18n } from '@app/i18n';
 import { HeaderComponent } from '@app/layout/main/component/header.component';
 import { HeaderService } from '@app/service/header.service';
-import { SessionStore } from '@app/store/session.store';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 
 @Component({ selector: 'app-sync-indicator', template: '' })
 class SyncIndicatorStubComponent {}
 
-@Component({ selector: 'app-connection-indicator', template: '' })
-class ConnectionIndicatorStubComponent {}
-
-function configure(phase: ConnectionPhase = 'idle') {
+function configure() {
 	const router = { navigateByUrl: vi.fn(() => Promise.resolve(true)) };
 
 	TestBed.configureTestingModule({
 		imports: [HeaderComponent],
-		providers: [
-			provideTestingI18n(),
-			{ provide: Router, useValue: router },
-			{ provide: SessionStore, useValue: { connectionPhase: signal(phase) } },
-		],
+		providers: [provideTestingI18n(), { provide: Router, useValue: router }],
 	});
 
 	TestBed.overrideComponent(HeaderComponent, {
-		remove: { imports: [SyncIndicatorComponent, ConnectionIndicatorComponent] },
-		add: { imports: [SyncIndicatorStubComponent, ConnectionIndicatorStubComponent] },
+		remove: { imports: [SyncIndicatorComponent] },
+		add: { imports: [SyncIndicatorStubComponent] },
 	});
 
 	const header = TestBed.inject(HeaderService);
@@ -100,11 +90,5 @@ describe('HeaderComponent', () => {
 		header.setTitleKey(I18n.common.TRAINING);
 
 		expect(render(fixture).querySelector('.title')?.textContent).toContain(I18n.common.TRAINING);
-	});
-
-	it('warns about the connection while the server cannot be reached', () => {
-		const { fixture } = configure('unreachable');
-
-		expect(render(fixture).querySelector('app-connection-indicator')).not.toBeNull();
 	});
 });

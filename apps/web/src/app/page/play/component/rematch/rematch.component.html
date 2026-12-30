@@ -1,16 +1,16 @@
 @if (received(); as invitation) {
-	<app-notice tone="accent" role="status">
+	<app-notice flat role="status">
 		@if (answers.isWaiting(invitation)) {
 			<span>{{ I18n.match.INVITATION_WAITING | i18n: { username: username() } }}</span>
 		} @else {
-			<span>{{ I18n.match.REMATCH_RECEIVED | i18n: { username: username() } }}</span>
+			<span class="fw-lg">{{ I18n.match.REMATCH_RECEIVED | i18n: { username: username() } }}</span>
 
 			@if (answers.isBusyFor(invitation)) {
 				<span class="app-text-hint">{{ I18n.match.INVITATION_BUSY | i18n }}</span>
 			}
 		}
 
-		<span noticeActions class="flex-row gap-2">
+		<span noticeActions class="app-actions">
 			@if (answers.isWaiting(invitation)) {
 				<button
 					appThemed
@@ -40,7 +40,7 @@
 		</span>
 	</app-notice>
 } @else if (sent(); as invitation) {
-	<app-notice role="status">
+	<app-notice flat role="status">
 		{{ I18n.match.REMATCH_SENT | i18n: { username: username() } }}
 
 		<button

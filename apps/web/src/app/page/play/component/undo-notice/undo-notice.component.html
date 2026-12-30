@@ -1,47 +1,47 @@
 @if (undo.notice(); as notice) {
-	<app-notice tone="accent">
-		<span role="status">{{ notice.text.key | i18n: notice.text.params }}</span>
+	<app-notice flat>
+		<span role="status" [class]="undo.isAsking() ? 'fw-lg' : 'app-text-hint'">
+			{{ notice.text.key | i18n: notice.text.params }}
+		</span>
 
-		@if (undo.blocked(); as reason) {
-			<span class="app-text-hint">{{ reason.key | i18n: reason.params }}</span>
-		}
+		<span class="details app-text-hint">
+			@if (undo.blocked(); as reason) {
+				<span>{{ reason.key | i18n: reason.params }}</span>
+			}
 
-		@if (undo.cost(); as time) {
-			<span class="app-text-hint">{{ I18n.match.UNDO_COST | i18n: { time } }}</span>
-		}
+			@if (undo.cost(); as time) {
+				<span>{{ I18n.match.UNDO_COST | i18n: { time } }}</span>
+			}
 
-		@if (undo.wait(); as time) {
-			<span class="app-text-hint">{{ I18n.match.UNDO_WAIT | i18n: { time } }}</span>
-		}
+			@if (undo.wait(); as time) {
+				<span>{{ I18n.match.UNDO_WAIT | i18n: { time } }}</span>
+			}
 
-		@if (undo.bonus(); as time) {
-			<span class="app-text-hint">{{ I18n.match.UNDO_BONUS | i18n: { time } }}</span>
-		}
-
-		<span noticeActions class="flex-row gap-2">
-			@switch (notice.kind) {
-				@case ('draft') {
-					<button appThemed (click)="undo.discard()">{{ I18n.common.CANCEL | i18n }}</button>
-
-					<button appThemed color="accent" [disabled]="!undo.canAsk()" (click)="undo.ask()">
-						{{ I18n.match.UNDO_ASK | i18n }}
-					</button>
-				}
-				@case ('received') {
-					<button appThemed [disabled]="!undo.canAnswer()" (click)="undo.answer(false)">
-						{{ I18n.match.UNDO_DECLINE | i18n }}
-					</button>
-
-					<button
-						appThemed
-						color="accent"
-						[disabled]="!undo.canAnswer()"
-						(click)="undo.answer(true)"
-					>
-						{{ I18n.match.UNDO_ACCEPT | i18n }}
-					</button>
-				}
+			@if (undo.bonus(); as time) {
+				<span>{{ I18n.match.UNDO_BONUS | i18n: { time } }}</span>
 			}
 		</span>
+
+		@if ('draft' === notice.kind) {
+			<span noticeActions class="app-actions">
+				<button appThemed (click)="undo.discard()">{{ I18n.common.CANCEL | i18n }}</button>
+
+				<button appThemed color="accent" [disabled]="!undo.canAsk()" (click)="undo.ask()">
+					{{ I18n.match.UNDO_ASK | i18n }}
+				</button>
+			</span>
+		}
+
+		@if ('received' === notice.kind) {
+			<span noticeActions class="app-actions">
+				<button appThemed [disabled]="!undo.canAnswer()" (click)="undo.answer(false)">
+					{{ I18n.match.UNDO_DECLINE | i18n }}
+				</button>
+
+				<button appThemed color="accent" [disabled]="!undo.canAnswer()" (click)="undo.answer(true)">
+					{{ I18n.match.UNDO_ACCEPT | i18n }}
+				</button>
+			</span>
+		}
 	</app-notice>
 }

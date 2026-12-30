@@ -20,13 +20,26 @@ $spread: 4.5px;
 		opacity 200ms ease-in-out,
 		visibility 200ms;
 
-	&.offline {
-		opacity: 0.55;
-	}
-
 	&.hidden {
 		visibility: hidden;
 		opacity: 0;
+	}
+}
+
+.offline {
+	cursor: pointer;
+	position: relative;
+	border-radius: var(--border-radius-1);
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset: calc(var(--spacing-3) * -1);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-accent-ink-dark);
+		outline-offset: 2px;
 	}
 }
 

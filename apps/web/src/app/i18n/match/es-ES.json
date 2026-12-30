@@ -189,7 +189,7 @@
 	"01MAJXKMX2AE1ER6PSCZ0YZ4DM": "Tu reloj bajará {time}",
 	"01MAJXKNEYZW01QRBNRSRTNFSP": "Pedir deshacer",
 	"01MAJXKP1HK75FPYMWE5R8KE7G": "Has pedido deshacer {original} y jugar {san}",
-	"01MAJXKPK8PJF294X0YJTS8K3J": "{username} quiere deshacer {original}. Si aceptas, la partida vuelve a esta posición con otra jugada.",
+	"01MAJXKPK8PJF294X0YJTS8K3J": "{username} quiere deshacer {original} y hacer otra jugada",
 	"01MAJXKQ56P4PP75BQJNKJNS72": "Quedan {time} para contestar",
 	"01MAJXKQPRYZZVXCEK4XV6R8GN": "Si contestas ya, ganas {time}",
 	"01MAJXKR933MXKKPPDPBP31JCP": "Rechazar",

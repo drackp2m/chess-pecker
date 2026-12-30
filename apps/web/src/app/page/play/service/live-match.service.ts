@@ -120,6 +120,8 @@ export class LiveMatchService {
 
 	readonly canClaim = computed(() => 0 >= (this.claimInMs() ?? Infinity));
 
+	readonly isAsking = computed(() => 'received' === this.draw() || this.canClaim());
+
 	readonly claimWait = computed(() => {
 		const left = this.claimInMs();
 

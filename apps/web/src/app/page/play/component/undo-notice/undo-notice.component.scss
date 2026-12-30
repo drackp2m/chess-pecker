@@ -7,3 +7,10 @@
 :host:empty {
 	display: none;
 }
+
+.details {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--spacing-3);
+	font-variant-numeric: tabular-nums;
+}

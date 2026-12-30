@@ -1,24 +1,35 @@
-<span
-	class="sync-indicator"
-	role="status"
-	[class.offline]="isOffline()"
-	[class.hidden]="!isVisible()"
-	[attr.aria-label]="label() ? (label() | i18n) : null"
-	[attr.title]="detail() ? (detail() | i18n) : null"
->
-	<app-svg [icon]="icon()" [size]="13" />
+@if (isOffline()) {
+	<button
+		type="button"
+		class="offline"
+		[attr.aria-label]="I18n.common.NO_CONNECTION | i18n"
+		[attr.title]="I18n.common.NO_CONNECTION | i18n"
+		(click)="explain()"
+	>
+		<app-svg icon="offline" [size]="16" />
+	</button>
+} @else {
+	<span
+		class="sync-indicator"
+		role="status"
+		[class.hidden]="!isVisible()"
+		[attr.aria-label]="label() ? (label() | i18n) : null"
+		[attr.title]="detail() ? (detail() | i18n) : null"
+	>
+		<app-svg icon="sync" [size]="13" />
 
-	<span class="below" [class.both]="showUp() && showDown()">
-		<span class="chevrons down" [class.active]="showDown()">
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
-		</span>
+		<span class="below" [class.both]="showUp() && showDown()">
+			<span class="chevrons down" [class.active]="showDown()">
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+			</span>
 
-		<span class="chevrons up" [class.active]="showUp()">
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
-			<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+			<span class="chevrons up" [class.active]="showUp()">
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+				<span class="chevron"><app-svg icon="chevron-right" [size]="6" /></span>
+			</span>
 		</span>
 	</span>
-</span>
+}

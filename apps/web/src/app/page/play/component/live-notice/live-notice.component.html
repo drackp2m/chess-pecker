@@ -1,13 +1,13 @@
 @let username = match.rivalName;
 
 @if (match.isMoveUnanswered()) {
-	<app-notice role="status">{{ I18n.match.LIVE_MOVE_UNANSWERED | i18n }}</app-notice>
+	<app-notice flat role="status">{{ I18n.match.LIVE_MOVE_UNANSWERED | i18n }}</app-notice>
 }
 
 @switch (match.draw()) {
 	@case ('received') {
-		<app-notice tone="accent" role="status">
-			{{ I18n.match.LIVE_DRAW_RECEIVED | i18n: { username } }}
+		<app-notice flat role="status">
+			<span class="fw-lg">{{ I18n.match.LIVE_DRAW_RECEIVED | i18n: { username } }}</span>
 
 			<button appThemed noticeActions (click)="match.answerDraw(false)">
 				{{ I18n.match.DECLINE_DRAW | i18n }}
@@ -19,18 +19,18 @@
 		</app-notice>
 	}
 	@case ('sent') {
-		<app-notice role="status">{{ I18n.match.LIVE_DRAW_SENT | i18n: { username } }}</app-notice>
+		<app-notice flat role="status">{{ I18n.match.LIVE_DRAW_SENT | i18n: { username } }}</app-notice>
 	}
 }
 
 @if (match.canClaim()) {
-	<app-notice tone="accent" role="status">
-		{{ I18n.match.CLAIM_READY | i18n: { username } }}
+	<app-notice flat role="status">
+		<span class="fw-lg">{{ I18n.match.CLAIM_READY | i18n: { username } }}</span>
 
 		<button appThemed noticeActions color="accent" (click)="match.claim()">
 			{{ I18n.match.CLAIM_VICTORY | i18n }}
 		</button>
 	</app-notice>
 } @else if (match.claimWait(); as time) {
-	<app-notice>{{ I18n.match.CLAIM_WAIT | i18n: { username, time } }}</app-notice>
+	<app-notice flat>{{ I18n.match.CLAIM_WAIT | i18n: { username, time } }}</app-notice>
 }

@@ -5,7 +5,11 @@ import type { UndoRefusal } from '@chesspecker/api-definitions';
 import type { TranslationRef } from '@app/definition/i18n.type';
 import { I18n, i18nRef } from '@app/i18n';
 import { FriendOpponent } from '@app/page/play/service/friend-opponent';
-import { LiveMatchService, requireLiveSeat } from '@app/page/play/service/live-match.service';
+import {
+	LiveMatchService,
+	injectLiveSeat,
+	requireLiveSeat,
+} from '@app/page/play/service/live-match.service';
 import { pendingNames, undoCostMs } from '@app/page/play/store/live-undo';
 import { MatchStore } from '@app/page/play/store/match.store';
 import { ClockText } from '@app/util/clock-text';
@@ -13,6 +17,10 @@ import { ClockText } from '@app/util/clock-text';
 export interface UndoNotice {
 	readonly kind: 'tip' | 'draft' | 'sent' | 'received';
 	readonly text: TranslationRef;
+}
+
+export function injectLiveUndo(): LiveUndoService | undefined {
+	return undefined === injectLiveSeat() ? undefined : inject(LiveUndoService);
 }
 
 @Injectable()
@@ -79,6 +87,12 @@ export class LiveUndoService {
 	readonly notice = computed(() =>
 		this.match.isOngoing() ? (this.pendingText() ?? this.draftText() ?? this.tipText()) : undefined,
 	);
+
+	readonly isAsking = computed(() => {
+		const kind = this.notice()?.kind;
+
+		return 'draft' === kind || 'received' === kind;
+	});
 
 	readonly canAsk = computed(() => undefined === this.refusal() && !this.opponent.isDealing());
 

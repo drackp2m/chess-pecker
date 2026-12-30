@@ -16,17 +16,18 @@
 			align-items: center;
 
 			min-width: 0;
-			max-width: 4.5rem;
+			max-width: 3.5rem;
 			height: var(--toolbar-size);
 			padding: 0;
 			border-radius: var(--radius-control);
-
-			background-color: var(--color-sunken);
 		}
 
-		.app-button.icon.active {
-			color: var(--color-accent-ink);
-			background-color: var(--color-accent-soft);
+		.app-button.icon.edge:first-child {
+			margin-inline-end: auto;
+		}
+
+		.app-button.icon.edge:last-child {
+			margin-inline-start: auto;
 		}
 
 		.app-button.icon.leading:not(:disabled) {
@@ -49,11 +50,17 @@
 				height: auto;
 				padding: var(--spacing-3) var(--spacing-1);
 
+				background-color: var(--color-sunken);
+
 				&::after {
 					content: attr(aria-label);
 					font-size: 0.7rem;
 					line-height: 1.25;
 					text-wrap: balance;
+				}
+
+				&.active {
+					background-color: var(--color-accent-soft);
 				}
 			}
 		}

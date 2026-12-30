@@ -1,5 +1,5 @@
 <section class="app-fit">
-	<app-board-stage [reserve]="reserve()">
+	<app-board-stage [reserve]="reserve()" [isAsking]="isAsking()">
 		<app-match-status stageStatus [seen]="seen" [timeControl]="timeControl" />
 
 		<div stageAbove>
@@ -33,7 +33,7 @@
 				<app-live-notice />
 
 				@if (live.copyDate(); as date) {
-					<app-notice>
+					<app-notice flat>
 						{{ I18n.match.LIVE_COPY_DATE | i18n: { date: dates.moment(date) } }}
 					</app-notice>
 				}
@@ -93,10 +93,6 @@
 				(click)="store.stepForward()"
 			></button>
 
-			<app-stage-toggle />
-		</div>
-
-		<ng-template appStageExtra>
 			<button
 				appThemed
 				icon="flip-board"
@@ -106,6 +102,10 @@
 				(click)="store.flipBoard()"
 			></button>
 
+			<app-stage-toggle />
+		</div>
+
+		<ng-template appStageExtra>
 			<button
 				appThemed
 				icon="restart"

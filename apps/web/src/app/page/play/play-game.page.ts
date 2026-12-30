@@ -38,7 +38,7 @@ import {
 	injectLiveSeat,
 	unansweredOf,
 } from '@app/page/play/service/live-match.service';
-import { LiveUndoService } from '@app/page/play/service/live-undo.service';
+import { LiveUndoService, injectLiveUndo } from '@app/page/play/service/live-undo.service';
 import { LocalOpponent } from '@app/page/play/service/local-opponent';
 import { LostConnectionNoticeService } from '@app/page/play/service/lost-connection-notice.service';
 import { MATCH_OPPONENT, MatchOpponent } from '@app/page/play/service/match-opponent';
@@ -145,6 +145,12 @@ export class PlayGamePage implements OnInit {
 	readonly store = inject(MatchStore);
 
 	readonly live = injectLiveMatch();
+
+	private readonly undo = injectLiveUndo();
+
+	readonly isAsking = computed(
+		() => true === this.live?.isAsking() || true === this.undo?.isAsking(),
+	);
 
 	readonly clocks = this.live ?? inject(RecordedClockService);
 

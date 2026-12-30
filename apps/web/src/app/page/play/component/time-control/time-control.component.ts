@@ -1,18 +1,28 @@
-import { Component, computed, input } from '@angular/core';
-import { timeControlLabel } from '@chesspecker/api-definitions';
+import { Component, computed, inject, input } from '@angular/core';
+import { parseTimeControl, timeControlLabel } from '@chesspecker/api-definitions';
 
-import { I18nPipe } from '@app/pipe/i18n.pipe';
+import { I18nService } from '@app/service/i18n.service';
 import { TimeControlText } from '@app/util/time-control-text';
 
 @Component({
 	selector: 'app-time-control',
 	templateUrl: './time-control.component.html',
-	imports: [I18nPipe],
 })
 export class TimeControlComponent {
 	readonly value = input.required<string>();
 
-	readonly label = computed(() => timeControlLabel(this.value()));
-	readonly time = computed(() => TimeControlText.time(this.value()));
-	readonly bonus = computed(() => TimeControlText.bonus(this.value()));
+	private readonly i18n = inject(I18nService);
+
+	readonly words = computed(() =>
+		[TimeControlText.time(this.value()), TimeControlText.bonus(this.value())]
+			.filter((text) => undefined !== text)
+			.map((text) => this.i18n.resolve(text))
+			.join(', '),
+	);
+
+	readonly text = computed(() => {
+		const isPerMove = 'move' === parseTimeControl(this.value())?.kind;
+
+		return isPerMove && '' !== this.words() ? this.words() : timeControlLabel(this.value());
+	});
 }

@@ -2,9 +2,10 @@ import { Component, computed, inject } from '@angular/core';
 
 import { SvgComponent } from '@app/component/svg/svg.component';
 import type { ConnectionPhase } from '@app/definition/session-status.type';
-import { I18n } from '@app/i18n';
+import { I18n, i18nRef } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { ApiSdkService } from '@app/service/api-sdk.service';
+import { NotificationService } from '@app/service/notification.service';
 import { SessionStore } from '@app/store/session.store';
 
 const PHASE_DETAILS: Record<ConnectionPhase, string> = {
@@ -21,9 +22,14 @@ const PHASE_DETAILS: Record<ConnectionPhase, string> = {
 	imports: [SvgComponent, I18nPipe],
 })
 export class SyncIndicatorComponent {
-	private readonly apiSdk = inject(ApiSdkService);
+	protected readonly I18n = I18n;
 
-	private readonly phase = inject(SessionStore).connectionPhase;
+	private readonly apiSdk = inject(ApiSdkService);
+	private readonly session = inject(SessionStore);
+	private readonly notificationService = inject(NotificationService);
+
+	private readonly phase = this.session.connectionPhase;
+	private noticeUuid: string | undefined;
 
 	protected readonly isOffline = computed(() => 'unreachable' === this.phase());
 
@@ -34,14 +40,9 @@ export class SyncIndicatorComponent {
 		() => 'idle' !== this.phase() || this.showUp() || this.showDown(),
 	);
 
-	protected readonly icon = computed(() => (this.isOffline() ? 'offline' : 'sync'));
 	protected readonly detail = computed(() => PHASE_DETAILS[this.phase()]);
 
 	protected readonly label = computed(() => {
-		if (this.isOffline()) {
-			return I18n.common.NO_CONNECTION;
-		}
-
 		if ('waking' === this.phase()) {
 			return I18n.common.WAKING;
 		}
@@ -56,4 +57,23 @@ export class SyncIndicatorComponent {
 
 		return 'connecting' === this.phase() ? I18n.common.CONNECTING : '';
 	});
+
+	protected explain(): void {
+		const isShown = this.notificationService
+			.notifications()
+			.some(({ uuid, leaving }) => uuid === this.noticeUuid && !leaving);
+
+		if (isShown) {
+			return;
+		}
+
+		this.noticeUuid = this.notificationService.notify(i18nRef(I18n.common.NO_CONNECTION_DETAIL), {
+			action: {
+				label: i18nRef(I18n.common.RETRY),
+				callback: () => {
+					void this.session.retry();
+				},
+			},
+		});
+	}
 }

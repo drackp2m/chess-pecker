@@ -13,10 +13,6 @@
 	background-color: color-mix(in oklab, var(--color-contrast) 8%, var(--color-surface));
 }
 
-:host([data-tone='accent']) {
-	background-color: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface));
-}
-
 :host([data-tone='danger']) {
 	background-color: color-mix(in oklab, var(--color-danger) 14%, var(--color-surface));
 }
@@ -39,5 +35,41 @@
 
 	&:empty {
 		display: none;
+	}
+}
+
+:host(.flat) {
+	flex-flow: column nowrap;
+	align-items: stretch;
+
+	padding: 0;
+	border-radius: 0;
+
+	background-color: transparent;
+
+	animation: notice-in 160ms ease-out;
+
+	.text {
+		flex: none;
+		gap: 0;
+		line-height: 1.35;
+	}
+
+	.actions:not(:empty) {
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+	}
+}
+
+@keyframes notice-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:host(.flat) {
+		animation: none;
 	}
 }

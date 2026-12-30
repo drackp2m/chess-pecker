@@ -33,6 +33,7 @@ import { elementOffsetHeight, elementOffsetWidth } from '@app/util/element-size'
 		'[class.split]': 'layout().isSplit',
 		'[class.docked]': 'layout().isDocked',
 		'[class.open]': 'isSheetOpen()',
+		'[class.asking]': 'isAsking()',
 		'[style.--board-size]': 'boardSize()',
 		'[style.--stage-fit]': 'stageFit()',
 		'(keydown.escape)': 'panel.close()',
@@ -42,6 +43,7 @@ export class BoardStageComponent {
 	protected readonly I18n = I18n;
 
 	readonly reserve = input(DEFAULT_STAGE_RESERVE);
+	readonly isAsking = input(false);
 
 	readonly panel = inject(StagePanel);
 
