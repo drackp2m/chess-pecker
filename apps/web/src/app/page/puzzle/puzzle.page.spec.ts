@@ -9,9 +9,11 @@ import { DEFAULT_MOVE_SPEED } from '@app/definition/move-speed.type';
 import { DEFAULT_MOVE_LIFT } from '@app/definition/piece-lift.constant';
 import { Puzzle } from '@app/definition/puzzle.type';
 import { I18n } from '@app/i18n';
+import { Setting } from '@app/model/setting.model';
 import { PuzzlePage } from '@app/page/puzzle/puzzle.page';
 import { BoardPreferenceService } from '@app/service/board-preference.service';
 import { SoundService } from '@app/service/sound.service';
+import { SettingStore } from '@app/store/setting.store';
 import { provideTestingBookmarks } from '@app/testing/bookmark.harness';
 import { provideTestingI18n } from '@app/testing/i18n.harness';
 import { provideTestingShares } from '@app/testing/share.harness';
@@ -38,6 +40,14 @@ function createPage(data: Record<string, unknown>): PuzzlePage {
 					moveInputMethods: signal(MOVE_INPUT_METHODS_ALL),
 					moveLift: signal(DEFAULT_MOVE_LIFT),
 				},
+			},
+			{
+				provide: SettingStore,
+				useValue: {
+					arrived: signal<readonly Setting[] | null>([]),
+					settingEntities: signal<Setting[]>([]),
+					save: (): void => undefined,
+				} satisfies Partial<SettingStore>,
 			},
 			{ provide: SoundService, useValue: { play: (): void => undefined } },
 			{
