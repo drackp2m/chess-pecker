@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 
 import { ModalOutletComponent } from '@app/component/modal-outlet/modal-outlet.component';
 import { NotificationOutletComponent } from '@app/component/notification-outlet/notification-outlet.component';
@@ -7,6 +6,7 @@ import { PieceMaterialComponent } from '@app/component/piece-material/piece-mate
 import { HeaderComponent } from '@app/layout/main/component/header.component';
 import { LoadBarComponent } from '@app/layout/main/component/load-bar.component';
 import { NavbarComponent } from '@app/layout/main/component/navbar.component';
+import { SectionDeckComponent } from '@app/layout/main/component/section-deck.component';
 
 @Component({
 	templateUrl: './main.layout.html',
@@ -15,7 +15,7 @@ import { NavbarComponent } from '@app/layout/main/component/navbar.component';
 		PieceMaterialComponent,
 		HeaderComponent,
 		LoadBarComponent,
-		RouterOutlet,
+		SectionDeckComponent,
 		NavbarComponent,
 		ModalOutletComponent,
 		NotificationOutletComponent,

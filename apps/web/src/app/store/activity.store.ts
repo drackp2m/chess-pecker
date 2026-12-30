@@ -47,7 +47,8 @@ export class ActivityStore
 		});
 	}
 
-	async load(rangeDays: number): Promise<void> {
+	async load(requestedDays: number): Promise<void> {
+		const rangeDays = Math.max(requestedDays, this.lastRangeDays ?? 0);
 		const timeZone = this.timezoneService.selectedTimezone();
 
 		this.lastRangeDays = rangeDays;

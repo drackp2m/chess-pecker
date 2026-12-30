@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
 import type { PuzzleBookmarkType } from '@chesspecker/api-definitions';
 
 import { AvatarComponent } from '@app/component/avatar/avatar.component';
@@ -16,10 +16,10 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n, provideI18nScope } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { BookmarkStore } from '@app/store/bookmark.store';
-import { PageLoadStore } from '@app/store/page-load.store';
 import { ReceivedShareStore } from '@app/store/received-share.store';
 import { SessionStore } from '@app/store/session.store';
 import { ShareStore } from '@app/store/share.store';
+import { onSectionVisit } from '@app/util/section-visit';
 
 @Component({
 	templateUrl: './profile.page.html',
@@ -35,7 +35,7 @@ import { ShareStore } from '@app/store/share.store';
 	],
 	providers: [provideI18nScope('profile')],
 })
-export class ProfilePage implements OnInit {
+export class ProfilePage {
 	protected readonly I18n = I18n;
 
 	readonly session = inject(SessionStore);
@@ -45,7 +45,6 @@ export class ProfilePage implements OnInit {
 
 	private readonly shares = inject(ShareStore);
 	private readonly receivedShares = inject(ReceivedShareStore);
-	private readonly pageLoad = inject(PageLoadStore);
 
 	readonly bookmarkTypes = computed(() =>
 		PUZZLE_BOOKMARK_TYPES.filter((type) => 0 < this.bookmarkCount(type)),
@@ -67,6 +66,14 @@ export class ProfilePage implements OnInit {
 	);
 
 	constructor() {
+		onSectionVisit('profile', () => {
+			if (this.session.isAuthenticated()) {
+				void this.receivedShares.refresh();
+			}
+
+			return Promise.all([this.bookmarks.ready(), this.shares.ready()]);
+		});
+
 		effect(() => {
 			if (this.session.isAuthenticated()) {
 				untracked(() => {
@@ -74,11 +81,6 @@ export class ProfilePage implements OnInit {
 				});
 			}
 		});
-	}
-
-	ngOnInit(): void {
-		void this.pageLoad.track(this.bookmarks.ready());
-		void this.pageLoad.track(this.shares.ready());
 	}
 
 	retryConnection(): void {

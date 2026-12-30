@@ -4,21 +4,8 @@ main {
 
 	// Its own stacking context, so whatever a screen stacks inside itself is settled here
 	// and never reaches the navbar above it.
-	#router-outlet {
-		scroll-padding-bottom: var(--nav-height);
-
+	app-section-deck {
 		isolation: isolate;
-
-		overflow: hidden var(--page-overflow, scroll);
-		flex: 1;
-
-		min-height: 0;
-
-		&::after {
-			content: '';
-			display: block;
-			height: var(--nav-height);
-		}
 	}
 
 	app-navbar {

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { resolveI18n } from '@app/guard/i18n.resolver';
+import { resolveSection } from '@app/guard/section.resolver';
 import { I18n } from '@app/i18n';
 
 export default [
@@ -15,7 +16,7 @@ export default [
 	{
 		path: '',
 		title: I18n.common.SETTINGS,
-		resolve: { i18n: resolveI18n('setting') },
-		loadComponent: () => import('./setting.page').then(({ SettingPage }) => SettingPage),
+		resolve: { i18n: resolveI18n('setting'), section: resolveSection('settings') },
+		children: [],
 	},
 ] satisfies Routes;

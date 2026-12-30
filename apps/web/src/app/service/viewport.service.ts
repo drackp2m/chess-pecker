@@ -1,5 +1,6 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 
+import { SECTION_SCROLLER } from '@app/definition/section.constant';
 import { ResizeEvent, ScrollEvent } from '@app/definition/service/viewport.interface';
 
 const DEBOUNCE_TIMEOUT = 100;
@@ -28,7 +29,7 @@ export class ViewportService implements OnDestroy {
 	private eventListeners = new Map<string, EventListener>();
 
 	constructor() {
-		this.setupScrollListener('router-outlet');
+		this.setupScrollListener();
 		this.setupResizeListener();
 	}
 
@@ -39,11 +40,7 @@ export class ViewportService implements OnDestroy {
 			if ('resize' === eventType && 'window' === elementId) {
 				window.removeEventListener('resize', listener);
 			} else if ('scroll' === eventType) {
-				const element = document.getElementById(elementId);
-
-				if (null !== element) {
-					element.removeEventListener('scroll', listener);
-				}
+				document.removeEventListener('scroll', listener, { capture: true });
 			}
 		});
 
@@ -75,26 +72,24 @@ export class ViewportService implements OnDestroy {
 		this.eventListeners.set('window.resize', resizeHandler);
 	}
 
-	private setupScrollListener(elementId: string) {
-		const element = document.getElementById(elementId);
-
-		if (null === element) {
-			return;
-		}
-
+	private setupScrollListener() {
 		let timeout: number | null = null;
 
 		const scrollHandler = (event: Event) => {
+			const { target } = event;
+
+			if (!(target instanceof Element) || !target.matches(SECTION_SCROLLER)) {
+				return;
+			}
+
 			if (null !== timeout) {
 				window.clearTimeout(timeout);
 			}
 
 			timeout = window.setTimeout(() => {
-				const target = event.target as Element;
-
 				this.routerOutletScroll.set({
 					type: 'scroll',
-					elementId,
+					elementId: 'router-outlet',
 					scrollTop: target.scrollTop,
 					scrollLeft: target.scrollLeft,
 					scrollHeight: target.scrollHeight,
@@ -104,7 +99,7 @@ export class ViewportService implements OnDestroy {
 			}, DEBOUNCE_TIMEOUT);
 		};
 
-		element.addEventListener('scroll', scrollHandler);
-		this.eventListeners.set(`${elementId}.scroll`, scrollHandler);
+		document.addEventListener('scroll', scrollHandler, { capture: true });
+		this.eventListeners.set('document.scroll', scrollHandler);
 	}
 }

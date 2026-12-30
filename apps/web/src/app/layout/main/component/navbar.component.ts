@@ -5,14 +5,13 @@ import { RouterLinkDirective } from '@app/directive/router-link.directive';
 import { I18n } from '@app/i18n';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { LiveGameAlertService } from '@app/service/live-game-alert.service';
+import { sectionPlace } from '@app/util/section-place';
 
 const PLAY_LABEL = {
 	none: I18n.common.PLAY,
 	clock: I18n.common.PLAY_CLOCK_WAITING,
 	turn: I18n.common.PLAY_TURN_WAITING,
 } as const;
-
-const SECTIONS = ['', 'play', 'training', 'profile', 'settings'];
 
 @Component({
 	selector: 'app-navbar',
@@ -36,9 +35,8 @@ export class NavbarComponent {
 			return null;
 		}
 
-		const { root } = navigation.finalUrl ?? navigation.extractedUrl;
-		const position = SECTIONS.indexOf(root.children['primary']?.segments[0]?.path ?? '');
+		const { index } = sectionPlace(navigation.finalUrl ?? navigation.extractedUrl);
 
-		return -1 === position ? null : 1 + position;
+		return -1 === index ? null : 1 + index;
 	});
 }

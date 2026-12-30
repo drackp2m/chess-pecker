@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
 import { NavRowComponent } from '@app/component/nav-row/nav-row.component';
 import { PanelComponent } from '@app/component/panel/panel.component';
@@ -15,7 +15,7 @@ import { GameRow } from '@app/repository/definition/game-schema.interface';
 import { GameRepository } from '@app/repository/game.repository';
 import { GameInvitationStore } from '@app/store/game-invitation.store';
 import { LiveGameStore } from '@app/store/live-game.store';
-import { PageLoadStore } from '@app/store/page-load.store';
+import { onSectionVisit } from '@app/util/section-visit';
 
 @Component({
 	templateUrl: './play.page.html',
@@ -32,11 +32,10 @@ import { PageLoadStore } from '@app/store/page-load.store';
 	],
 	providers: [provideI18nScope('match')],
 })
-export class PlayPage implements OnInit {
+export class PlayPage {
 	protected readonly I18n = I18n;
 
 	private readonly repository = inject(GameRepository);
-	private readonly pageLoad = inject(PageLoadStore);
 
 	readonly invitations = inject(GameInvitationStore);
 
@@ -48,8 +47,12 @@ export class PlayPage implements OnInit {
 
 	readonly unfinished = computed(() => this.games().filter(isUnfinished));
 
-	ngOnInit(): void {
-		void this.pageLoad.track(this.load());
+	constructor() {
+		onSectionVisit('play', () => {
+			void this.invitations.refresh();
+
+			return this.load();
+		});
 	}
 
 	private async load(): Promise<void> {

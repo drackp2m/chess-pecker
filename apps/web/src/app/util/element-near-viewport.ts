@@ -1,6 +1,7 @@
 import { DestroyRef, ElementRef, Signal, afterNextRender, inject, signal } from '@angular/core';
 
-const SCROLLER_SELECTOR = '#router-outlet';
+import { SECTION_SCROLLER } from '@app/definition/section.constant';
+
 const LOOKAHEAD = '100% 0px';
 
 export function hostNearViewport(): Signal<boolean> {
@@ -22,7 +23,7 @@ export function hostNearViewport(): Signal<boolean> {
 					observer.disconnect();
 				}
 			},
-			{ root: host.nativeElement.closest(SCROLLER_SELECTOR), rootMargin: LOOKAHEAD },
+			{ root: host.nativeElement.closest(SECTION_SCROLLER), rootMargin: LOOKAHEAD },
 		);
 
 		observer.observe(host.nativeElement);

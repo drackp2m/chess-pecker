@@ -1,0 +1,17 @@
+<div #track class="section-track">
+	@for (section of sections; track section.id; let index = $index) {
+		<div
+			#column
+			class="section-column"
+			[style.--column]="index"
+			[class.covered]="covered().includes(index)"
+			[inert]="section.id !== deck.active()"
+		>
+			@if (deck.pages()[section.id]; as page) {
+				<ng-container *ngComponentOutlet="page" />
+			}
+		</div>
+	}
+
+	<ng-container appSectionOutlet />
+</div>

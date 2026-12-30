@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import type { RouteBack } from '@app/definition/route-back.type';
 import { authenticatedGuard } from '@app/guard/authenticated.guard';
 import { resolveI18n } from '@app/guard/i18n.resolver';
+import { resolveSection } from '@app/guard/section.resolver';
 import { I18n } from '@app/i18n';
 
 export default [
@@ -111,7 +112,7 @@ export default [
 	{
 		path: '',
 		title: I18n.common.PROFILE,
-		resolve: { i18n: resolveI18n('profile') },
-		loadComponent: () => import('./profile.page').then(({ ProfilePage }) => ProfilePage),
+		resolve: { i18n: resolveI18n('profile'), section: resolveSection('profile') },
+		children: [],
 	},
 ] satisfies Routes;

@@ -30,14 +30,6 @@
 		}
 	}
 
-	main ng-component {
-		animation: page-in 160ms ease-out;
-	}
-
-	main:has(.app-fit) {
-		--page-overflow: hidden;
-	}
-
 	main ng-component > .app-fit {
 		overflow: hidden;
 		display: flex;
@@ -85,13 +77,5 @@
 @keyframes page-in {
 	from {
 		opacity: 0;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	@layer component {
-		main ng-component {
-			animation: none;
-		}
 	}
 }

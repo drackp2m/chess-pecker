@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { TrainingActivityDay } from '@chesspecker/api-definitions';
 
 import { ActivityChartComponent } from '@app/component/activity-chart/activity-chart.component';
@@ -19,6 +19,7 @@ import { I18n, provideI18nScope } from '@app/i18n';
 import { DurationPipe } from '@app/pipe/duration.pipe';
 import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { I18nService } from '@app/service/i18n.service';
+import { SectionDeckService } from '@app/service/section-deck.service';
 import { TimezoneService } from '@app/service/timezone.service';
 import { ActivityStore } from '@app/store/activity.store';
 import { PageLoadStore } from '@app/store/page-load.store';
@@ -31,6 +32,7 @@ import {
 	filterActivityDays,
 } from '@app/util/activity-grid';
 import { activityStats } from '@app/util/activity-stats';
+import { onSectionVisit } from '@app/util/section-visit';
 
 const ACTIVITY_RANGES = [1, 2, 3, 6, 9, 12] as const;
 const DEFAULT_ACTIVITY_MONTHS = 6;
@@ -92,6 +94,7 @@ export class DashboardPage {
 
 	private readonly i18n = inject(I18nService);
 	private readonly pageLoad = inject(PageLoadStore);
+	private readonly deck = inject(SectionDeckService);
 	private readonly duration = new DurationPipe();
 
 	readonly stats = computed<readonly Stat[]>(() => {
@@ -153,34 +156,35 @@ export class DashboardPage {
 		this.dailyBreakdown().reduce((total, day) => total + day.firstTry, 0),
 	);
 
+	private readonly pass = computed(() => {
+		const status = this.session.status();
+		const syncedAt = this.training.lastSyncedAt()?.getTime() ?? 0;
+
+		return 'unknown' === status
+			? ''
+			: `${status}:${syncedAt.toString()}:${this.timezoneService.selectedTimezone()}`;
+	});
+
 	private loadedFor = '';
 
 	constructor() {
+		onSectionVisit('home', () => this.load());
+
 		// The training is local, so it is asked for whoever is here; the session only decides
 		// whether the activity is worth asking the API for. A finished sync pass is the other
 		// moment worth reading again: it is what brings down an account's history on log in.
 		effect(() => {
-			const status = this.session.status();
-			const syncedAt = this.training.lastSyncedAt();
-			const timeZone = this.timezoneService.selectedTimezone();
-
-			if ('unknown' === status) {
+			if (this.pass() === this.loadedFor) {
 				return;
 			}
 
-			const pass = `${status}:${(syncedAt?.getTime() ?? 0).toString()}:${timeZone}`;
+			untracked(() => {
+				const work = this.load();
 
-			if (pass === this.loadedFor) {
-				return;
-			}
-
-			this.loadedFor = pass;
-
-			void this.pageLoad.track(this.training.load());
-
-			void this.pageLoad.track(
-				this.activity.load(activityRangeDays(MAX_ACTIVITY_MONTHS, timeZone)),
-			);
+				if ('home' === this.deck.active()) {
+					void this.pageLoad.track(work);
+				}
+			});
 		});
 	}
 
@@ -199,6 +203,18 @@ export class DashboardPage {
 
 	onDailyFocus(point: ChartPoint | null): void {
 		this.hoveredDailyDay.set(point);
+	}
+
+	private async load(): Promise<void> {
+		this.loadedFor = this.pass();
+
+		if ('' === this.loadedFor) {
+			return;
+		}
+
+		const range = activityRangeDays(MAX_ACTIVITY_MONTHS, this.timezoneService.selectedTimezone());
+
+		await Promise.all([this.training.load(), this.activity.load(range)]);
 	}
 
 	private dailyBars(days: readonly TrainingActivityDay[]): readonly ChartSeries[] {

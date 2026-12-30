@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { resolveI18n } from '@app/guard/i18n.resolver';
+import { resolveSection } from '@app/guard/section.resolver';
 import { I18n } from '@app/i18n';
 import { GAME_DATA, resolveGame } from '@app/page/play/service/game.resolver';
 import { POSITION_DATA, resolvePosition } from '@app/page/play/service/position.resolver';
@@ -53,7 +54,7 @@ export default [
 	{
 		path: '',
 		title: I18n.common.PLAY,
-		resolve: { i18n: resolveI18n('match') },
-		loadComponent: () => import('./play.page').then(({ PlayPage }) => PlayPage),
+		resolve: { i18n: resolveI18n('match'), section: resolveSection('play') },
+		children: [],
 	},
 ] satisfies Routes;
