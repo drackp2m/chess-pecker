@@ -15,50 +15,106 @@
 	min-width: 0;
 }
 
-:host(.is-measured) {
+:host(.is-settled) {
 	transition:
-		--marker-left var(--transition-duration) var(--transition-easing),
-		--marker-width var(--transition-duration) var(--transition-easing);
+		--marker-left var(--marker-duration, var(--transition-duration)) var(--transition-easing),
+		--marker-width var(--marker-duration, var(--transition-duration)) var(--transition-easing);
+}
+
+.segmented-frame {
+	--marker-reach: calc(var(--marker-width) + 1px);
+
+	position: relative;
+	width: 100%;
+	max-width: 28rem;
 }
 
 .segmented-track {
 	scrollbar-width: none;
 
 	isolation: isolate;
-	position: relative;
 
 	overflow: auto hidden;
 	display: flex;
 
-	width: 100%;
-	max-width: 28rem;
 	border-radius: var(--border-radius-2);
 
 	background-color: var(--color-sunken);
 	box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
+.segmented-rail {
+	position: relative;
+	overflow: clip;
+	display: flex;
+	flex: 1 0 auto;
+}
+
+:host(.is-focused:not(.has-selection)) .segmented-track {
+	outline: 2px solid var(--color-accent-ink);
+	outline-offset: 2px;
+}
+
 .segmented-marker {
+	--corner-radius: var(--border-radius-2);
+
 	position: absolute;
 	inset-block: 0;
 	left: 0;
-	transform: translateX(calc(var(--marker-left) - 1px));
+	transform: translateX(var(--marker-left));
 
-	width: calc(var(--marker-width) + 2px);
+	width: var(--marker-reach);
+	border-radius: 0;
 
 	opacity: 0;
 	background-color: var(--color-accent);
-
-	transition: opacity var(--transition-duration) var(--transition-easing);
 }
 
-:host(.is-measured.has-selection) .segmented-marker {
+:host(.has-selection) .segmented-marker {
 	opacity: 1;
 }
 
+.segmented-ring {
+	--ring-start: calc(var(--marker-left) - var(--track-scroll, 0px));
+	--ring-reach: 4px;
+	--corner-radius: calc(var(--border-radius-2) + var(--ring-reach));
+
+	pointer-events: none;
+
+	position: absolute;
+	inset-block: calc(var(--ring-reach) * -1);
+	right: calc(max(0px, 100% - var(--ring-start) - var(--marker-reach)) - var(--ring-reach));
+	left: calc(max(0px, var(--ring-start)) - var(--ring-reach));
+
+	display: none;
+
+	border: 2px solid var(--color-accent-ink);
+	border-radius: 0;
+}
+
+:host(.is-settled) .segmented-shape {
+	transition-timing-function: var(--transition-easing);
+	transition-duration: var(--marker-duration, var(--transition-duration));
+	transition-property: border-radius;
+}
+
+:host(.is-focused.has-selection) .segmented-ring {
+	display: block;
+}
+
+:host(.is-first) .segmented-shape {
+	border-start-start-radius: var(--corner-radius);
+	border-end-start-radius: var(--corner-radius);
+}
+
+:host(.is-last) .segmented-shape {
+	border-start-end-radius: var(--corner-radius);
+	border-end-end-radius: var(--corner-radius);
+}
+
 @media (prefers-reduced-motion: reduce) {
-	:host(.is-measured),
-	.segmented-marker {
+	:host(.is-settled),
+	:host(.is-settled) .segmented-shape {
 		transition-duration: 0s;
 	}
 }

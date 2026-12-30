@@ -18,6 +18,7 @@ import {
 	SegmentShellComponent,
 	SegmentShellViewModel,
 } from '@app/directive/segment/component/segment-shell.component';
+import { InputModalityService } from '@app/service/input-modality.service';
 
 const HIDDEN_INPUT_STYLE: Readonly<Record<string, string>> = {
 	position: 'absolute',
@@ -33,10 +34,12 @@ const HIDDEN_INPUT_STYLE: Readonly<Record<string, string>> = {
 })
 export class SegmentDirective implements AfterViewInit, DoCheck {
 	readonly label = input.required<string>();
+	readonly duration = input<number>();
 
 	private readonly elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
 	private readonly viewContainerRef = inject(ViewContainerRef);
 	private readonly renderer2 = inject(Renderer2);
+	private readonly inputModality = inject(InputModalityService);
 
 	private readonly controlId =
 		'' === this.elementRef.nativeElement.id
@@ -49,6 +52,7 @@ export class SegmentDirective implements AfterViewInit, DoCheck {
 	private readonly focusedSignal = signal(false);
 
 	readonly checked = this.checkedSignal.asReadonly();
+	readonly focused = computed(() => this.focusedSignal() && this.inputModality.isKeyboard());
 
 	readonly element = computed<HTMLElement | undefined>(() => {
 		const location: ElementRef<HTMLElement> | undefined = this.shellRef()?.location;
@@ -61,7 +65,6 @@ export class SegmentDirective implements AfterViewInit, DoCheck {
 		label: this.label(),
 		selected: this.checkedSignal(),
 		disabled: this.disabledSignal(),
-		focused: this.focusedSignal(),
 	}));
 
 	constructor() {
@@ -72,7 +75,7 @@ export class SegmentDirective implements AfterViewInit, DoCheck {
 
 	@HostListener('focus')
 	onFocus(): void {
-		this.focusedSignal.set(this.elementRef.nativeElement.matches(':focus-visible'));
+		this.focusedSignal.set(true);
 	}
 
 	@HostListener('blur')
@@ -90,6 +93,7 @@ export class SegmentDirective implements AfterViewInit, DoCheck {
 	ngAfterViewInit(): void {
 		const nativeInput = this.elementRef.nativeElement;
 
+		this.checkedSignal.set(nativeInput.checked);
 		this.renderer2.setAttribute(nativeInput, 'id', this.controlId);
 
 		for (const [property, value] of Object.entries(HIDDEN_INPUT_STYLE)) {

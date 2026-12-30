@@ -195,6 +195,7 @@
 							type="radio"
 							name="moveSpeed"
 							[label]="speedLabel[speed] | i18n"
+							[duration]="slideDurationOf(speed)"
 							[value]="speed"
 							formControlName="moveSpeed"
 						/>

@@ -22,7 +22,6 @@
 	z-index: -1;
 	inset-block: 0%;
 	left: 0;
-	transform: translateX(-50%);
 
 	width: 1px;
 
@@ -32,11 +31,6 @@
 :host(.is-disabled) {
 	cursor: default;
 	opacity: 0.5;
-}
-
-:host(.is-focused) {
-	outline: 2px solid var(--color-accent-ink);
-	outline-offset: -2px;
 }
 
 .segment-label {

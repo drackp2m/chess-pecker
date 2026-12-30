@@ -35,7 +35,13 @@ import {
 	BOARD_SEED_MODE_LABEL,
 	BoardSeedMode,
 } from '@app/definition/board-seed.constant';
-import { MOVE_SPEEDS, MOVE_SPEED_LABEL, MoveSpeed } from '@app/definition/move-speed.type';
+import {
+	MOVE_SPEEDS,
+	MOVE_SPEED_LABEL,
+	MoveSpeed,
+	SLIDE_DURATION,
+	scaleForSpeed,
+} from '@app/definition/move-speed.type';
 import {
 	PIECE_MATERIALS,
 	PIECE_MATERIAL_LABEL,
@@ -177,6 +183,10 @@ export class SettingBoardPage {
 
 	labelOf(highlight: string): string {
 		return HIGHLIGHT_LABEL[highlight as HighlightId];
+	}
+
+	slideDurationOf(speed: MoveSpeed): number {
+		return scaleForSpeed(SLIDE_DURATION, speed);
 	}
 
 	private bindAppearance(): void {

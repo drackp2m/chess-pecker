@@ -26,16 +26,21 @@ interface SegmentMetrics {
 	host: {
 		role: 'radiogroup',
 		'[attr.aria-label]': 'ariaLabel() ?? null',
-		'[class.is-measured]': 'measured()',
+		'[class.is-settled]': 'settled()',
+		'[class.is-focused]': 'focused()',
 		'[class.has-selection]': '-1 !== selectedIndex()',
+		'[class.is-first]': '0 === selectedIndex()',
+		'[class.is-last]': 'isLast()',
+		'[style.--track-scroll]': 'trackScroll()',
 		'[style.--marker-left]': 'markerLeft()',
 		'[style.--marker-width]': 'markerWidth()',
+		'[style.--marker-duration]': 'markerDuration()',
 	},
 })
 export class SegmentedControlComponent {
 	readonly ariaLabel = input<string>();
 
-	protected readonly measured = signal(false);
+	protected readonly settled = signal(false);
 
 	private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 	private readonly segments = contentChildren(SegmentDirective, { descendants: true });
@@ -45,12 +50,30 @@ export class SegmentedControlComponent {
 		this.segments().findIndex((segment) => segment.checked()),
 	);
 
+	protected readonly isLast = computed(
+		() => -1 !== this.selectedIndex() && this.segments().length - 1 === this.selectedIndex(),
+	);
+
+	private readonly scrollOffset = signal(0);
+
+	protected readonly trackScroll = computed(() => `${this.scrollOffset().toString()}px`);
+
+	protected readonly focused = computed(() => this.segments().some((segment) => segment.focused()));
+
 	private readonly labels = computed(() => this.segments().map((segment) => segment.label()));
 
 	private readonly selected = computed(() => this.metrics()[this.selectedIndex()]);
 
+	private readonly isPlaced = computed(() => 0 < (this.selected()?.width ?? 0));
+
 	protected readonly markerLeft = computed(() => `${(this.selected()?.offset ?? 0).toString()}px`);
 	protected readonly markerWidth = computed(() => `${(this.selected()?.width ?? 0).toString()}px`);
+
+	protected readonly markerDuration = computed(() => {
+		const duration = this.segments()[this.selectedIndex()]?.duration();
+
+		return undefined === duration ? null : `${duration.toString()}ms`;
+	});
 
 	private readonly observer = new ResizeObserver(() => {
 		if (0 === this.resizing.length) {
@@ -77,6 +100,8 @@ export class SegmentedControlComponent {
 			});
 		});
 
+		this.settleOncePlaced();
+
 		afterRenderEffect(() => {
 			this.labels();
 
@@ -87,6 +112,32 @@ export class SegmentedControlComponent {
 
 		inject(DestroyRef).onDestroy(() => {
 			this.observer.disconnect();
+		});
+	}
+
+	protected onScroll(event: Event): void {
+		if (event.currentTarget instanceof HTMLElement) {
+			this.scrollOffset.set(event.currentTarget.scrollLeft);
+		}
+	}
+
+	private settleOncePlaced(): void {
+		effect((onCleanup) => {
+			if (!this.isPlaced()) {
+				this.settled.set(false);
+
+				return;
+			}
+
+			let frame = requestAnimationFrame(() => {
+				frame = requestAnimationFrame(() => {
+					this.settled.set(true);
+				});
+			});
+
+			onCleanup(() => {
+				cancelAnimationFrame(frame);
+			});
 		});
 	}
 
@@ -105,14 +156,22 @@ export class SegmentedControlComponent {
 	}
 
 	private readMetrics(): readonly SegmentMetrics[] {
-		return this.segments().map((segment) => ({
-			offset: segment.element()?.offsetLeft ?? 0,
-			width: segment.element()?.offsetWidth ?? 0,
-		}));
+		let offset = 0;
+
+		return this.segments().map((segment) => {
+			const width = toWidth(segment.element());
+			const metrics = { offset, width };
+
+			offset += width;
+
+			return metrics;
+		});
 	}
 
 	private resizeSegments(): void {
-		if (!this.measured()) {
+		if (!this.settled()) {
+			this.measure();
+
 			return;
 		}
 
@@ -159,13 +218,13 @@ export class SegmentedControlComponent {
 
 	private measure(): void {
 		this.metrics.set(this.readMetrics());
-
-		if (!this.measured()) {
-			requestAnimationFrame(() => {
-				this.measured.set(true);
-			});
-		}
 	}
+}
+
+function toWidth(element: HTMLElement | undefined): number {
+	const width = undefined === element ? 0 : Number.parseFloat(getComputedStyle(element).width);
+
+	return Number.isNaN(width) ? 0 : width;
 }
 
 function toKeyframe({ offset, width }: SegmentMetrics = { offset: 0, width: 0 }): Keyframe {

@@ -5,7 +5,6 @@ export interface SegmentShellViewModel {
 	label: string;
 	selected: boolean;
 	disabled: boolean;
-	focused: boolean;
 }
 
 @Component({
@@ -15,7 +14,6 @@ export interface SegmentShellViewModel {
 	host: {
 		'[class.is-selected]': 'viewModel().selected',
 		'[class.is-disabled]': 'viewModel().disabled',
-		'[class.is-focused]': 'viewModel().focused',
 	},
 })
 export class SegmentShellComponent {

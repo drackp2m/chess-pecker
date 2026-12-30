@@ -1,5 +1,11 @@
-<div class="segmented-track">
-	<span class="segmented-marker" aria-hidden="true"></span>
+<div class="segmented-frame">
+	<div class="segmented-track" (scroll)="onScroll($event)">
+		<div class="segmented-rail">
+			<span class="segmented-shape segmented-marker" aria-hidden="true"></span>
 
-	<ng-content></ng-content>
+			<ng-content></ng-content>
+		</div>
+	</div>
+
+	<span class="segmented-shape segmented-ring" aria-hidden="true"></span>
 </div>

@@ -18,6 +18,7 @@ import {
 	RadioCheckboxShellComponent,
 	RadioCheckboxShellViewModel,
 } from '@app/directive/radio-checkbox/component/radio-checkbox-shell.component';
+import { InputModalityService } from '@app/service/input-modality.service';
 import { Check } from '@app/util/check';
 
 let nextRadioCheckboxId = 0;
@@ -32,6 +33,7 @@ export class RadioCheckboxDirective implements AfterViewInit, DoCheck {
 
 	private readonly elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
 	private readonly viewContainerRef = inject(ViewContainerRef);
+	private readonly inputModality = inject(InputModalityService);
 
 	private readonly fallbackInputId = `app-radio-checkbox-${(nextRadioCheckboxId++).toString()}`;
 
@@ -47,7 +49,7 @@ export class RadioCheckboxDirective implements AfterViewInit, DoCheck {
 			inputId: this.elementRef.nativeElement.id,
 			bare: this.bare(),
 			selected: this.checkedSignal(),
-			focused: this.focusedSignal(),
+			focused: this.focusedSignal() && this.inputModality.isKeyboard(),
 			labelText: 'string' === typeof label ? label : undefined,
 			labelTemplate: 'string' === typeof label ? undefined : label,
 		};
