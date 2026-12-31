@@ -4,28 +4,72 @@ $border-width: 1.5px;
 $border-radius: var(--border-radius-3);
 $transition-duration: 0.25s;
 $clip-gap: 3px;
+$line-fade: 4;
+$glow-fade: 6;
+$glow-room: 8px;
+$glow: 0 0 var(--glow-size)
+	color-mix(
+		in oklab,
+		color-mix(in oklab, var(--color-accent-ink) 30%, transparent) 80%,
+		var(--color-accent)
+	);
+
+@property --notch-open {
+	inherits: true;
+	initial-value: 0;
+	syntax: '<number>';
+}
+
+@function notch($open, $from, $to, $color: rgb(0 0 0)) {
+	$near: calc((var(--notch-half) + #{$from * 1px}) * #{$open});
+	$far: calc((var(--notch-half) + #{$to * 1px}) * #{$open});
+
+	@return linear-gradient(
+		to right,
+		$color calc(var(--notch-mid) - #{$far}),
+		transparent calc(var(--notch-mid) - #{$near}),
+		transparent calc(var(--notch-mid) + #{$near}),
+		$color calc(var(--notch-mid) + #{$far})
+	);
+}
+
+@function line-notch($open: var(--notch-gap)) {
+	@return notch($open, 0, $line-fade);
+}
+
+@function glow-notch($open: var(--notch-gap)) {
+	@return notch($open, -$glow-fade, 0);
+}
+
+@mixin notched($image) {
+	mask-image: $image, linear-gradient(rgb(0 0 0) 0 0);
+	mask-repeat: repeat-x;
+	mask-position:
+		0 (-$glow-room),
+		0 ($glow-room - 1px);
+	mask-size:
+		100% ($glow-room * 2),
+		100% 100%;
+}
 
 @mixin glow {
-	$shadow: 0 0 var(--glow-size)
-		color-mix(
-			in oklab,
-			color-mix(in oklab, var(--color-accent-ink) 30%, transparent) 80%,
-			var(--color-accent)
-		);
-
 	.border-container {
-		border-color: var(--color-accent-ink);
-		box-shadow:
-			$shadow,
-			inset $shadow;
+		&::before {
+			box-shadow:
+				$glow,
+				inset $glow;
+		}
+
+		&::after {
+			border-color: var(--color-accent-ink);
+		}
 	}
 }
 
 @mixin shell($control, $slider: $control, $slide: calc(var(--input-height, 2.5rem) / 2)) {
-	$glow: var(--glow-size);
-	$glow-neg: calc(-1 * var(--glow-size));
-
 	--glow-size: 6px;
+	--notch-open: 0;
+	--notch-gap: var(--notch-open);
 
 	// How far the control drops — and the label rises — while the field is still empty.
 	// Half the box centres it on a one-line control; a multi-line one overrides it with
@@ -37,18 +81,17 @@ $clip-gap: 3px;
 		calc(100% - #{$horizontal-padding})
 	);
 	--notch-mid: calc((var(--notch-start) + var(--notch-end)) / 2);
+	--notch-half: calc((var(--notch-end) - var(--notch-start)) / 2);
 
 	position: relative;
 	margin-top: var(--spacing-2);
 	border-radius: $border-radius;
+	transition: --notch-open $transition-duration ease-in-out;
 
 	#{$control},
-	.label {
-		padding: $vertical-padding $horizontal-padding;
-	}
-
+	.label,
 	.border-container {
-		padding: calc($vertical-padding - $border-width) calc($horizontal-padding - $border-width);
+		padding: $vertical-padding $horizontal-padding;
 	}
 
 	#{$control} {
@@ -84,14 +127,11 @@ $clip-gap: 3px;
 		visibility: hidden;
 	}
 
-	.border-container,
-	.label {
-		position: absolute;
-		inset: 0;
-	}
-
 	.label {
 		pointer-events: none;
+
+		position: absolute;
+		inset: 0;
 
 		overflow: hidden;
 
@@ -104,49 +144,48 @@ $clip-gap: 3px;
 	}
 
 	.border-container {
+		@include notched(glow-notch());
+
 		pointer-events: none;
 
-		overflow: hidden;
+		position: absolute;
+		inset: -$glow-room;
+
 		display: flex;
 		align-items: center;
 
-		border: solid $border-width var(--color-line-strong);
+		border: solid $glow-room transparent;
 		border-radius: $border-radius;
 
-		clip-path: polygon(
-			$glow-neg $glow-neg,
-			var(--notch-mid) $glow-neg,
-			var(--notch-mid) $glow,
-			var(--notch-mid) $glow,
-			var(--notch-mid) $glow-neg,
-			calc(100% + $glow) $glow-neg,
-			calc(100% + $glow) calc(100% + $glow),
-			$glow-neg calc(100% + $glow)
-		);
+		mask-origin: padding-box;
 
-		transition:
-			border-color $transition-duration ease-in-out,
-			clip-path $transition-duration ease-in-out,
-			box-shadow $transition-duration ease-in-out;
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+		}
+
+		&::before {
+			transition: box-shadow $transition-duration ease-in-out;
+		}
+
+		&::after {
+			@include notched(line-notch());
+
+			border: solid $border-width var(--color-line-strong);
+			mask-origin: border-box;
+			transition: border-color $transition-duration ease-in-out;
+		}
 	}
 
 	&.focused,
 	&.filled {
+		--notch-open: 1;
+
 		#{$slider} {
 			transform: translateY(0);
-		}
-
-		.border-container {
-			clip-path: polygon(
-				$glow-neg $glow-neg,
-				var(--notch-start) $glow-neg,
-				var(--notch-start) $glow,
-				var(--notch-end) $glow,
-				var(--notch-end) $glow-neg,
-				calc(100% + $glow) $glow-neg,
-				calc(100% + $glow) calc(100% + $glow),
-				$glow-neg calc(100% + $glow)
-			);
 		}
 
 		.label {
@@ -164,10 +203,13 @@ $clip-gap: 3px;
 	}
 
 	&:not(.settled) {
+		&,
 		#{$slider},
 		#{$control}::placeholder,
 		.label,
-		.border-container {
+		.border-container,
+		.border-container::before,
+		.border-container::after {
 			transition: none;
 		}
 	}

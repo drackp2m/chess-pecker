@@ -1,9 +1,17 @@
+const SETTLED_MARGIN = 1;
+const DRIFT_REACH = 6;
+
 /**
  * Scroll behaviour of the dropdown, working against the live DOM rows and relying on the
  * mandatory scroll snap to settle every movement on a row boundary.
  */
 export class SelectDropdownScroller {
 	constructor(private readonly getScroller: () => HTMLElement | undefined) {}
+
+	trackDrift(): void {
+		this.getScroller()?.addEventListener('scroll', this.applyDrift, { passive: true });
+		this.applyDrift();
+	}
 
 	applyRowHeight(rowIndex: number): void {
 		const scroller = this.getScroller();
@@ -64,9 +72,9 @@ export class SelectDropdownScroller {
 			return;
 		}
 
-		const isAbove = option.offsetTop < scroller.scrollTop;
-		const isBelow =
-			option.offsetTop + option.offsetHeight > scroller.scrollTop + scroller.clientHeight;
+		const { top, bottom } = this.rowArea(scroller);
+		const isAbove = option.offsetTop < scroller.scrollTop + top;
+		const isBelow = option.offsetTop + option.offsetHeight > scroller.scrollTop + bottom;
 
 		if (isAbove || isBelow) {
 			scroller.scrollTop = this.centeredScrollTop(scroller, option);
@@ -95,18 +103,47 @@ export class SelectDropdownScroller {
 			return;
 		}
 
+		const { top, bottom } = this.rowArea(scroller);
+
 		if (1 === direction) {
 			const lookaheadBottom = lookahead.offsetTop + lookahead.offsetHeight;
 
-			if (lookaheadBottom > scroller.scrollTop + scroller.clientHeight) {
-				scroller.scrollTop = lookaheadBottom - scroller.clientHeight;
+			if (lookaheadBottom > scroller.scrollTop + bottom) {
+				scroller.scrollTop = lookaheadBottom - bottom;
 			}
-		} else if (lookahead.offsetTop < scroller.scrollTop) {
-			scroller.scrollTop = lookahead.offsetTop;
+		} else if (lookahead.offsetTop < scroller.scrollTop + top) {
+			scroller.scrollTop = lookahead.offsetTop - top;
 		}
 	}
 
+	private readonly applyDrift = (): void => {
+		const scroller = this.getScroller();
+		const row = scroller?.querySelector('.option');
+		const rowHeight = row?.getBoundingClientRect().height ?? 0;
+
+		if (undefined === scroller || 0 === rowHeight) {
+			return;
+		}
+
+		const settled = Math.round(scroller.scrollTop / rowHeight) * rowHeight;
+		const drift = Math.abs(scroller.scrollTop - settled) - SETTLED_MARGIN;
+		const adrift = Math.min(Math.max(drift / DRIFT_REACH, 0), 1);
+
+		scroller.style.setProperty('--adrift', adrift.toString());
+	};
+
 	private centeredScrollTop(scroller: HTMLElement, option: HTMLElement): number {
-		return option.offsetTop - (scroller.clientHeight - option.offsetHeight) / 2;
+		const { top, bottom } = this.rowArea(scroller);
+
+		return option.offsetTop - (top + bottom - option.offsetHeight) / 2;
+	}
+
+	private rowArea(scroller: HTMLElement): { top: number; bottom: number } {
+		const { paddingTop, paddingBottom } = getComputedStyle(scroller);
+
+		return {
+			top: parseFloat(paddingTop),
+			bottom: scroller.clientHeight - parseFloat(paddingBottom),
+		};
 	}
 }

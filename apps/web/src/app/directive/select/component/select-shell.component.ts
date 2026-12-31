@@ -9,14 +9,18 @@ import {
 	effect,
 	inject,
 	input,
+	linkedSignal,
 	output,
 	signal,
+	untracked,
 	viewChild,
 } from '@angular/core';
 
 import { SvgComponent } from '@app/component/svg/svg.component';
 import { SelectChipViewModel, toSelectChip } from '@app/directive/select/component/select-chips';
+import { SelectDropdownMotion } from '@app/directive/select/component/select-dropdown-motion';
 import { SelectDropdownScroller } from '@app/directive/select/component/select-dropdown-scroller';
+import { SelectOptionMarker } from '@app/directive/select/component/select-option-marker';
 import { SelectShellGestures } from '@app/directive/select/component/select-shell-gestures';
 import { SelectShellLayout } from '@app/directive/select/component/select-shell-layout';
 import { SelectOptionViewModel, SelectStore } from '@app/directive/select/select.store';
@@ -25,6 +29,7 @@ import { I18nPipe } from '@app/pipe/i18n.pipe';
 import { I18nService } from '@app/service/i18n.service';
 import { ViewportService } from '@app/service/viewport.service';
 import { elementOffsetHeight, elementOffsetWidth } from '@app/util/element-size';
+import { redrawCaret } from '@app/util/redraw-caret';
 
 /**
  * Themed shell rendered around the projected native `<select>`, which only carries the form
@@ -95,6 +100,20 @@ export class SelectShellComponent {
 		return this.store.filled() ? this.store.selectedText() : '';
 	});
 
+	protected readonly unfolded = linkedSignal<boolean, boolean>({
+		source: () => this.store.isOpen(),
+		computation: (isOpen, previous) => isOpen || (previous?.value ?? false),
+	});
+
+	protected readonly listedOptions = linkedSignal<
+		{ isOpen: boolean; options: SelectOptionViewModel[] },
+		SelectOptionViewModel[]
+	>({
+		source: () => ({ isOpen: this.store.isOpen(), options: this.store.visibleOptions() }),
+		computation: ({ isOpen, options }, previous) =>
+			isOpen ? options : (previous?.value ?? options),
+	});
+
 	protected readonly templatedOption = computed<SelectOptionViewModel | undefined>(() =>
 		undefined === this.optionTemplate() || this.store.multiple()
 			? undefined
@@ -133,7 +152,9 @@ export class SelectShellComponent {
 	private readonly wrapper = viewChild<ElementRef<HTMLElement>>('wrapper');
 	private readonly labelText = viewChild<ElementRef<HTMLElement>>('labelText');
 	private readonly searchInput = viewChild<ElementRef<HTMLElement>>('searchInput');
+	private readonly dropdown = viewChild<ElementRef<HTMLElement>>('dropdown');
 	private readonly optionsScroller = viewChild<ElementRef<HTMLElement>>('optionsScroller');
+	private readonly optionMarker = viewChild<ElementRef<HTMLElement>>('optionMarker');
 
 	private readonly gestures = new SelectShellGestures(this.store, {
 		hasTextSelection: () => this.hasTextSelection(),
@@ -153,6 +174,17 @@ export class SelectShellComponent {
 		() => this.optionsScroller()?.nativeElement,
 	);
 
+	private readonly dropdownMotion = new SelectDropdownMotion({
+		wrapper: () => this.wrapper()?.nativeElement,
+		panel: () => this.dropdown()?.nativeElement,
+		scroller: () => this.optionsScroller()?.nativeElement,
+	});
+
+	private readonly marker = new SelectOptionMarker({
+		scroller: () => this.optionsScroller()?.nativeElement,
+		marker: () => this.optionMarker()?.nativeElement,
+	});
+
 	constructor() {
 		afterRenderEffect({
 			write: () => {
@@ -160,25 +192,9 @@ export class SelectShellComponent {
 			},
 		});
 
-		effect(() => {
-			this.store.isOpen();
-			this.viewportService.routerOutletScroll();
-			this.viewportService.windowResized();
-
-			this.positionTop.set(this.layout.isPositionedTop());
-		});
-
-		effect(() => {
-			if (!this.store.isOpen()) {
-				return;
-			}
-
-			// The `.open` class lands after this effect, so wait a frame for layout to measure.
-			requestAnimationFrame(() => {
-				this.dropdownScroller.applyRowHeight(this.firstRealOptionIndex());
-				this.dropdownScroller.centerHighlighted();
-			});
-		});
+		this.followSide();
+		this.followOpening();
+		this.followSize();
 	}
 
 	@HostListener('pointerdown', ['$event'])
@@ -200,10 +216,14 @@ export class SelectShellComponent {
 		this.searchInput()?.nativeElement.focus();
 	}
 
-	selectOption(option: SelectOptionViewModel): void {
-		if (!option.disabled) {
-			this.optionSelected.emit(option.value);
+	selectOption(option: SelectOptionViewModel, index: number): void {
+		if (option.disabled) {
+			return;
 		}
+
+		this.store.highlightAt(index);
+		this.listedOptions();
+		this.optionSelected.emit(option.value);
 	}
 
 	removeChip(chip: SelectChipViewModel): void {
@@ -263,6 +283,81 @@ export class SelectShellComponent {
 		}
 
 		this.store.setSearchText(value);
+	}
+
+	private followSide(): void {
+		effect(() => {
+			if (this.store.isOpen()) {
+				this.viewportService.routerOutletScroll();
+				this.viewportService.windowResized();
+				this.turnTo(this.layout.isPositionedTop());
+			}
+		});
+	}
+
+	private followOpening(): void {
+		afterRenderEffect(() => {
+			const isOpen = this.store.isOpen();
+
+			untracked(() => {
+				if (isOpen) {
+					this.unfoldDropdown();
+				} else if (this.unfolded()) {
+					this.foldDropdown();
+				}
+			});
+		});
+	}
+
+	private followSize(): void {
+		afterRenderEffect(() => {
+			this.listedOptions();
+			this.positionTop();
+
+			if (this.store.isOpen()) {
+				untracked(() => {
+					this.measureDropdown();
+				});
+			}
+		});
+	}
+
+	private settleCaret(): void {
+		void this.dropdownMotion.whenGrown().then(() => {
+			if (this.store.isOpen() && '' === this.store.searchText()) {
+				redrawCaret(this.searchInput()?.nativeElement);
+			}
+		});
+	}
+
+	private unfoldDropdown(): void {
+		this.marker.forget();
+		this.dropdownScroller.applyRowHeight(this.firstRealOptionIndex());
+		this.dropdownScroller.centerHighlighted();
+		this.dropdownScroller.trackDrift();
+		this.settleCaret();
+	}
+
+	private foldDropdown(): void {
+		this.measureDropdown();
+
+		void this.dropdownMotion.whenGrown().then(() => {
+			if (!this.store.isOpen()) {
+				this.unfolded.set(false);
+			}
+		});
+	}
+
+	private measureDropdown(): void {
+		this.dropdownMotion.measure(this.positionTop() ? 'above' : 'below');
+		this.marker.place();
+	}
+
+	private turnTo(isTop: boolean): void {
+		if (isTop !== untracked(this.positionTop)) {
+			this.dropdownMotion.leaveGhost();
+			this.positionTop.set(isTop);
+		}
 	}
 
 	private firstRealOptionIndex(): number {

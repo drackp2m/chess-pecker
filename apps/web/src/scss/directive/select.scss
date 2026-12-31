@@ -1,8 +1,97 @@
 @use '../abstract/field';
 
+$label-reach: calc(var(--font-size-sm) * 0.4);
+$label-fade: 6;
+$label-gap: calc(var(--spacing-1) * 3.5);
+$peek: rgb(0 0 0 / var(--adrift));
+$settled-rows: linear-gradient(
+	to bottom,
+	$peek var(--room-above),
+	rgb(0 0 0) var(--room-above),
+	rgb(0 0 0) calc(100% - var(--room-below)),
+	$peek calc(100% - var(--room-below))
+);
+
+$tip-fade: 24px;
+$marker-lead: 0.6;
+$growth-easing: cubic-bezier(0.45, 0, 0.55, 1);
+$row-arrival: 48;
+$row-exit: 96;
+$row-clearance: 2;
+$row-lag: 100ms;
+$line-lag: 180ms;
+$marker-travel: 240ms;
+$growth: 600ms;
+
+@each $progress in ('above', 'below', 'shown-above', 'shown-below', 'drawn-above', 'drawn-below') {
+	@property --#{$progress} {
+		inherits: true;
+		initial-value: 0;
+		syntax: '<number>';
+	}
+}
+
+@property --need {
+	inherits: false;
+	initial-value: -1000;
+	syntax: '<number>';
+}
+
+@mixin divider($drawn, $cut) {
+	$tip: calc(#{$drawn} * (100% + #{$tip-fade}));
+
+	mask-image:
+		linear-gradient(to left, rgb(0 0 0) calc(#{$tip} - #{$tip-fade}), transparent #{$tip}), $cut;
+	mask-composite: intersect;
+}
+
 @layer component {
 	.app-select {
 		@include field.shell('.search-input', $slider: '.value-area');
+
+		--above: 0;
+		--below: 0;
+		--shown-above: 0;
+		--shown-below: 0;
+		--drawn-above: 0;
+		--drawn-below: 0;
+		--lag-above: 0ms;
+		--lag-below: 0ms;
+		--line-lag-above: 0ms;
+		--line-lag-below: 0ms;
+		--reach-above: calc(var(--above) * var(--size-above, 0));
+		--reach-below: calc(var(--below) * var(--size-below, 0));
+		--notch-gap: calc(var(--notch-open) * (1 - var(--above)));
+
+		transition:
+			--notch-open field.$transition-duration ease-in-out,
+			--above $growth $growth-easing,
+			--below $growth $growth-easing,
+			--shown-above $growth $growth-easing var(--lag-above),
+			--shown-below $growth $growth-easing var(--lag-below),
+			--drawn-above $growth $growth-easing var(--line-lag-above),
+			--drawn-below $growth $growth-easing var(--line-lag-below);
+
+		&::before {
+			pointer-events: none;
+			content: '';
+
+			position: absolute;
+			z-index: -2;
+			inset: calc(var(--reach-above) * -1px) 0 calc(var(--reach-below) * -1px);
+
+			border-radius: field.$border-radius;
+
+			opacity: min(1, (var(--reach-above) + var(--reach-below)) / 24);
+			background:
+				field.notch(1, 0, $label-fade, var(--color-surface-raised)),
+				linear-gradient(
+					to bottom,
+					rgb(from var(--color-surface-raised) r g b / min(1, var(--reach-above) / 24)),
+					var(--color-surface-raised) calc(#{$label-reach} + #{$label-fade * 1px})
+				);
+			box-shadow: var(--shadow-card);
+		}
 
 		select {
 			pointer-events: none;
@@ -106,36 +195,185 @@
 		}
 
 		.border-container {
+			top: calc(var(--reach-above) * -1px - #{field.$glow-room});
+			bottom: calc(var(--reach-below) * -1px - #{field.$glow-room});
+		}
+
+		.chevron {
+			pointer-events: none;
+
+			position: absolute;
+			inset: 0;
+
+			display: flex;
+			align-items: center;
 			justify-content: flex-end;
+
+			padding: field.$vertical-padding field.$horizontal-padding;
+		}
+
+		.options-dividers {
+			pointer-events: none;
+			position: absolute;
+			inset: 0;
+
+			&::before,
+			&::after {
+				content: '';
+
+				position: absolute;
+				right: 0;
+				left: 0;
+
+				height: field.$border-width;
+
+				background-color: var(--color-line-strong);
+
+				transition: background-color field.$transition-duration ease-in-out;
+			}
+
+			&::before {
+				@include divider(var(--drawn-above), field.line-notch(var(--notch-open)));
+
+				top: 0;
+			}
+
+			&::after {
+				@include divider(var(--drawn-below), linear-gradient(rgb(0 0 0) 0 0));
+
+				bottom: 0;
+			}
 		}
 
 		.app-select-options {
+			--grown: var(--reach-below);
+			--size: var(--size-below, 0);
+			--shown: var(--shown-below);
+			--drawn: var(--drawn-below);
+			--room-above: calc((var(--spacing-1) + #{$label-gap}) / 2);
+			--room-below: var(--room-above);
+
 			position: absolute;
-			z-index: 2;
-			top: calc(100% - field.$border-width);
+			z-index: -1;
+			top: 100%;
+
+			overflow: hidden;
+			display: flex;
+			flex-direction: column;
 
 			width: 100%;
-			border: solid field.$border-width var(--color-line-strong);
-			border-radius: field.$border-radius;
-
-			background: var(--color-surface-raised);
-			box-shadow: var(--shadow-card);
+			height: calc(var(--grown) * 1px);
+			padding: 0 field.$border-width field.$border-width;
+			border-radius: 0 0 field.$border-radius field.$border-radius;
 
 			.options-scroller {
+				--adrift: 0;
 				--option-height: calc(1lh + var(--spacing-1) * 2);
+				--list-height: calc(var(--max-visible-options, 9) * var(--option-height));
 
-				scroll-padding-block: var(--spacing-1);
+				scroll-padding-block: var(--room-above) var(--room-below);
 				scroll-snap-type: y mandatory;
 
 				position: relative;
 
 				overflow: hidden auto;
+				flex: none;
 
-				max-height: calc(
-					var(--max-visible-options, 9) * var(--option-height) + var(--spacing-1) * 2
+				max-height: calc(var(--list-height) + var(--room-above) + var(--room-below));
+				padding: var(--room-above) 0 var(--room-below);
+
+				mask-image: $settled-rows;
+			}
+
+			.options-seam {
+				display: none;
+			}
+
+			&.above {
+				--grown: var(--reach-above);
+				--size: var(--size-above, 0);
+				--shown: var(--shown-above);
+				--drawn: var(--drawn-above);
+				--room-above: var(--spacing-1);
+				--room-below: #{$label-gap};
+
+				top: auto;
+				bottom: 100%;
+
+				justify-content: flex-end;
+
+				padding: field.$border-width field.$border-width 0;
+				border-radius: field.$border-radius field.$border-radius 0 0;
+
+				.options-scroller {
+					mask-image:
+						$settled-rows, field.notch(1, 0, $label-fade),
+						linear-gradient(
+							to top,
+							transparent $label-reach,
+							rgb(0 0 0) calc(#{$label-reach} + #{$label-fade * 1px})
+						);
+					mask-composite: intersect, add, add;
+				}
+
+				.options-seam {
+					position: absolute;
+					z-index: 1;
+					right: 0;
+					bottom: 0;
+					left: 0;
+
+					display: block;
+
+					height: var(--room-below);
+				}
+			}
+
+			.option,
+			.option-marker,
+			.no-matches {
+				--slack: calc(var(--size) - var(--need) - #{$row-clearance});
+				--fit: calc(
+					(var(--grown) - var(--need) - #{$row-clearance}) / min(#{$row-exit}, var(--slack))
 				);
-				padding: var(--spacing-1) 0;
-				border-radius: calc(field.$border-radius - field.$border-width);
+				--arrival: calc(
+					(var(--shown) * (var(--size) + #{$row-arrival}) - var(--need)) / #{$row-arrival}
+				);
+
+				opacity: calc(clamp(0, min(var(--fit), var(--arrival)), 1) * var(--strength, 1));
+			}
+
+			.option-marker {
+				--lead: calc(var(--need) * #{$marker-lead});
+				--marked: clamp(
+					0,
+					(var(--drawn) * var(--size) - var(--lead)) / (var(--size) - var(--lead)),
+					1
+				);
+				--tip: calc(var(--marked) * (100% + #{$tip-fade}));
+
+				pointer-events: none;
+
+				position: absolute;
+				z-index: -1;
+				top: 0;
+				right: 0;
+				left: 0;
+				transform: translateY(var(--marker-top, 0));
+
+				height: var(--marker-height, 0);
+
+				background-image: linear-gradient(
+					to left,
+					var(--color-primary-mid) calc(var(--tip) - #{$tip-fade}),
+					transparent var(--tip)
+				);
+
+				&.travelling {
+					transition:
+						--need $marker-travel var(--transition-easing),
+						transform $marker-travel var(--transition-easing);
+				}
 			}
 
 			.option {
@@ -150,13 +388,10 @@
 				text-overflow: ellipsis;
 				white-space: nowrap;
 
-				&.highlighted {
-					background-color: var(--color-primary-mid);
-				}
-
 				&.disabled {
+					--strength: 0.5;
+
 					pointer-events: none;
-					opacity: 0.5;
 				}
 			}
 
@@ -173,16 +408,48 @@
 			height: 1px;
 		}
 
-		&:not(.open) {
-			.app-select-options {
-				display: none;
+		&.focused .options-dividers {
+			&::before,
+			&::after {
+				background-color: var(--color-accent-ink);
 			}
 		}
 
-		&.position-top {
-			.app-select-options {
-				top: auto;
-				bottom: calc(100% - field.$border-width);
+		&.unfolded {
+			z-index: 2;
+		}
+
+		&:not(.unfolded) .app-select-options {
+			display: none;
+		}
+
+		&:not(.open) .app-select-options {
+			pointer-events: none;
+		}
+
+		&.open {
+			&.position-top {
+				--above: 1;
+				--shown-above: 1;
+				--drawn-above: 1;
+				--lag-above: #{$row-lag};
+				--line-lag-above: #{$line-lag};
+			}
+
+			&:not(.position-top) {
+				--below: 1;
+				--shown-below: 1;
+				--drawn-below: 1;
+				--lag-below: #{$row-lag};
+				--line-lag-below: #{$line-lag};
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: --notch-open field.$transition-duration ease-in-out;
+
+			.app-select-options .option-marker.travelling {
+				transition: none;
 			}
 		}
 	}

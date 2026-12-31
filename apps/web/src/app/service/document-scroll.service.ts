@@ -1,5 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 
+import { redrawCaret } from '@app/util/redraw-caret';
+
 const SETTLE_DELAY = 150;
 const KEYBOARD_THRESHOLD = 100;
 const KEYBOARD_ATTRIBUTE = 'data-keyboard';
@@ -21,6 +23,7 @@ const TEXT_ENTRY_INPUT_TYPES = new Set([
 export class DocumentScrollService implements OnDestroy {
 	private readonly controller = new AbortController();
 	private timeout: number | null = null;
+	private caretTimeout: number | null = null;
 
 	constructor() {
 		const { signal } = this.controller;
@@ -37,6 +40,10 @@ export class DocumentScrollService implements OnDestroy {
 		if (null !== this.timeout) {
 			window.clearTimeout(this.timeout);
 		}
+
+		if (null !== this.caretTimeout) {
+			window.clearTimeout(this.caretTimeout);
+		}
 	}
 
 	private readonly onViewportResize = (): void => {
@@ -47,10 +54,23 @@ export class DocumentScrollService implements OnDestroy {
 		root.toggleAttribute(KEYBOARD_ATTRIBUTE, 0 < inset);
 
 		if (0 < inset) {
-			fitAboveKeyboard();
+			this.fit();
 		} else {
 			this.scheduleSettle();
 		}
+	};
+
+	private readonly fit = (): void => {
+		fitAboveKeyboard();
+
+		if (null !== this.caretTimeout) {
+			window.clearTimeout(this.caretTimeout);
+		}
+
+		this.caretTimeout = window.setTimeout(() => {
+			this.caretTimeout = null;
+			redrawCaret(document.activeElement);
+		}, SETTLE_DELAY);
 	};
 
 	private readonly scheduleSettle = (): void => {
@@ -69,7 +89,7 @@ export class DocumentScrollService implements OnDestroy {
 		}
 
 		if (0 < keyboardInset()) {
-			fitAboveKeyboard();
+			this.fit();
 
 			return;
 		}

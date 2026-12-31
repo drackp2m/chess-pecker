@@ -4,6 +4,7 @@
 	[class.focused]="store.focused()"
 	[class.filled]="store.filled()"
 	[class.open]="store.isOpen()"
+	[class.unfolded]="unfolded()"
 	[class.position-top]="positionTop()"
 	[class.disabled]="store.disabled()"
 	[class.multiple]="store.multiple()"
@@ -90,7 +91,11 @@
 		<ng-content></ng-content>
 	</label>
 
-	<div class="border-container flex-row align-center" aria-hidden="true">
+	<div class="border-container" aria-hidden="true"></div>
+
+	<div class="options-dividers" aria-hidden="true"></div>
+
+	<div class="chevron" aria-hidden="true">
 		<app-svg icon="chevron-down" [size]="18" />
 	</div>
 
@@ -99,13 +104,16 @@
 	<div class="sr-status" aria-live="polite">{{ announcement() }}</div>
 
 	<div
+		#dropdown
 		class="app-select-options"
 		aria-hidden="true"
+		[class.above]="positionTop()"
 		[id]="listboxId()"
 		[style.--max-visible-options]="maxVisibleOptions()"
 	>
 		<div #optionsScroller class="options-scroller">
-			@for (option of store.visibleOptions(); track option.value; let index = $index) {
+			<div #optionMarker class="option-marker" hidden></div>
+			@for (option of listedOptions(); track option.value; let index = $index) {
 				<div
 					class="option"
 					tabindex="-1"
@@ -114,8 +122,8 @@
 					[class.highlighted]="option.highlighted"
 					(mousedown)="$event.preventDefault()"
 					(mousemove)="hoverOption(option, index)"
-					(click)="selectOption(option)"
-					(keydown.enter)="selectOption(option)"
+					(click)="selectOption(option, index)"
+					(keydown.enter)="selectOption(option, index)"
 				>
 					@if (optionTemplate(); as template) {
 						<ng-container *ngTemplateOutlet="template; context: { $implicit: option }" />
@@ -127,5 +135,6 @@
 				<div class="no-matches">{{ I18n.common.SELECT_NO_MATCHES | i18n }}</div>
 			}
 		</div>
+		<div class="options-seam" (mousedown)="$event.preventDefault()"></div>
 	</div>
 </div>
